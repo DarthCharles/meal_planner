@@ -25,13 +25,61 @@ test("contains preview focus and restores the meal trigger after Escape", async 
   await expect(last).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(first).toBeFocused();
-  expect(await dialog.evaluate((element) => element.matches(":modal"))).toBe(true);
-  expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
+  await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
-  expect(await page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
+  await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
 });
+
+test(
+  "positions the preview for the viewport and lets a phone user swipe it closed",
+  { tag: "@responsive" },
+  async ({ page }) => {
+    const { dialog } = await openMealPreview(page);
+    const { width, height } = page.viewportSize()!;
+    const isDrawer = width < 760;
+    await expect
+      .poll(async () => {
+        const bounds = await dialog.boundingBox();
+        if (!bounds) return Infinity;
+        return isDrawer
+          ? Math.abs(bounds.y + bounds.height - height)
+          : Math.abs(bounds.y + bounds.height / 2 - height / 2);
+      })
+      .toBeLessThanOrEqual(2);
+
+    await page.evaluate(() => {
+      localStorage.setItem("comal.locale", "es");
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "comal.locale",
+          newValue: "es",
+          storageArea: localStorage,
+        }),
+      );
+    });
+    const close = dialog.getByRole("button", { name: "Cerrar", exact: true });
+    await expect(close).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Close", exact: true })).toHaveCount(0);
+    if (isDrawer) {
+      const handle = (await dialog.locator('[data-slot="drawer-handle"]').boundingBox())!;
+      const x = handle.x + handle.width / 2;
+      const y = handle.y + handle.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + 110, { steps: 5 });
+      await page.mouse.up();
+    } else {
+      await close.click();
+    }
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL("/");
+    await expect(
+      page.getByRole("button", { name: /Ver .*: Huevos a la mexicana/ }).first(),
+    ).toBeFocused();
+  },
+);
 
 test("only dismisses a preview when the pointer starts on its backdrop", async ({ page }) => {
   const { dialog, trigger } = await openMealPreview(page);
@@ -112,7 +160,7 @@ test("an old save cannot leave a subsequently opened editor", async ({ page, api
   );
 });
 
-test("replaces generic dialog content with fresh state and ignores an older close callback", async ({
+test("keeps a draft on resize and ignores its close callback after replacing the dialog", async ({
   page,
 }) => {
   await page.goto("/tests/fixtures/dialog-harness.html");
@@ -121,11 +169,16 @@ test("replaces generic dialog content with fresh state and ignores an older clos
     exact: true,
   });
   await trigger.click();
-  await page.getByLabel("Draft", { exact: true }).fill("Changed draft");
+  const draft = page.getByLabel("Draft", { exact: true });
+  await draft.fill("Changed draft");
+  await page.setViewportSize({ width: 740, height: 900 });
+  await expect(draft).toHaveValue("Changed draft");
+  await expect(draft).toBeFocused();
   await page.getByRole("button", { name: "Replace dialog", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(1);
-  await expect(page.getByRole("dialog", { name: "Second dialog" })).toBeVisible();
-  await expect(page.getByLabel("Draft", { exact: true })).toHaveValue("Fresh draft");
+  const replacement = page.getByRole("dialog", { name: "Second dialog" });
+  await expect(replacement.getByRole("heading", { name: "Second dialog" })).toBeFocused();
+  await expect(draft).toHaveValue("Fresh draft");
   await page.getByRole("button", { name: "Invoke previous close", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Second dialog" })).toBeVisible();
   await page.getByRole("button", { name: "Close through context", exact: true }).click();

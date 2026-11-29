@@ -9,13 +9,15 @@ import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 export function IngredientUsage({
   ingredientId,
   focusMealId,
+  onEdit,
 }: {
   ingredientId: number;
   focusMealId?: number;
+  onEdit: () => void;
 }) {
   const { t } = useI18n();
   const { data: ingredients, isPending, error, refetch, isFetching } = useIngredients();
-  const { preview, openEditor } = useWorkspaceNavigation();
+  const { preview } = useWorkspaceNavigation();
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
     if (focusMealId)
@@ -59,11 +61,7 @@ export function IngredientUsage({
         <p>{t("ingredients.form.unused_ingredient")}</p>
       )}
       <div className="mt-lg border-t border-border pt-sm">
-        <Button
-          variant="link"
-          className="min-h-11 px-0"
-          onClick={() => openEditor(`/ingredients/${ingredientId}/edit`)}
-        >
+        <Button variant="link" className="min-h-11 px-0" onClick={onEdit}>
           {t("ingredients.form.edit_ingredient")}
         </Button>
       </div>

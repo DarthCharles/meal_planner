@@ -40,8 +40,10 @@ page-not-found screen.
 
 Quick previews use search parameters on the originating route (`ingredient`,
 `ingredientName`, `meal`, and `previewName`). The shared dialog shows one
-preview at a time. Back retraces preview steps, and Close dismisses the whole
-preview. Preview links can be opened directly.
+preview at a time in a bottom drawer below 760px or a centered dialog at 760px
+and above. Back retraces preview steps, and Close dismisses the whole preview.
+The drawer also closes when swiped down by its handle. Preview links can be
+opened directly.
 
 Editors opened from within the app keep the originating screen mounted, preserving
 filters, the selected week, unfinished people-count input, and scroll position.
@@ -135,7 +137,7 @@ saved count while the receipt retains its previous calculation with a retry acti
 | `src/api.ts`, `src/types.ts` | Rails requests and API-facing types |
 | `src/queryClient.ts`, `src/queryKeys.ts` | Shared React Query settings and cache keys |
 | `src/features/{menu,meals,ingredients}/` | Screens, forms, and query/mutation hooks |
-| `src/features/navigation/`, `src/components/dialog/` | Preview URLs, editor navigation, and native dialog lifecycle |
+| `src/features/navigation/`, `src/components/dialog/` | Preview URLs, editor navigation, and responsive dialog lifecycle |
 | `src/i18n/` | Translation catalogs and locale helpers |
 | `src/styles.css`, `src/theme.css` | Tailwind and Greda layers and app-level theme settings |
 | `public/` | PWA manifests, icons, and service worker |
@@ -148,10 +150,11 @@ lives in memory. Recipe and ingredient changes also invalidate shopping lists
 when they affect grocery results.
 
 `PreviewController` connects URL previews to `DialogProvider`. `DialogHost`
-owns the native dialog, Escape and backdrop dismissal, scroll locking, and
-focus restoration. Async dialog content uses the instance-bound `close` so
-a late completion cannot dismiss a newer dialog. Editor draft protection lives
-with the router in `features/navigation/`.
+chooses Greda Drawer or Dialog when an instance opens, and Greda manages modal
+dismissal, focus containment, and scroll locking. The provider restores focus
+to the opener when appropriate. Async dialog content uses the instance-bound
+`close` so a late completion cannot dismiss a newer dialog. Editor draft
+protection lives with the router in `features/navigation/`.
 
 ## Languages
 

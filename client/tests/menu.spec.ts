@@ -49,6 +49,7 @@ test("opens hero meal details, replaces them with editing, and restores focus", 
   await dialog.getByRole("button", { name: "Edit meal", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   const editor = page.getByRole("region", { name: "Edit meal", exact: true });
+  await expect(editor.getByRole("heading", { name: "Edit meal", exact: true })).toBeFocused();
   await expect(editor.getByLabel("Meal name", { exact: true })).toHaveValue("Huevos a la mexicana");
   await expect(editor.getByRole("textbox", { name: "Instructions", exact: true })).toHaveValue(
     "Eggs with tomato, onion, and chile.",

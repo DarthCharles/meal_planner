@@ -77,8 +77,13 @@ export function PreviewController() {
       title: mealId ? name : () => t("shopping_list.menu_meals_title", { name }),
       onDismiss: dismiss,
       returnFocus: opener.current,
-      content: () =>
-        mealId ? (
+      content: ({ close }) => {
+        const edit = (path: string) => {
+          openEditor(path);
+          // Release the modal focus trap before the editor takes focus.
+          close();
+        };
+        return mealId ? (
           <>
             {ingredientId && (
               <Button
@@ -101,20 +106,23 @@ export function PreviewController() {
                 {t("preview.back_to_meals")}
               </Button>
             )}
-            <MealDetailsContent
-              id={mealId}
-              onEdit={(entry) => openEditor(`/meals/${entry.id}/edit`)}
-            />
+            <MealDetailsContent id={mealId} onEdit={(entry) => edit(`/meals/${entry.id}/edit`)} />
           </>
         ) : menuId ? (
           <IngredientMenuMeals
             menuId={menuId}
             ingredientId={ingredientId!}
             focusMealId={focusMealId}
+            onEdit={() => edit(`/ingredients/${ingredientId}/edit`)}
           />
         ) : (
-          <IngredientUsage ingredientId={ingredientId!} focusMealId={focusMealId} />
-        ),
+          <IngredientUsage
+            ingredientId={ingredientId!}
+            focusMealId={focusMealId}
+            onEdit={() => edit(`/ingredients/${ingredientId}/edit`)}
+          />
+        );
+      },
     });
     previousMeal.current = mealId;
   }, [

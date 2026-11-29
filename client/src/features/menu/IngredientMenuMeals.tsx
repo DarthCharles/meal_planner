@@ -11,13 +11,15 @@ export function IngredientMenuMeals({
   menuId,
   ingredientId,
   focusMealId,
+  onEdit,
 }: {
   menuId: number;
   ingredientId: number;
   focusMealId?: number;
+  onEdit: () => void;
 }) {
   const { t } = useI18n();
-  const { preview, openEditor } = useWorkspaceNavigation();
+  const { preview } = useWorkspaceNavigation();
   const { data: menu, isPending, error, refetch, isFetching } = useMenu(menuId);
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
@@ -76,11 +78,7 @@ export function IngredientMenuMeals({
         <p>{t("shopping_list.unused_in_menu")}</p>
       )}
       <div className="mt-lg border-t border-border pt-sm">
-        <Button
-          variant="link"
-          className="min-h-11 px-0"
-          onClick={() => openEditor(`/ingredients/${ingredientId}/edit`)}
-        >
+        <Button variant="link" className="min-h-11 px-0" onClick={onEdit}>
           {t("ingredients.form.edit_ingredient")}
         </Button>
       </div>

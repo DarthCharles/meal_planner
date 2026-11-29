@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { DialogHost } from "./DialogHost";
 import type { DialogInstance, DialogOptions } from "./useDialog";
@@ -8,6 +8,31 @@ import { DialogContext } from "./useDialog";
 export function DialogProvider({ children }: { children: ReactNode }) {
   const [dialogs, setDialogs] = useState<DialogInstance[]>([]);
   const nextId = useRef(0);
+  const activeDialog = useRef<DialogInstance>();
+  const topDialog = dialogs[dialogs.length - 1];
+
+  useLayoutEffect(() => {
+    activeDialog.current = topDialog;
+    return () => {
+      activeDialog.current = undefined;
+    };
+  }, [topDialog]);
+
+  function restoreFocus({ id, opener }: DialogInstance) {
+    if (!opener?.isConnected) return;
+    const active = activeDialog.current;
+    if (active?.id === id) return;
+
+    // Greda restores focus after unmount. A replacement or route change may
+    // already own focus by then, but a stacked dialog can return to its parent.
+    if (active) {
+      if (!opener.closest(`[data-dialog-instance="${active.id}"]`)) return;
+    } else if (opener.ownerDocument.activeElement !== opener.ownerDocument.body) {
+      return;
+    }
+    opener.focus({ preventScroll: true });
+  }
+
   const closeDialog = useCallback(() => setDialogs((current) => current.slice(0, -1)), []);
   const showDialog = useCallback((options: DialogOptions, push: boolean) => {
     const id = ++nextId.current;
@@ -44,8 +69,17 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   return (
     <DialogContext.Provider value={actions}>
       {children}
-      {dialogs.map((dialog, index) => (
-        <DialogHost key={dialog.id} dialog={dialog} lockScroll={index === 0} />
+      {dialogs.map((dialog) => (
+        <DialogHost
+          key={dialog.id}
+          dialog={dialog}
+          onDismiss={() => {
+            if (activeDialog.current?.id !== dialog.id) return;
+            dialog.close();
+            dialog.onDismiss?.();
+          }}
+          onRestoreFocus={() => restoreFocus(dialog)}
+        />
       ))}
     </DialogContext.Provider>
   );
