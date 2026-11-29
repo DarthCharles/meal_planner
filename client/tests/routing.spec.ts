@@ -11,7 +11,10 @@ test(
     await expect(page).toHaveURL("/meals");
     await expect(page.getByPlaceholder("Search meals")).toBeVisible();
     const initialMealReads = api.reads["/meals"];
-    await navigateTo(page, "Saved Menus");
+    await page.getByRole("button", { name: "Menu", exact: true }).press("Enter");
+    const navigation = page.getByRole("navigation", { name: "Primary navigation" });
+    await expect(navigation.getByRole("link", { name: "My Meals", exact: true })).toBeFocused();
+    await navigation.getByRole("link", { name: "Saved Menus", exact: true }).click();
     await expect(page).toHaveURL("/saved-menus");
     await expect(page.getByRole("heading", { name: "Saved Menus", exact: true })).toBeVisible();
     await expect(page.getByRole("article").first()).toBeVisible();

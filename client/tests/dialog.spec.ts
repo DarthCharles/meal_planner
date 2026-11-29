@@ -133,21 +133,28 @@ test("replaces generic dialog content with fresh state and ignores an older clos
   await expect(trigger).toBeFocused();
 });
 
-test("keeps menu keyboard dismissal and opens its creation action as a page", async ({ page }) => {
-  await page.goto("/");
-  const trigger = page.getByRole("button", { name: "Menu", exact: true });
-  await trigger.focus();
-  await page.keyboard.press("Enter");
-  const menu = page.getByRole("dialog", { name: "Navigation menu", exact: true });
-  await expect(menu.getByRole("link", { name: "My Menu", exact: true })).toBeFocused();
-  await expect(menu.getByRole("link")).toHaveCount(4);
-  await page.keyboard.press("Escape");
-  await expect(trigger).toBeFocused();
-  await trigger.click();
-  await menu.getByRole("button", { name: "Add a meal", exact: true }).click();
-  await expect(page).toHaveURL("/meals/new");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(editorScreen(page)).toBeVisible();
-  await cancelEditor(page);
-  await expect(trigger).toBeFocused();
-});
+test(
+  "keeps menu dismissal and opens its creation action as a page",
+  { tag: "@responsive" },
+  async ({ page }) => {
+    await page.goto("/");
+    const trigger = page.getByRole("button", { name: "Menu", exact: true });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const menu = page.getByRole("dialog", { name: "Navigation menu", exact: true });
+    const homeLink = menu.getByRole("link", { name: "My Menu", exact: true });
+    await expect(homeLink).toBeFocused();
+    await expect(menu.getByRole("link")).toHaveCount(4);
+    await expect(menu.getByRole("button", { name: "Close", exact: true })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await trigger.click();
+    await menu.getByRole("button", { name: "Add a meal", exact: true }).click();
+    await expect(page).toHaveURL("/meals/new");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(editorScreen(page)).toBeVisible();
+    await cancelEditor(page);
+    await expect(trigger).toBeFocused();
+  },
+);

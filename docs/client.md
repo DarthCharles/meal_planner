@@ -33,8 +33,10 @@ variants are `npm run lint:fix` and `npm run format`.
 | `/meals/new`, `/meals/:id/edit` | Recipe editors |
 | `/ingredients/new`, `/ingredients/:id/edit` | Ingredient editors |
 
-The header links to Home and exposes navigation, recipe creation, and language
-selection. Unknown routes show a page-not-found screen.
+The header links to Home. Its Menu button opens a bottom drawer below the 641px
+tablet breakpoint and an anchored popover at 641px or wider. Both offer
+navigation, recipe creation, and language selection. Unknown routes show a
+page-not-found screen.
 
 Quick previews use search parameters on the originating route (`ingredient`,
 `ingredientName`, `meal`, and `previewName`). The shared dialog shows one

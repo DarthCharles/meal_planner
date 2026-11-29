@@ -1,0 +1,188 @@
+import { Fragment, useRef, useState } from "react";
+
+import {
+  Button,
+  buttonVariants,
+  Drawer,
+  DrawerContent,
+  DrawerHandle,
+  DrawerTitle,
+  DrawerTrigger,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@darthcharles/greda";
+import {
+  Archive,
+  CalendarDays,
+  Carrot,
+  CookingPot,
+  Menu as MenuIcon,
+  Plus,
+} from "@darthcharles/greda/icons";
+import { NavLink, useLocation, useNavigate } from "react-router";
+
+import { useMealDialog } from "../features/meals/useMealDialog";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useI18n } from "../i18n";
+
+export function AppHeaderMenu() {
+  // Match the tablet breakpoint in styles.css.
+  const isMobile = useMediaQuery("(width < 641px)");
+  const { t, locale, setLocale } = useI18n();
+  const { openCreateMeal } = useMealDialog();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const navigationRef = useRef<HTMLElement>(null);
+  const pendingAction = useRef<(() => void) | null>(null);
+
+  function closeThen(action: () => void) {
+    pendingAction.current = action;
+    setOpen(false);
+  }
+
+  function onOpenAutoFocus(event: Event) {
+    event.preventDefault();
+    const navigation = navigationRef.current;
+    const currentLink = navigation?.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
+    const firstLink = navigation?.querySelector<HTMLAnchorElement>("a[href]");
+    (currentLink ?? firstLink)?.focus();
+  }
+
+  function onCloseAutoFocus(event: Event) {
+    const action = pendingAction.current;
+    if (!action) return;
+
+    event.preventDefault();
+    pendingAction.current = null;
+    // Restore the editor's return target before changing routes.
+    triggerRef.current?.focus();
+    action();
+  }
+
+  const trigger = (
+    <Button
+      ref={triggerRef}
+      variant="outline"
+      className="h-auto min-h-11 min-w-11 shrink-0 px-xs text-xs tablet:px-sm tablet:text-sm"
+    >
+      <MenuIcon aria-hidden="true" />
+      {t("app_header.menu")}
+    </Button>
+  );
+  const menuLabel = t("app_header.navigation_menu");
+  const actions = (
+    <div className="flex flex-col gap-2xs">
+      <nav
+        ref={navigationRef}
+        className="flex flex-col gap-2xs"
+        aria-label={t("navigation.primary_navigation")}
+      >
+        {(
+          [
+            ["/", t("navigation.my_menu"), CalendarDays],
+            ["/meals", t("navigation.my_meals"), CookingPot],
+            ["/ingredients", t("navigation.my_ingredients"), Carrot],
+            ["/saved-menus", t("navigation.saved_menus"), Archive],
+          ] as const
+        ).map(([destination, label, Icon]) => (
+          <Fragment key={destination}>
+            {destination === "/saved-menus" && <hr className="my-2xs border-border" />}
+            <NavLink
+              to={destination}
+              end
+              className={({ isActive }) =>
+                buttonVariants({
+                  variant: isActive ? "default" : "ghost",
+                  className: "min-h-11 w-full justify-start",
+                })
+              }
+              onClick={(event) => {
+                if (
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                closeThen(() =>
+                  navigate(destination, { replace: destination === location.pathname }),
+                );
+              }}
+            >
+              <Icon aria-hidden="true" />
+              {label}
+            </NavLink>
+          </Fragment>
+        ))}
+      </nav>
+      <hr className="my-2xs border-border" />
+      <Button
+        variant="ghost"
+        className="min-h-11 w-full justify-start"
+        onClick={() => closeThen(openCreateMeal)}
+      >
+        <Plus aria-hidden="true" />
+        {t("app_header.add_meal_action")}
+      </Button>
+      <hr className="my-2xs border-border" />
+      <div role="group" aria-label={t("app_header.language")} className="flex gap-2xs">
+        {(
+          [
+            ["en", "English"],
+            ["es", "Español"],
+          ] as const
+        ).map(([code, label]) => (
+          <Button
+            key={code}
+            lang={code}
+            variant={locale === code ? "default" : "ghost"}
+            size="sm"
+            className="min-h-11 flex-1"
+            aria-pressed={locale === code}
+            onClick={() => setLocale(code)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (isMobile) {
+    return (
+      <Drawer open={open} onOpenChange={setOpen}>
+        <DrawerTrigger asChild>{trigger}</DrawerTrigger>
+        <DrawerContent
+          aria-describedby={undefined}
+          className="max-w-none gap-xs"
+          onOpenAutoFocus={onOpenAutoFocus}
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
+          <DrawerHandle />
+          <DrawerTitle className="sr-only">{menuLabel}</DrawerTitle>
+          {actions}
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="w-64 max-w-[calc(100vw_-_2_*_var(--space-md))] p-xs"
+        aria-label={menuLabel}
+        onOpenAutoFocus={onOpenAutoFocus}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        {actions}
+      </PopoverContent>
+    </Popover>
+  );
+}
