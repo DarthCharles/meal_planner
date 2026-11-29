@@ -31,6 +31,18 @@ if ! command -v npm >/dev/null 2>&1; then
   exit 1
 fi
 
+if ! command -v lsof >/dev/null 2>&1; then
+  echo "Error: lsof is required to check for occupied ports." >&2
+  exit 1
+fi
+
+for port in "$API_PORT" "$CLIENT_PORT"; do
+  if [[ ! "$port" =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1 || 10#$port > 65535 )); then
+    echo "Error: API_PORT and CLIENT_PORT must be TCP port numbers from 1 to 65535." >&2
+    exit 1
+  fi
+done
+
 if [ "${1:-}" = "--lan" ]; then
   if [ -z "${LAN_IP:-}" ]; then
     LAN_IP="$(ruby -rsocket -e '
@@ -53,6 +65,63 @@ if [ "${1:-}" = "--lan" ]; then
   export DEV_CLIENT_ORIGIN="http://${CLIENT_HOST}:${CLIENT_PORT}"
   export VITE_API_URL="http://${API_HOST}:${API_PORT}"
 fi
+
+find_listeners() {
+  local listeners
+  if listeners="$(lsof -nP -Fpcn -iTCP:"$API_PORT" -iTCP:"$CLIENT_PORT" -sTCP:LISTEN 2>&1)"; then
+    printf '%s\n' "$listeners"
+  elif [ -n "$listeners" ]; then
+    printf 'Error checking development ports:\n%s\n' "$listeners" >&2
+    return 1
+  fi
+}
+
+clear_occupied_ports() {
+  local listeners current field pid process answer attempt
+  local pids=()
+
+  listeners="$(find_listeners)" || return 1
+  [ -n "$listeners" ] || return 0
+
+  echo "Development ports are occupied:" >&2
+  while IFS= read -r field; do
+    case "$field" in
+      p[0-9]*) pid="${field#p}"; pids+=("$pid") ;;
+      c*) process="${field#c}" ;;
+      n*) printf '  %s (PID %s) listening on %s\n' "$process" "$pid" "${field#n}" >&2 ;;
+    esac
+  done <<< "$listeners"
+
+  if [ ! -t 0 ]; then
+    echo "Error: Run bin/dev in a terminal to approve termination, or choose different ports." >&2
+    return 1
+  fi
+
+  printf 'Terminate the listed processes and start both servers? [y/N] ' >&2
+  if ! IFS= read -r answer || [[ ! "$answer" =~ ^([yY]|[yY][eE][sS])$ ]]; then
+    echo "Startup cancelled." >&2
+    return 1
+  fi
+
+  current="$(find_listeners)" || return 1
+  [ -n "$current" ] || return 0
+  if [ "$current" != "$listeners" ]; then
+    echo "Error: The port listeners changed. Run bin/dev again to review them." >&2
+    return 1
+  fi
+
+  kill -TERM "${pids[@]}" || return 1
+  for (( attempt = 0; attempt < 5; attempt++ )); do
+    sleep 1
+    current="$(find_listeners)" || return 1
+    [ -n "$current" ] || return 0
+  done
+
+  echo "Error: Development ports are still occupied after requesting termination." >&2
+  return 1
+}
+
+clear_occupied_ports || exit 1
 
 if [ ! -d "$ROOT_DIR/client/node_modules" ]; then
   echo "Warning: client dependencies are missing. Run 'cd client && npm install'." >&2
@@ -89,11 +158,7 @@ api_pid=$!
 echo "Starting Vite client at http://${CLIENT_HOST}:${CLIENT_PORT}"
 (
   cd "$ROOT_DIR/client" || exit 1
-  vite_args=(--host "$CLIENT_HOST" --port "$CLIENT_PORT")
-  if [ "${1:-}" = "--lan" ]; then
-    vite_args+=(--strictPort)
-  fi
-  exec npm run dev -- "${vite_args[@]}"
+  exec npm run dev -- --host "$CLIENT_HOST" --port "$CLIENT_PORT" --strictPort
 ) &
 client_pid=$!
 

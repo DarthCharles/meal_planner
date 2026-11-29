@@ -61,6 +61,12 @@ example:
 API_PORT=3001 CLIENT_PORT=5174 bin/dev
 ```
 
+`bin/dev` uses `lsof` to check both configured TCP ports before startup. If
+either port has a listener, it displays the process name, PID, and address
+and asks whether to terminate the listed processes. Enter `y` to send them
+`SIGTERM` and start both servers once the ports are free. Press Enter to
+cancel. With no interactive terminal, an occupied port stops startup.
+
 To open the development app on a phone connected to the same Wi-Fi, run:
 
 ```bash
