@@ -23,9 +23,13 @@ export function useShoppingList(id: number) {
 export function useMenuHome(now: Date) {
   const { locale } = useI18n();
   const date = localDateKey(now);
+  const weekStart = nextGenerationWeek(now).from;
   return useQuery({
-    queryKey: [...queryKeys.menuHome, date, nextGenerationWeek(now).from, locale],
+    queryKey: [...queryKeys.menuHome, date, weekStart, locale],
     queryFn: ({ signal }) => api.getMenuHome(date, locale, signal),
+    // Keep the preview opener mounted while the same menu reloads in another language.
+    placeholderData: (previous, query) =>
+      query?.queryKey[2] === date && query.queryKey[3] === weekStart ? previous : undefined,
   });
 }
 
