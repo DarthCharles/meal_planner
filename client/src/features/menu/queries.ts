@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
 import {
   useIsMutating,
@@ -8,7 +10,7 @@ import {
 } from "@tanstack/react-query";
 import { compareDesc, parseISO } from "date-fns";
 
-import { api } from "../../api";
+import { api, ApiError } from "../../api";
 import { type Locale, t, useI18n } from "../../i18n";
 import { queryKeys } from "../../queryKeys";
 import type { MealSwapAssignments, Menu, MenuHome, MenuSummary } from "../../types";
@@ -92,11 +94,29 @@ export async function updateCachedMenus(
   }
 }
 
-type SwapVariables = { assignments: MealSwapAssignments; locale: Locale };
+type SwapVariables = { menuId: number; assignments: MealSwapAssignments; locale: Locale };
 
-export function useSwapMenuMeals(menuId: number) {
+async function refreshMenusAfterSwap(client: QueryClient, menuId: number, status: number) {
+  const filters: QueryFilters[] = [
+    { queryKey: queryKeys.menu(menuId) },
+    {
+      queryKey: queryKeys.menuHome,
+      predicate: (query) => {
+        const home = query.state.data as MenuHome | undefined;
+        return status === 404 || !home || home.current_menu?.id === menuId;
+      },
+    },
+  ];
+  if (status === 404) filters.push({ queryKey: queryKeys.menuSummaries });
+
+  await Promise.all(filters.map((filter) => client.cancelQueries(filter)));
+  await Promise.all(filters.map((filter) => client.invalidateQueries(filter)));
+}
+
+export function useSwapMenuMeals(menuId = 0) {
   const client = useQueryClient();
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
+  const [missingMenuId, setMissingMenuId] = useState<number>();
   const mutationKey = [...queryKeys.menu(menuId), "swap"];
   const pendingFilter = { mutationKey, exact: true, status: "pending" as const };
   const isSaving = useIsMutating(pendingFilter) > 0;
@@ -104,9 +124,9 @@ export function useSwapMenuMeals(menuId: number) {
     filters: pendingFilter,
     select: ({ state }) => (state.variables as SwapVariables).assignments[1].assignment_id,
   });
-  const { mutate, isSuccess, isError, variables, reset } = useMutation({
+  const { mutate, isSuccess, error, variables, reset } = useMutation({
     mutationKey,
-    mutationFn: ({ assignments, locale }: SwapVariables) =>
+    mutationFn: ({ menuId, assignments, locale }: SwapVariables) =>
       api.swapMenuMeals(menuId, assignments, locale),
     onSuccess: async (menu, { locale }) => {
       await updateCachedMenus(
@@ -115,21 +135,49 @@ export function useSwapMenuMeals(menuId: number) {
         { menu, locale },
       );
     },
+    onError: async (error, { menuId }) => {
+      if (!(error instanceof ApiError)) return;
+      if (error.status === 404 && error.code === "menu_not_found") setMissingMenuId(menuId);
+      if (error.status === 409 || error.status === 404) {
+        await refreshMenusAfterSwap(client, menuId, error.status);
+      }
+    },
   });
 
   function submitSwap(assignments: MealSwapAssignments) {
     if (client.isMutating(pendingFilter)) return;
-    mutate({ assignments, locale });
+    setMissingMenuId(undefined);
+    mutate({ menuId, assignments, locale });
     return true;
   }
 
+  function failureMessage(error: Error) {
+    if (error instanceof ApiError) {
+      if (error.status === 409) return t("menu.swap.stale_assignment");
+      if (error.status === 404 && error.code === "menu_not_found") {
+        return t("menu.swap.menu_not_found");
+      }
+      if (error.status === 404 && error.code === "assignment_not_found") {
+        return t("menu.swap.assignment_not_found");
+      }
+    }
+    return error.message || t("menu.swap.failed");
+  }
+
+  const currentSwap = variables?.menuId === menuId ? variables : undefined;
   return {
     submitSwap,
     reset,
     isSaving,
-    destinationId: pendingDestination ?? variables?.assignments[1].assignment_id,
-    isSuccess,
-    isError,
+    destinationId: pendingDestination ?? currentSwap?.assignments[1].assignment_id,
+    feedback: isSaving
+      ? t("menu.swap.saving")
+      : currentSwap && error
+        ? failureMessage(error)
+        : currentSwap && isSuccess
+          ? t("menu.swap.saved")
+          : undefined,
+    showMissingMenuNotice: missingMenuId !== undefined && missingMenuId !== menuId,
   };
 }
 

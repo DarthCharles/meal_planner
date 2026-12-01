@@ -74,6 +74,10 @@ other slot, and each day can contain a recipe only once. Select the source
 again or press Escape to clear the selection. The schedule
 updates after the save succeeds, including Today and the shopping list's recipe
 weekdays. Shopping quantities and checked items are preserved.
+If the schedule changed or a menu or scheduled meal disappeared, the app
+refreshes the affected menu data and explains why the swap failed. If that
+refresh fails, select **Try again** to reload the schedule before swapping.
+Other save failures leave the confirmed schedule available for a new swap.
 
 Below 760px, Saved Menus opens directly to the selected week and its shopping
 list action. **Change week** opens the archive picker. Selecting a week or using

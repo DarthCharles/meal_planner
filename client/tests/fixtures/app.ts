@@ -76,6 +76,11 @@ type MockApi = {
     body: { assignments: MealSwapAssignments };
   }[];
   mealSwapBarrier?: Promise<void>;
+  mealSwapError?: {
+    status: number;
+    code?: string;
+    errors?: string | Record<string, string[]>;
+  };
   localizedMenus: Partial<Record<"en" | "es", Menu[]>>;
   requests: { path: string; language: string | undefined }[];
   meals: Meal[];
@@ -331,6 +336,10 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
           const body = request.postDataJSON() as { assignments: MealSwapAssignments };
           api.mealSwaps.push({ id, language, body });
           await api.mealSwapBarrier;
+          if (api.mealSwapError) {
+            const { status, code, errors } = api.mealSwapError;
+            return void (await route.fulfill({ status, json: { code, errors }, headers }));
+          }
           const selected = api.menus.find((menu) => menu.id === id);
           if (!selected) return void (await fail("Menu not found"));
           const rows = selected.days.flatMap((day) => day.meals);

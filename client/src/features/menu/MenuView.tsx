@@ -6,18 +6,25 @@ import { dayLabel, weekdays } from "../meals/preferredDays";
 import { DayCard } from "./DayCard";
 import { mealSwapAssignments, swapPartners, swapSchedule } from "./mealSwaps";
 import { isCurrentMenu, localWeekday, menuDayDate } from "./menuDates";
-import { useSwapMenuMeals } from "./queries";
+import type { useSwapMenuMeals } from "./queries";
+
+type SwapControls = Pick<
+  ReturnType<typeof useSwapMenuMeals>,
+  "submitSwap" | "reset" | "isSaving" | "destinationId" | "feedback"
+>;
 
 export function MenuView({
   menu,
   loading,
   onOpenMeal,
   selectionEnabled = true,
+  swap,
 }: {
   menu: Menu | null;
   loading: boolean;
   onOpenMeal: (meal: Meal) => void;
   selectionEnabled?: boolean;
+  swap?: SwapControls;
 }) {
   if (loading)
     return (
@@ -27,13 +34,14 @@ export function MenuView({
         <div className="h-[330px] animate-shimmer rounded-[20px] bg-skeleton bg-size-[200%_100%]"></div>
       </div>
     );
-  if (!menu?.days.length) return null;
+  if (!menu || !swap) return null;
   return (
     <WeeklyMenu
       key={menu.id}
       menu={menu}
       onOpenMeal={onOpenMeal}
       selectionEnabled={selectionEnabled}
+      swap={swap}
     />
   );
 }
@@ -42,15 +50,15 @@ function WeeklyMenu({
   menu,
   onOpenMeal,
   selectionEnabled,
+  swap,
 }: {
   menu: Menu;
   onOpenMeal: (meal: Meal) => void;
   selectionEnabled: boolean;
+  swap: SwapControls;
 }) {
   const { t } = useI18n();
-  const { submitSwap, reset, isSaving, destinationId, isSuccess, isError } = useSwapMenuMeals(
-    menu.id,
-  );
+  const { submitSwap, reset, isSaving, destinationId, feedback } = swap;
   const [selection, setSelection] = useState<{
     assignmentId: number;
     mealId: number;
@@ -111,13 +119,6 @@ function WeeklyMenu({
     }
   }
 
-  const feedback = isSaving
-    ? t("menu.swap.saving")
-    : isSuccess
-      ? t("menu.swap.saved")
-      : isError
-        ? t("menu.swap.failed")
-        : undefined;
   const hasFeedbackRow =
     destinationId !== undefined &&
     menu.days.some((day) => day.meals.some((meal) => meal.assignment_id === destinationId));

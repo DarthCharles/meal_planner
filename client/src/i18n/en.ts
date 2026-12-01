@@ -274,6 +274,10 @@ export const en = {
       saving: "Saving meal swap…",
       saved: "Meals swapped.",
       failed: "Could not save the meal swap.",
+      stale_assignment: "This menu changed before the swap could be saved.",
+      menu_not_found: "Could not save the swap because this menu is no longer available.",
+      assignment_not_found:
+        "Could not save the swap because a scheduled meal is no longer in this menu.",
     },
     day_card: {
       today: "Today",

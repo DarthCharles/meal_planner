@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import type { MealSwapAssignments, ScheduledMeal } from "../src/types";
+import type { MealSwapAssignments, Menu, ScheduledMeal } from "../src/types";
 import { expect, navigateTo, test } from "./fixtures/app";
 import { copyScheduledDay, meals } from "./fixtures/data";
 
@@ -345,3 +345,255 @@ for (const reason of invalidPairs) {
     expect(api.mealSwaps.map(({ body }) => body.assignments)).toEqual([expected]);
   });
 }
+
+test.describe("Phase 3 swap recovery", () => {
+  function breakfastPair(menu: Menu) {
+    const [monday, tuesday] = menu.days;
+    const source = monday.meals[0];
+    const destination = { ...tuesday.meals[2], meal_type_id: 1, meal_type: "breakfast" };
+    monday.meals = [source];
+    tuesday.meals = [destination];
+    menu.days = [monday, tuesday];
+    return { source, destination };
+  }
+
+  function deferRead() {
+    let finish!: () => void;
+    const barrier = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    return { barrier, finish };
+  }
+
+  test("refreshes a conflicted schedule before allowing a new swap", async ({ page, api }) => {
+    const [menu] = api.menus;
+    const { source, destination } = breakfastPair(menu);
+    const updated = { ...source, ...meals[1], meal_types: ["breakfast"] };
+    const { barrier, finish } = deferRead();
+    await page.goto("/saved-menus");
+    await expect(handle(page, source, "Monday", "Breakfast")).toBeEnabled();
+    await navigateTo(page, "My menu");
+    const sourceHandle = handle(page, source, "Monday", "Breakfast");
+    await expect(sourceHandle).toBeEnabled();
+    const homeReads = api.reads["/menus/home"];
+    const summariesReads = api.reads["/menus/summaries"];
+    const detailPath = `/menus/${menu.id}`;
+    const detailReads = api.reads[detailPath];
+    api.mealSwapError = {
+      status: 409,
+      code: "stale_assignment",
+      errors: { assignments: ["Stale recipe IDs"] },
+    };
+    api.readBarriers["/menus/home"] = barrier;
+    menu.days[0].meals[0] = updated;
+
+    try {
+      await sourceHandle.click();
+      await handle(page, destination, "Tuesday", "Breakfast").click();
+      await expect.poll(() => api.reads["/menus/home"]).toBe(homeReads + 1);
+      await expect(recipeButton(page, "Monday", source, "Breakfast")).toBeVisible();
+      await expect(recipeButton(page, "Tuesday", destination, "Breakfast")).toBeVisible();
+      await expect(sourceHandle).toBeDisabled();
+      expect(api.reads["/menus/summaries"]).toBe(summariesReads);
+    } finally {
+      finish();
+    }
+
+    const message = "This menu changed before the swap could be saved.";
+    await expect(dayCard(page, "Tuesday").getByText(message)).toBeVisible();
+    await expect(recipeButton(page, "Monday", updated, "Breakfast")).toBeVisible();
+    await expect(recipeButton(page, "Monday", destination, "Breakfast")).toHaveCount(0);
+    await expect(handle(page, updated, "Monday", "Breakfast")).toBeEnabled();
+
+    await navigateTo(page, "Saved Menus");
+    await expect.poll(() => api.reads[detailPath]).toBeGreaterThan(detailReads);
+    api.mealSwapError = undefined;
+    await handle(page, updated, "Monday", "Breakfast").click();
+    await handle(page, destination, "Tuesday", "Breakfast").click();
+    await expect(dayCard(page, "Tuesday").getByText("Meals swapped.")).toBeVisible();
+    expect(api.mealSwaps.map(({ body }) => body.assignments)).toEqual([
+      swapEntries(source, destination),
+      swapEntries(updated, destination),
+    ]);
+  });
+
+  test("refreshes a missing assignment and announces the failure in Spanish", async ({
+    page,
+    api,
+  }) => {
+    const [menu] = api.menus;
+    const { source, destination } = breakfastPair(menu);
+    await page.goto("/saved-menus");
+    await expect(handle(page, source, "Monday", "Breakfast")).toBeEnabled();
+    await chooseLanguage(page, "Español");
+    const spanishHandle = (meal: ScheduledMeal, day: string) =>
+      page.getByRole("button", {
+        name: `Intercambiar ${meal.name}, ${day}, Desayuno`,
+        exact: true,
+      });
+    const sourceHandle = spanishHandle(source, "Lunes");
+    const destinationHandle = spanishHandle(destination, "Martes");
+    await expect(sourceHandle).toBeEnabled();
+    const detailPath = `/menus/${menu.id}`;
+    const detailReads = api.reads[detailPath];
+    const summariesReads = api.reads["/menus/summaries"];
+    api.mealSwapError = { status: 404, code: "assignment_not_found" };
+    menu.days[1].meals = [];
+
+    await sourceHandle.click();
+    await destinationHandle.click();
+    await expect(
+      page.getByText(
+        "No se pudo guardar el intercambio porque una de las comidas programadas ya no está en este menú.",
+      ),
+    ).toBeVisible();
+    await expect(
+      dayCard(page, "Lunes").getByRole("button", { name: new RegExp(source.name) }),
+    ).toBeVisible();
+    await expect(destinationHandle).toHaveCount(0);
+    await expect(sourceHandle).toHaveCount(0);
+    expect(api.reads[detailPath]).toBe(detailReads + 1);
+    expect(api.reads["/menus/summaries"]).toBe(summariesReads + 1);
+    expect(api.mealSwaps).toHaveLength(1);
+    expect(api.mealSwaps[0].language).toBe("es");
+  });
+
+  test("keeps the missing-menu notice when Saved Menus selects a fallback week", async ({
+    page,
+    api,
+  }) => {
+    const [menu] = api.menus;
+    const { source, destination } = breakfastPair(menu);
+    const older = { ...menu, id: 2, from: "2026-10-12", to: "2026-10-18" };
+    older.days = menu.days.map((day) => copyScheduledDay(day, older.id));
+    api.menus.push(older);
+    await page.goto("/");
+    await expect(handle(page, source, "Monday", "Breakfast")).toBeEnabled();
+    await navigateTo(page, "Saved Menus");
+    const sourceHandle = handle(page, source, "Monday", "Breakfast");
+    await expect(sourceHandle).toBeEnabled();
+    const { barrier, finish } = deferRead();
+    const summariesReads = api.reads["/menus/summaries"];
+    const homeReads = api.reads["/menus/home"];
+    const detailPath = `/menus/${menu.id}`;
+    const detailReads = api.reads[detailPath];
+    api.readBarriers["/menus/summaries"] = barrier;
+    api.mealSwapError = { status: 404, code: "menu_not_found" };
+    api.menus = [older];
+
+    try {
+      await sourceHandle.click();
+      await handle(page, destination, "Tuesday", "Breakfast").click();
+      await expect.poll(() => api.reads["/menus/summaries"]).toBe(summariesReads + 1);
+      await expect(page.getByText(`Menu with id ${menu.id} not found`)).toBeVisible();
+      await expect(recipeButton(page, "Monday", source, "Breakfast")).toBeVisible();
+      await expect(sourceHandle).toBeDisabled();
+    } finally {
+      finish();
+    }
+
+    await expect(page.getByRole("button", { name: /Oct 12.*Oct 18/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expect(sourceHandle).toBeEnabled();
+    await expect(
+      page.getByText("Could not save the swap because this menu is no longer available."),
+    ).toBeVisible();
+    expect(api.reads[detailPath]).toBe(detailReads + 1);
+    expect(api.reads[`/menus/${older.id}`]).toBe(1);
+    await navigateTo(page, "My menu");
+    await expect(
+      page.getByRole("heading", { name: "Nothing planned for this week." }),
+    ).toBeVisible();
+    expect(api.reads["/menus/home"]).toBeGreaterThan(homeReads);
+    expect(api.mealSwaps).toHaveLength(1);
+  });
+
+  for (const { status, errors, message } of [
+    {
+      status: 422,
+      errors: "The two meals could not be swapped.",
+      message: "The two meals could not be swapped.",
+    },
+    { status: 500, errors: "", message: "Could not save the meal swap." },
+  ]) {
+    test(`keeps the schedule available after an ordinary ${status} save failure`, async ({
+      page,
+      api,
+    }) => {
+      const { source, destination } = breakfastPair(api.menus[0]);
+      api.mealSwapError = { status, errors };
+      await page.goto("/");
+      const sourceHandle = handle(page, source, "Monday", "Breakfast");
+      const destinationHandle = handle(page, destination, "Tuesday", "Breakfast");
+      await expect(sourceHandle).toBeEnabled();
+      const reads = { ...api.reads };
+      await sourceHandle.click();
+      await destinationHandle.click();
+      await expect(dayCard(page, "Tuesday").getByText(message, { exact: true })).toBeVisible();
+      await expect(recipeButton(page, "Monday", source, "Breakfast")).toBeVisible();
+      await expect(recipeButton(page, "Tuesday", destination, "Breakfast")).toBeVisible();
+      await expect(sourceHandle).toBeEnabled();
+      expect(api.reads).toEqual(reads);
+      expect(api.mealSwaps).toHaveLength(1);
+      api.mealSwapError = undefined;
+      await sourceHandle.click();
+      await destinationHandle.click();
+      await expect(dayCard(page, "Tuesday").getByText("Meals swapped.")).toBeVisible();
+      expect(api.mealSwaps.map(({ body }) => body.assignments)).toEqual([
+        swapEntries(source, destination),
+        swapEntries(source, destination),
+      ]);
+    });
+  }
+
+  for (const screen of ["Home", "Saved Menus"]) {
+    test(`keeps swapping disabled on ${screen} until a failed recovery read succeeds`, async ({
+      page,
+      api,
+    }) => {
+      const [menu] = api.menus;
+      const { source, destination } = breakfastPair(menu);
+      const home = screen === "Home";
+      const path = home ? "/menus/home" : `/menus/${menu.id}`;
+      await page.goto(home ? "/" : "/saved-menus");
+      const sourceHandle = handle(page, source, "Monday", "Breakfast");
+      const destinationHandle = handle(page, destination, "Tuesday", "Breakfast");
+      await expect(sourceHandle).toBeEnabled();
+      const initialReads = api.reads[path];
+      api.mealSwapError = { status: 409, code: "stale_assignment" };
+      api.readErrors[path] = "Read unavailable";
+      await sourceHandle.click();
+      await destinationHandle.click();
+      await expect(
+        page.getByText("This menu changed before the swap could be saved."),
+      ).toBeVisible();
+      await expect(
+        page.getByText(
+          home
+            ? "We couldn’t refresh your menu. Your last loaded plan is still here."
+            : "Read unavailable",
+        ),
+      ).toBeVisible();
+      await expect(recipeButton(page, "Monday", source, "Breakfast")).toBeVisible();
+      await expect(recipeButton(page, "Tuesday", destination, "Breakfast")).toBeVisible();
+      await expect(sourceHandle).toBeDisabled();
+      expect(api.reads[path]).toBe(initialReads + 1);
+
+      const { barrier, finish } = deferRead();
+      api.readBarriers[path] = barrier;
+      delete api.readErrors[path];
+      try {
+        await page.getByRole("button", { name: "Try again", exact: true }).click();
+        await expect.poll(() => api.reads[path]).toBe(initialReads + 2);
+        await expect(sourceHandle).toBeDisabled();
+        await expect(recipeButton(page, "Monday", source, "Breakfast")).toBeVisible();
+      } finally {
+        finish();
+      }
+      await expect(sourceHandle).toBeEnabled();
+      expect(api.mealSwaps).toHaveLength(1);
+    });
+  }
+});

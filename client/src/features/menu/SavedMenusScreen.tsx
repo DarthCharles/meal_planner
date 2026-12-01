@@ -9,7 +9,7 @@ import { useI18n } from "../../i18n";
 import { useMealDialog } from "../meals/useMealDialog";
 import { formatCompactMenuDateRange, formatMenuDateRange, menuPeriod } from "./menuDates";
 import { MenuView } from "./MenuView";
-import { useMenu, useMenuSummaries } from "./queries";
+import { useMenu, useMenuSummaries, useSwapMenuMeals } from "./queries";
 
 export function SavedMenusScreen() {
   const { t } = useI18n();
@@ -37,7 +37,9 @@ export function SavedMenusScreen() {
     error: menuError,
     refetch: refetchMenu,
     isFetching: fetchingMenu,
+    fetchStatus: menuFetchStatus,
   } = useMenu(selected?.id ?? 0);
+  const swap = useSwapMenuMeals(selected?.id);
 
   useLayoutEffect(() => {
     if (showWeekPicker) {
@@ -69,6 +71,11 @@ export function SavedMenusScreen() {
           {t("menu.saved.saved_intro")}
         </p>
       </header>
+      {swap.showMissingMenuNotice && (
+        <div className="mb-md">
+          <Notice>{t("menu.swap.menu_not_found")}</Notice>
+        </div>
+      )}
       {error && (
         <div className="mb-lg space-y-sm">
           <Notice>{error.message}</Notice>
@@ -191,7 +198,8 @@ export function SavedMenusScreen() {
                   menu={menu}
                   loading={false}
                   onOpenMeal={openMeal}
-                  selectionEnabled={!showWeekPicker}
+                  selectionEnabled={!showWeekPicker && !menuError && menuFetchStatus === "idle"}
+                  swap={swap}
                 />
               )}
             </section>

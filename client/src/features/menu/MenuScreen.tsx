@@ -7,20 +7,29 @@ import { useMealDialog } from "../meals/useMealDialog";
 import { MenuHero } from "./MenuHero";
 import { MenuView } from "./MenuView";
 import { NextWeekPlan } from "./NextWeekPlan";
-import { useGenerateMenu, useMenuHome } from "./queries";
+import { useGenerateMenu, useMenuHome, useSwapMenuMeals } from "./queries";
 
 export function MenuScreen() {
   const { t } = useI18n();
   const { openMeal, openCreateMeal } = useMealDialog();
   const now = new Date();
-  const { data: home, isPending: loading, isError, isFetching, refetch } = useMenuHome(now);
+  const {
+    data: home,
+    isPending: loading,
+    isError,
+    isFetching,
+    fetchStatus,
+    refetch,
+  } = useMenuHome(now);
   const { mutate: generateMenu, isPending: generating, error: generationError } = useGenerateMenu();
   const currentMenu = home?.current_menu;
+  const swap = useSwapMenuMeals(currentMenu?.id);
   const canAddRecipe = !!home && !currentMenu && home.next_week_menu_id === null;
   const firstRecipe = canAddRecipe && home?.has_meals === false;
 
   return (
     <div className="space-y-lg tablet:space-y-xl">
+      {swap.showMissingMenuNotice && <Notice>{t("menu.swap.menu_not_found")}</Notice>}
       {isError && (
         <div className="my-sm space-y-sm">
           <Notice>{t(home ? "menu.screen.refresh_error" : "menu.screen.load_error")}</Notice>
@@ -78,7 +87,13 @@ export function MenuScreen() {
                 </div>
               </Notice>
             )}
-            <MenuView menu={currentMenu} loading={false} onOpenMeal={openMeal} />
+            <MenuView
+              menu={currentMenu}
+              loading={false}
+              onOpenMeal={openMeal}
+              selectionEnabled={!isError && fetchStatus === "idle"}
+              swap={swap}
+            />
           </section>
         </>
       )}

@@ -276,6 +276,10 @@ export const es: typeof en = {
       saving: "Guardando el intercambio…",
       saved: "Se intercambiaron las comidas.",
       failed: "No se pudo guardar el intercambio.",
+      stale_assignment: "El menú cambió antes de que se pudiera guardar el intercambio.",
+      menu_not_found: "No se pudo guardar el intercambio porque este menú ya no está disponible.",
+      assignment_not_found:
+        "No se pudo guardar el intercambio porque una de las comidas programadas ya no está en este menú.",
     },
     day_card: {
       today: "Hoy",
