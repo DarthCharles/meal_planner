@@ -269,6 +269,14 @@ export const es: typeof en = {
     },
   },
   menu: {
+    swap: {
+      handle: "Intercambiar %{name}, %{day}, %{type}",
+      prompt: "Seleccionaste %{name} del %{day}. Elige una comida de otro día.",
+      canceled: "Se canceló el intercambio.",
+      saving: "Guardando el intercambio…",
+      saved: "Se intercambiaron las comidas.",
+      failed: "No se pudo guardar el intercambio.",
+    },
     day_card: {
       today: "Hoy",
     },

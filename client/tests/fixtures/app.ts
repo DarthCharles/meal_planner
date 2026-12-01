@@ -26,6 +26,7 @@ import type {
   IngredientShoppingProfilePayload,
   Meal,
   MealPayload,
+  MealSwapAssignments,
   MeasurementReference,
   Menu,
   MenuHome,
@@ -69,6 +70,12 @@ type MockApi = {
   menuSaves: { id: number; people_count: number }[];
   menuSaveError: string | null;
   menuSaveBarrier?: Promise<void>;
+  mealSwaps: {
+    id: number;
+    language: string | undefined;
+    body: { assignments: MealSwapAssignments };
+  }[];
+  mealSwapBarrier?: Promise<void>;
   localizedMenus: Partial<Record<"en" | "es", Menu[]>>;
   requests: { path: string; language: string | undefined }[];
   meals: Meal[];
@@ -111,6 +118,7 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
         localizedMenus: {},
         menuSaves: [],
         menuSaveError: null,
+        mealSwaps: [],
         requests: [],
         meals: structuredClone(meals),
         ingredients: [
@@ -317,6 +325,49 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
                   .map(({ id, name }) => ({ id, name })),
               })),
             ));
+        }
+        if (/^\/menus\/\d+\/meal_assignments$/.test(path) && request.method() === "PATCH") {
+          const id = Number(path.split("/")[2]);
+          const body = request.postDataJSON() as { assignments: MealSwapAssignments };
+          api.mealSwaps.push({ id, language, body });
+          await api.mealSwapBarrier;
+          const selected = api.menus.find((menu) => menu.id === id);
+          if (!selected) return void (await fail("Menu not found"));
+          const rows = selected.days.flatMap((day) => day.meals);
+          const replacements = body.assignments.map((entry) => ({
+            entry,
+            current: rows.find((meal) => meal.assignment_id === entry.assignment_id),
+            incoming: rows.find((meal) => meal.id === entry.meal_id),
+          }));
+          if (
+            replacements.some(
+              ({ entry, current, incoming }) => current?.id !== entry.expected_meal_id || !incoming,
+            )
+          )
+            return void (await fail("Invalid mocked meal swap"));
+
+          for (const menus of [api.menus, ...Object.values(api.localizedMenus)]) {
+            const menu = menus?.find((menu) => menu.id === id);
+            if (!menu) continue;
+            menu.days = menu.days.map((day) => ({
+              ...day,
+              meals: day.meals.map((meal) => {
+                const incoming = replacements.find(
+                  ({ entry }) => entry.assignment_id === meal.assignment_id,
+                )?.incoming;
+                return incoming
+                  ? {
+                      ...withPackageSizes(incoming),
+                      assignment_id: meal.assignment_id,
+                      meal_type_id: meal.meal_type_id,
+                      meal_type: meal.meal_type,
+                    }
+                  : meal;
+              }),
+            }));
+          }
+          const localized = api.localizedMenus[language === "es" ? "es" : "en"];
+          return void (await respond(localized?.find((menu) => menu.id === id) ?? selected));
         }
         if (/^\/menus\/\d+$/.test(path) && request.method() === "PATCH") {
           const id = Number(path.split("/")[2]);

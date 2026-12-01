@@ -7,6 +7,7 @@ import type {
   IngredientShoppingProfilePayload,
   Meal,
   MealPayload,
+  MealSwapAssignments,
   MealTypeOption,
   MeasurementReference,
   Menu,
@@ -59,6 +60,17 @@ function errorFieldLabel(field: string) {
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:3000";
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
@@ -74,7 +86,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(
+    throw new ApiError(
       typeof body.errors === "string"
         ? body.errors
         : body.errors && typeof body.errors === "object"
@@ -85,12 +97,20 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
               )
               .join(". ")
           : t("api.generic_error"),
+      response.status,
+      typeof body.code === "string" ? body.code : undefined,
     );
   }
   return body.data as T;
 }
 
 export const api = {
+  swapMenuMeals: (id: number, assignments: MealSwapAssignments, locale: Locale) =>
+    request<Menu>(`/menus/${id}/meal_assignments`, {
+      method: "PATCH",
+      headers: { "Accept-Language": locale },
+      body: JSON.stringify({ assignments }),
+    }),
   updateMenuPeople: (id: number, people_count: number) =>
     request<Menu>(`/menus/${id}`, { method: "PATCH", body: JSON.stringify({ people_count }) }),
   getShoppingCategories: (signal?: AbortSignal) =>

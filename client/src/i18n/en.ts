@@ -267,6 +267,14 @@ export const en = {
     },
   },
   menu: {
+    swap: {
+      handle: "Swap %{name}, %{day}, %{type}",
+      prompt: "%{name} on %{day} selected. Choose a meal on another day.",
+      canceled: "Swap canceled.",
+      saving: "Saving meal swap…",
+      saved: "Meals swapped.",
+      failed: "Could not save the meal swap.",
+    },
     day_card: {
       today: "Today",
     },

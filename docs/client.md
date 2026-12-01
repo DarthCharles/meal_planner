@@ -68,6 +68,13 @@ offer retry on errors and retain the last successful data during failed refreshe
 Today and the weekly cards label meals by their saved slot in the order returned
 by the server. A meal without a saved slot description uses a generic label.
 Recipe edits preserve the saved slots and their labels.
+In the weekly cards on Home and Saved Menus, select the grip icon at the start
+of a meal row, then select an eligible meal on another day. Each recipe must fit the
+other slot, and each day can contain a recipe only once. Select the source
+again or press Escape to clear the selection. The schedule
+updates after the save succeeds, including Today and the shopping list's recipe
+weekdays. Shopping quantities and checked items are preserved.
+
 Below 760px, Saved Menus opens directly to the selected week and its shopping
 list action. **Change week** opens the archive picker. Selecting a week or using
 **Back to menu** returns to the menu and restores focus to **Change week**.

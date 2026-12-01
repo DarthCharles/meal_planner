@@ -20,6 +20,14 @@ export type ScheduledMeal = Meal & {
   meal_type?: string | null;
 };
 
+export type MealSwapEntry = {
+  assignment_id: number;
+  expected_meal_id: number;
+  meal_id: number;
+};
+
+export type MealSwapAssignments = [MealSwapEntry, MealSwapEntry];
+
 export type Ingredient = {
   id?: number;
   ingredient_id?: number;

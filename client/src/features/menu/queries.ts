@@ -1,11 +1,17 @@
-import type { QueryClient } from "@tanstack/react-query";
-import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryFilters } from "@tanstack/react-query";
+import {
+  useIsMutating,
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { compareDesc, parseISO } from "date-fns";
 
 import { api } from "../../api";
-import { t, useI18n } from "../../i18n";
+import { type Locale, t, useI18n } from "../../i18n";
 import { queryKeys } from "../../queryKeys";
-import type { Menu, MenuHome, MenuSummary } from "../../types";
+import type { MealSwapAssignments, Menu, MenuHome, MenuSummary } from "../../types";
 import { localDateKey, nextGenerationWeek, startsWithinWeek } from "./menuDates";
 
 export function useShoppingList(id: number) {
@@ -49,17 +55,32 @@ export function useMenu(id: number) {
   });
 }
 
-export async function updateCachedMenus(client: QueryClient, updateMenu: (menu: Menu) => Menu) {
-  const filters = [queryKeys.menuDetails, queryKeys.menuHome].map((queryKey) => ({ queryKey }));
+export async function updateCachedMenus(
+  client: QueryClient,
+  updateMenu: (menu: Menu) => Menu,
+  seed?: { menu: Menu; locale: Locale },
+) {
+  const details = { queryKey: seed ? queryKeys.menu(seed.menu.id) : queryKeys.menuDetails };
+  const homeEntries: QueryFilters = {
+    queryKey: queryKeys.menuHome,
+    predicate: (query) => {
+      const home = query.state.data as MenuHome | undefined;
+      return !seed || !home || home.current_menu?.id === seed.menu.id;
+    },
+  };
+  const filters: QueryFilters[] = [details, homeEntries];
   await Promise.all(filters.map((filter) => client.cancelQueries(filter)));
 
-  client.setQueriesData<Menu>(
-    { queryKey: queryKeys.menuDetails },
-    (menu) => menu && updateMenu(menu),
-  );
-  client.setQueriesData<MenuHome>({ queryKey: queryKeys.menuHome }, (home) =>
+  client.setQueriesData<Menu>(details, (menu) => menu && updateMenu(menu));
+  client.setQueriesData<MenuHome>(homeEntries, (home) =>
     home?.current_menu ? { ...home, current_menu: updateMenu(home.current_menu) } : home,
   );
+  if (seed) {
+    client.setQueryData<Menu>(
+      [...queryKeys.menu(seed.menu.id), seed.locale],
+      (menu) => menu ?? seed.menu,
+    );
+  }
 
   // A cancelled initial load has no cached menu to patch.
   for (const filter of filters) {
@@ -69,6 +90,47 @@ export async function updateCachedMenus(client: QueryClient, updateMenu: (menu: 
       predicate: (query) => query.state.status === "pending",
     });
   }
+}
+
+type SwapVariables = { assignments: MealSwapAssignments; locale: Locale };
+
+export function useSwapMenuMeals(menuId: number) {
+  const client = useQueryClient();
+  const { locale } = useI18n();
+  const mutationKey = [...queryKeys.menu(menuId), "swap"];
+  const pendingFilter = { mutationKey, exact: true, status: "pending" as const };
+  const isSaving = useIsMutating(pendingFilter) > 0;
+  const [pendingDestination] = useMutationState({
+    filters: pendingFilter,
+    select: ({ state }) => (state.variables as SwapVariables).assignments[1].assignment_id,
+  });
+  const { mutate, isSuccess, isError, variables, reset } = useMutation({
+    mutationKey,
+    mutationFn: ({ assignments, locale }: SwapVariables) =>
+      api.swapMenuMeals(menuId, assignments, locale),
+    onSuccess: async (menu, { locale }) => {
+      await updateCachedMenus(
+        client,
+        (cached) => (cached.id === menu.id ? { ...cached, days: menu.days } : cached),
+        { menu, locale },
+      );
+    },
+  });
+
+  function submitSwap(assignments: MealSwapAssignments) {
+    if (client.isMutating(pendingFilter)) return;
+    mutate({ assignments, locale });
+    return true;
+  }
+
+  return {
+    submitSwap,
+    reset,
+    isSaving,
+    destinationId: pendingDestination ?? variables?.assignments[1].assignment_id,
+    isSuccess,
+    isError,
+  };
 }
 
 export function useGenerateMenu() {

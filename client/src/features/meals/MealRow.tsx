@@ -1,3 +1,5 @@
+import type { Ref } from "react";
+
 import { Button } from "@darthcharles/greda";
 import { ChevronRight } from "@darthcharles/greda/icons";
 
@@ -8,11 +10,13 @@ import { mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 export function MealRow({
   meal,
   onOpen,
+  buttonRef,
   className = "",
   variant = "default",
 }: {
   meal: ScheduledMeal;
   onOpen: (meal: Meal) => void;
+  buttonRef?: Ref<HTMLButtonElement>;
   className?: string;
   variant?: "default" | "hero";
 }) {
@@ -22,6 +26,7 @@ export function MealRow({
   const label = mealType ? mealTypeLabel(mealType) : t("meals.row.generic_type");
   return (
     <Button
+      ref={buttonRef}
       type="button"
       variant="ghost"
       aria-label={t("meals.row.view_meal", { type: label, name: meal.name })}

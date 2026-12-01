@@ -1,28 +1,38 @@
+import type { ComponentProps } from "react";
+
 import { Card } from "@darthcharles/greda";
 import { utc } from "@date-fns/utc";
 import { formatISO, intlFormat } from "date-fns";
 
 import { formatLocale, useI18n } from "../../i18n";
-import type { Day, Meal } from "../../types";
-import { MealRow } from "../meals/MealRow";
+import type { Day, Meal, ScheduledMeal } from "../../types";
 import { dayLabel } from "../meals/preferredDays";
+import { ScheduledMealRow } from "./ScheduledMealRow";
 
 export function DayCard({
   day,
   date,
   featured,
   onOpenMeal,
+  getSwapControl,
 }: {
   day: Day;
   date: Date;
   featured: boolean;
   onOpenMeal: (meal: Meal) => void;
+  getSwapControl: (
+    meal: ScheduledMeal,
+    weekday: string,
+  ) => Pick<
+    ComponentProps<typeof ScheduledMealRow>,
+    "onSwap" | "available" | "selected" | "isDestination" | "feedback"
+  >;
 }) {
   const { t } = useI18n();
   return (
     <Card
       role="article"
-      className={`rounded-[20px] border bg-card p-md shadow-sm tablet:p-lg ${featured ? "border-action" : "border-border max-[640px]:pb-xs"}`}
+      className={`rounded-[20px] border bg-card px-sm py-xs shadow-sm tablet:px-md tablet:py-sm ${featured ? "border-action" : "border-border"}`}
     >
       <div className="mb-md flex flex-wrap items-baseline justify-between gap-x-sm gap-y-2xs">
         <h4 className="m-0 font-display text-[23px] font-semibold">{dayLabel(day.weekday)}</h4>
@@ -39,11 +49,12 @@ export function DayCard({
       </div>
       <div className="grid gap-3xs">
         {day.meals.map((meal, index) => (
-          <MealRow
+          <ScheduledMealRow
             key={meal.assignment_id ?? `${meal.id}-${index}`}
             meal={meal}
             onOpen={onOpenMeal}
-            className="min-h-[57px] tablet:min-h-[67px]"
+            weekday={day.weekday}
+            {...getSwapControl(meal, day.weekday)}
           />
         ))}
       </div>

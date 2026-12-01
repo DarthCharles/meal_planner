@@ -186,7 +186,14 @@ export function SavedMenusScreen() {
                   </div>
                 </Notice>
               )}
-              {menu && <MenuView menu={menu} loading={false} onOpenMeal={openMeal} />}
+              {menu && (
+                <MenuView
+                  menu={menu}
+                  loading={false}
+                  onOpenMeal={openMeal}
+                  selectionEnabled={!showWeekPicker}
+                />
+              )}
             </section>
           )}
         </div>
