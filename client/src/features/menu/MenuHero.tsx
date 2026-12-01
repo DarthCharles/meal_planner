@@ -6,7 +6,6 @@ import { Link } from "react-router";
 import { formatLocale, useI18n } from "../../i18n";
 import type { Meal, Menu } from "../../types";
 import { MealRow } from "../meals/MealRow";
-import { mealTypeOrder } from "../meals/mealTypes";
 import { calendarDate, formatMenuDateRange, localDateKey, localWeekday } from "./menuDates";
 
 export function MenuHero({
@@ -51,15 +50,10 @@ export function MenuHero({
         <ul className="m-0 grid min-w-0 list-none divide-y divide-border/30 p-0 tablet:col-span-2 tablet:row-start-2 wide:grid-cols-3 wide:divide-x wide:divide-y-0">
           {meals.map((meal, index) => (
             <li
-              key={`${meal.id}-${index}`}
+              key={meal.assignment_id ?? `${meal.id}-${index}`}
               className="flex min-w-0 wide:px-sm wide:first:pl-0 wide:last:pr-0"
             >
-              <MealRow
-                meal={meal}
-                mealType={mealTypeOrder[index]}
-                onOpen={onOpenMeal}
-                variant="hero"
-              />
+              <MealRow meal={meal} onOpen={onOpenMeal} variant="hero" />
             </li>
           ))}
         </ul>

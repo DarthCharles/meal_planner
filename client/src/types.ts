@@ -14,6 +14,12 @@ export type Meal = {
   ingredients: Ingredient[];
 };
 
+export type ScheduledMeal = Meal & {
+  assignment_id?: number;
+  meal_type_id?: number | null;
+  meal_type?: string | null;
+};
+
 export type Ingredient = {
   id?: number;
   ingredient_id?: number;
@@ -29,7 +35,7 @@ export type Ingredient = {
 export type Day = {
   id: number;
   weekday: string;
-  meals: Meal[];
+  meals: ScheduledMeal[];
 };
 
 export type MenuSummary = {

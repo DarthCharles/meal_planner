@@ -248,6 +248,7 @@ export const en = {
       weekend: "Weekend (Friday–Sunday)",
     },
     row: {
+      generic_type: "Meal",
       view_meal: "View %{type}: %{name}",
     },
     screen: {

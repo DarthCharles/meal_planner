@@ -7,6 +7,7 @@ import {
   openEditorFromIndex,
   test,
 } from "./fixtures/app";
+import { copyScheduledDay } from "./fixtures/data";
 
 test("opens a dedicated receipt page and returns to the originating menu", async ({
   page,
@@ -636,7 +637,16 @@ test("ingredient usage lists only distinct meals from the selected menu", async 
   api.menus.push({
     ...structuredClone(api.menus[0]),
     id: 2,
-    days: [{ id: 50, weekday: "Monday", meals: [outsideMeal] }],
+    days: [
+      copyScheduledDay(
+        {
+          id: 50,
+          weekday: "Monday",
+          meals: [{ ...outsideMeal, meal_type_id: 1, meal_type: "breakfast" }],
+        },
+        2,
+      ),
+    ],
   });
   api.shoppingLists[2] = { ...structuredClone(api.shoppingLists[1]), menu_id: 2 };
   await page.goto("/menus/1/shopping-list");

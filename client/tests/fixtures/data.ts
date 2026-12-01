@@ -1,4 +1,5 @@
 import type {
+  Day,
   Meal,
   MealTypeOption,
   Menu,
@@ -47,6 +48,18 @@ export const mealTypes: MealTypeOption[] = [
   ["lunch", 2],
   ["dinner", 3],
 ];
+
+export function copyScheduledDay(day: Day, menuId: number): Day {
+  const copy = structuredClone(day);
+  return {
+    ...copy,
+    meals: copy.meals.map((meal, index) => ({
+      ...meal,
+      assignment_id: menuId * 1_000_000 + day.id * 1_000 + index + 1,
+    })),
+  };
+}
+
 export const units: UnitOption[] = [
   { code: "g", name: "grams", dimension: "mass", canonical_unit: "g", factor: "1" },
   { code: "kg", name: "kilograms", dimension: "mass", canonical_unit: "g", factor: "1000" },
@@ -74,11 +87,20 @@ export const menu: Menu = {
   generation_notices: [],
   from: "2026-10-19T12:00:00Z",
   to: "2026-10-25T12:00:00Z",
-  days: ["Monday", "Tuesday", "Wednesday"].map((weekday, index) => ({
-    id: index + 1,
-    weekday,
-    meals,
-  })),
+  days: ["Monday", "Tuesday", "Wednesday"].map((weekday, index) =>
+    copyScheduledDay(
+      {
+        id: index + 1,
+        weekday,
+        meals: mealTypes.map(([meal_type, meal_type_id], slot) => ({
+          ...meals[slot],
+          meal_type_id,
+          meal_type,
+        })),
+      },
+      1,
+    ),
+  ),
 };
 
 export const shoppingCategories: ShoppingCategory[] = [

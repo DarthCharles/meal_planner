@@ -1,9 +1,10 @@
 import { cancelEditor, editorScreen, expect, navigateTo, test } from "./fixtures/app";
+import { copyScheduledDay } from "./fixtures/data";
 
 test.beforeEach(({ api }) => {
   const menu = api.menus[0];
   for (const [index, weekday] of ["Thursday", "Friday", "Saturday", "Sunday"].entries()) {
-    menu.days.push({ ...structuredClone(menu.days[0]), weekday, id: index + 4 });
+    menu.days.push(copyScheduledDay({ ...menu.days[0], weekday, id: index + 4 }, menu.id));
   }
 });
 
@@ -200,6 +201,7 @@ test("handles a current menu without meals for today", async ({ page, api }) => 
 test("keeps the current week visible when an upcoming plan exists", async ({ page, api }) => {
   const futureMenu = structuredClone(api.menus[0]);
   futureMenu.id = 2;
+  futureMenu.days = futureMenu.days.map((day) => copyScheduledDay(day, futureMenu.id));
   futureMenu.from = "2026-10-26T00:00:00Z";
   futureMenu.to = "2026-11-01T23:59:59Z";
   futureMenu.days[2].meals[0].name = "Next week's breakfast";

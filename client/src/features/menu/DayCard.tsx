@@ -3,10 +3,8 @@ import { utc } from "@date-fns/utc";
 import { formatISO, intlFormat } from "date-fns";
 
 import { formatLocale, useI18n } from "../../i18n";
-import type { Menu } from "../../types";
-import type { Meal } from "../../types";
+import type { Day, Meal } from "../../types";
 import { MealRow } from "../meals/MealRow";
-import { mealTypeOrder } from "../meals/mealTypes";
 import { dayLabel } from "../meals/preferredDays";
 
 export function DayCard({
@@ -15,7 +13,7 @@ export function DayCard({
   featured,
   onOpenMeal,
 }: {
-  day: Menu["days"][number];
+  day: Day;
   date: Date;
   featured: boolean;
   onOpenMeal: (meal: Meal) => void;
@@ -42,9 +40,8 @@ export function DayCard({
       <div className="grid gap-3xs">
         {day.meals.map((meal, index) => (
           <MealRow
-            key={`${meal.id}-${index}`}
+            key={meal.assignment_id ?? `${meal.id}-${index}`}
             meal={meal}
-            mealType={mealTypeOrder[index]}
             onOpen={onOpenMeal}
             className="min-h-[57px] tablet:min-h-[67px]"
           />

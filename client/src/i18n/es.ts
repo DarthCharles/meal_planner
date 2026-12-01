@@ -250,6 +250,7 @@ export const es: typeof en = {
       weekend: "Fin de semana (viernes a domingo)",
     },
     row: {
+      generic_type: "Comida",
       view_meal: "Ver %{type}: %{name}",
     },
     screen: {

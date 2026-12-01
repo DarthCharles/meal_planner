@@ -1,6 +1,7 @@
 import type { Page, TestInfo } from "@playwright/test";
 
 import { expect, test } from "./fixtures/app";
+import { copyScheduledDay } from "./fixtures/data";
 
 async function captureEntry(page: Page, testInfo: TestInfo, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -15,9 +16,9 @@ test(
   async ({ page, api }, testInfo) => {
     const menu = api.menus[0];
     menu.days.push(
-      { ...menu.days[0], id: 5, weekday: "Friday" },
-      { ...menu.days[0], id: 6, weekday: "Saturday" },
-      { ...menu.days[0], id: 7, weekday: "Sunday" },
+      copyScheduledDay({ ...menu.days[0], id: 5, weekday: "Friday" }, menu.id),
+      copyScheduledDay({ ...menu.days[0], id: 6, weekday: "Saturday" }, menu.id),
+      copyScheduledDay({ ...menu.days[0], id: 7, weekday: "Sunday" }, menu.id),
     );
     await page.clock.setFixedTime(new Date("2026-10-23T12:00:00Z"));
     await page.goto("/");

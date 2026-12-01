@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { cancelEditor, expect, test } from "./fixtures/app";
+import { copyScheduledDay } from "./fixtures/data";
 
 async function chooseLanguage(page: Page, language: "English" | "Español") {
   await page.getByRole("button", { name: /^(Menu|Menú)$/ }).click();
@@ -67,8 +68,8 @@ test.describe("Spanish browser preference", () => {
     menu.from = "2026-12-28T00:00:00Z";
     menu.to = "2027-01-03T23:59:59Z";
     menu.days = [
-      { ...menu.days[0], id: 99, weekday: "Sunday" },
-      { ...menu.days[0], id: 22, weekday: "Monday" },
+      copyScheduledDay({ ...menu.days[0], id: 99, weekday: "Sunday" }, menu.id),
+      copyScheduledDay({ ...menu.days[0], id: 22, weekday: "Monday" }, menu.id),
     ];
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", "es");

@@ -65,6 +65,9 @@ Saved Menus fetches `GET /menus/summaries` and loads the selected week via
 reference the live library, so edits appear in past menus. Persisted generation
 notices describe the preferences used at generation time. Both menu screens
 offer retry on errors and retain the last successful data during failed refreshes.
+Today and the weekly cards label meals by their saved slot in the order returned
+by the server. A meal without a saved slot description uses a generic label.
+Recipe edits preserve the saved slots and their labels.
 Below 760px, Saved Menus opens directly to the selected week and its shopping
 list action. **Change week** opens the archive picker. Selecting a week or using
 **Back to menu** returns to the menu and restores focus to **Change week**.

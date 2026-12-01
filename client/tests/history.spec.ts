@@ -1,5 +1,5 @@
 import { editorScreen, expect, navigateTo, test } from "./fixtures/app";
-import { menu } from "./fixtures/data";
+import { copyScheduledDay, menu } from "./fixtures/data";
 
 function savedMenu(id: number, from: string, to: string, name: string) {
   const saved = structuredClone(menu);
@@ -7,11 +7,15 @@ function savedMenu(id: number, from: string, to: string, name: string) {
   saved.from = `${from}T00:00:00Z`;
   saved.to = `${to}T23:59:59Z`;
   saved.days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map(
-    (weekday, index) => ({
-      id: id * 10 + index,
-      weekday,
-      meals: saved.days[0].meals.map((meal, slot) => (slot === 0 ? { ...meal, name } : meal)),
-    }),
+    (weekday, index) =>
+      copyScheduledDay(
+        {
+          id: id * 10 + index,
+          weekday,
+          meals: saved.days[0].meals.map((meal, slot) => (slot === 0 ? { ...meal, name } : meal)),
+        },
+        id,
+      ),
   );
   return saved;
 }

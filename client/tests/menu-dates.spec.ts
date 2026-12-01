@@ -1,4 +1,5 @@
 import { expect, navigateTo, test } from "./fixtures/app";
+import { copyScheduledDay } from "./fixtures/data";
 
 test.use({ timezoneId: "America/Hermosillo" });
 
@@ -30,8 +31,8 @@ for (const week of [
     menu.to = `${week.to}T23:59:59Z`;
     // IDs are reference data, not dates; response ordering must not affect dates.
     menu.days = [
-      { ...menu.days[0], id: 99, weekday: "Sunday" },
-      { ...menu.days[0], id: 22, weekday: "Monday" },
+      copyScheduledDay({ ...menu.days[0], id: 99, weekday: "Sunday" }, menu.id),
+      copyScheduledDay({ ...menu.days[0], id: 22, weekday: "Monday" }, menu.id),
     ];
     await page.goto("/");
     await expect(
@@ -78,10 +79,13 @@ test("requires a new planning action if the UTC week changes during confirmation
 }) => {
   await page.clock.setFixedTime(new Date("2026-10-25T23:59:00Z"));
   const currentMenu = api.menus[0];
-  currentMenu.days.push({ ...currentMenu.days[0], id: 7, weekday: "Sunday" });
+  currentMenu.days.push(
+    copyScheduledDay({ ...currentMenu.days[0], id: 7, weekday: "Sunday" }, currentMenu.id),
+  );
   api.menus.unshift({
     ...structuredClone(currentMenu),
     id: 2,
+    days: currentMenu.days.map((day) => copyScheduledDay(day, 2)),
     from: "2026-10-26T00:00:00Z",
     to: "2026-11-01T23:59:59Z",
   });

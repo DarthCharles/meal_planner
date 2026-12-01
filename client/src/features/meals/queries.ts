@@ -97,7 +97,7 @@ function useSyncSavedMeal() {
       ...menu,
       days: menu.days.map((day) => ({
         ...day,
-        meals: day.meals.map((item) => (item.id === meal.id ? meal : item)),
+        meals: day.meals.map((item) => (item.id === meal.id ? { ...item, ...meal } : item)),
       })),
     }));
     client.setQueriesData<MenuHome>({ queryKey: queryKeys.menuHome }, (home) =>

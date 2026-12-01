@@ -31,7 +31,15 @@ import type {
   MenuHome,
   ShoppingList,
 } from "../../src/types";
-import { meals, mealTypes, menu, shoppingCategories, shoppingList, units } from "./data";
+import {
+  copyScheduledDay,
+  meals,
+  mealTypes,
+  menu,
+  shoppingCategories,
+  shoppingList,
+  units,
+} from "./data";
 
 function nextWeekBounds(now: number) {
   const start = startOfDay(nextMonday(now, { in: utc }));
@@ -334,9 +342,11 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
           const startsInWeek = (item: Menu) =>
             isWithinInterval(parseISO(item.from, { in: utc }), week);
           const existing = api.menus.find(startsInWeek);
+          const id = Math.max(menu.id, ...api.menus.map((item) => item.id)) + 1;
           const generated = {
-            ...structuredClone(menu),
-            id: Math.max(menu.id, ...api.menus.map((item) => item.id)) + 1,
+            ...menu,
+            id,
+            days: menu.days.map((day) => copyScheduledDay(day, id)),
             from: formatRFC3339(week.start, { fractionDigits: 3 }),
             to: formatRFC3339(week.end, { fractionDigits: 3 }),
             people_count: existing?.people_count ?? 1,
@@ -457,7 +467,7 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
         }
         if (
           (path === "/meals" && request.method() === "POST") ||
-          (path === "/meals/1" && request.method() === "PUT")
+          (/^\/meals\/\d+$/.test(path) && request.method() === "PUT")
         ) {
           const body = request.postDataJSON() as MealPayload;
           api.saves.push({ method: request.method(), path, body });
@@ -501,7 +511,7 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
                 ingredient_id: ingredient.id,
               };
             }),
-            id: request.method() === "POST" ? 4 : 1,
+            id: request.method() === "POST" ? 4 : Number(path.split("/").pop()),
             meal_types: mealTypes
               .filter(([, id]) => body.meal_type_ids.includes(id))
               .map(([name]) => name),
@@ -509,13 +519,21 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
           api.meals = api.meals.some((meal) => meal.id === savedMeal.id)
             ? api.meals.map((meal) => (meal.id === savedMeal.id ? savedMeal : meal))
             : [...api.meals, savedMeal];
-          api.menus = api.menus.map((menu) => ({
+          const updateMenu = (menu: Menu): Menu => ({
             ...menu,
             days: menu.days.map((day) => ({
               ...day,
-              meals: day.meals.map((meal) => (meal.id === savedMeal.id ? savedMeal : meal)),
+              meals: day.meals.map((meal) =>
+                meal.id === savedMeal.id ? { ...meal, ...savedMeal } : meal,
+              ),
             })),
-          }));
+          });
+          api.menus = api.menus.map(updateMenu);
+          for (const locale of ["en", "es"] as const) {
+            if (api.localizedMenus[locale]) {
+              api.localizedMenus[locale] = api.localizedMenus[locale].map(updateMenu);
+            }
+          }
           return void (await respond(withPackageSizes(savedMeal)));
         }
         throw new Error(`Unexpected API request: ${request.method()} ${path}`);
