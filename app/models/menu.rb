@@ -4,7 +4,7 @@ class Menu < ApplicationRecord
 
   scope :newest_first, -> { order(from: :desc, id: :desc) }
   scope :with_recipe_details, -> {
-    preload(days: [:weekday, { daily_meals: { meal: Meal::RECIPE_DETAILS } }])
+    preload(days: [:weekday, { daily_meals: [:meal_type, { meal: Meal::RECIPE_DETAILS }] }])
   }
 
   def as_json(options = {})

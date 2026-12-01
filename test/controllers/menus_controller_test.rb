@@ -101,11 +101,15 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     Weekday.find_or_create_by!(name: "monday")
     first = Meal.create!(name: "Breakfast", description: "Steamed", servings: 1, preferred_days: ["monday"])
     second = Meal.create!(name: "Lunch", description: "Steamed", servings: 2)
-    first.meal_types << MealType.find_or_create_by!(description: "breakfast")
+    breakfast = MealType.find_or_create_by!(description: "breakfast")
+    lunch = MealType.find_or_create_by!(description: "lunch")
+    breakfast.update!(schedule_order: 10)
+    lunch.update!(schedule_order: 20)
+    first.meal_types << breakfast
     first.meal_ingredients.create!(ingredient: Ingredient.create!(name: "Rice"),
       unit: Unit.find_or_create_by!(code: "g"), quantity: 100)
-    add_scheduled_meal(current, second, weekday: "monday", position: 1)
-    add_scheduled_meal(current, first, weekday: "monday", position: 0)
+    add_scheduled_meal(current, second, weekday: "monday", meal_type: lunch)
+    add_scheduled_meal(current, first, weekday: "monday", meal_type: breakfast)
 
     home_path = "/menus/home?date=2026-11-16"
     home_before = count_selects { get home_path }
@@ -115,6 +119,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert_nil home.fetch("next_meal_date")
     day_meals = home.dig("current_menu", "days", 0, "meals")
     assert_equal [first.id, second.id], day_meals.map { |meal| meal.fetch("id") }
+    assert_equal [[breakfast.id, "breakfast"], [lunch.id, "lunch"]], day_meals.pluck("meal_type_id", "meal_type")
     assert_equal ["breakfast"], day_meals.first.fetch("meal_types")
     assert_equal ["monday"], day_meals.first.fetch("preferred_days")
     assert_equal "Rice", day_meals.first.dig("ingredients", 0, "name")
@@ -124,7 +129,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     12.times do |index|
       from = current.from - (index + 1).weeks
       archived = Menu.create!(from: from, to: from + 6.days)
-      add_scheduled_meal(archived, first, weekday: "monday")
+      add_scheduled_meal(archived, first, weekday: "monday", meal_type: breakfast)
     end
 
     assert_equal home_before, count_selects { get home_path }
@@ -202,9 +207,9 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
 
   private
 
-  def add_scheduled_meal(menu, meal, weekday:, position: 0)
+  def add_scheduled_meal(menu, meal, weekday:, meal_type: nil)
     day = menu.days.find_or_create_by!(weekday: Weekday.find_or_create_by!(name: weekday))
-    day.daily_meals.create!(meal: meal, position: position)
+    day.daily_meals.create!(meal: meal, meal_type: meal_type)
   end
 
   def count_selects
@@ -218,7 +223,9 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
 
   def create_meal_pool_for_generate
     %w[monday tuesday wednesday thursday friday saturday sunday].each { |n| Weekday.find_or_create_by!(name: n) }
-    %w[breakfast lunch dinner].each { |d| MealType.find_or_create_by!(description: d) }
+    { "breakfast" => 10, "lunch" => 20, "dinner" => 30 }.each do |description, schedule_order|
+      MealType.find_or_create_by!(description: description).update!(schedule_order: schedule_order)
+    end
     Meal.destroy_all
     %w[breakfast lunch dinner].each do |type_name|
       type = MealType.find_by!(description: type_name)

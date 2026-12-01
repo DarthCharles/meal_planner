@@ -8,8 +8,20 @@ en:
     meal_not_found: "Meal with id %{id} not found"
     menu_not_found: "Menu with id %{id} not found"
     invalid_menu_date: "Enter a date in YYYY-MM-DD format."
+    meal_assignments:
+      menu_not_found: "The menu could not be found."
+      assignment_not_found: "A scheduled meal could not be found in this menu."
+      stale_assignment: "The scheduled meal has changed. Reload the menu and try again."
+      invalid_payload: "Send one or two assignments with positive whole number IDs."
+      duplicate_assignment: "Each assignment can appear only once in a request."
+      invalid_swap: "A swap must exchange two different meals on different days."
+      meal_not_found: "The replacement meal could not be found."
+      unassigned_slot: "This scheduled meal has no confirmed time of day."
+      incompatible_meal_type: "The meal is not tagged for this time of day."
+      duplicate_daily_meal: "A meal can only be scheduled once per day."
   menu:
-    insufficient_meals: "Cannot complete the menu. Add meals for each meal time; each day needs three different meals."
+    insufficient_meals: "Cannot complete the menu. Each meal time on a day needs a different eligible recipe."
+    no_scheduled_meal_types: "Cannot complete the menu. No meal times are configured."
     preference_notice: "%{meal} was scheduled on %{weekday} to complete the menu; its preferred days are %{preferred}."
   weekdays:
     monday: "Monday"

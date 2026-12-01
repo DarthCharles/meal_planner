@@ -80,11 +80,13 @@ class LocalizationTest < ActionDispatch::IntegrationTest
   end
 
   test "generation failures are translated and preserve saved menus" do
+    MealType.find_or_create_by!(description: "lunch").update!(schedule_order: 20)
     Meal.destroy_all
     menu = Menu.create!(from: Time.utc(2026, 11, 9), to: Time.utc(2026, 11, 15))
     post "/menus/generate", headers: { "Accept-Language" => "es" }, as: :json
     assert_response :unprocessable_entity
-    assert_equal "No se puede completar el menú. Agrega comidas para cada horario; cada día necesita tres comidas diferentes.", response.parsed_body.fetch("errors")
+    assert_equal "No se puede completar el menú. Cada horario del día necesita una receta diferente y compatible.",
+      response.parsed_body.fetch("errors")
     assert Menu.exists?(menu.id)
   end
 end

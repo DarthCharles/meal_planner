@@ -1,12 +1,17 @@
-# Finds a minimum-cost assignment for all 21 slots. One preference exception
+# Finds a minimum-cost assignment for all configured slots. One preference exception
 # costs more than every possible weekly repeat combined. Residual edges allow
 # later assignments to revise earlier choices instead of getting stuck greedily.
 class MealScheduleService
   Edge = Struct.new(:to, :reverse, :capacity, :cost)
-  TYPES = %w[breakfast lunch dinner].freeze
-  EXCEPTION_COST = 22
 
   def call
+    meal_types = MealType.scheduled.to_a
+    slot_count = Meal::WEEKDAY_NAMES.size * meal_types.size
+    if slot_count.zero?
+      raise MenuGenerationService::InsufficientMealsError, I18n.t("menu.no_scheduled_meal_types")
+    end
+    exception_cost = slot_count + 1
+
     @graph = []
     source = node
     sink = node
@@ -24,20 +29,20 @@ class MealScheduleService
         edge(day_node, meal_nodes.fetch(meal.id), 1, 0)
         [meal.id, day_node]
       end
-      TYPES.each_with_index do |type, position|
+      meal_types.each do |type|
         slot = node
         edge(source, slot, 1, 0)
         meals.each do |meal|
-          next unless meal.meal_types.any? { |meal_type| meal_type.description == type }
+          next unless meal.meal_types.any? { |meal_type| meal_type.id == type.id }
 
           exception = meal.preferred_days.any? && !meal.preferred_days.include?(weekday)
-          assignment = edge(slot, day_nodes.fetch(meal.id), 1, exception ? EXCEPTION_COST : 0)
-          choices << [assignment, weekday, position, meal, exception]
+          assignment = edge(slot, day_nodes.fetch(meal.id), 1, exception ? exception_cost : 0)
+          choices << [assignment, weekday, type, meal, exception]
         end
       end
     end
 
-    21.times do
+    slot_count.times do
       distances = Array.new(@graph.length, Float::INFINITY)
       previous = Array.new(@graph.length)
       distances[source] = 0
@@ -71,8 +76,10 @@ class MealScheduleService
       end
     end
 
-    choices.filter_map do |assignment, weekday, position, meal, exception|
-      { weekday: weekday, position: position, meal: meal, exception: exception } if assignment.capacity.zero?
+    choices.filter_map do |assignment, weekday, type, meal, exception|
+      if assignment.capacity.zero?
+        { weekday: weekday, meal_type: type, meal: meal, exception: exception }
+      end
     end
   end
 

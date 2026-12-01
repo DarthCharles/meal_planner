@@ -5,8 +5,20 @@ es:
     meal_not_found: "No se encontró la comida con id %{id}"
     menu_not_found: "No se encontró el menú con id %{id}"
     invalid_menu_date: "Introduce una fecha con el formato AAAA-MM-DD."
+    meal_assignments:
+      menu_not_found: "No se encontró el menú."
+      assignment_not_found: "No se encontró una de las comidas programadas en este menú."
+      stale_assignment: "La comida programada ha cambiado. Vuelve a cargar el menú e inténtalo de nuevo."
+      invalid_payload: "Envía una o dos asignaciones con IDs que sean números enteros positivos."
+      duplicate_assignment: "Cada asignación puede aparecer una sola vez por solicitud."
+      invalid_swap: "Un intercambio debe cambiar de lugar dos comidas distintas en días diferentes."
+      meal_not_found: "No se encontró la comida de reemplazo."
+      unassigned_slot: "Esta comida programada no tiene un horario confirmado."
+      incompatible_meal_type: "La comida no está etiquetada para este horario."
+      duplicate_daily_meal: "Una comida solo se puede programar una vez por día."
   menu:
-    insufficient_meals: "No se puede completar el menú. Agrega comidas para cada horario; cada día necesita tres comidas diferentes."
+    insufficient_meals: "No se puede completar el menú. Cada horario del día necesita una receta diferente y compatible."
+    no_scheduled_meal_types: "No se puede completar el menú. No hay horarios de comida configurados."
     preference_notice: "Se programó %{meal} el %{weekday} para completar el menú; sus días preferidos son %{preferred}."
   weekdays:
     monday: "lunes"

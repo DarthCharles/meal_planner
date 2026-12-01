@@ -204,6 +204,7 @@ apply to every meal time associated with the meal and affect future generation.
 | `GET`           | `/menus/:id`               | Show one menu                      |
 | `POST`          | `/menus/generate`          | Generate the next weekly menu      |
 | `PUT` / `PATCH` | `/menus/:id`               | Update the menu's people count     |
+| `PATCH`         | `/menus/:menu_id/meal_assignments` | Replace or swap scheduled meals |
 | `GET`           | `/menus/:id/shopping_list` | Calculate the menu's shopping list |
 
 Full menu records include the positive integer `people_count`. Existing
@@ -245,10 +246,86 @@ snapshot in `data`. Missing or invalid dates return a localized `422` error.
   menu exists and has no meals for the requested date, or `null`.
 - `has_saved_menus` and `has_meals` indicate whether those collections have records.
 
+### Scheduled meals
+
+Each day in a full menu, including Home's `current_menu`, returns a `meals`
+array sorted by the current configured order of the meal types. Each entry
+contains the recipe details, including its `id` and eligible `meal_types`,
+plus the slot's `assignment_id`, `meal_type_id`, and `meal_type` description.
+Use the scheduled type for the slot label. An empty day returns `"meals": []`.
+Meals without a confirmed slot have `null` for both scheduled type fields.
+They appear after the configured slots and contribute to the shopping list.
+
+```json
+{
+  "id": 17,
+  "weekday": "tuesday",
+  "meals": [
+    {
+      "id": 18,
+      "name": "Carrot soup",
+      "description": "Roasted carrots blended with vegetable broth.",
+      "servings": 2,
+      "recipe_url": null,
+      "meal_types": ["lunch", "dinner"],
+      "preferred_days": [],
+      "ingredients": [],
+      "assignment_id": 123,
+      "meal_type_id": 2,
+      "meal_type": "lunch"
+    }
+  ]
+}
+```
+
+`PATCH /menus/:menu_id/meal_assignments` accepts one entry to replace an
+occupied slot with a meal from the pool. All three IDs must be positive JSON
+integers. Send the meal ID from the last read as `expected_meal_id`.
+
+```json
+{
+  "assignments": [
+    { "assignment_id": 123, "expected_meal_id": 18, "meal_id": 42 }
+  ]
+}
+```
+
+Send two entries to exchange different meals between occupied slots on two
+days of the same menu. In that example, adding an entry with
+`assignment_id: 456`, `expected_meal_id: 42`, and `meal_id: 18` requests a swap.
+Each incoming meal must have the saved meal type of its destination slot.
+A meal may appear only once on the destination day, including untouched slots.
+
+The operation is atomic and returns `200` with the full updated menu in
+`data`. Assignment IDs and scheduled types are preserved.
+Preferred weekdays are advisory and generation notices remain historical. The
+live shopping list reflects replacements, and swaps preserve ingredient totals.
+
+Errors include a machine-readable `code` and localized messages under
+`errors.assignments` for requests Rails can parse. Malformed JSON syntax
+returns Rails' standard `400 Bad Request`. A missing menu or assignment
+returns `404`. A stale assignment returns `409`, and callers should reload
+the menu before retrying.
+Invalid batches, unknown replacement meals, incompatible meal types, and
+duplicate meals on a day return `422`. Editing a meal without a confirmed
+slot returns `422` with code `unassigned_slot`.
+
+```json
+{
+  "code": "stale_assignment",
+  "errors": {
+    "assignments": ["The scheduled meal has changed. Reload the menu and try again."]
+  }
+}
+```
+
+### Menu generation
+
 `POST /menus/generate` plans the next Monday–Sunday week (using the existing UTC
-next-Monday date semantics). It creates seven days with breakfast, lunch, and
-dinner, each using a different meal within the day. A meal may repeat on
-separate days, so seven meals per category are no longer required.
+next-Monday date semantics). It creates seven days, each with one slot per
+configured meal type in schedule order. The default types are breakfast,
+lunch, and dinner. Each day uses a different meal per slot. The same meal may
+appear on separate days.
 
 Generation minimizes the total number of assignments outside a meal's preferred
 days, then minimizes weekly repeats. Thus repeating a suitable weekday meal is
@@ -278,7 +355,7 @@ If meals are insufficient, the endpoint returns `422`:
 
 ```json
 {
-  "errors": "Cannot complete the menu. Add meals for each meal time; each day needs three different meals."
+  "errors": "Cannot complete the menu. Each meal time on a day needs a different eligible recipe."
 }
 ```
 
@@ -549,6 +626,10 @@ Payload:
   "meal_ids": [1, 2]
 }
 ```
+
+Day creation assigns the selected recipes to distinct configured slots using
+their current meal-type tags. Recipes that cannot be placed are saved on the
+day without a scheduled type.
 
 ## Meal types
 

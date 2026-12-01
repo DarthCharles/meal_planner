@@ -5,6 +5,7 @@ Rails.application.routes.draw do
     get :home, on: :collection
     get :summaries, on: :collection
     get :shopping_list, on: :member
+    patch :meal_assignments, on: :member, to: "menus#update_meal_assignments"
   end
 
   resources :days, only: :create

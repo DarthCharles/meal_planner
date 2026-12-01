@@ -2,7 +2,9 @@
 
 # Ensure lookup data exists. English labels, Mexican meaning: lunch = main meal, dinner = lighter evening
 Date::DAYNAMES.map(&:downcase).each { |name| Weekday.find_or_create_by!(name: name) }
-%w[breakfast lunch dinner].each { |desc| MealType.find_or_create_by!(description: desc) }
+{ "breakfast" => 10, "lunch" => 20, "dinner" => 30 }.each do |description, schedule_order|
+  MealType.find_or_create_by!(description: description) { |type| type.schedule_order = schedule_order }
+end
 Unit::DEFAULTS.each { |code, name| Unit.find_or_create_by!(code: code) { |unit| unit.name = name } }
 
 # Meals to seed: [name, meal_type_descriptions, recipe]. Classified by meal time.
@@ -185,14 +187,12 @@ FULL_MENU_MEALS = [
   ["sunday",    "Omelette de huevo y espinaca", "Carne con chile",        "Caldo de queso"],
 ].freeze
 
+seed_meal_types = MealType.where(description: %w[breakfast lunch dinner]).index_by(&:description)
 FULL_MENU_MEALS.each do |weekday_name, breakfast_name, lunch_name, dinner_name|
   weekday = Weekday.find_by!(name: weekday_name)
-  day = Day.find_or_create_by!(menu: menu, weekday: weekday)
-
-  [[0, breakfast_name], [1, lunch_name], [2, dinner_name]].each do |position, meal_name|
-    meal = Meal.find_by!(name: meal_name)
-    DailyMeal.find_or_create_by!(day: day, meal: meal) do |dm|
-      dm.position = position
+  Day.find_or_create_by!(menu: menu, weekday: weekday) do |day|
+    { "breakfast" => breakfast_name, "lunch" => lunch_name, "dinner" => dinner_name }.each do |type, meal_name|
+      day.daily_meals.build(meal: Meal.find_by!(name: meal_name), meal_type: seed_meal_types.fetch(type))
     end
   end
 end

@@ -23,6 +23,16 @@ class MenusController < ApplicationController
     render json: { data: MenuShoppingListService.new.call(menu: @menu) }
   end
 
+  def update_meal_assignments
+    menu = MenuMealAssignmentService.new.call(menu_id: params[:id], assignments: assignment_payload)
+    render json: { data: menu }
+  rescue MenuMealAssignmentService::Error => e
+    render json: {
+      code: e.code,
+      errors: { assignments: [I18n.t("api.meal_assignments.#{e.code}")] }
+    }, status: e.status
+  end
+
   def index
     render json: { data: Menu.newest_first.with_recipe_details }
   end
@@ -54,6 +64,14 @@ class MenusController < ApplicationController
   end
 
   private
+
+  def assignment_payload
+    # Rails removes null array entries from params, which can turn an invalid batch into a replacement.
+    body = JSON.parse(request.raw_post.to_s)
+    body["assignments"] if body.is_a?(Hash)
+  rescue JSON::ParserError
+    nil
+  end
 
   def render_invalid_home_date
     render json: { errors: I18n.t("api.invalid_menu_date") }, status: :unprocessable_entity

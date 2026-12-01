@@ -14,6 +14,7 @@ erDiagram
   MEALS ||--o{ MEAL_PREFERRED_DAYS : prefers
   WEEKDAYS ||--o{ MEAL_PREFERRED_DAYS : identifies
   MEALS }o--o{ MEAL_TYPES : "many-to-many via meal_meal_types"
+  MEAL_TYPES |o--o{ DAILY_MEALS : identifies_slot
   MEALS ||--o{ MEAL_INGREDIENTS : contains
   INGREDIENTS ||--o{ MEAL_INGREDIENTS : used_in
   UNITS ||--o{ MEAL_INGREDIENTS : measures
@@ -71,7 +72,7 @@ erDiagram
     int id PK
     int day_id FK "not null"
     int meal_id FK "not null"
-    int position "default 0, for ordering"
+    int meal_type_id FK "nullable scheduled type"
     datetime created_at
     datetime updated_at
   }
@@ -95,6 +96,7 @@ erDiagram
   MEAL_TYPES {
     int id PK
     string description "not null, unique"
+    int schedule_order "nullable"
     datetime created_at
     datetime updated_at
   }
@@ -145,7 +147,17 @@ erDiagram
   no persisted shopping lists or checked-item records in the database.
 - `Day` belongs to a `Menu` and a `Weekday`.
 - `Day` has many `Meal` records through `DailyMeal`.
-- `DailyMeal.position` orders meals within a day: `0` breakfast, `1` lunch, `2` dinner.
+- `DailyMeal.meal_type_id` identifies the saved slot type. A `null` type marks
+  an assignment without a confirmed slot. The migration maps historical
+  positions to breakfast, lunch, and dinner IDs. It leaves repeated
+  position-`0` assignments untyped. On a day with no saved lunch or dinner
+  position, a single position-`0` assignment is treated as breakfast only
+  if the recipe still has a breakfast tag. The removal of the original
+  positions is irreversible.
+- `MealType.schedule_order` controls meal order for both generated and saved
+  days, with meal-type ID breaking ties. A `null` schedule order keeps a type
+  available as a recipe tag and places any existing meals with that type
+  after the configured slots.
 - `Meal` has many `MealType` records through `MealMealType`.
 - A meal can belong to more than one type, such as breakfast and dinner.
 - `MealPreferredDay` joins meals to preferred `Weekday` records. No rows means

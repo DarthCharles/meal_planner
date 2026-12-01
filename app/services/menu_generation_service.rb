@@ -16,7 +16,8 @@ class MenuGenerationService
       menu = replace_or_create_menu(week_start, people_count)
       days = menu.days.includes(:weekday).index_by { |day| day.weekday.name }
       schedule.each do |assignment|
-        DailyMeal.create!(day: days.fetch(assignment[:weekday]), meal: assignment[:meal], position: assignment[:position])
+        DailyMeal.create!(day: days.fetch(assignment[:weekday]), meal: assignment[:meal],
+          meal_type: assignment[:meal_type])
       end
       notices = schedule.select { |assignment| assignment[:exception] }.map do |assignment|
         meal = assignment[:meal]

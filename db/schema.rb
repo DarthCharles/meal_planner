@@ -10,16 +10,17 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
-  create_table "daily_meals", id: :integer, default: nil, force: :cascade do |t|
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_122000) do
+  create_table "daily_meals", force: :cascade do |t|
     t.integer "day_id", null: false
     t.integer "meal_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.integer "position", default: 0, null: false
+    t.integer "meal_type_id"
     t.index ["day_id", "meal_id"], name: "index_daily_meals_on_day_id_and_meal_id", unique: true
     t.index ["day_id"], name: "index_daily_meals_on_day_id"
     t.index ["meal_id"], name: "index_daily_meals_on_meal_id"
+    t.index ["meal_type_id"], name: "index_daily_meals_on_meal_type_id"
   end
 
   create_table "days", id: :integer, default: nil, force: :cascade do |t|
@@ -113,6 +114,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
     t.string "description", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "schedule_order"
     t.index ["description"], name: "index_meal_types_on_description", unique: true
   end
 
@@ -156,6 +158,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
   end
 
   add_foreign_key "daily_meals", "days"
+  add_foreign_key "daily_meals", "meal_types"
   add_foreign_key "daily_meals", "meals"
   add_foreign_key "days", "menus"
   add_foreign_key "days", "weekdays"

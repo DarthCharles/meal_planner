@@ -4,7 +4,7 @@ class DaysController < ApplicationController
     meal_ids = Array(permitted[:meal_ids]).reject(&:blank?)
 
     @day = Day.new(permitted.except(:meal_ids))
-    @day.meals = Meal.where(id: meal_ids) if meal_ids.any?
+    @day.schedule_meals(Meal.where(id: meal_ids).includes(:meal_types).order(:id)) if meal_ids.any?
 
     if @day.valid?
       @day.save!

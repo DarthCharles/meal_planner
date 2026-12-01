@@ -28,6 +28,25 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     assert_empty menu.generation_notices
   end
 
+  test "generation reads slot order from the database and preserves historical slot types" do
+    week_start = Date.new(2025, 3, 3)
+    previous = MenuGenerationService.new.call(week_start: week_start)
+    lunch = MealType.find_by!(description: "lunch")
+    dinner = MealType.find_by!(description: "dinner")
+    previous_day = previous.days.first
+    previous_lunch = previous_day.daily_meals.find_by!(meal_type: lunch)
+    extra = MealType.create!(description: "extra", schedule_order: 15)
+    Meal.create!(name: "Extra recipe", description: "Recipe", servings: 1, meal_types: [extra])
+    lunch.update!(schedule_order: 40)
+
+    upcoming = MenuGenerationService.new.call(week_start: week_start + 7.days)
+    upcoming.days.each do |day|
+      assert_equal [extra.id, dinner.id, lunch.id], day.as_json.fetch(:meals).pluck(:meal_type_id).drop(1)
+    end
+    assert_equal lunch.id, previous_lunch.reload.meal_type_id
+    assert_equal [dinner.id, lunch.id], previous_day.as_json.fetch(:meals).pluck(:meal_type_id).drop(1)
+  end
+
   test "replaces existing menu for same week" do
     week_start = Date.new(2025, 3, 3)
     MenuGenerationService.new.call(week_start: week_start, people_count: 4)
@@ -58,7 +77,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
 
     menu = MenuGenerationService.new.call(week_start: Date.new(2025, 3, 3))
     menu.days.includes(:weekday, :daily_meals).each do |day|
-      lunch = day.daily_meals.find_by!(position: 1).meal
+      lunch = day.daily_meals.find_by!(meal_type: MealType.lunch).meal
       if %w[friday saturday sunday].include?(day.weekday.name)
         assert_equal pizza.id, lunch.id
       else
@@ -98,7 +117,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     Meal.create!(servings: 1, name: "Dinner", description: "Evening", meal_types: [dinner])
     menu = MenuGenerationService.new.call(week_start: Date.new(2025, 3, 3))
     menu.days.each do |day|
-      assert_equal shared.id, day.daily_meals.find_by!(position: 1).meal_id
+      assert_equal shared.id, day.daily_meals.find_by!(meal_type: lunch).meal_id
       assert_equal 3, day.meals.distinct.count
     end
     assert_empty menu.generation_notices
@@ -134,8 +153,8 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     %w[monday tuesday wednesday thursday friday saturday sunday].each do |name|
       Weekday.find_or_create_by!(name: name)
     end
-    %w[breakfast lunch dinner].each do |desc|
-      MealType.find_or_create_by!(description: desc)
+    { "breakfast" => 10, "lunch" => 20, "dinner" => 30 }.each do |description, schedule_order|
+      MealType.find_or_create_by!(description: description).update!(schedule_order: schedule_order)
     end
   end
 

@@ -38,6 +38,8 @@ bin/rails db:prepare
 bin/rails db:seed
 ```
 
+Seeding fills newly created sample menu days and preserves existing assignments.
+
 Run the API:
 
 ```bash

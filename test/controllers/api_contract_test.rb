@@ -150,10 +150,13 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     day = response.parsed_body.fetch("data")
     assert_equal "monday", day.fetch("weekday")
     assert_equal [], day.fetch("meals")
-    DailyMeal.create!(day_id: day.fetch("id"), meal: @meal, position: 0)
-
-    second = Meal.create!(servings: 1, name: "Sopa", description: "Verduras")
-    DailyMeal.create!(day_id: day.fetch("id"), meal: second, position: -1)
+    @breakfast.update!(schedule_order: 10)
+    @dinner.update!(schedule_order: 30)
+    untyped_meal = Meal.create!(servings: 1, name: "Sopa", description: "Verduras")
+    untyped_assignment = DailyMeal.create!(day_id: day.fetch("id"), meal: untyped_meal)
+    dinner = Meal.create!(servings: 1, name: "Tacos", description: "Verduras", meal_types: [@dinner])
+    dinner_assignment = DailyMeal.create!(day_id: day.fetch("id"), meal: dinner, meal_type: @dinner)
+    breakfast_assignment = DailyMeal.create!(day_id: day.fetch("id"), meal: @meal, meal_type: @breakfast)
     get "/menus/#{menu.id}", as: :json
     assert_response :ok
     expected = response.parsed_body.fetch("data")
@@ -162,11 +165,44 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     assert_equal "2026-10-26T00:00:00.000Z", expected.fetch("from")
     assert_equal "2026-11-01T23:59:59.000Z", expected.fetch("to")
     assert_equal menu.created_at.iso8601(3), expected.fetch("created_at")
-    assert_equal [second.id, @meal.id], expected.fetch("days").first.fetch("meals").map { |meal| meal.fetch("id") }
+    serialized_day = expected.fetch("days").first
+    assert_equal [
+      [@meal.id, breakfast_assignment.id, @breakfast.id, "breakfast"],
+      [dinner.id, dinner_assignment.id, @dinner.id, "dinner"],
+      [untyped_meal.id, untyped_assignment.id, nil, nil]
+    ], serialized_day.fetch("meals").pluck("id", "assignment_id", "meal_type_id", "meal_type")
+    refute serialized_day.fetch("meals").any? { |meal| meal.key?("position") }
+    refute serialized_day.key?("meal_assignments")
 
     get "/menus", as: :json
     assert_response :ok
     assert_includes response.parsed_body.fetch("data"), expected
+
+    @dinner.update!(schedule_order: @breakfast.schedule_order)
+    get "/menus/#{menu.id}", as: :json
+    assert_response :ok
+    meals = response.parsed_body.dig("data", "days", 0, "meals")
+    assert_equal [@breakfast.id, @dinner.id].sort + [nil], meals.pluck("meal_type_id")
+  end
+
+  test "day creation uses distinct eligible slots and retains meals without a slot" do
+    menu = Menu.create!(from: Time.utc(2026, 10, 26), to: Time.utc(2026, 11, 1))
+    weekday = Weekday.find_or_create_by!(name: "monday")
+    @breakfast.update!(schedule_order: 10)
+    MealType.find_or_create_by!(description: "lunch").update!(schedule_order: 20)
+    @dinner.update!(schedule_order: 30)
+    @meal.meal_types << @dinner
+    breakfast_only = Meal.create!(name: "Eggs", description: "Scrambled", servings: 1, meal_types: [@breakfast])
+    untagged = Meal.create!(name: "Snack", description: "Fruit", servings: 1)
+
+    post "/days", params: { menu_id: menu.id, weekday_id: weekday.id,
+      meal_ids: [@meal.id, breakfast_only.id, untagged.id] }, as: :json
+    assert_response :ok
+    day = response.parsed_body.fetch("data")
+    assert_equal [[breakfast_only.id, @breakfast.id], [@meal.id, @dinner.id], [untagged.id, nil]],
+      day.fetch("meals").pluck("id", "meal_type_id")
+    assert_equal({ breakfast_only.id => @breakfast.id, @meal.id => @dinner.id, untagged.id => nil },
+      Day.find(day.fetch("id")).daily_meals.pluck(:meal_id, :meal_type_id).to_h)
   end
 
   test "invalid day returns association validation errors" do
