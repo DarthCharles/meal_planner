@@ -25,7 +25,13 @@ export function DayCard({
     weekday: string,
   ) => Pick<
     ComponentProps<typeof ScheduledMealRow>,
-    "onSwap" | "available" | "selected" | "isDestination" | "feedback"
+    | "onSwap"
+    | "available"
+    | "selected"
+    | "isDestination"
+    | "dragDestination"
+    | "feedback"
+    | "showFeedback"
   >;
 }) {
   const { t } = useI18n();

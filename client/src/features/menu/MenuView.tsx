@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+
+import { Accessibility, Feedback, PointerActivationConstraints, PointerSensor } from "@dnd-kit/dom";
+import { type DragDropManager, DragDropProvider } from "@dnd-kit/react";
 
 import { useI18n } from "../../i18n";
 import type { Meal, Menu, ScheduledMeal } from "../../types";
@@ -10,8 +13,16 @@ import type { useSwapMenuMeals } from "./queries";
 
 type SwapControls = Pick<
   ReturnType<typeof useSwapMenuMeals>,
-  "submitSwap" | "reset" | "isSaving" | "destinationId" | "feedback"
+  "submitSwap" | "reset" | "isSaving" | "destinationId" | "feedback" | "hasSaveError"
 >;
+
+type SwapSource = { assignmentId: number; mealId: number; schedule: string };
+
+const swapSensors = [
+  PointerSensor.configure({
+    activationConstraints: [new PointerActivationConstraints.Distance({ value: 8 })],
+  }),
+];
 
 export function MenuView({
   menu,
@@ -58,22 +69,26 @@ function WeeklyMenu({
   swap: SwapControls;
 }) {
   const { t } = useI18n();
-  const { submitSwap, reset, isSaving, destinationId, feedback } = swap;
-  const [selection, setSelection] = useState<{
-    assignmentId: number;
-    mealId: number;
-    schedule: string;
-  }>();
+  const { submitSwap, reset, isSaving, destinationId, feedback, hasSaveError } = swap;
+  const [selection, setSelection] = useState<SwapSource>();
+  const [drag, setDrag] = useState<SwapSource & { manager: DragDropManager }>();
   const [canceledId, setCanceledId] = useState<number>();
   const sourceButton = useRef<HTMLButtonElement | null>(null);
   const schedule = useMemo(() => swapSchedule(menu.days), [menu.days]);
   const partners = useMemo(() => swapPartners(menu), [menu]);
   const activeSelection =
     selectionEnabled && !isSaving && selection?.schedule === schedule ? selection : undefined;
-
+  const activeDrag =
+    selectionEnabled && !isSaving && drag?.schedule === schedule ? drag : undefined;
   useEffect(() => {
     if (selection && !activeSelection) setSelection(undefined);
   }, [selection, activeSelection]);
+
+  useLayoutEffect(() => {
+    if (drag && !activeDrag && drag.manager.dragOperation.status.dragging) {
+      drag.manager.actions.stop({ canceled: true });
+    }
+  }, [drag, activeDrag]);
 
   useEffect(() => {
     const assignmentId = activeSelection?.assignmentId;
@@ -98,9 +113,18 @@ function WeeklyMenu({
     setCanceledId(assignmentId);
   }
 
+  function submitPair(source: SwapSource, destinationId: number) {
+    if (!selectionEnabled || isSaving || source.schedule !== schedule) return;
+    const assignments = mealSwapAssignments(menu, source.assignmentId, destinationId);
+    if (assignments?.[0].expected_meal_id === source.mealId && submitSwap(assignments)) {
+      setSelection(undefined);
+      return true;
+    }
+  }
+
   function selectMeal(meal: ScheduledMeal, button: HTMLButtonElement) {
     const assignmentId = meal.assignment_id;
-    if (assignmentId === undefined || !selectionEnabled || isSaving) return;
+    if (assignmentId === undefined || !selectionEnabled || isSaving || activeDrag) return;
     if (!activeSelection) {
       if (!partners.has(assignmentId)) return;
       sourceButton.current = button;
@@ -113,10 +137,7 @@ function WeeklyMenu({
       cancelSelection(assignmentId);
       return;
     }
-    const assignments = mealSwapAssignments(menu, activeSelection.assignmentId, assignmentId);
-    if (assignments?.[0].expected_meal_id === activeSelection.mealId && submitSwap(assignments)) {
-      setSelection(undefined);
-    }
+    submitPair(activeSelection, assignmentId);
   }
 
   const hasFeedbackRow =
@@ -130,6 +151,8 @@ function WeeklyMenu({
       !!activeSelection &&
       id !== undefined &&
       !!partners.get(activeSelection.assignmentId)?.has(id);
+    const dragDestination =
+      !!activeDrag && id !== undefined && !!partners.get(activeDrag.assignmentId)?.has(id);
     const hasPartner = id !== undefined && partners.has(id);
     let rowFeedback;
     if (selected) {
@@ -141,6 +164,7 @@ function WeeklyMenu({
     return {
       selected,
       isDestination,
+      dragDestination,
       available:
         hasPartner &&
         selectionEnabled &&
@@ -148,6 +172,7 @@ function WeeklyMenu({
         (!activeSelection || selected || isDestination),
       onSwap: hasPartner ? (button: HTMLButtonElement) => selectMeal(meal, button) : undefined,
       feedback: rowFeedback,
+      showFeedback: hasSaveError && !selected && id === destinationId,
     };
   }
 
@@ -157,9 +182,38 @@ function WeeklyMenu({
     (left, right) => weekdayIndex(left) - weekdayIndex(right),
   );
   return (
-    <div>
-      <div role="status" className="text-label text-secondary">
+    <DragDropProvider
+      sensors={swapSensors}
+      plugins={(defaults) => [
+        ...defaults.filter((plugin) => plugin !== Accessibility && plugin !== Feedback),
+        Feedback.configure({ dropAnimation: null }),
+      ]}
+      onDragStart={({ operation: { source } }, manager) => {
+        if (typeof source?.id !== "number" || typeof source.data.mealId !== "number") return;
+        setDrag({ assignmentId: source.id, mealId: source.data.mealId, schedule, manager });
+        setSelection(undefined);
+        setCanceledId(undefined);
+        reset();
+      }}
+      onDragEnd={({ canceled, operation: { source }, nativeEvent }, manager) => {
+        setDrag(undefined);
+        if (!activeDrag || activeDrag.assignmentId !== source?.id) return;
+        if (!canceled && nativeEvent instanceof PointerEvent) {
+          // Hover detection can trail a final pointer move. Hit-test the release itself.
+          const hit = document.elementFromPoint(nativeEvent.clientX, nativeEvent.clientY);
+          const target = [...manager.registry.droppables].find(
+            (row) => !row.disabled && row.element?.contains(hit),
+          );
+          if (typeof target?.id === "number" && submitPair(activeDrag, target.id)) return;
+        }
+        setCanceledId(activeDrag.assignmentId);
+      }}
+    >
+      <div role="status" className={hasSaveError ? "text-label text-secondary" : "sr-only"}>
         {!hasFeedbackRow && feedback && <p className="my-xs">{feedback}</p>}
+      </div>
+      <div role="status" className="sr-only">
+        {activeDrag && t("menu.swap.drag_prompt")}
       </div>
       <div className="grid grid-cols-1 gap-md tablet:grid-cols-2 wide:grid-cols-3">
         {orderedDays.map((day) => (
@@ -173,7 +227,7 @@ function WeeklyMenu({
           />
         ))}
       </div>
-    </div>
+    </DragDropProvider>
   );
 }
 

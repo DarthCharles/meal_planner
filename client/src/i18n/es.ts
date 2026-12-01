@@ -272,6 +272,7 @@ export const es: typeof en = {
     swap: {
       handle: "Intercambiar %{name}, %{day}, %{type}",
       prompt: "Seleccionaste %{name} del %{day}. Elige una comida de otro día.",
+      drag_prompt: "Suelta sobre una comida resaltada para intercambiarla.",
       canceled: "Se canceló el intercambio.",
       saving: "Guardando el intercambio…",
       saved: "Se intercambiaron las comidas.",

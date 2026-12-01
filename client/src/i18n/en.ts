@@ -270,6 +270,7 @@ export const en = {
     swap: {
       handle: "Swap %{name}, %{day}, %{type}",
       prompt: "%{name} on %{day} selected. Choose a meal on another day.",
+      drag_prompt: "Release over an outlined meal to swap.",
       canceled: "Swap canceled.",
       saving: "Saving meal swap…",
       saved: "Meals swapped.",

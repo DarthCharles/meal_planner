@@ -9,6 +9,69 @@
         "value": "fraunces",
         "createdAt": "2026-11-20T07:08:25.471Z",
         "reason": "Agent: DESIGN.md explicitly establishes Fraunces as the Comal display font; preserving the existing design system."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "ubuntu",
+        "files": [
+          "client/playwright-report/trace/uiMode.CyMfwkXJ.css"
+        ],
+        "createdAt": "2026-12-01T04:42:36.998Z",
+        "reason": "Codex: this gitignored CSS is bundled by the Playwright trace viewer and is outside Comal app typography."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "droid sans mono",
+        "files": [
+          "client/playwright-report/trace/uiMode.CyMfwkXJ.css"
+        ],
+        "createdAt": "2026-12-01T04:42:55.268Z",
+        "reason": "Codex: this gitignored asset is bundled by the Playwright trace viewer and is outside Comal app typography."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "ubuntu",
+        "files": [
+          "client/playwright-report/trace/index.html"
+        ],
+        "createdAt": "2026-12-01T04:42:55.335Z",
+        "reason": "Codex: this gitignored asset is bundled by the Playwright trace viewer and is outside Comal app typography."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "codicon",
+        "files": [
+          "client/playwright-report/trace/defaultSettingsView.C8BeHuxd.css"
+        ],
+        "createdAt": "2026-12-01T04:42:55.402Z",
+        "reason": "Codex: this gitignored asset is bundled by the Playwright trace viewer and is outside Comal app typography."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "ubuntu",
+        "files": [
+          "client/playwright-report/trace/defaultSettingsView.C8BeHuxd.css"
+        ],
+        "createdAt": "2026-12-01T04:42:55.468Z",
+        "reason": "Codex: this gitignored asset is bundled by the Playwright trace viewer and is outside Comal app typography."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "droid sans mono",
+        "files": [
+          "client/playwright-report/trace/defaultSettingsView.C8BeHuxd.css"
+        ],
+        "createdAt": "2026-12-01T04:42:55.527Z",
+        "reason": "Codex: this gitignored asset is bundled by the Playwright trace viewer and is outside Comal app typography."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "font-preview",
+        "files": [
+          "client/playwright-report/trace/defaultSettingsView.C8BeHuxd.css"
+        ],
+        "createdAt": "2026-12-01T04:42:55.583Z",
+        "reason": "Codex: this gitignored asset is bundled by the Playwright trace viewer and is outside Comal app typography."
       }
     ]
   }

@@ -165,6 +165,7 @@ export function useSwapMenuMeals(menuId = 0) {
   }
 
   const currentSwap = variables?.menuId === menuId ? variables : undefined;
+  const saveError = !isSaving && currentSwap && error ? failureMessage(error) : undefined;
   return {
     submitSwap,
     reset,
@@ -172,11 +173,8 @@ export function useSwapMenuMeals(menuId = 0) {
     destinationId: pendingDestination ?? currentSwap?.assignments[1].assignment_id,
     feedback: isSaving
       ? t("menu.swap.saving")
-      : currentSwap && error
-        ? failureMessage(error)
-        : currentSwap && isSuccess
-          ? t("menu.swap.saved")
-          : undefined,
+      : (saveError ?? (currentSwap && isSuccess ? t("menu.swap.saved") : undefined)),
+    hasSaveError: saveError !== undefined,
     showMissingMenuNotice: missingMenuId !== undefined && missingMenuId !== menuId,
   };
 }
