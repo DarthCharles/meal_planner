@@ -1,7 +1,7 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "@darthcharles/greda";
-import { GripVertical } from "@darthcharles/greda/icons";
+import { GripVertical, Replace } from "@darthcharles/greda/icons";
 import { pointerIntersection } from "@dnd-kit/collision";
 import { useDraggable, useDroppable } from "@dnd-kit/react";
 
@@ -16,6 +16,7 @@ export function ScheduledMealRow({
   weekday,
   onOpen,
   onSwap,
+  replace,
   available,
   selected,
   isDestination,
@@ -27,6 +28,7 @@ export function ScheduledMealRow({
   weekday: string;
   onOpen: (meal: Meal) => void;
   onSwap?: (button: HTMLButtonElement) => void;
+  replace?: { label: string; disabled: boolean; open: (button: HTMLButtonElement) => void };
   available: boolean;
   selected: boolean;
   isDestination: boolean;
@@ -40,8 +42,6 @@ export function ScheduledMealRow({
     day: dayLabel(weekday),
     type: mealTypeLabel(typeof meal.meal_type === "string" ? meal.meal_type.trim() : ""),
   };
-  const swapTarget =
-    isDestination && onSwap ? { label: t("menu.swap.target", slot), onSelect: onSwap } : undefined;
   const recipeButton = useRef<HTMLButtonElement>(null);
   const swapButton = useRef<HTMLButtonElement | null>(null);
   const [handleFocused, setHandleFocused] = useState(false);
@@ -53,7 +53,7 @@ export function ScheduledMealRow({
     isDragSource,
   } = useDraggable({
     id,
-    disabled: !available,
+    disabled: !available || isDestination,
     data: { mealId: meal.id },
   });
   const { ref: dropRef, isDropTarget } = useDroppable({
@@ -100,11 +100,11 @@ export function ScheduledMealRow({
             <Button
               ref={buttonRef}
               type="button"
-              variant={selected ? "secondary" : "ghost"}
-              size="icon"
-              className={`-ml-2xs h-11 w-11 shrink-0 p-0 aria-disabled:opacity-50 [&_svg]:size-5 ${available ? "touch-none" : ""} ${isDragSource ? "focus-visible:ring-0" : ""}`}
-              aria-label={t("menu.swap.handle", slot)}
-              aria-pressed={selected}
+              variant={selected || isDestination ? "secondary" : "ghost"}
+              size={isDestination ? "sm" : "icon"}
+              className={`-ml-2xs min-h-11 shrink-0 aria-disabled:opacity-50 ${isDestination ? "h-auto max-w-24 px-xs text-center text-label whitespace-normal" : "w-11 p-0 [&_svg]:size-5"} ${available && !isDestination ? "touch-none" : ""} ${isDragSource ? "focus-visible:ring-0" : ""}`}
+              aria-label={t(isDestination ? "menu.swap.target" : "menu.swap.handle", slot)}
+              aria-pressed={isDestination ? undefined : selected}
               aria-disabled={!available}
               tabIndex={available ? undefined : -1}
               onFocus={() => {
@@ -116,16 +116,34 @@ export function ScheduledMealRow({
                 if (available) onSwap?.(event.currentTarget);
               }}
             >
-              <GripVertical aria-hidden="true" />
+              {isDestination ? t("menu.swap.here") : <GripVertical aria-hidden="true" />}
             </Button>
           )}
           <MealRow
             meal={meal}
             onOpen={onOpen}
-            action={swapTarget}
+            showChevron={!replace}
             buttonRef={recipeButton}
             className="min-h-[57px] flex-1 tablet:min-h-[67px]"
           />
+          {replace && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-11 shrink-0 p-0 aria-disabled:opacity-50 [&_svg]:size-5"
+              aria-label={replace.label}
+              title={replace.label}
+              aria-haspopup="dialog"
+              aria-disabled={replace.disabled}
+              tabIndex={replace.disabled ? -1 : undefined}
+              onClick={(event) => {
+                if (!replace.disabled) replace.open(event.currentTarget);
+              }}
+            >
+              <Replace aria-hidden="true" />
+            </Button>
+          )}
         </div>
       </div>
       <div role="status" className={showFeedback ? "text-caption text-secondary" : "sr-only"}>

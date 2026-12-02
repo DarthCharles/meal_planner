@@ -18,7 +18,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     };
   }, [topDialog]);
 
-  function restoreFocus({ id, opener }: DialogInstance) {
+  function restoreFocus({ id, opener, scrollPosition }: DialogInstance) {
     if (!opener?.isConnected) return;
     const active = activeDialog.current;
     if (active?.id === id) return;
@@ -27,15 +27,20 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     // already own focus by then, but a stacked dialog can return to its parent.
     if (active) {
       if (!opener.closest(`[data-dialog-instance="${active.id}"]`)) return;
-    } else if (opener.ownerDocument.activeElement !== opener.ownerDocument.body) {
-      return;
+    } else {
+      const { activeElement, body } = opener.ownerDocument;
+      if (activeElement !== body && activeElement !== opener) return;
     }
     opener.focus({ preventScroll: true });
+    if (scrollPosition) window.scrollTo({ ...scrollPosition, behavior: "instant" });
   }
 
   const closeDialog = useCallback(() => setDialogs((current) => current.slice(0, -1)), []);
   const showDialog = useCallback((options: DialogOptions, push: boolean) => {
     const id = ++nextId.current;
+    const scrollPosition = options.restoreScroll
+      ? { left: window.scrollX, top: window.scrollY }
+      : undefined;
     const focusedElement =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     // Async callbacks can close only the active instance that created them.
@@ -48,6 +53,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
         ...options,
         id,
         close,
+        scrollPosition,
         opener:
           options.returnFocus ?? (push ? focusedElement : (current[0]?.opener ?? focusedElement)),
       };

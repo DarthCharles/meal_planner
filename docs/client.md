@@ -71,11 +71,13 @@ Recipe edits preserve the saved slots and their labels.
 In the weekly cards on Home and Saved Menus, browse by scrolling the rows or
 opening a recipe. Choose **Edit menu**, drag a meal by its grip, and release
 anywhere on an outlined destination row. You can also select a grip and then
-select a highlighted row on another day. Press Escape to cancel a drag.
+choose **Swap here** beside a compatible meal on another day. Recipe names
+continue to open their previews. Press Escape to cancel a drag.
 Each recipe must fit the other slot, and each day can contain a recipe
 only once. Use **Cancel** in the bottom bar, reselect the source, or press
 Escape to clear a selection. The bottom bar shows the selected meal and save
-status. Each swap saves individually. Choose **Done** to return to browsing.
+status. The icons in the bottom bar identify the available actions. Changes
+save as you go. Choose **Done** to return to browsing.
 The schedule updates after the save succeeds, including Today and the shopping
 list's recipe weekdays. Shopping quantities and checked items are preserved.
 Screen readers announce selection, cancellation, and save progress and completion.
@@ -83,6 +85,29 @@ If the schedule changed or a menu or scheduled meal disappeared, the app
 refreshes the affected menu data and explains why the swap failed. If that
 refresh fails, select **Try again** to reload the schedule before swapping.
 Other save failures leave the confirmed schedule available for a new swap.
+
+While editing on Home or Saved Menus, choose the **Replace** icon beside an occupied
+slot with a saved meal type. This action also works for meals with no swap
+partner. The picker shows the current meal and loads the recipe library on
+open. Search by recipe name and choose a recipe with the saved slot's type.
+Recipes already on that day are excluded. Recipes on other days and recipes
+with different preferred weekdays can still be selected. On touch devices,
+the picker fits above the on-screen keyboard and scrolls the focused search
+field into view while keeping the confirmation footer visible. Press
+**Search** on the keyboard to move focus to the first result, or select a
+recipe to dismiss the keyboard. Search accepts names with or without accents.
+Changing or clearing the filter preserves the selection shown above **Replace
+meal**.
+
+Choose **Replace meal** to save or **Cancel** to leave the schedule as it was.
+The picker stays open while saving, and swaps and replacements share one
+pending save per menu. A confirmed replacement updates the weekly cards and
+Today, closes the picker, and announces the updated meal in the editing bar.
+Focus and scroll return to the edited row with edit mode still active. The
+affected shopping list refreshes in the background. If the schedule
+changed, the picker refreshes the week and asks for a new recipe choice.
+If the slot or week was removed, the picker explains why it cannot continue.
+Other save errors stay in the picker so the same choice can be retried.
 
 Below 760px, Saved Menus opens directly to the selected week and its shopping
 list action. **Change week** opens the archive picker. Selecting a week or using

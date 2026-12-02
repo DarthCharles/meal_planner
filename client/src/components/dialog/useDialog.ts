@@ -9,13 +9,21 @@ export type DialogOptions = {
   eyebrow?: DialogText;
   onDismiss?: () => void;
   returnFocus?: HTMLElement | null;
-  content: (controls: { close: () => void }) => ReactNode;
+  restoreScroll?: boolean;
+  fitVisualViewport?: boolean;
+  scrollBody?: boolean;
+  content: (controls: {
+    close: () => void;
+    blockDismissal: (blocked: boolean) => void;
+    keyboardVisible: boolean;
+  }) => ReactNode;
 };
 
 export type DialogInstance = DialogOptions & {
   id: number;
   close: () => void;
   opener: HTMLElement | null;
+  scrollPosition?: { left: number; top: number };
 };
 
 export const DialogContext = createContext<{

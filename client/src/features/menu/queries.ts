@@ -13,7 +13,13 @@ import { compareDesc, parseISO } from "date-fns";
 import { api, ApiError } from "../../api";
 import { type Locale, t, useI18n } from "../../i18n";
 import { queryKeys } from "../../queryKeys";
-import type { MealSwapAssignments, Menu, MenuHome, MenuSummary } from "../../types";
+import type {
+  MealAssignmentChanges,
+  MealSwapAssignments,
+  Menu,
+  MenuHome,
+  MenuSummary,
+} from "../../types";
 import { localDateKey, nextGenerationWeek, startsWithinWeek } from "./menuDates";
 
 export function useShoppingList(id: number) {
@@ -28,16 +34,25 @@ export function useShoppingList(id: number) {
   });
 }
 
-export function useMenuHome(now: Date) {
-  const { locale } = useI18n();
+function menuHomeOptions(now: Date, locale: Locale) {
   const date = localDateKey(now);
   const weekStart = nextGenerationWeek(now).from;
-  return useQuery({
+  return {
     queryKey: [...queryKeys.menuHome, date, weekStart, locale],
-    queryFn: ({ signal }) => api.getMenuHome(date, locale, signal),
+    queryFn: ({ signal }: { signal: AbortSignal }) => api.getMenuHome(date, locale, signal),
+  };
+}
+
+export function useMenuHome(now: Date) {
+  const { locale } = useI18n();
+  const options = menuHomeOptions(now, locale);
+  return useQuery({
+    ...options,
     // Keep the preview opener mounted while the same menu reloads in another language.
     placeholderData: (previous, query) =>
-      query?.queryKey[2] === date && query.queryKey[3] === weekStart ? previous : undefined,
+      query?.queryKey[2] === options.queryKey[2] && query.queryKey[3] === options.queryKey[3]
+        ? previous
+        : undefined,
   });
 }
 
@@ -48,12 +63,27 @@ export function useMenuSummaries() {
   });
 }
 
+function menuOptions(id: number, locale: Locale) {
+  return {
+    queryKey: [...queryKeys.menu(id), locale],
+    queryFn: ({ signal }: { signal: AbortSignal }) => api.getMenu(id, locale, signal),
+  };
+}
+
 export function useMenu(id: number) {
   const { locale } = useI18n();
-  return useQuery({
-    queryKey: [...queryKeys.menu(id), locale],
-    queryFn: ({ signal }) => api.getMenu(id, locale, signal),
-    enabled: Number.isSafeInteger(id) && id > 0,
+  return useQuery({ ...menuOptions(id, locale), enabled: Number.isSafeInteger(id) && id > 0 });
+}
+
+export function useReplacementMenu(menuId: number, homeDate?: Date) {
+  const { locale } = useI18n();
+  return useQuery<Menu | MenuHome, Error, Menu | null>({
+    ...(homeDate ? menuHomeOptions(homeDate, locale) : menuOptions(menuId, locale)),
+    refetchOnMount: false,
+    select: (data) => {
+      const menu = "current_menu" in data ? data.current_menu : data;
+      return menu?.id === menuId ? menu : null;
+    },
   });
 }
 
@@ -94,9 +124,21 @@ export async function updateCachedMenus(
   }
 }
 
-type SwapVariables = { menuId: number; assignments: MealSwapAssignments; locale: Locale };
+type AssignmentVariables = { menuId: number; assignments: MealAssignmentChanges; locale: Locale };
 
-async function refreshMenusAfterSwap(client: QueryClient, menuId: number, status: number) {
+function assignmentSaveFilter(menuId: number) {
+  return {
+    mutationKey: [...queryKeys.menu(menuId), "meal-assignments"],
+    exact: true,
+    status: "pending" as const,
+  };
+}
+
+export function isAssignmentConflict(error: unknown): error is ApiError {
+  return error instanceof ApiError && (error.status === 409 || error.status === 404);
+}
+
+async function refreshMenusAfterAssignment(client: QueryClient, menuId: number, status: number) {
   const filters: QueryFilters[] = [
     { queryKey: queryKeys.menu(menuId) },
     {
@@ -113,39 +155,60 @@ async function refreshMenusAfterSwap(client: QueryClient, menuId: number, status
   await Promise.all(filters.map((filter) => client.invalidateQueries(filter)));
 }
 
-export function useSwapMenuMeals(menuId = 0) {
+export function useMealAssignmentSave(menuId: number, onMissingMenu?: (id: number) => void) {
   const client = useQueryClient();
-  const { locale, t } = useI18n();
-  const [missingMenuId, setMissingMenuId] = useState<number>();
-  const mutationKey = [...queryKeys.menu(menuId), "swap"];
-  const pendingFilter = { mutationKey, exact: true, status: "pending" as const };
-  const isSaving = useIsMutating(pendingFilter) > 0;
-  const [pendingDestination] = useMutationState({
-    filters: pendingFilter,
-    select: ({ state }) => (state.variables as SwapVariables).assignments[1].assignment_id,
-  });
-  const { mutate, isSuccess, error, variables, reset } = useMutation({
+  const { mutationKey } = assignmentSaveFilter(menuId);
+  const mutation = useMutation({
     mutationKey,
-    mutationFn: ({ menuId, assignments, locale }: SwapVariables) =>
-      api.swapMenuMeals(menuId, assignments, locale),
-    onSuccess: async (menu, { locale }) => {
+    mutationFn: ({ menuId, assignments, locale }: AssignmentVariables) =>
+      api.updateMealAssignments(menuId, assignments, locale),
+    onSuccess: async (menu, { assignments, locale }) => {
       await updateCachedMenus(
         client,
         (cached) => (cached.id === menu.id ? { ...cached, days: menu.days } : cached),
         { menu, locale },
       );
-    },
-    onError: async (error, { menuId }) => {
-      if (!(error instanceof ApiError)) return;
-      if (error.status === 404 && error.code === "menu_not_found") setMissingMenuId(menuId);
-      if (error.status === 409 || error.status === 404) {
-        await refreshMenusAfterSwap(client, menuId, error.status);
+      if (assignments.length === 1) {
+        const receipt = { queryKey: [...queryKeys.shoppingLists, menu.id] };
+        await client.cancelQueries(receipt);
+        // The assignment is confirmed. Let the receipt refresh without holding the editor open.
+        void client.invalidateQueries({ ...receipt, refetchType: "all" });
       }
     },
+    onError: async (error, { menuId }) => {
+      if (!isAssignmentConflict(error)) return;
+      if (error.status === 404 && error.code === "menu_not_found") onMissingMenu?.(menuId);
+      await refreshMenusAfterAssignment(client, menuId, error.status);
+    },
   });
+  return {
+    mutate: mutation.mutate,
+    mutateAsync: mutation.mutateAsync,
+    reset: mutation.reset,
+    isSuccess: mutation.isSuccess,
+    isPending: mutation.isPending,
+    error: mutation.error,
+    variables: mutation.variables,
+    isLocked: () => client.isMutating(assignmentSaveFilter(menuId)) > 0,
+  };
+}
+
+export function useSwapMenuMeals(menuId = 0) {
+  const { locale, t } = useI18n();
+  const [missingMenuId, setMissingMenuId] = useState<number>();
+  const pendingFilter = assignmentSaveFilter(menuId);
+  const isSaving = useIsMutating(pendingFilter) > 0;
+  const [pendingAssignments] = useMutationState({
+    filters: pendingFilter,
+    select: ({ state }) => (state.variables as AssignmentVariables).assignments,
+  });
+  const { mutate, isSuccess, error, variables, reset, isLocked } = useMealAssignmentSave(
+    menuId,
+    setMissingMenuId,
+  );
 
   function submitSwap(assignments: MealSwapAssignments) {
-    if (client.isMutating(pendingFilter)) return;
+    if (isLocked()) return;
     setMissingMenuId(undefined);
     mutate({ menuId, assignments, locale });
     return true;
@@ -170,9 +233,10 @@ export function useSwapMenuMeals(menuId = 0) {
     submitSwap,
     reset,
     isSaving,
-    destinationId: pendingDestination ?? currentSwap?.assignments[1].assignment_id,
+    destinationId:
+      pendingAssignments?.[1]?.assignment_id ?? currentSwap?.assignments[1]?.assignment_id,
     feedback: isSaving
-      ? t("menu.swap.saving")
+      ? t(pendingAssignments?.length === 1 ? "menu.replace.saving" : "menu.swap.saving")
       : (saveError ?? (currentSwap && isSuccess ? t("menu.swap.saved") : undefined)),
     hasSaveError: saveError !== undefined,
     showMissingMenuNotice: missingMenuId !== undefined && missingMenuId !== menuId,

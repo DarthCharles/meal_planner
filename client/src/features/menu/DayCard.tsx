@@ -15,11 +15,13 @@ export function DayCard({
   featured,
   onOpenMeal,
   getSwapControl,
+  getReplaceControl,
 }: {
   day: Day;
   date: Date;
   featured: boolean;
   onOpenMeal: (meal: Meal) => void;
+  getReplaceControl: (meal: ScheduledMeal) => ComponentProps<typeof ScheduledMealRow>["replace"];
   getSwapControl: (
     meal: ScheduledMeal,
   ) => Pick<
@@ -59,6 +61,7 @@ export function DayCard({
             meal={meal}
             onOpen={onOpenMeal}
             weekday={day.weekday}
+            replace={getReplaceControl(meal)}
             {...getSwapControl(meal)}
           />
         ))}

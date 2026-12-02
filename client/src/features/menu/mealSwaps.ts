@@ -1,10 +1,10 @@
-import type { Day, MealSwapAssignments, Menu, ScheduledMeal } from "../../types";
+import type { Day, Meal, MealSwapAssignments, Menu, ScheduledMeal } from "../../types";
 
 function isId(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
-function findSlot(menu: Menu, assignmentId: number) {
+export function findScheduledSlot(menu: Menu, assignmentId: number | undefined) {
   if (!isId(assignmentId)) return;
   const matches = menu.days.flatMap((day) =>
     day.meals.filter((meal) => meal.assignment_id === assignmentId).map((meal) => ({ day, meal })),
@@ -16,8 +16,8 @@ function findSlot(menu: Menu, assignmentId: number) {
   return { day, meal, type: meal.meal_type };
 }
 
-function canReceive(
-  incoming: ScheduledMeal,
+export function canReceiveMeal(
+  incoming: Meal,
   slot: { day: Day; meal: ScheduledMeal; type: string },
 ) {
   return (
@@ -32,8 +32,8 @@ export function mealSwapAssignments(
   sourceId: number,
   destinationId: number,
 ): MealSwapAssignments | undefined {
-  const source = findSlot(menu, sourceId);
-  const destination = findSlot(menu, destinationId);
+  const source = findScheduledSlot(menu, sourceId);
+  const destination = findScheduledSlot(menu, destinationId);
   if (
     sourceId === destinationId ||
     !source ||
@@ -41,8 +41,8 @@ export function mealSwapAssignments(
     source.day.id === destination.day.id ||
     source.day.weekday.toLowerCase() === destination.day.weekday.toLowerCase() ||
     source.meal.id === destination.meal.id ||
-    !canReceive(source.meal, destination) ||
-    !canReceive(destination.meal, source)
+    !canReceiveMeal(source.meal, destination) ||
+    !canReceiveMeal(destination.meal, source)
   )
     return;
 

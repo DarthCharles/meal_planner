@@ -25,8 +25,8 @@ import type {
   IngredientShoppingProfile,
   IngredientShoppingProfilePayload,
   Meal,
+  MealAssignmentChanges,
   MealPayload,
-  MealSwapAssignments,
   MeasurementReference,
   Menu,
   MenuHome,
@@ -70,13 +70,13 @@ type MockApi = {
   menuSaves: { id: number; people_count: number }[];
   menuSaveError: string | null;
   menuSaveBarrier?: Promise<void>;
-  mealSwaps: {
+  mealAssignmentSaves: {
     id: number;
     language: string | undefined;
-    body: { assignments: MealSwapAssignments };
+    body: { assignments: MealAssignmentChanges };
   }[];
-  mealSwapBarrier?: Promise<void>;
-  mealSwapError?: {
+  mealAssignmentBarrier?: Promise<void>;
+  mealAssignmentError?: {
     status: number;
     code?: string;
     errors?: string | Record<string, string[]>;
@@ -123,7 +123,7 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
         localizedMenus: {},
         menuSaves: [],
         menuSaveError: null,
-        mealSwaps: [],
+        mealAssignmentSaves: [],
         requests: [],
         meals: structuredClone(meals),
         ingredients: [
@@ -333,11 +333,11 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
         }
         if (/^\/menus\/\d+\/meal_assignments$/.test(path) && request.method() === "PATCH") {
           const id = Number(path.split("/")[2]);
-          const body = request.postDataJSON() as { assignments: MealSwapAssignments };
-          api.mealSwaps.push({ id, language, body });
-          await api.mealSwapBarrier;
-          if (api.mealSwapError) {
-            const { status, code, errors } = api.mealSwapError;
+          const body = request.postDataJSON() as { assignments: MealAssignmentChanges };
+          api.mealAssignmentSaves.push({ id, language, body });
+          await api.mealAssignmentBarrier;
+          if (api.mealAssignmentError) {
+            const { status, code, errors } = api.mealAssignmentError;
             return void (await route.fulfill({ status, json: { code, errors }, headers }));
           }
           const selected = api.menus.find((menu) => menu.id === id);
@@ -346,14 +346,16 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
           const replacements = body.assignments.map((entry) => ({
             entry,
             current: rows.find((meal) => meal.assignment_id === entry.assignment_id),
-            incoming: rows.find((meal) => meal.id === entry.meal_id),
+            incoming: (body.assignments.length === 1 ? api.meals : rows).find(
+              (meal) => meal.id === entry.meal_id,
+            ),
           }));
           if (
             replacements.some(
               ({ entry, current, incoming }) => current?.id !== entry.expected_meal_id || !incoming,
             )
           )
-            return void (await fail("Invalid mocked meal swap"));
+            return void (await fail("Invalid mocked meal assignment"));
 
           for (const menus of [api.menus, ...Object.values(api.localizedMenus)]) {
             const menu = menus?.find((menu) => menu.id === id);

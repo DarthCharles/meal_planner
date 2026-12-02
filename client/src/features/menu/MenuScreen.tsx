@@ -76,6 +76,7 @@ export function MenuScreen() {
               onOpenMeal={openMeal}
               selectionEnabled={!isError && fetchStatus === "idle"}
               swap={swap}
+              homeDate={now}
             >
               <Button asChild variant="link" className="mb-xs h-auto min-h-11 px-0 underline">
                 <Link to="/saved-menus" state={{ selectedMenuId: currentMenu.id }}>

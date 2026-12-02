@@ -6,8 +6,8 @@ import type {
   IngredientShoppingProfile,
   IngredientShoppingProfilePayload,
   Meal,
+  MealAssignmentChanges,
   MealPayload,
-  MealSwapAssignments,
   MealTypeOption,
   MeasurementReference,
   Menu,
@@ -105,7 +105,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  swapMenuMeals: (id: number, assignments: MealSwapAssignments, locale: Locale) =>
+  updateMealAssignments: (id: number, assignments: MealAssignmentChanges, locale: Locale) =>
     request<Menu>(`/menus/${id}/meal_assignments`, {
       method: "PATCH",
       headers: { "Accept-Language": locale },

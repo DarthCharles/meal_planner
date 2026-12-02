@@ -10,14 +10,14 @@ import { mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 export function MealRow({
   meal,
   onOpen,
-  action,
+  showChevron = true,
   buttonRef,
   className = "",
   variant = "default",
 }: {
   meal: ScheduledMeal;
   onOpen: (meal: Meal) => void;
-  action?: { label: string; onSelect: (button: HTMLButtonElement) => void };
+  showChevron?: boolean;
   buttonRef?: Ref<HTMLButtonElement>;
   className?: string;
   variant?: "default" | "hero";
@@ -31,12 +31,9 @@ export function MealRow({
       ref={buttonRef}
       type="button"
       variant="ghost"
-      aria-label={action?.label ?? t("meals.row.view_meal", { type: label, name: meal.name })}
+      aria-label={t("meals.row.view_meal", { type: label, name: meal.name })}
       className={`flex h-auto min-h-[44px] w-full min-w-0 items-center justify-start gap-sm rounded-xl text-left whitespace-normal hover:bg-accent ${hero ? "bg-transparent px-xs py-sm wide:min-h-[88px]" : "bg-card px-sm py-xs"} ${className}`}
-      onClick={(event) => {
-        if (action) action.onSelect(event.currentTarget);
-        else onOpen(meal);
-      }}
+      onClick={() => onOpen(meal)}
     >
       <span
         className={`min-w-0 flex-1 ${hero ? "flex items-center gap-xs tablet:grid" : "grid gap-2xs"}`}
@@ -50,7 +47,7 @@ export function MealRow({
           {meal.name}
         </span>
       </span>
-      {!action && (
+      {showChevron && (
         <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       )}
     </Button>

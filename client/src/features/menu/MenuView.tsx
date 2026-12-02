@@ -1,16 +1,19 @@
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@darthcharles/greda";
+import { GripVertical, Replace } from "@darthcharles/greda/icons";
 import { Accessibility, Feedback, PointerActivationConstraints, PointerSensor } from "@dnd-kit/dom";
 import { type DragDropManager, DragDropProvider } from "@dnd-kit/react";
 
+import { useDialog } from "../../components/dialog/useDialog";
 import { useI18n } from "../../i18n";
 import type { Meal, Menu, ScheduledMeal } from "../../types";
 import { dayLabel, weekdays } from "../meals/preferredDays";
 import { DayCard } from "./DayCard";
-import { mealSwapAssignments, swapPartners, swapSchedule } from "./mealSwaps";
+import { findScheduledSlot, mealSwapAssignments, swapPartners, swapSchedule } from "./mealSwaps";
 import { isCurrentMenu, localWeekday, menuDayDate } from "./menuDates";
 import type { useSwapMenuMeals } from "./queries";
+import { ReplaceMealPicker, replacementSlotLabel, replacementTitle } from "./ReplaceMealPicker";
 
 type SwapControls = Pick<
   ReturnType<typeof useSwapMenuMeals>,
@@ -33,6 +36,7 @@ export function MenuView({
   onOpenMeal,
   selectionEnabled = true,
   swap,
+  homeDate,
 }: {
   menu: Menu | null;
   loading: boolean;
@@ -41,6 +45,7 @@ export function MenuView({
   onOpenMeal: (meal: Meal) => void;
   selectionEnabled?: boolean;
   swap?: SwapControls;
+  homeDate?: Date;
 }) {
   if (loading)
     return (
@@ -59,6 +64,7 @@ export function MenuView({
       onOpenMeal={onOpenMeal}
       selectionEnabled={selectionEnabled}
       swap={swap}
+      homeDate={homeDate}
     >
       {children}
     </WeeklyMenu>
@@ -72,6 +78,7 @@ function WeeklyMenu({
   onOpenMeal,
   selectionEnabled,
   swap,
+  homeDate,
 }: {
   menu: Menu;
   header?: ReactNode;
@@ -79,20 +86,26 @@ function WeeklyMenu({
   onOpenMeal: (meal: Meal) => void;
   selectionEnabled: boolean;
   swap: SwapControls;
+  homeDate?: Date;
 }) {
   const { t } = useI18n();
+  const { openDialog } = useDialog();
   const { submitSwap, reset, isSaving, destinationId, feedback, hasSaveError } = swap;
   const [editing, setEditing] = useState(false);
   const [selection, setSelection] = useState<SwapSource>();
   const [drag, setDrag] = useState<SwapSource & { manager: DragDropManager }>();
   const [canceledId, setCanceledId] = useState<number>();
+  const [replacementFeedback, setReplacementFeedback] = useState<{
+    slot?: NonNullable<ReturnType<typeof findScheduledSlot>>;
+  }>();
   const sourceButton = useRef<HTMLButtonElement | null>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const schedule = useMemo(() => swapSchedule(menu.days), [menu.days]);
   const partners = useMemo(() => swapPartners(menu), [menu]);
-  const canSwap = editing && selectionEnabled && !isSaving;
-  const activeSelection = canSwap && selection?.schedule === schedule ? selection : undefined;
-  const activeDrag = canSwap && drag?.schedule === schedule ? drag : undefined;
+  const canEditAssignments = editing && selectionEnabled && !isSaving;
+  const activeSelection =
+    canEditAssignments && selection?.schedule === schedule ? selection : undefined;
+  const activeDrag = canEditAssignments && drag?.schedule === schedule ? drag : undefined;
   useEffect(() => {
     if (selection && !activeSelection) setSelection(undefined);
   }, [selection, activeSelection]);
@@ -110,7 +123,7 @@ function WeeklyMenu({
       if (
         event.key !== "Escape" ||
         event.defaultPrevented ||
-        document.querySelector("dialog[open]")
+        document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')
       )
         return;
       event.preventDefault();
@@ -127,13 +140,14 @@ function WeeklyMenu({
   }
 
   function finishEditing() {
+    setReplacementFeedback(undefined);
     setEditing(false);
     setSelection(undefined);
     setCanceledId(undefined);
   }
 
   function submitPair(source: SwapSource, destinationId: number) {
-    if (!canSwap || source.schedule !== schedule) return;
+    if (!canEditAssignments || source.schedule !== schedule) return;
     const assignments = mealSwapAssignments(menu, source.assignmentId, destinationId);
     if (assignments?.[0].expected_meal_id === source.mealId && submitSwap(assignments)) {
       setSelection(undefined);
@@ -143,12 +157,13 @@ function WeeklyMenu({
 
   function selectMeal(meal: ScheduledMeal, button: HTMLButtonElement) {
     const assignmentId = meal.assignment_id;
-    if (assignmentId === undefined || !canSwap || activeDrag) return;
+    if (assignmentId === undefined || !canEditAssignments || activeDrag) return;
     if (!activeSelection) {
       if (!partners.has(assignmentId)) return;
       sourceButton.current = button;
       setSelection({ assignmentId, mealId: meal.id, schedule });
       setCanceledId(undefined);
+      setReplacementFeedback(undefined);
       reset();
       return;
     }
@@ -174,11 +189,58 @@ function WeeklyMenu({
     sourceDay && sourceMeal
       ? { name: sourceMeal.name, day: dayLabel(sourceDay.weekday) }
       : undefined;
+  const replacementStatus = replacementFeedback?.slot
+    ? t("menu.replace.saved_slot", {
+        ...replacementSlotLabel(replacementFeedback.slot),
+        name: replacementFeedback.slot.meal.name,
+      })
+    : replacementFeedback && t("menu.replace.saved");
   const editStatus = activeDrag
     ? t("menu.swap.drag_prompt")
     : ((hasSaveError ? t("menu.swap.failed") : feedback) ??
+      replacementStatus ??
       (canceledId !== undefined ? t("menu.swap.canceled") : undefined));
-  const editHint = t(partners.size ? "menu.edit.swap_hint" : "menu.edit.no_swaps");
+  const hasReplaceableSlot = menu.days.some((day) =>
+    day.meals.some((meal) => !!findScheduledSlot(menu, meal.assignment_id)),
+  );
+
+  function getReplaceControl(meal: ScheduledMeal) {
+    const assignmentId = meal.assignment_id;
+    if (!editing || assignmentId === undefined) return;
+    const slot = findScheduledSlot(menu, assignmentId);
+    if (!slot) return;
+    return {
+      label: replacementTitle(slot),
+      disabled: !canEditAssignments || !!activeDrag,
+      open: (button: HTMLButtonElement) => {
+        setSelection(undefined);
+        setCanceledId(undefined);
+        setReplacementFeedback(undefined);
+        reset();
+        openDialog({
+          title: () => replacementTitle(slot),
+          returnFocus: button,
+          restoreScroll: true,
+          fitVisualViewport: true,
+          scrollBody: true,
+          content: ({ close, blockDismissal, keyboardVisible }) => (
+            <ReplaceMealPicker
+              menuId={menu.id}
+              assignmentId={assignmentId}
+              initialSlot={slot}
+              homeDate={homeDate}
+              close={close}
+              blockDismissal={blockDismissal}
+              compact={keyboardVisible}
+              onSaved={(confirmed) =>
+                setReplacementFeedback({ slot: findScheduledSlot(confirmed, assignmentId) })
+              }
+            />
+          ),
+        });
+      },
+    };
+  }
 
   function getSwapControl(meal: ScheduledMeal) {
     const id = meal.assignment_id;
@@ -201,7 +263,8 @@ function WeeklyMenu({
       selected,
       isDestination,
       dragDestination,
-      available: hasPartner && canSwap && (!activeSelection || selected || isDestination),
+      available:
+        hasPartner && canEditAssignments && (!activeSelection || selected || isDestination),
       onSwap:
         editing && hasPartner ? (button: HTMLButtonElement) => selectMeal(meal, button) : undefined,
       feedback: rowFeedback,
@@ -222,11 +285,16 @@ function WeeklyMenu({
         Feedback.configure({ dropAnimation: null }),
       ]}
       onDragStart={({ operation: { source } }, manager) => {
-        if (!canSwap || typeof source?.id !== "number" || typeof source.data.mealId !== "number")
+        if (
+          !canEditAssignments ||
+          typeof source?.id !== "number" ||
+          typeof source.data.mealId !== "number"
+        )
           return;
         setDrag({ assignmentId: source.id, mealId: source.data.mealId, schedule, manager });
         setSelection(undefined);
         setCanceledId(undefined);
+        setReplacementFeedback(undefined);
         reset();
       }}
       onDragEnd={({ canceled, operation: { source }, nativeEvent }, manager) => {
@@ -265,7 +333,7 @@ function WeeklyMenu({
         {!hasFeedbackRow && feedback && <p className="my-xs">{feedback}</p>}
       </div>
       <div role="status" className="sr-only">
-        {activeDrag && t("menu.swap.drag_prompt")}
+        {activeDrag ? t("menu.swap.drag_prompt") : replacementStatus}
       </div>
       <div
         className={`grid grid-cols-1 gap-md tablet:grid-cols-2 wide:grid-cols-3 ${editing ? "pb-[calc(8rem+env(safe-area-inset-bottom))] [&_button]:scroll-mb-[calc(8rem+env(safe-area-inset-bottom))]" : ""}`}
@@ -276,6 +344,7 @@ function WeeklyMenu({
             date={menuDayDate(menu, day.weekday)}
             onOpenMeal={onOpenMeal}
             getSwapControl={getSwapControl}
+            getReplaceControl={getReplaceControl}
             featured={day.weekday.toLowerCase() === today}
             key={day.id}
           />
@@ -297,9 +366,34 @@ function WeeklyMenu({
                   </p>
                 </>
               ) : (
-                <p aria-hidden={!!editStatus} className="m-0 line-clamp-2">
-                  {editStatus ?? editHint}
-                </p>
+                <>
+                  {!isSaving && !activeDrag && hasReplaceableSlot && (
+                    <div className="flex flex-wrap gap-x-md gap-y-3xs">
+                      {partners.size > 0 && (
+                        <span className="inline-flex items-center gap-2xs">
+                          <GripVertical aria-hidden="true" className="size-4 shrink-0" />
+                          {t("menu.edit.swap_hint")}
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-2xs">
+                        <Replace aria-hidden="true" className="size-4 shrink-0" />
+                        {t("menu.edit.replace_hint")}
+                      </span>
+                    </div>
+                  )}
+                  {editStatus ? (
+                    <p aria-hidden="true" className="m-0 line-clamp-2 wrap-anywhere">
+                      {editStatus}
+                    </p>
+                  ) : hasReplaceableSlot ? (
+                    <p className="m-0 text-muted-foreground">
+                      {t("menu.edit.autosave")}
+                      {partners.size === 0 && <> {t("menu.edit.no_swaps")}</>}
+                    </p>
+                  ) : (
+                    <p className="m-0">{t("menu.edit.no_edits")}</p>
+                  )}
+                </>
               )}
             </div>
             <div className="ml-auto flex shrink-0 gap-xs">
