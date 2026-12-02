@@ -269,8 +269,17 @@ export const es: typeof en = {
     },
   },
   menu: {
+    edit: {
+      start: "Editar menú",
+      done: "Listo",
+      swap_hint: "Arrastra una comida por el asa para intercambiarla.",
+      no_swaps: "Esta semana no hay comidas que se puedan intercambiar.",
+    },
     swap: {
       handle: "Intercambiar %{name}, %{day}, %{type}",
+      target: "Intercambiar con %{name}, %{day}, %{type}",
+      choose_target: "Elige una comida resaltada.",
+      selected: "%{day} · %{name}",
       prompt: "Seleccionaste %{name} del %{day}. Elige una comida de otro día.",
       drag_prompt: "Suelta sobre una comida resaltada para intercambiarla.",
       canceled: "Se canceló el intercambio.",

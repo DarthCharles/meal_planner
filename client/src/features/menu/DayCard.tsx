@@ -22,7 +22,6 @@ export function DayCard({
   onOpenMeal: (meal: Meal) => void;
   getSwapControl: (
     meal: ScheduledMeal,
-    weekday: string,
   ) => Pick<
     ComponentProps<typeof ScheduledMealRow>,
     | "onSwap"
@@ -60,7 +59,7 @@ export function DayCard({
             meal={meal}
             onOpen={onOpenMeal}
             weekday={day.weekday}
-            {...getSwapControl(meal, day.weekday)}
+            {...getSwapControl(meal)}
           />
         ))}
       </div>

@@ -14,6 +14,10 @@ function handle(page: Page, meal: ScheduledMeal, day: string, type: string) {
   return page.getByRole("button", { name: `Swap ${meal.name}, ${day}, ${type}`, exact: true });
 }
 
+function editMenu(page: Page) {
+  return page.getByRole("button", { name: "Edit menu", exact: true });
+}
+
 function recipeButton(page: Page, day: string, meal: ScheduledMeal, type: string) {
   return dayCard(page, day).getByRole("button", { name: `View ${type}: ${meal.name}` });
 }
@@ -34,6 +38,44 @@ function swapEntries(source: ScheduledMeal, destination: ScheduledMeal): MealSwa
     },
   ];
 }
+
+test(
+  "pairs the edit control with the weekly menu header",
+  { tag: "@responsive" },
+  async ({ page }) => {
+    async function expectEditBeside(anchor: Locator) {
+      const edit = editMenu(page);
+      await expect(edit).toBeVisible();
+      const anchorBox = (await anchor.boundingBox())!;
+      const editBox = (await edit.boundingBox())!;
+      expect(editBox.x).toBeGreaterThanOrEqual(anchorBox.x + anchorBox.width);
+      expect(editBox.y).toBeLessThan(anchorBox.y + anchorBox.height);
+      expect(editBox.x + editBox.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+
+    await page.goto("/");
+    const week = page.getByRole("region", { name: "This week" });
+    await expectEditBeside(week.getByRole("heading", { name: "This week" }));
+    await editMenu(page).click();
+    const editing = page.getByRole("group", { name: "Edit menu" });
+    await expect(editing.getByRole("link")).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const done = editing.getByRole("button", { name: "Done", exact: true });
+    await expect(done).toBeInViewport();
+    await done.click();
+    await expect(editing).toHaveCount(0);
+    await week.getByRole("link", { name: "Saved Menus" }).click();
+    await expect(page.getByRole("heading", { name: "Saved Menus", exact: true })).toBeVisible();
+    await expectEditBeside(page.getByRole("link", { name: "Shopping list" }));
+    await chooseLanguage(page, "Español");
+    await page.getByRole("button", { name: "Editar menú", exact: true }).click();
+    const spanishEditor = page.getByRole("group", { name: "Editar menú" });
+    await expect(
+      spanishEditor.getByRole("button", { name: "Listo", exact: true }),
+    ).toBeInViewport();
+    await expect(spanishEditor.getByRole("link")).toHaveCount(0);
+  },
+);
 
 test.describe("Phase 4 desktop drag", () => {
   test.beforeEach(({ api }) => {
@@ -83,6 +125,15 @@ test.describe("Phase 4 desktop drag", () => {
     const destinationRecipe = recipeButton(page, "Tuesday", destination, "Breakfast");
     const nextRecipe = recipeButton(page, "Monday", menu.days[0].meals[1], "Lunch");
     await expect(sourceRecipe).toBeVisible();
+    await expect(sourceHandle).toHaveCount(0);
+    await editMenu(page).click();
+    await sourceHandle.click();
+    await expect(sourceHandle).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(sourceHandle).toHaveCount(0);
+    expect(api.mealSwaps).toHaveLength(0);
+    await editMenu(page).click();
+    await expect(sourceHandle).toHaveAttribute("aria-pressed", "false");
 
     const sourcePosition = (await sourceRecipe.boundingBox())!;
     const nextPosition = await nextRecipe.boundingBox();
@@ -141,6 +192,7 @@ test.describe("Phase 4 desktop drag", () => {
       const destinationRecipe = recipeButton(page, "Tuesday", destination, "Breakfast");
 
       await page.goto("/");
+      await editMenu(page).click();
       const origin = await beginDrag(page, sourceHandle);
       await moveTo(page, destinationRecipe);
 
@@ -190,6 +242,7 @@ test.describe("Phase 4 desktop drag", () => {
     const destination = menu.days[1].meals[0];
 
     await page.goto("/saved-menus");
+    await editMenu(page).click();
     await beginDrag(page, handle(page, source, "Monday", "Breakfast"));
     await moveTo(page, recipeButton(page, "Tuesday", destination, "Breakfast"));
     const weekButton = page.getByRole("button", { name: /Oct 12.*Oct 18/ });
@@ -205,6 +258,8 @@ test.describe("Phase 4 desktop drag", () => {
     await expect(recipeButton(page, "Monday", source, "Breakfast")).toBeVisible();
     await expect(olderDestination).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(handle(page, source, "Monday", "Breakfast")).toHaveCount(0);
+    await editMenu(page).click();
     await handle(page, source, "Monday", "Breakfast").click();
     await expect(handle(page, source, "Monday", "Breakfast")).toHaveAttribute(
       "aria-pressed",
@@ -282,6 +337,7 @@ test("confirms a Home swap across screens and locales without changing shopping 
 
   const homeReads = api.reads["/menus/home"];
   const detailReads = api.reads["/menus/1"];
+  await editMenu(page).click();
   await handle(page, source, "Wednesday", "Breakfast").click();
   await expect(handle(page, source, "Wednesday", "Breakfast")).toHaveAttribute(
     "aria-pressed",
@@ -303,6 +359,7 @@ test("confirms a Home swap across screens and locales without changing shopping 
     .getByRole("link", { name: "Saved Menus", exact: true })
     .click();
   await expectSwapAnnouncement(dayCard(page, "Monday"), "Saving meal swap…");
+  await editMenu(page).click();
   await expect(handle(page, source, "Wednesday", "Breakfast")).toBeDisabled();
   await expect(handle(page, destination, "Monday", "Afternoon tea")).toBeDisabled();
   await handle(page, source, "Wednesday", "Breakfast").click({ force: true });
@@ -347,8 +404,49 @@ test("confirms a Home swap across screens and locales without changing shopping 
   expect(api.reads["/menus/1"]).toBe(detailReads);
 });
 
-test.describe("tap selection", () => {
+test.describe("touch swaps", () => {
   test.use({ hasTouch: true });
+
+  test("drags from a grip to swap two meals by touch", async ({ page, api }) => {
+    const menu = api.menus[0];
+    const [monday, tuesday] = menu.days;
+    monday.meals = [monday.meals[0]];
+    tuesday.meals = [{ ...tuesday.meals[2], meal_type_id: 1, meal_type: "breakfast" }];
+    const [source] = monday.meals;
+    const [destination] = tuesday.meals;
+
+    await page.goto("/");
+    await editMenu(page).tap();
+    const grip = handle(page, source, "Monday", "Breakfast");
+    await grip.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const start = (await grip.boundingBox())!;
+    const destinationRow = recipeButton(page, "Tuesday", destination, "Breakfast");
+    const target = (await destinationRow.boundingBox())!;
+    const origin = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+    const landing = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
+    const touch = await page.context().newCDPSession(page);
+    try {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [origin] });
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ ...origin, x: origin.x + 16 }],
+      });
+      await expect(
+        page.getByRole("status").filter({ hasText: "Release over an outlined meal" }),
+      ).toBeAttached();
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [landing] });
+      await expect(destinationRow.locator("..")).toHaveCSS("outline-style", "solid");
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await expect
+        .poll(() => api.mealSwaps)
+        .toEqual([
+          { id: menu.id, language: "en", body: { assignments: swapEntries(source, destination) } },
+        ]);
+      await expect(recipeButton(page, "Tuesday", source, "Breakfast")).toBeVisible();
+    } finally {
+      await touch.detach();
+    }
+  });
 
   test("seeds the archive from the confirmed Home swap while its first read is pending", async ({
     page,
@@ -371,15 +469,32 @@ test.describe("tap selection", () => {
 
     await page.goto("/");
     const sourceHandle = handle(page, source, "Monday", "Breakfast");
+    await expect(recipeButton(page, "Monday", source, "Breakfast")).toBeVisible();
+    await expect(sourceHandle).toHaveCount(0);
+    await editMenu(page).tap();
     await expect(sourceHandle).toBeVisible();
     const handleBox = await sourceHandle.boundingBox();
     const recipeBox = await recipeButton(page, "Monday", source, "Breakfast").boundingBox();
-    expect(handleBox).toMatchObject({ width: 44, height: 44 });
+    expect(handleBox!.height).toBeGreaterThanOrEqual(44);
+    expect(handleBox!.width).toBeGreaterThanOrEqual(44);
     expect(handleBox!.x + handleBox!.width).toBeLessThanOrEqual(recipeBox!.x);
     await sourceHandle.tap();
     await expect(sourceHandle).toHaveAttribute("aria-pressed", "true");
-    await handle(page, destination, "Tuesday", "Breakfast").tap();
+    const editing = page.getByRole("group", { name: "Edit menu" });
+    await expect(editing.getByText("Choose a highlighted meal.")).toBeVisible();
+    await expect(editing.getByText(`Monday · ${source.name}`)).toBeVisible();
+    await editing.getByRole("button", { name: "Cancel", exact: true }).tap();
+    await expect(sourceHandle).toHaveAttribute("aria-pressed", "false");
+    await sourceHandle.tap();
+    await page
+      .getByRole("button", {
+        name: `Swap with ${destination.name}, Tuesday, Breakfast`,
+        exact: true,
+      })
+      .tap();
     await expect.poll(() => api.mealSwaps).toHaveLength(1);
+    await expect(editing.getByText("Saving meal swap…")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await page
       .getByRole("region", { name: "This week" })
       .getByRole("link", { name: "Saved Menus", exact: true })
@@ -421,6 +536,8 @@ test("uses Enter and Space to swap an older week and restores focus on cancellat
 
   await page.goto("/saved-menus");
   await page.getByRole("button", { name: /Oct 12.*Oct 18/ }).click();
+  await editMenu(page).focus();
+  await page.keyboard.press("Enter");
   await sourceHandle.focus();
   await page.keyboard.press("Enter");
   await expect(sourceHandle).toHaveAttribute("aria-pressed", "true");
@@ -515,6 +632,7 @@ for (const reason of invalidPairs) {
     const expected = swapEntries(menu.days[0].meals[0], menu.days[2].meals[0]);
 
     await page.goto("/");
+    await editMenu(page).click();
     const candidateHandle = handle(page, candidate, candidateDay, "Lunch");
     await expect(candidateHandle).toBeEnabled();
     await handle(page, source, "Monday", "Breakfast").click();
@@ -556,8 +674,9 @@ test.describe("Phase 3 swap recovery", () => {
     const updated = { ...source, ...meals[1], meal_types: ["breakfast"] };
     const { barrier, finish } = deferRead();
     await page.goto("/saved-menus");
-    await expect(handle(page, source, "Monday", "Breakfast")).toBeEnabled();
+    await expect(editMenu(page)).toBeEnabled();
     await navigateTo(page, "My menu");
+    await editMenu(page).click();
     const sourceHandle = handle(page, source, "Monday", "Breakfast");
     await expect(sourceHandle).toBeEnabled();
     const homeReads = api.reads["/menus/home"];
@@ -593,6 +712,7 @@ test.describe("Phase 3 swap recovery", () => {
     await navigateTo(page, "Saved Menus");
     await expect.poll(() => api.reads[detailPath]).toBeGreaterThan(detailReads);
     api.mealSwapError = undefined;
+    await editMenu(page).click();
     await handle(page, updated, "Monday", "Breakfast").click();
     await handle(page, destination, "Tuesday", "Breakfast").click();
     await expectSwapAnnouncement(dayCard(page, "Tuesday"), "Meals swapped.");
@@ -609,8 +729,9 @@ test.describe("Phase 3 swap recovery", () => {
     const [menu] = api.menus;
     const { source, destination } = breakfastPair(menu);
     await page.goto("/saved-menus");
-    await expect(handle(page, source, "Monday", "Breakfast")).toBeEnabled();
+    await expect(editMenu(page)).toBeEnabled();
     await chooseLanguage(page, "Español");
+    await page.getByRole("button", { name: "Editar menú", exact: true }).click();
     const spanishHandle = (meal: ScheduledMeal, day: string) =>
       page.getByRole("button", {
         name: `Intercambiar ${meal.name}, ${day}, Desayuno`,
@@ -653,8 +774,9 @@ test.describe("Phase 3 swap recovery", () => {
     older.days = menu.days.map((day) => copyScheduledDay(day, older.id));
     api.menus.push(older);
     await page.goto("/");
-    await expect(handle(page, source, "Monday", "Breakfast")).toBeEnabled();
+    await expect(editMenu(page)).toBeEnabled();
     await navigateTo(page, "Saved Menus");
+    await editMenu(page).click();
     const sourceHandle = handle(page, source, "Monday", "Breakfast");
     await expect(sourceHandle).toBeEnabled();
     const { barrier, finish } = deferRead();
@@ -681,7 +803,7 @@ test.describe("Phase 3 swap recovery", () => {
       "aria-current",
       "true",
     );
-    await expect(sourceHandle).toBeEnabled();
+    await expect(editMenu(page)).toBeEnabled();
     await expect(
       page.getByText("Could not save the swap because this menu is no longer available."),
     ).toBeVisible();
@@ -710,6 +832,7 @@ test.describe("Phase 3 swap recovery", () => {
       const { source, destination } = breakfastPair(api.menus[0]);
       api.mealSwapError = { status, errors };
       await page.goto("/");
+      await editMenu(page).click();
       const sourceHandle = handle(page, source, "Monday", "Breakfast");
       const destinationHandle = handle(page, destination, "Tuesday", "Breakfast");
       await expect(sourceHandle).toBeEnabled();
@@ -743,6 +866,7 @@ test.describe("Phase 3 swap recovery", () => {
       const home = screen === "Home";
       const path = home ? "/menus/home" : `/menus/${menu.id}`;
       await page.goto(home ? "/" : "/saved-menus");
+      await editMenu(page).click();
       const sourceHandle = handle(page, source, "Monday", "Breakfast");
       const destinationHandle = handle(page, destination, "Tuesday", "Breakfast");
       await expect(sourceHandle).toBeEnabled();

@@ -386,7 +386,7 @@ test("keeps reference query failures inside the modal", async ({ page, api }) =>
   await expect(
     page.getByText("We couldn’t load your saved data. Showing examples for now."),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("button", { name: "Add a meal", exact: true }).click();
   const dialog = editorScreen(page);
   await expect(
@@ -410,7 +410,7 @@ test("loads each resource only when its screen or form needs it", async ({ page,
     page.getByRole("list", { name: "Your meal library" }).getByRole("listitem"),
   ).toHaveCount(3);
   expect(Object.keys(api.reads).sort()).toEqual(["/meals", "/menus/home"]);
-  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("button", { name: "Add a meal", exact: true }).click();
   await expect(
     editorScreen(page).getByRole("button", { name: "Breakfast", exact: true }),
@@ -430,7 +430,7 @@ test("loads each resource only when its screen or form needs it", async ({ page,
 test("creating a meal from the menu does not eagerly load the library", async ({ page, api }) => {
   await page.goto("/");
   await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
-  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("button", { name: "Add a meal", exact: true }).click();
   const dialog = editorScreen(page);
   await page.getByLabel("Meal name", { exact: true }).fill("New breakfast");

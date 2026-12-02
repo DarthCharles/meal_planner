@@ -35,6 +35,13 @@ export function ScheduledMealRow({
   showFeedback: boolean;
 }) {
   const { t } = useI18n();
+  const slot = {
+    name: meal.name,
+    day: dayLabel(weekday),
+    type: mealTypeLabel(typeof meal.meal_type === "string" ? meal.meal_type.trim() : ""),
+  };
+  const swapTarget =
+    isDestination && onSwap ? { label: t("menu.swap.target", slot), onSelect: onSwap } : undefined;
   const recipeButton = useRef<HTMLButtonElement>(null);
   const swapButton = useRef<HTMLButtonElement | null>(null);
   const [handleFocused, setHandleFocused] = useState(false);
@@ -95,14 +102,8 @@ export function ScheduledMealRow({
               type="button"
               variant={selected ? "secondary" : "ghost"}
               size="icon"
-              className={`-ml-2xs h-11 w-11 shrink-0 touch-none p-0 aria-disabled:opacity-50 [&_svg]:size-5 ${isDragSource ? "focus-visible:ring-0" : ""}`}
-              aria-label={t("menu.swap.handle", {
-                name: meal.name,
-                day: dayLabel(weekday),
-                type: mealTypeLabel(
-                  typeof meal.meal_type === "string" ? meal.meal_type.trim() : "",
-                ),
-              })}
+              className={`-ml-2xs h-11 w-11 shrink-0 p-0 aria-disabled:opacity-50 [&_svg]:size-5 ${available ? "touch-none" : ""} ${isDragSource ? "focus-visible:ring-0" : ""}`}
+              aria-label={t("menu.swap.handle", slot)}
               aria-pressed={selected}
               aria-disabled={!available}
               tabIndex={available ? undefined : -1}
@@ -121,6 +122,7 @@ export function ScheduledMealRow({
           <MealRow
             meal={meal}
             onOpen={onOpen}
+            action={swapTarget}
             buttonRef={recipeButton}
             className="min-h-[57px] flex-1 tablet:min-h-[67px]"
           />

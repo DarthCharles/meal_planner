@@ -267,8 +267,17 @@ export const en = {
     },
   },
   menu: {
+    edit: {
+      start: "Edit menu",
+      done: "Done",
+      swap_hint: "Drag a meal by its grip to swap it.",
+      no_swaps: "This week has no meals that can be swapped.",
+    },
     swap: {
       handle: "Swap %{name}, %{day}, %{type}",
+      target: "Swap with %{name}, %{day}, %{type}",
+      choose_target: "Choose a highlighted meal.",
+      selected: "%{day} · %{name}",
       prompt: "%{name} on %{day} selected. Choose a meal on another day.",
       drag_prompt: "Release over an outlined meal to swap.",
       canceled: "Swap canceled.",

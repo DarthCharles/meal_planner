@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { Button } from "@darthcharles/greda";
 import { Accessibility, Feedback, PointerActivationConstraints, PointerSensor } from "@dnd-kit/dom";
 import { type DragDropManager, DragDropProvider } from "@dnd-kit/react";
 
@@ -27,12 +28,16 @@ const swapSensors = [
 export function MenuView({
   menu,
   loading,
+  header,
+  children,
   onOpenMeal,
   selectionEnabled = true,
   swap,
 }: {
   menu: Menu | null;
   loading: boolean;
+  header?: ReactNode;
+  children?: ReactNode;
   onOpenMeal: (meal: Meal) => void;
   selectionEnabled?: boolean;
   swap?: SwapControls;
@@ -50,36 +55,44 @@ export function MenuView({
     <WeeklyMenu
       key={menu.id}
       menu={menu}
+      header={header}
       onOpenMeal={onOpenMeal}
       selectionEnabled={selectionEnabled}
       swap={swap}
-    />
+    >
+      {children}
+    </WeeklyMenu>
   );
 }
 
 function WeeklyMenu({
   menu,
+  header,
+  children,
   onOpenMeal,
   selectionEnabled,
   swap,
 }: {
   menu: Menu;
+  header?: ReactNode;
+  children?: ReactNode;
   onOpenMeal: (meal: Meal) => void;
   selectionEnabled: boolean;
   swap: SwapControls;
 }) {
   const { t } = useI18n();
   const { submitSwap, reset, isSaving, destinationId, feedback, hasSaveError } = swap;
+  const [editing, setEditing] = useState(false);
   const [selection, setSelection] = useState<SwapSource>();
   const [drag, setDrag] = useState<SwapSource & { manager: DragDropManager }>();
   const [canceledId, setCanceledId] = useState<number>();
   const sourceButton = useRef<HTMLButtonElement | null>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
   const schedule = useMemo(() => swapSchedule(menu.days), [menu.days]);
   const partners = useMemo(() => swapPartners(menu), [menu]);
-  const activeSelection =
-    selectionEnabled && !isSaving && selection?.schedule === schedule ? selection : undefined;
-  const activeDrag =
-    selectionEnabled && !isSaving && drag?.schedule === schedule ? drag : undefined;
+  const canSwap = editing && selectionEnabled && !isSaving;
+  const activeSelection = canSwap && selection?.schedule === schedule ? selection : undefined;
+  const activeDrag = canSwap && drag?.schedule === schedule ? drag : undefined;
   useEffect(() => {
     if (selection && !activeSelection) setSelection(undefined);
   }, [selection, activeSelection]);
@@ -107,14 +120,20 @@ function WeeklyMenu({
     return () => document.removeEventListener("keydown", onEscape);
   }, [activeSelection]);
 
-  function cancelSelection(assignmentId: number) {
-    sourceButton.current?.focus();
+  function cancelSelection(assignmentId: number, preventScroll = false) {
+    sourceButton.current?.focus({ preventScroll });
     setSelection(undefined);
     setCanceledId(assignmentId);
   }
 
+  function finishEditing() {
+    setEditing(false);
+    setSelection(undefined);
+    setCanceledId(undefined);
+  }
+
   function submitPair(source: SwapSource, destinationId: number) {
-    if (!selectionEnabled || isSaving || source.schedule !== schedule) return;
+    if (!canSwap || source.schedule !== schedule) return;
     const assignments = mealSwapAssignments(menu, source.assignmentId, destinationId);
     if (assignments?.[0].expected_meal_id === source.mealId && submitSwap(assignments)) {
       setSelection(undefined);
@@ -124,7 +143,7 @@ function WeeklyMenu({
 
   function selectMeal(meal: ScheduledMeal, button: HTMLButtonElement) {
     const assignmentId = meal.assignment_id;
-    if (assignmentId === undefined || !selectionEnabled || isSaving || activeDrag) return;
+    if (assignmentId === undefined || !canSwap || activeDrag) return;
     if (!activeSelection) {
       if (!partners.has(assignmentId)) return;
       sourceButton.current = button;
@@ -143,8 +162,25 @@ function WeeklyMenu({
   const hasFeedbackRow =
     destinationId !== undefined &&
     menu.days.some((day) => day.meals.some((meal) => meal.assignment_id === destinationId));
+  const sourceDay =
+    activeSelection &&
+    menu.days.find((day) =>
+      day.meals.some((meal) => meal.assignment_id === activeSelection.assignmentId),
+    );
+  const sourceMeal = sourceDay?.meals.find(
+    (meal) => meal.assignment_id === activeSelection?.assignmentId,
+  );
+  const selectedMeal =
+    sourceDay && sourceMeal
+      ? { name: sourceMeal.name, day: dayLabel(sourceDay.weekday) }
+      : undefined;
+  const editStatus = activeDrag
+    ? t("menu.swap.drag_prompt")
+    : ((hasSaveError ? t("menu.swap.failed") : feedback) ??
+      (canceledId !== undefined ? t("menu.swap.canceled") : undefined));
+  const editHint = t(partners.size ? "menu.edit.swap_hint" : "menu.edit.no_swaps");
 
-  function getSwapControl(meal: ScheduledMeal, weekday: string) {
+  function getSwapControl(meal: ScheduledMeal) {
     const id = meal.assignment_id;
     const selected = id !== undefined && id === activeSelection?.assignmentId;
     const isDestination =
@@ -155,8 +191,8 @@ function WeeklyMenu({
       !!activeDrag && id !== undefined && !!partners.get(activeDrag.assignmentId)?.has(id);
     const hasPartner = id !== undefined && partners.has(id);
     let rowFeedback;
-    if (selected) {
-      rowFeedback = t("menu.swap.prompt", { name: meal.name, day: dayLabel(weekday) });
+    if (selected && selectedMeal) {
+      rowFeedback = t("menu.swap.prompt", selectedMeal);
     } else if (id !== undefined) {
       if (id === canceledId) rowFeedback = t("menu.swap.canceled");
       if (id === destinationId && feedback) rowFeedback = feedback;
@@ -165,12 +201,9 @@ function WeeklyMenu({
       selected,
       isDestination,
       dragDestination,
-      available:
-        hasPartner &&
-        selectionEnabled &&
-        !isSaving &&
-        (!activeSelection || selected || isDestination),
-      onSwap: hasPartner ? (button: HTMLButtonElement) => selectMeal(meal, button) : undefined,
+      available: hasPartner && canSwap && (!activeSelection || selected || isDestination),
+      onSwap:
+        editing && hasPartner ? (button: HTMLButtonElement) => selectMeal(meal, button) : undefined,
       feedback: rowFeedback,
       showFeedback: hasSaveError && !selected && id === destinationId,
     };
@@ -189,7 +222,8 @@ function WeeklyMenu({
         Feedback.configure({ dropAnimation: null }),
       ]}
       onDragStart={({ operation: { source } }, manager) => {
-        if (typeof source?.id !== "number" || typeof source.data.mealId !== "number") return;
+        if (!canSwap || typeof source?.id !== "number" || typeof source.data.mealId !== "number")
+          return;
         setDrag({ assignmentId: source.id, mealId: source.data.mealId, schedule, manager });
         setSelection(undefined);
         setCanceledId(undefined);
@@ -209,13 +243,33 @@ function WeeklyMenu({
         setCanceledId(activeDrag.assignmentId);
       }}
     >
+      <div className="mb-sm flex items-center justify-between gap-xs">
+        <div className="min-w-0">{header}</div>
+        <Button
+          ref={editButton}
+          type="button"
+          variant={editing ? "secondary" : "ghost"}
+          className="min-h-11 shrink-0 px-sm"
+          aria-pressed={editing}
+          disabled={!editing && !selectionEnabled}
+          onClick={() => {
+            if (editing) finishEditing();
+            else setEditing(true);
+          }}
+        >
+          {t("menu.edit.start")}
+        </Button>
+      </div>
+      {children}
       <div role="status" className={hasSaveError ? "text-label text-secondary" : "sr-only"}>
         {!hasFeedbackRow && feedback && <p className="my-xs">{feedback}</p>}
       </div>
       <div role="status" className="sr-only">
         {activeDrag && t("menu.swap.drag_prompt")}
       </div>
-      <div className="grid grid-cols-1 gap-md tablet:grid-cols-2 wide:grid-cols-3">
+      <div
+        className={`grid grid-cols-1 gap-md tablet:grid-cols-2 wide:grid-cols-3 ${editing ? "pb-[calc(8rem+env(safe-area-inset-bottom))] [&_button]:scroll-mb-[calc(8rem+env(safe-area-inset-bottom))]" : ""}`}
+      >
         {orderedDays.map((day) => (
           <DayCard
             day={day}
@@ -227,6 +281,54 @@ function WeeklyMenu({
           />
         ))}
       </div>
+      {editing && (
+        <div
+          role="group"
+          aria-label={t("menu.edit.start")}
+          className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card px-md pb-[env(safe-area-inset-bottom)] tablet:px-lg"
+        >
+          <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-md gap-y-2xs py-xs">
+            <div className="min-w-0 basis-full text-caption tablet:flex-1">
+              {selectedMeal ? (
+                <>
+                  <p className="m-0">{t("menu.swap.choose_target")}</p>
+                  <p aria-hidden="true" className="m-0 truncate text-muted-foreground">
+                    {t("menu.swap.selected", selectedMeal)}
+                  </p>
+                </>
+              ) : (
+                <p aria-hidden={!!editStatus} className="m-0 line-clamp-2">
+                  {editStatus ?? editHint}
+                </p>
+              )}
+            </div>
+            <div className="ml-auto flex shrink-0 gap-xs">
+              {activeSelection && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="min-h-11"
+                  onClick={(event) =>
+                    cancelSelection(activeSelection.assignmentId, event.detail !== 0)
+                  }
+                >
+                  {t("common.cancel")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                className="min-h-11"
+                onClick={(event) => {
+                  finishEditing();
+                  if (event.detail === 0) editButton.current?.focus();
+                }}
+              >
+                {t("menu.edit.done")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </DragDropProvider>
   );
 }

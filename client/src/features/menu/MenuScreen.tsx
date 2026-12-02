@@ -61,39 +61,42 @@ export function MenuScreen() {
             now={now}
             onOpenMeal={openMeal}
           />
-          <section aria-labelledby="current-week-title" className="space-y-md">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-md gap-y-2xs">
-              <h2
-                id="current-week-title"
-                className="m-0 font-display text-[28px] font-semibold tracking-[-.03em]"
-              >
-                {t("menu.screen.this_week")}
-              </h2>
-              <Button asChild variant="link" className="h-auto min-h-11 px-0 underline">
+          <section aria-labelledby="current-week-title">
+            <MenuView
+              menu={currentMenu}
+              loading={false}
+              header={
+                <h2
+                  id="current-week-title"
+                  className="m-0 font-display text-[28px] font-semibold tracking-[-.03em]"
+                >
+                  {t("menu.screen.this_week")}
+                </h2>
+              }
+              onOpenMeal={openMeal}
+              selectionEnabled={!isError && fetchStatus === "idle"}
+              swap={swap}
+            >
+              <Button asChild variant="link" className="mb-xs h-auto min-h-11 px-0 underline">
                 <Link to="/saved-menus" state={{ selectedMenuId: currentMenu.id }}>
                   {t("navigation.saved_menus")}
                 </Link>
               </Button>
-            </div>
-            {!!currentMenu.generation_notices?.length && (
-              <Notice>
-                <div className="min-w-0">
-                  <p className="m-0 font-semibold">{t("menu.notices.preference_fallback")}</p>
-                  <ul className="mt-xs mb-0 pl-lg">
-                    {currentMenu.generation_notices.map((notice, index) => (
-                      <li key={index}>{notice}</li>
-                    ))}
-                  </ul>
+              {!!currentMenu.generation_notices?.length && (
+                <div className="mb-md">
+                  <Notice>
+                    <div className="min-w-0">
+                      <p className="m-0 font-semibold">{t("menu.notices.preference_fallback")}</p>
+                      <ul className="mt-xs mb-0 pl-lg">
+                        {currentMenu.generation_notices.map((notice, index) => (
+                          <li key={index}>{notice}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </Notice>
                 </div>
-              </Notice>
-            )}
-            <MenuView
-              menu={currentMenu}
-              loading={false}
-              onOpenMeal={openMeal}
-              selectionEnabled={!isError && fetchStatus === "idle"}
-              swap={swap}
-            />
+              )}
+            </MenuView>
           </section>
         </>
       )}

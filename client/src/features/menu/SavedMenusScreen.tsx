@@ -40,6 +40,14 @@ export function SavedMenusScreen() {
     fetchStatus: menuFetchStatus,
   } = useMenu(selected?.id ?? 0);
   const swap = useSwapMenuMeals(selected?.id);
+  const shoppingListLink = selected && (
+    <Button asChild className="min-h-11">
+      <Link to={`/menus/${selected.id}/shopping-list`} state={{ from: "/saved-menus" }}>
+        <ShoppingBasket aria-hidden="true" />
+        {t("shopping_list.title")}
+      </Link>
+    </Button>
+  );
 
   useLayoutEffect(() => {
     if (showWeekPicker) {
@@ -162,12 +170,7 @@ export function SavedMenusScreen() {
                   <span className="hidden @min-[350px]:inline">{t("menu.saved.change_week")}</span>
                 </Button>
               </div>
-              <Button asChild className="mb-md w-full max-desktop:min-h-11 desktop:w-auto">
-                <Link to={`/menus/${selected.id}/shopping-list`} state={{ from: "/saved-menus" }}>
-                  <ShoppingBasket aria-hidden="true" />
-                  {t("shopping_list.title")}
-                </Link>
-              </Button>
+              {!menu && <div className="mb-md">{shoppingListLink}</div>}
               {loadingMenu && <p role="status">{t("menu.hero.finding_menu")}</p>}
               {menuError && (
                 <div className="mb-lg space-y-sm">
@@ -181,26 +184,32 @@ export function SavedMenusScreen() {
                   </Button>
                 </div>
               )}
-              {!!menu?.generation_notices?.length && (
-                <Notice>
-                  <div>
-                    <p className="m-0 font-semibold">{t("menu.notices.preference_fallback")}</p>
-                    <ul className="mt-xs mb-0 pl-lg">
-                      {menu.generation_notices.map((notice, index) => (
-                        <li key={index}>{notice}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </Notice>
-              )}
               {menu && (
                 <MenuView
                   menu={menu}
                   loading={false}
+                  header={shoppingListLink}
                   onOpenMeal={openMeal}
                   selectionEnabled={!showWeekPicker && !menuError && menuFetchStatus === "idle"}
                   swap={swap}
-                />
+                >
+                  {!!menu.generation_notices?.length && (
+                    <div className="mb-md">
+                      <Notice>
+                        <div>
+                          <p className="m-0 font-semibold">
+                            {t("menu.notices.preference_fallback")}
+                          </p>
+                          <ul className="mt-xs mb-0 pl-lg">
+                            {menu.generation_notices.map((notice, index) => (
+                              <li key={index}>{notice}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </Notice>
+                    </div>
+                  )}
+                </MenuView>
               )}
             </section>
           )}

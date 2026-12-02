@@ -68,16 +68,17 @@ offer retry on errors and retain the last successful data during failed refreshe
 Today and the weekly cards label meals by their saved slot in the order returned
 by the server. A meal without a saved slot description uses a generic label.
 Recipe edits preserve the saved slots and their labels.
-In the weekly cards on Home and Saved Menus, select the grip icon at the start
-of a meal row, then select an eligible meal on another day. With a mouse, you can
-also drag from the grip and release anywhere on an outlined destination row. The
-meal row follows the pointer, and a placeholder marks its original slot.
-Press Escape to cancel a drag. Each recipe must fit the
-other slot, and each day can contain a recipe only once. Select the source
-again or press Escape to clear the selection. The schedule
-updates after the save succeeds, including Today and the shopping list's recipe
-weekdays. Shopping quantities and checked items are preserved. Screen readers
-announce selection, cancellation, and save progress and completion.
+In the weekly cards on Home and Saved Menus, browse by scrolling the rows or
+opening a recipe. Choose **Edit menu**, drag a meal by its grip, and release
+anywhere on an outlined destination row. You can also select a grip and then
+select a highlighted row on another day. Press Escape to cancel a drag.
+Each recipe must fit the other slot, and each day can contain a recipe
+only once. Use **Cancel** in the bottom bar, reselect the source, or press
+Escape to clear a selection. The bottom bar shows the selected meal and save
+status. Each swap saves individually. Choose **Done** to return to browsing.
+The schedule updates after the save succeeds, including Today and the shopping
+list's recipe weekdays. Shopping quantities and checked items are preserved.
+Screen readers announce selection, cancellation, and save progress and completion.
 If the schedule changed or a menu or scheduled meal disappeared, the app
 refreshes the affected menu data and explains why the swap failed. If that
 refresh fails, select **Try again** to reload the schedule before swapping.
