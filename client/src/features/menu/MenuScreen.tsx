@@ -78,11 +78,6 @@ export function MenuScreen() {
               swap={swap}
               homeDate={now}
             >
-              <Button asChild variant="link" className="mb-xs h-auto min-h-11 px-0 underline">
-                <Link to="/saved-menus" state={{ selectedMenuId: currentMenu.id }}>
-                  {t("navigation.saved_menus")}
-                </Link>
-              </Button>
               {!!currentMenu.generation_notices?.length && (
                 <div className="mb-md">
                   <Notice>

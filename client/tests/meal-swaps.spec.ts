@@ -73,7 +73,7 @@ test(
     await expect(done).toBeInViewport();
     await done.click();
     await expect(editing).toHaveCount(0);
-    await week.getByRole("link", { name: "Saved Menus" }).click();
+    await navigateTo(page, "Saved Menus");
     await expect(page.getByRole("heading", { name: "Saved Menus", exact: true })).toBeVisible();
     await expectEditBeside(page.getByRole("link", { name: "Shopping list" }));
     await chooseLanguage(page, "Español");
@@ -323,10 +323,12 @@ test("confirms a Home swap across screens and locales without changing shopping 
   await expect(page.getByText(english)).toBeVisible();
   await chooseLanguage(page, "Español");
   await expect(page.getByText(spanish)).toBeVisible();
+  await page.getByRole("button", { name: "Menú", exact: true }).click();
   await page
-    .getByRole("region", { name: "Esta semana" })
+    .getByRole("navigation", { name: "Navegación principal" })
     .getByRole("link", { name: "Menús guardados", exact: true })
     .click();
+  await expect(page).toHaveURL("/saved-menus");
   await expect(page.getByText(spanish)).toBeVisible();
   await chooseLanguage(page, "English");
   await expect(page.getByText(english)).toBeVisible();
@@ -363,10 +365,7 @@ test("confirms a Home swap across screens and locales without changing shopping 
   await expect(todayUpdated).toHaveCount(0);
   await expect(recipeButton(page, "Monday", destination, "Afternoon tea")).toBeVisible();
 
-  await page
-    .getByRole("region", { name: "This week" })
-    .getByRole("link", { name: "Saved Menus", exact: true })
-    .click();
+  await navigateTo(page, "Saved Menus");
   await expectSwapAnnouncement(dayCard(page, "Monday"), "Saving meal swap…");
   await editMenu(page).click();
   await expect(handle(page, source, "Wednesday", "Breakfast")).toBeDisabled();
@@ -506,10 +505,7 @@ test.describe("touch swaps", () => {
     await expect.poll(() => api.mealAssignmentSaves).toHaveLength(1);
     await expect(editing.getByText("Saving meal swap…")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page
-      .getByRole("region", { name: "This week" })
-      .getByRole("link", { name: "Saved Menus", exact: true })
-      .click();
+    await navigateTo(page, "Saved Menus");
     await expect.poll(() => api.reads["/menus/1"]).toBe(1);
 
     try {

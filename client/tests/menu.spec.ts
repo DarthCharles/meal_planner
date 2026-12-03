@@ -239,7 +239,8 @@ test(
   { tag: "@responsive" },
   async ({ page }) => {
     await page.goto("/");
-    const cards = page.getByRole("region", { name: "This week" }).getByRole("article");
+    const week = page.getByRole("region", { name: "This week" });
+    const cards = week.getByRole("article");
     await expect(cards.getByRole("heading")).toHaveText([
       "Monday",
       "Tuesday",
@@ -254,6 +255,7 @@ test(
     });
     await expect(wednesday.getByText("Today", { exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+    await expect(week.getByRole("link", { name: "Saved Menus", exact: true })).toHaveCount(0);
 
     const navigation = page.getByRole("navigation", {
       name: "Primary navigation",

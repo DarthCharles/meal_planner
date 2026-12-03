@@ -91,14 +91,9 @@ slot with a saved meal type. This action also works for meals with no swap
 partner. The picker shows the current meal and loads the recipe library on
 open. Search by recipe name and choose a recipe with the saved slot's type.
 Recipes already on that day are excluded. Recipes on other days and recipes
-with different preferred weekdays can still be selected. On narrow screens,
-the picker opens as a full-height drawer. The current meal and search stay
-above the scrolling recipe list, and the selection and **Replace meal** button
-stay below it. Press **Search** on the keyboard to move focus
-to the first result, or select a recipe to dismiss the keyboard. Search
-accepts names with or without accents.
-Changing or clearing the filter preserves the selection shown above **Replace
-meal**.
+with different preferred weekdays can still be selected. Press **Search** on
+the keyboard to move focus to the first result. Search accepts names with or
+without accents. Changing or clearing the filter preserves the selection.
 
 Choose **Replace meal** to save or **Close** in the header to leave the schedule
 as it was.
