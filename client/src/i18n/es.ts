@@ -297,7 +297,7 @@ export const es: typeof en = {
     },
     replace: {
       title: "Reemplazar %{type} del %{day}",
-      current: "Comida actual",
+      current: "Comida actual: %{name}",
       search: "Buscar recetas",
       clear_search: "Borrar búsqueda",
       selected: "Selección: %{name}",

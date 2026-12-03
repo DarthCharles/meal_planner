@@ -52,8 +52,7 @@ test("replaces a meal without a swap partner, waits for confirmation, and retrie
   expect(api.reads["/meals"] ?? 0).toBe(0);
 
   const { opener, picker, confirm } = await openPicker(page, title);
-  await expect(picker.getByText("Current meal", { exact: true })).toBeVisible();
-  await expect(picker.getByText(current.name, { exact: true })).toBeVisible();
+  await expect(picker.getByText(`Current: ${current.name}`, { exact: true })).toBeVisible();
   const search = picker.getByRole("searchbox", { name: "Search recipes" });
   await expect(picker.getByRole("radio")).toHaveCount(2);
   await expect(picker.getByRole("radio", { name: soup.name })).toBeVisible();
@@ -73,7 +72,7 @@ test("replaces a meal without a swap partner, waits for confirmation, and retrie
   await picker.getByRole("button", { name: "Clear search", exact: true }).click();
   await expect(search).toHaveValue("");
   await expect(choice).toBeChecked();
-  await picker.getByRole("button", { name: "Cancel", exact: true }).click();
+  await picker.getByRole("button", { name: "Close", exact: true }).click();
   await expect(opener).toBeFocused();
   expect(api.mealAssignmentSaves).toHaveLength(0);
 
@@ -107,7 +106,6 @@ test("replaces a meal without a swap partner, waits for confirmation, and retrie
     await expect.poll(() => api.mealAssignmentSaves).toEqual([request]);
     await expect(picker.getByText("Replacing meal…")).toBeVisible();
     await expect(confirm).toBeDisabled();
-    await expect(picker.getByRole("button", { name: "Cancel" })).toBeDisabled();
     await expect(picker.getByRole("button", { name: "Close", exact: true })).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect(picker).toBeVisible();
@@ -204,7 +202,7 @@ test("refreshes an older saved week after a conflict and requires a fresh recipe
   await expect(
     picker.getByText("The schedule changed. Choose a recipe for the updated slot."),
   ).toBeVisible();
-  await expect(picker.getByText(changed.name, { exact: true })).toBeVisible();
+  await expect(picker.getByText(`Current: ${changed.name}`, { exact: true })).toBeVisible();
   await expect(recipe).not.toBeChecked();
   await expect(confirm).toBeDisabled();
   expect(api.reads["/menus/2"]).toBeGreaterThan(reads);
@@ -255,7 +253,7 @@ for (const missing of ["slot", "menu"] as const) {
       ),
     ).toBeVisible();
     await expect(confirm).toHaveCount(0);
-    await picker.getByRole("button", { name: "Cancel", exact: true }).click();
+    await picker.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: "Replace Tuesday lunch", exact: true }),
@@ -300,7 +298,8 @@ for (const labels of [
     title: "Replace Tuesday lunch",
     search: "Search recipes",
     confirm: "Replace meal",
-    cancel: "Cancel",
+    close: "Close",
+    selected: "Selected",
     done: "Done",
   },
   {
@@ -309,7 +308,8 @@ for (const labels of [
     title: "Reemplazar comida del martes",
     search: "Buscar recetas",
     confirm: "Reemplazar comida",
-    cancel: "Cancelar",
+    close: "Cerrar",
+    selected: "Selección",
     done: "Listo",
   },
 ]) {
@@ -317,10 +317,13 @@ for (const labels of [
     `fits the ${labels.locale} replacement picker and row controls at narrow widths`,
     { tag: "@responsive" },
     async ({ page, api }) => {
+      if (page.viewportSize()?.width === 320) {
+        await page.setViewportSize({ width: 320, height: 640 });
+      }
       const longName = "Calabacitas con elote, queso fresco y salsa de tomates asados";
       api.menus[0].days[1].meals[1].name = longName;
       api.meals.push(
-        ...Array.from({ length: 9 }, (_, index) => ({
+        ...Array.from({ length: 12 }, (_, index) => ({
           ...soup,
           id: 4 + index,
           name: `${longName} ${index + 1}`,
@@ -335,18 +338,27 @@ for (const labels of [
       const { opener, picker } = await openPicker(page, labels.title);
       const search = picker.getByRole("searchbox", { name: labels.search });
       const confirm = picker.getByRole("button", { name: labels.confirm, exact: true });
-      const cancel = picker.getByRole("button", { name: labels.cancel, exact: true });
+      const close = picker.getByRole("button", { name: labels.close, exact: true });
       await expect(search).toBeInViewport();
       await expect(confirm).toBeInViewport();
-      await expect(cancel).toBeInViewport();
+      await expect(close).toBeInViewport();
       const recipes = picker.getByRole("radiogroup");
-      await expect(recipes.getByRole("radio")).toHaveCount(9);
+      await expect(recipes.getByRole("radio")).toHaveCount(12);
       await expect(recipes.getByRole("radio").first()).toBeVisible();
       expect(await picker.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
         await picker.evaluate((element) => element.clientWidth),
       );
       const viewport = page.viewportSize()!;
       if (viewport.width === 320) {
+        const lastRecipe = recipes.getByRole("radio").last();
+        await expect(lastRecipe).not.toBeInViewport();
+        await lastRecipe.scrollIntoViewIfNeeded();
+        await expect(lastRecipe).toBeInViewport();
+        await expect(search).toBeInViewport({ ratio: 1 });
+        await expect(confirm).toBeInViewport({ ratio: 1 });
+        expect((await confirm.boundingBox())!.width).toBeCloseTo(
+          (await search.boundingBox())!.width,
+        );
         await expect
           .poll(async () => {
             const box = (await picker.boundingBox())!;
@@ -354,7 +366,7 @@ for (const labels of [
           })
           .toBeLessThanOrEqual(2);
         const confirmTop = (await confirm.boundingBox())!.y;
-        const cancelTop = (await cancel.boundingBox())!.y;
+        const closeTop = (await close.boundingBox())!.y;
         await search.focus();
         await search.evaluate((element) => {
           const visible = window.visualViewport!;
@@ -384,7 +396,7 @@ for (const labels of [
           })
           .toBeLessThanOrEqual(2);
         expect((await confirm.boundingBox())!.y).toBeCloseTo(confirmTop);
-        expect((await cancel.boundingBox())!.y).toBeCloseTo(cancelTop);
+        expect((await close.boundingBox())!.y).toBeCloseTo(closeTop);
       }
 
       await search.fill(`${longName} 9`);
@@ -394,7 +406,12 @@ for (const labels of [
       await expect(confirm).toBeDisabled();
       await match.press("Space");
       await expect(confirm).toBeEnabled();
-      await cancel.click();
+      const selection = picker.getByText(`${labels.selected}: ${longName} 9`, { exact: true });
+      await expect(selection).toBeInViewport({ ratio: 1 });
+      expect(
+        await selection.evaluate((element) => element.scrollWidth <= element.clientWidth),
+      ).toBe(true);
+      await close.click();
       await expect(opener).toBeFocused();
       const bounds = (await opener.boundingBox())!;
       expect(bounds.height).toBeGreaterThanOrEqual(44);

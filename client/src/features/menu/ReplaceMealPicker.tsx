@@ -102,6 +102,7 @@ export function ReplaceMealPicker({
     : [];
   const searchTerm = searchKey(search.trim(), locale);
   const matches = eligible.filter((recipe) => searchKey(recipe.name, locale).includes(searchTerm));
+  const showSearch = !missingMenu && !menuFailed && !recipesFailed && eligible.length > 0;
   const selected =
     choice && choice.expectedMealId === current?.meal.id
       ? eligible.find((recipe) => recipe.id === choice.recipeId)
@@ -137,185 +138,162 @@ export function ReplaceMealPicker({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-xs">
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2xs">
-        <div className="grid gap-md">
-          <div className="rounded-xl bg-muted px-sm py-xs">
-            <p className="m-0 shrink-0 text-label text-muted-foreground">
-              {t("menu.replace.current")}
-            </p>
-            <p className="m-0 min-w-0 text-body wrap-anywhere">
-              {(current ?? initialSlot).meal.name}
-            </p>
-          </div>
-
-          {missingMenu || missingSlot ? (
-            <Notice>
-              {t(missingMenu ? "menu.replace.menu_missing" : "menu.replace.slot_missing")}
-            </Notice>
-          ) : menuFailed ? (
-            <div className="space-y-xs">
-              <Notice>{t("menu.replace.refresh_failed")}</Notice>
-              <Button
-                variant="outline"
-                className="min-h-11"
-                disabled={fetchingMenu}
-                onClick={() => void reloadMenu()}
-              >
-                {t(fetchingMenu ? "menu.screen.retrying" : "common.try_again")}
-              </Button>
-            </div>
-          ) : !current ? (
-            <p className="m-0 text-body text-muted-foreground" role="status">
-              {t("menu.hero.finding_menu")}
-            </p>
-          ) : (
-            <>
-              {recipesFailed ? (
-                <div className="space-y-xs">
-                  <Notice>{t("menu.replace.load_failed")}</Notice>
-                  <Button
-                    variant="outline"
-                    className="min-h-11"
-                    disabled={fetchingRecipes || saving}
-                    onClick={() => void reloadRecipes()}
-                  >
-                    {t(fetchingRecipes ? "menu.screen.retrying" : "common.try_again")}
-                  </Button>
-                </div>
-              ) : loadingRecipes ? (
-                <p className="m-0 text-body text-muted-foreground" role="status">
-                  {t("menu.replace.loading")}
-                </p>
-              ) : eligible.length === 0 ? (
-                <p className="m-0 text-body text-muted-foreground" role="status">
-                  {t("menu.replace.empty")}
-                </p>
-              ) : (
-                <div className="grid min-w-0 gap-xs">
-                  <Label htmlFor={searchId} className="text-label">
-                    {t("menu.replace.search")}
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      ref={searchInput}
-                      id={searchId}
-                      type="search"
-                      enterKeyHint="search"
-                      className="min-h-11 w-full min-w-0 bg-card pr-12 text-body md:text-body [&::-webkit-search-cancel-button]:hidden"
-                      value={search}
-                      disabled={saving}
-                      onKeyDown={(event) => {
-                        if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-                        event.preventDefault();
-                        (firstMatch.current ?? noMatch.current)?.focus();
-                      }}
-                      onChange={(event) => setSearch(event.target.value)}
-                    />
-                    {search && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="absolute inset-y-0 right-0 size-11"
-                        aria-label={t("menu.replace.clear_search")}
-                        disabled={saving}
-                        onClick={() => {
-                          setSearch("");
-                          searchInput.current?.focus();
-                        }}
-                      >
-                        <X aria-hidden="true" className="size-4" />
-                      </Button>
-                    )}
-                  </div>
-                  {matches.length ? (
-                    <RadioGroup
-                      aria-label={t("menu.replace.choices")}
-                      className="gap-0 rounded-xl border border-border"
-                      value={selected ? String(selected.id) : ""}
-                      disabled={saving}
-                      onValueChange={(value) => {
-                        searchInput.current?.blur();
-                        setChoice({ recipeId: Number(value), expectedMealId: current.meal.id });
-                        reset();
-                      }}
-                    >
-                      {matches.map((recipe, index) => {
-                        const id = `${searchId}-recipe-${recipe.id}`;
-                        return (
-                          <Label
-                            key={recipe.id}
-                            htmlFor={id}
-                            className="flex min-h-11 min-w-0 items-center gap-xs border-b border-border px-sm py-xs text-body last:border-b-0"
-                          >
-                            <RadioGroupItem
-                              ref={index === 0 ? firstMatch : undefined}
-                              id={id}
-                              value={String(recipe.id)}
-                              className="shrink-0"
-                            />
-                            <span className="min-w-0 wrap-anywhere">{recipe.name}</span>
-                          </Label>
-                        );
-                      })}
-                    </RadioGroup>
-                  ) : (
-                    <p
-                      ref={noMatch}
-                      tabIndex={-1}
-                      className="m-0 text-body text-muted-foreground"
-                      role="status"
-                    >
-                      {t("menu.replace.no_match")}
-                    </p>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="grid shrink-0 gap-2xs border-t border-border pt-xs">
-        {current && !menuFailed && !missingMenu && saveError && (
-          <Notice>
-            {isAssignmentConflict(saveError)
-              ? t("menu.replace.schedule_changed")
-              : saveError.message || t("menu.replace.failed")}
-          </Notice>
-        )}
-        {saving ? (
-          <p className="m-0 text-caption text-muted-foreground" role="status">
-            {t("menu.replace.saving")}
-          </p>
-        ) : selected ? (
-          <p className="m-0 truncate text-caption" role="status">
-            {t("menu.replace.selected", { name: selected.name })}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap justify-end gap-xs">
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-11"
+      <p className="m-0 shrink-0 text-caption text-muted-foreground wrap-anywhere">
+        {t("menu.replace.current", { name: (current ?? initialSlot).meal.name })}
+      </p>
+      {showSearch && (
+        <div className="relative shrink-0">
+          <Label htmlFor={searchId} className="sr-only">
+            {t("menu.replace.search")}
+          </Label>
+          <Input
+            ref={searchInput}
+            id={searchId}
+            type="search"
+            enterKeyHint="search"
+            placeholder={t("menu.replace.search")}
+            className="min-h-11 w-full min-w-0 bg-card pr-12 text-body md:text-body [&::-webkit-search-cancel-button]:hidden"
+            value={search}
             disabled={saving}
-            onClick={close}
-          >
-            {t("common.cancel")}
-          </Button>
-          {!missingMenu && !missingSlot && (
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              (firstMatch.current ?? noMatch.current)?.focus();
+            }}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          {search && (
             <Button
               type="button"
-              className="min-h-11"
-              disabled={!canConfirm && !saving}
-              aria-disabled={saving || undefined}
-              onClick={() => void replaceMeal()}
+              variant="ghost"
+              size="icon"
+              className="absolute inset-y-0 right-0 size-11"
+              aria-label={t("menu.replace.clear_search")}
+              disabled={saving}
+              onClick={() => {
+                setSearch("");
+                searchInput.current?.focus();
+              }}
             >
-              {t("menu.replace.confirm")}
+              <X aria-hidden="true" className="size-4" />
             </Button>
           )}
         </div>
+      )}
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2xs">
+        {missingMenu || missingSlot ? (
+          <Notice>
+            {t(missingMenu ? "menu.replace.menu_missing" : "menu.replace.slot_missing")}
+          </Notice>
+        ) : menuFailed ? (
+          <div className="space-y-xs">
+            <Notice>{t("menu.replace.refresh_failed")}</Notice>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              disabled={fetchingMenu}
+              onClick={() => void reloadMenu()}
+            >
+              {t(fetchingMenu ? "menu.screen.retrying" : "common.try_again")}
+            </Button>
+          </div>
+        ) : !current ? (
+          <p className="m-0 text-body text-muted-foreground" role="status">
+            {t("menu.hero.finding_menu")}
+          </p>
+        ) : recipesFailed ? (
+          <div className="space-y-xs">
+            <Notice>{t("menu.replace.load_failed")}</Notice>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              disabled={fetchingRecipes || saving}
+              onClick={() => void reloadRecipes()}
+            >
+              {t(fetchingRecipes ? "menu.screen.retrying" : "common.try_again")}
+            </Button>
+          </div>
+        ) : loadingRecipes ? (
+          <p className="m-0 text-body text-muted-foreground" role="status">
+            {t("menu.replace.loading")}
+          </p>
+        ) : eligible.length === 0 ? (
+          <p className="m-0 text-body text-muted-foreground" role="status">
+            {t("menu.replace.empty")}
+          </p>
+        ) : matches.length ? (
+          <RadioGroup
+            aria-label={t("menu.replace.choices")}
+            className="gap-0"
+            value={selected ? String(selected.id) : ""}
+            disabled={saving}
+            onValueChange={(value) => {
+              searchInput.current?.blur();
+              setChoice({ recipeId: Number(value), expectedMealId: current.meal.id });
+              reset();
+            }}
+          >
+            {matches.map((recipe, index) => {
+              const id = `${searchId}-recipe-${recipe.id}`;
+              return (
+                <Label
+                  key={recipe.id}
+                  htmlFor={id}
+                  className="flex min-h-11 min-w-0 items-center justify-between gap-sm border-b border-border px-xs py-xs text-body last:border-b-0"
+                >
+                  <span className="min-w-0 wrap-anywhere">{recipe.name}</span>
+                  <RadioGroupItem
+                    ref={index === 0 ? firstMatch : undefined}
+                    id={id}
+                    value={String(recipe.id)}
+                    className="shrink-0"
+                  />
+                </Label>
+              );
+            })}
+          </RadioGroup>
+        ) : (
+          <p
+            ref={noMatch}
+            tabIndex={-1}
+            className="m-0 text-body text-muted-foreground"
+            role="status"
+          >
+            {t("menu.replace.no_match")}
+          </p>
+        )}
       </div>
+
+      {!missingMenu && !missingSlot && (
+        <div className="grid min-w-0 shrink-0 gap-xs border-t border-border pt-xs">
+          {current && !menuFailed && saveError && (
+            <Notice>
+              {isAssignmentConflict(saveError)
+                ? t("menu.replace.schedule_changed")
+                : saveError.message || t("menu.replace.failed")}
+            </Notice>
+          )}
+          {saving ? (
+            <p className="m-0 text-caption text-muted-foreground" role="status">
+              {t("menu.replace.saving")}
+            </p>
+          ) : selected ? (
+            <p className="m-0 text-body wrap-anywhere" role="status">
+              {t("menu.replace.selected", { name: selected.name })}
+            </p>
+          ) : null}
+          <Button
+            type="button"
+            className="min-h-11 w-full desktop:w-auto desktop:justify-self-end"
+            disabled={!canConfirm && !saving}
+            aria-disabled={saving || undefined}
+            onClick={() => void replaceMeal()}
+          >
+            {t("menu.replace.confirm")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

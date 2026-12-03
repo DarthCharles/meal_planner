@@ -295,7 +295,7 @@ export const en = {
     },
     replace: {
       title: "Replace %{day} %{type}",
-      current: "Current meal",
+      current: "Current: %{name}",
       search: "Search recipes",
       clear_search: "Clear search",
       selected: "Selected: %{name}",
