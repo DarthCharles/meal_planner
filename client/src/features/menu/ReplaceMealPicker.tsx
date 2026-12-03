@@ -43,7 +43,6 @@ export function ReplaceMealPicker({
   homeDate,
   close,
   blockDismissal,
-  compact,
   onSaved,
 }: {
   menuId: number;
@@ -52,7 +51,6 @@ export function ReplaceMealPicker({
   homeDate?: Date;
   close: () => void;
   blockDismissal: (blocked: boolean) => void;
-  compact: boolean;
   onSaved: (menu: Menu) => void;
 }) {
   const { locale, t } = useI18n();
@@ -139,20 +137,13 @@ export function ReplaceMealPicker({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-xs">
-      <div
-        data-dialog-scroll-body
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2xs"
-      >
-        <div className={`grid ${compact ? "gap-xs" : "gap-md"}`}>
-          <div
-            className={`rounded-xl bg-muted ${compact ? "flex items-baseline gap-xs px-xs py-2xs" : "px-sm py-xs"}`}
-          >
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2xs">
+        <div className="grid gap-md">
+          <div className="rounded-xl bg-muted px-sm py-xs">
             <p className="m-0 shrink-0 text-label text-muted-foreground">
               {t("menu.replace.current")}
             </p>
-            <p
-              className={`m-0 min-w-0 ${compact ? "truncate text-caption" : "text-body wrap-anywhere"}`}
-            >
+            <p className="m-0 min-w-0 text-body wrap-anywhere">
               {(current ?? initialSlot).meal.name}
             </p>
           </div>

@@ -341,14 +341,11 @@ for (const labels of [
       await expect(cancel).toBeInViewport();
       const recipes = picker.getByRole("radiogroup");
       await expect(recipes.getByRole("radio")).toHaveCount(9);
-      const body = picker.locator("[data-dialog-scroll-body]");
-      await expect(body).toBeVisible();
       await expect(recipes.getByRole("radio").first()).toBeVisible();
       expect(await picker.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
         await picker.evaluate((element) => element.clientWidth),
       );
       const viewport = page.viewportSize()!;
-      await search.focus();
       if (viewport.width === 320) {
         await expect
           .poll(async () => {
@@ -356,53 +353,36 @@ for (const labels of [
             return Math.max(Math.abs(box.y), Math.abs(box.y + box.height - viewport.height));
           })
           .toBeLessThanOrEqual(2);
-        const { visibleTop, visibleBottom } = await search.evaluate((element) => {
+        const confirmTop = (await confirm.boundingBox())!.y;
+        const cancelTop = (await cancel.boundingBox())!.y;
+        await search.focus();
+        await search.evaluate((element) => {
           const visible = window.visualViewport!;
-          const height = 260;
-          const offsetTop = 24;
           Object.defineProperties(visible, {
-            height: { configurable: true, value: height },
-            offsetTop: { configurable: true, value: offsetTop },
+            height: { configurable: true, value: 260 },
+            offsetTop: { configurable: true, value: 24 },
           });
           visible.dispatchEvent(new Event("resize"));
           element.addEventListener(
             "blur",
             () => {
               Reflect.deleteProperty(visible, "height");
-              // Safari can briefly retain its offset after the keyboard closes.
+              Reflect.deleteProperty(visible, "offsetTop");
               visible.dispatchEvent(new Event("resize"));
             },
             { once: true },
           );
-          return { visibleTop: offsetTop, visibleBottom: offsetTop + height };
         });
+
+        await search.fill("no matching recipe");
+        await expect(recipes).toHaveCount(0);
+        await expect(search).toBeFocused();
         await expect
           .poll(async () => {
             const box = (await picker.boundingBox())!;
-            return Math.max(
-              Math.abs(box.y - visibleTop),
-              Math.abs(box.y + box.height - visibleBottom),
-            );
+            return Math.max(Math.abs(box.y), Math.abs(box.y + box.height - viewport.height));
           })
           .toBeLessThanOrEqual(2);
-        await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-        expect(await picker.evaluate((element) => element.scrollTop)).toBe(0);
-        const confirmBottom = await confirm.evaluate(
-          (element) => element.getBoundingClientRect().bottom,
-        );
-        expect(confirmBottom).toBeLessThanOrEqual(visibleBottom);
-        await expect
-          .poll(async () => {
-            const input = (await search.boundingBox())!;
-            const drawer = (await picker.boundingBox())!;
-            return input.y >= drawer.y && input.y + input.height <= visibleBottom;
-          })
-          .toBe(true);
-
-        const confirmTop = (await confirm.boundingBox())!.y;
-        const cancelTop = (await cancel.boundingBox())!.y;
-        await search.fill("no matching recipe");
-        await expect(recipes).toHaveCount(0);
         expect((await confirm.boundingBox())!.y).toBeCloseTo(confirmTop);
         expect((await cancel.boundingBox())!.y).toBeCloseTo(cancelTop);
       }
@@ -412,14 +392,6 @@ for (const labels of [
       await search.press("Enter");
       await expect(match).toBeFocused();
       await expect(confirm).toBeDisabled();
-      if (viewport.width === 320) {
-        await expect
-          .poll(async () => {
-            const box = (await picker.boundingBox())!;
-            return Math.max(Math.abs(box.y), Math.abs(box.y + box.height - viewport.height));
-          })
-          .toBeLessThanOrEqual(2);
-      }
       await match.press("Space");
       await expect(confirm).toBeEnabled();
       await cancel.click();

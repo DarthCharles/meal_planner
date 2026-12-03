@@ -221,10 +221,9 @@ function WeeklyMenu({
           title: () => replacementTitle(slot),
           returnFocus: button,
           restoreScroll: true,
-          fitVisualViewport: true,
           fullHeight: true,
           scrollBody: true,
-          content: ({ close, blockDismissal, keyboardVisible }) => (
+          content: ({ close, blockDismissal }) => (
             <ReplaceMealPicker
               menuId={menu.id}
               assignmentId={assignmentId}
@@ -232,7 +231,6 @@ function WeeklyMenu({
               homeDate={homeDate}
               close={close}
               blockDismissal={blockDismissal}
-              compact={keyboardVisible}
               onSaved={(confirmed) =>
                 setReplacementFeedback({ slot: findScheduledSlot(confirmed, assignmentId) })
               }
