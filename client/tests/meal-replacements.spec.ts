@@ -350,7 +350,13 @@ for (const labels of [
       const viewport = page.viewportSize()!;
       await search.focus();
       if (viewport.width === 320) {
-        const visibleBottom = await search.evaluate((element) => {
+        await expect
+          .poll(async () => {
+            const box = (await picker.boundingBox())!;
+            return Math.max(Math.abs(box.y), Math.abs(box.y + box.height - viewport.height));
+          })
+          .toBeLessThanOrEqual(2);
+        const { visibleTop, visibleBottom } = await search.evaluate((element) => {
           const visible = window.visualViewport!;
           const height = 260;
           const offsetTop = 24;
@@ -368,12 +374,15 @@ for (const labels of [
             },
             { once: true },
           );
-          return height + offsetTop;
+          return { visibleTop: offsetTop, visibleBottom: offsetTop + height };
         });
         await expect
           .poll(async () => {
             const box = (await picker.boundingBox())!;
-            return Math.abs(box.y + box.height - visibleBottom);
+            return Math.max(
+              Math.abs(box.y - visibleTop),
+              Math.abs(box.y + box.height - visibleBottom),
+            );
           })
           .toBeLessThanOrEqual(2);
         await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
@@ -389,6 +398,13 @@ for (const labels of [
             return input.y >= drawer.y && input.y + input.height <= visibleBottom;
           })
           .toBe(true);
+
+        const confirmTop = (await confirm.boundingBox())!.y;
+        const cancelTop = (await cancel.boundingBox())!.y;
+        await search.fill("no matching recipe");
+        await expect(recipes).toHaveCount(0);
+        expect((await confirm.boundingBox())!.y).toBeCloseTo(confirmTop);
+        expect((await cancel.boundingBox())!.y).toBeCloseTo(cancelTop);
       }
 
       await search.fill(`${longName} 9`);
@@ -400,7 +416,7 @@ for (const labels of [
         await expect
           .poll(async () => {
             const box = (await picker.boundingBox())!;
-            return Math.abs(box.y + box.height - viewport.height);
+            return Math.max(Math.abs(box.y), Math.abs(box.y + box.height - viewport.height));
           })
           .toBeLessThanOrEqual(2);
       }

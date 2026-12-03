@@ -222,6 +222,7 @@ function WeeklyMenu({
           returnFocus: button,
           restoreScroll: true,
           fitVisualViewport: true,
+          fullHeight: true,
           scrollBody: true,
           content: ({ close, blockDismissal, keyboardVisible }) => (
             <ReplaceMealPicker

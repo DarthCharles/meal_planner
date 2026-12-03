@@ -47,20 +47,20 @@ export function DialogHost({
   onDismiss: () => void;
   onRestoreFocus: () => void;
 }) {
+  const { title, hideTitle, eyebrow, content, close, fitVisualViewport, fullHeight, scrollBody } =
+    dialog;
   const { t } = useI18n();
+
   const [dismissalBlocked, setDismissalBlocked] = useState(false);
   const blockedRef = useRef(false);
-  function blockDismissal(blocked: boolean) {
-    blockedRef.current = blocked;
-    setDismissalBlocked(blocked);
-  }
   const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+
   const isNarrow = useMediaQuery("(width < 760px)");
   // Capture the layout on open so resizing keeps the content mounted.
   const [isDrawer] = useState(isNarrow);
-  const { title, hideTitle, eyebrow, content, close, fitVisualViewport, scrollBody } = dialog;
   const [visibleArea, setVisibleArea] = useState<{ top: number; height: number; bottom: number }>();
+
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!fitVisualViewport || !viewport) return;
@@ -89,16 +89,29 @@ export function DialogHost({
       viewport.removeEventListener("scroll", update);
     };
   }, [fitVisualViewport]);
+
   const visibleHeight = visibleArea?.height;
-  const keyboardVisible = !!visibleArea;
-  const compact = scrollBody && keyboardVisible;
   useLayoutEffect(() => {
     if (visibleHeight && panelRef.current) scrollFocusedSearch(panelRef.current, true);
   }, [visibleHeight]);
-  const titleText = typeof title === "function" ? title() : title;
-  const eyebrowText = typeof eyebrow === "function" ? eyebrow() : eyebrow;
+
   const Root = isDrawer ? Drawer : Dialog;
   const Content = isDrawer ? DrawerContent : DialogContent;
+  const keyboardVisible = !!visibleArea;
+  const compact = scrollBody && keyboardVisible;
+  const fullHeightDrawer = isDrawer && fullHeight;
+  const viewportHeight = visibleArea ? `${visibleArea.height}px` : "100dvh";
+  const panelHeight = fullHeightDrawer
+    ? viewportHeight
+    : visibleArea && `calc(${viewportHeight} - var(--space-md))`;
+
+  const titleText = typeof title === "function" ? title() : title;
+  const eyebrowText = typeof eyebrow === "function" ? eyebrow() : eyebrow;
+
+  function blockDismissal(blocked: boolean) {
+    blockedRef.current = blocked;
+    setDismissalBlocked(blocked);
+  }
 
   return (
     <Root
@@ -115,15 +128,14 @@ export function DialogHost({
         // Greda 3.1.1 always inserts a close button in DialogContent. The wrapper
         // keeps our localized close and feature controls outside this selector.
         className={`${isDrawer ? "gap-xs" : "overscroll-contain [&>button]:hidden"} ${scrollBody ? "flex flex-col overflow-y-hidden" : ""} ${compact ? "p-sm" : ""}`}
-        style={
-          visibleArea && {
-            maxHeight: `calc(${visibleArea.height}px - var(--space-md))`,
-            ...(scrollBody ? { height: `calc(${visibleArea.height}px - var(--space-md))` } : {}),
-            ...(isDrawer
+        style={{
+          maxHeight: panelHeight,
+          height: fullHeightDrawer || scrollBody ? panelHeight : undefined,
+          ...(visibleArea &&
+            (isDrawer
               ? { bottom: visibleArea.bottom, paddingBottom: "var(--space-md)" }
-              : { top: visibleArea.top + visibleArea.height / 2 }),
-          }
-        }
+              : { top: visibleArea.top + visibleArea.height / 2 })),
+        }}
         onFocus={(event) => {
           if (fitVisualViewport) scrollFocusedSearch(event.currentTarget, !!visibleArea);
         }}

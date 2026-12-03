@@ -11,6 +11,7 @@ export type DialogOptions = {
   returnFocus?: HTMLElement | null;
   restoreScroll?: boolean;
   fitVisualViewport?: boolean;
+  fullHeight?: boolean;
   scrollBody?: boolean;
   content: (controls: {
     close: () => void;

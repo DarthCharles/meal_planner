@@ -139,7 +139,10 @@ export function ReplaceMealPicker({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-xs">
-      <div data-dialog-scroll-body className="min-h-0 overflow-y-auto overscroll-contain p-2xs">
+      <div
+        data-dialog-scroll-body
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2xs"
+      >
         <div className={`grid ${compact ? "gap-xs" : "gap-md"}`}>
           <div
             className={`rounded-xl bg-muted ${compact ? "flex items-baseline gap-xs px-xs py-2xs" : "px-sm py-xs"}`}
