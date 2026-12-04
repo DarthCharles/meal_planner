@@ -5,6 +5,9 @@ Rails.application.routes.draw do
     get :home, on: :collection
     get :summaries, on: :collection
     get :shopping_list, on: :member
+    resource :shared_shopping_list, only: %i[show create] do
+      patch "items/:item_id", to: "shared_shopping_lists#update_item"
+    end
     patch :meal_assignments, on: :member, to: "menus#update_meal_assignments"
     get "meal_assignments/:assignment_id/replacement_candidates", on: :member, to: "menus#replacement_candidates"
     post "meal_assignments/:assignment_id/replace_with_unused_meal", on: :member, to: "menus#replace_with_unused_meal"

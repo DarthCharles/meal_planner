@@ -197,6 +197,12 @@ amounts cannot be combined. Calculation runs in Rails without external calls
 and preserves the original recipe quantities. See the
 [shopping list API](api.md#shopping-lists) for conversion and rounding rules.
 
+The shared checklist uses the same SQLite database as the menu. Apply the
+shopping-list migration with `bin/rails db:migrate` on an existing installation.
+Use the shared HTTP endpoints to save and update checkmarks, and point all
+participating clients at the same Rails instance. The [FE1 fixtures](fixtures/shared-shopping-list.json)
+contain the HTTP cases for client mocks.
+
 ## Scheduled generation
 
 The backend also exposes a Rake task:
@@ -209,4 +215,5 @@ It generates the next Monday–Sunday menu using the same service as the API end
 For a new week, the people count defaults to `1`. Regenerating an existing week
 preserves its saved count. Set a different count through `PATCH /menus/:id` or
 by sending `people_count` to `POST /menus/generate`; there is no global household
-default. Generation replaces the menu ID while keeping these count semantics.
+default. Generation replaces the menu ID and deletes the previous menu's saved
+shopping checklist in the same transaction.

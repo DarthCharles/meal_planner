@@ -7,6 +7,8 @@ and buying presentations. It has no authentication or ownership.
 
 ```mermaid
 erDiagram
+  MENUS ||--o| SHOPPING_LISTS : snapshots
+  SHOPPING_LISTS ||--o{ SHOPPING_LIST_ITEMS : contains
   MENUS ||--o{ DAYS : "has many"
   WEEKDAYS ||--o{ DAYS : "belongs to"
   DAYS ||--o{ DAILY_MEALS : "has many"
@@ -49,6 +51,31 @@ erDiagram
     datetime to "not null"
     json generation_notices "default [], not null"
     int people_count "default 1, positive, not null"
+    datetime created_at
+    datetime updated_at
+  }
+
+  SHOPPING_LISTS {
+    int id PK
+    int menu_id FK "unique, required"
+    datetime from "required"
+    datetime to "required"
+    int people_count "positive, required"
+    json meals_without_ingredients "array, default []"
+    datetime created_at
+    datetime updated_at
+  }
+
+  SHOPPING_LIST_ITEMS {
+    int id PK
+    int shopping_list_id FK "required"
+    int ingredient_id "captured source ID, unique per list"
+    string name "required"
+    string shopping_category "required"
+    string quantity "decimal string or null"
+    string unit "null for name-only items"
+    json presentation "object or null"
+    datetime checked_at "null when unchecked"
     datetime created_at
     datetime updated_at
   }
@@ -143,8 +170,13 @@ erDiagram
   occurrence, accumulate before rounding, and do not subtract pantry stock.
   They display calculable package counts, piece counts, or bulk quantities.
   Ingredients whose totals cannot be fully converted appear by name only.
-  See the [shopping list API](api.md#shopping-lists) for display rules. There are
-  no persisted shopping lists or checked-item records in the database.
+  See the [shopping list API](api.md#shopping-lists) for display rules.
+- Starting shopping creates a `ShoppingList` for the menu and captures the
+  purchases in `ShoppingListItem` rows. The list also stores the date range,
+  people count, and recipes missing ingredients. Checks update the item's
+  `checked_at`. The captured ingredient ID survives deletion of its source.
+- SQLite cascades menu deletion to its shopping list and the list's items.
+  Regeneration performs those deletes in the menu replacement transaction.
 - `Day` belongs to a `Menu` and a `Weekday`.
 - `Day` has many `Meal` records through `DailyMeal`.
 - `DailyMeal.meal_type_id` identifies the saved slot type. A `null` type marks
@@ -220,6 +252,8 @@ The schema enforces required foreign keys and prevents duplicate relationships:
 - Recipe servings and menu people counts must be non-null positive integers,
   enforced by model validations and SQLite check constraints.
 - Each ingredient has at most one shopping profile and one reference per kind.
+- Each menu has at most one saved shopping list, with one item per captured
+  ingredient ID. The quantity and unit must both be present or both be null.
 - Measurement quantities and recipe quantities are positive, at most 1000000000,
   stored to six decimal places, and must remain positive after storage rounding.
 - Profile modes, reference kinds, unit dimensions, positive factors, and package

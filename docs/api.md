@@ -208,6 +208,9 @@ apply to every meal time associated with the meal and affect future generation.
 | `GET`           | `/menus/:menu_id/meal_assignments/:assignment_id/replacement_candidates` | List compatible meals unused across the menu |
 | `POST`          | `/menus/:menu_id/meal_assignments/:assignment_id/replace_with_unused_meal` | Confirm a selected unused meal |
 | `GET`           | `/menus/:id/shopping_list` | Calculate the menu's shopping list |
+| `GET`           | `/menus/:menu_id/shared_shopping_list` | Read the saved checklist |
+| `POST`          | `/menus/:menu_id/shared_shopping_list` | Start shopping and save the checklist |
+| `PATCH`         | `/menus/:menu_id/shared_shopping_list/items/:item_id` | Check or uncheck a saved item |
 
 Full menu records include the positive integer `people_count`. Existing
 menus default to `1`. Generation optionally accepts `{"people_count":4}`.
@@ -371,7 +374,8 @@ These notices are rendered from the menu’s generation snapshot in the requeste
 language; editing a meal later does not rewrite the snapshot. Existing menus
 default to no notices.
 The previous menu for that week is replaced atomically only after a complete
-schedule has been found. Failed generation preserves it.
+schedule has been found. The replacement deletes the previous menu's saved
+shopping list and its items. Failed generation preserves the menu and checklist.
 
 If meals are insufficient, the endpoint returns `422`:
 
@@ -627,11 +631,52 @@ for saved menus.
 
 Accumulation and reference ratios use exact rational arithmetic. Decimal display
 rounds to three places, halfway away from zero; positive values below that
-precision stay visible as `0.001`. No pantry stock is subtracted and Rails stores
-no shopping checklist marks or manual shopping adjustments.
+precision stay visible as `0.001`. The live calculation excludes pantry stock
+deductions and saved checkmarks.
 
 This changes the checklist contract: clients must support null amounts and must
 not expect multiple partial lines or `incomplete` conversion warnings.
+
+### Shared shopping checklist
+
+Use `/menus/:menu_id/shared_shopping_list` as the base path.
+
+| Request | Success |
+| --- | --- |
+| `GET` base path | `200` with `{"data":null}` before start or `{"data":{…}}` with the saved list. The response includes `Cache-Control: no-store`. |
+| `POST` base path | `201` with the saved list in `data` on creation. A repeat returns the existing list with `200`. No body is required. |
+| `PATCH` base path plus `/items/:item_id` | Send `{"checked":true}` or `{"checked":false}` as JSON. Returns `200` with the saved item in `data`. |
+
+The saved list includes `id`, `menu_id`, `from`, `to`, `people_count`,
+`categories`, `items`, and `meals_without_ingredients`. The date range uses
+the live endpoint's UTC ISO 8601 format. The category catalog and sort order
+are shared with the live calculation.
+
+Each item includes its saved `id`, the captured `ingredient_id`, `name`,
+`shopping_category`, `quantity`, `unit`, and `checked_at`. Configured purchases
+include `presentation`. Display quantities are decimal strings. Name-only
+items have explicit null `quantity` and `unit`. Use the saved item ID in the
+PATCH path. Checking sets `checked_at` to a server UTC timestamp, and unchecking
+sets it to null. Repeating the current state preserves the timestamp.
+
+Starting shopping captures the current purchases, people count, date range,
+and missing-recipe notices. Later changes to the menu, recipes, or ingredient
+catalog leave those saved values intact. Each menu has at most one saved list.
+Regeneration deletes the old list along with the menu. The replacement menu
+starts with `data: null`.
+
+| Status | Code | Condition |
+| --- | --- | --- |
+| `404` | `shopping_menu_not_found` | The menu is missing or was replaced. |
+| `404` | `shopping_list_not_found` | An item write targets a menu where shopping has yet to start. |
+| `404` | `shopping_item_not_found` | The item ID is absent from this menu's saved list. |
+| `422` | `invalid_shopping_check` | The JSON body lacks a boolean `checked` value. |
+| `503` | `shopping_list_busy` | SQLite write contention persisted after bounded retries. |
+
+Errors include a stable `code` and a localized message in `errors`. For
+`invalid_shopping_check`, `errors` contains a `checked` array. Malformed JSON
+uses the standard Rails `400` response. In the fixtures, `bodyFrom` points to
+the identical response body in another case. [FE1 request and response fixtures](fixtures/shared-shopping-list.json)
 
 ## Days
 

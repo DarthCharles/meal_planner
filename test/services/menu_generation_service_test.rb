@@ -49,7 +49,8 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
 
   test "replaces existing menu for same week" do
     week_start = Date.new(2025, 3, 3)
-    MenuGenerationService.new.call(week_start: week_start, people_count: 4)
+    existing = MenuGenerationService.new.call(week_start: week_start, people_count: 4)
+    list, item = save_checked_purchase(existing)
     initial_count = Menu.count
 
     replacement = MenuGenerationService.new.call(week_start: week_start)
@@ -57,6 +58,13 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     assert_equal initial_count, Menu.count
     assert_equal 4, replacement.people_count
     assert_equal 1, Menu.where('"from" >= ? AND "from" < ?', week_start, week_start + 7.days).count
+    assert_not ShoppingList.exists?(list.id)
+    assert_not ShoppingListItem.exists?(item.id)
+    assert_nil replacement.shopping_list
+    error = assert_raises(SharedShoppingListService::Error) do
+      SharedShoppingListService.new.check(menu_id: existing.id, item_id: item.id, checked: false)
+    end
+    assert_equal :shopping_menu_not_found, error.code
   end
 
   test "people default to one for new weeks and explicit values override an existing week" do
@@ -138,16 +146,28 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
   test "persistence errors roll back replacement" do
     week_start = Date.new(2025, 3, 3)
     existing = MenuGenerationService.new.call(week_start: week_start)
+    list, item = save_checked_purchase(existing)
+    checked_at = item.checked_at
     Weekday.find_by!(name: "monday").update!(name: "invalid")
-    assert_no_difference ["Menu.count", "Day.count", "DailyMeal.count"] do
+    assert_no_difference ["Menu.count", "Day.count", "DailyMeal.count", "ShoppingList.count", "ShoppingListItem.count"] do
       assert_raises(ActiveRecord::RecordNotFound) do
-        MenuGenerationService.new.call(week_start: week_start)
+        # Use a savepoint so the test's outer transaction does not absorb the rollback.
+        Menu.transaction(requires_new: true) { MenuGenerationService.new.call(week_start: week_start) }
       end
     end
     assert Menu.exists?(existing.id)
+    assert_equal list.id, item.reload.shopping_list_id
+    assert_equal checked_at, item.checked_at
   end
 
   private
+
+  def save_checked_purchase(menu)
+    list = menu.create_shopping_list!(from: menu.from, to: menu.to, people_count: menu.people_count)
+    item = list.items.create!(ingredient_id: 1, name: "Rice", shopping_category: "pantry", quantity: "100",
+      unit: "g", checked_at: Time.utc(2025, 3, 3, 12))
+    [list, item]
+  end
 
   def create_weekdays_and_meal_types
     %w[monday tuesday wednesday thursday friday saturday sunday].each do |name|

@@ -5,4 +5,8 @@ module ShoppingCategory
   def self.catalog
     CODES.each_with_index.map { |code, position| { code: code, position: position } }
   end
+
+  def self.item_sort_key(category, name, ingredient_id)
+    [CODES.index(category), name.downcase, ingredient_id]
+  end
 end

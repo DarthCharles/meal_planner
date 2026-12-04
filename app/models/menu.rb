@@ -1,5 +1,6 @@
 class Menu < ApplicationRecord
   has_many :days, dependent: :destroy
+  has_one :shopping_list # Deleted by the database when the menu is removed.
   validates :people_count, positive_integer: true
 
   scope :newest_first, -> { order(from: :desc, id: :desc) }

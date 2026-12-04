@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_122000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   create_table "daily_meals", force: :cascade do |t|
     t.integer "day_id", null: false
     t.integer "meal_id", null: false
@@ -138,6 +138,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_122000) do
     t.check_constraint "people_count > 0 AND typeof(people_count) = 'integer'", name: "menus_positive_people_count"
   end
 
+  create_table "shopping_list_items", force: :cascade do |t|
+    t.integer "shopping_list_id", null: false
+    t.integer "ingredient_id", null: false
+    t.string "name", null: false
+    t.string "shopping_category", null: false
+    t.string "quantity"
+    t.string "unit"
+    t.json "presentation"
+    t.datetime "checked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["shopping_list_id", "ingredient_id"], name: "index_shopping_list_items_on_list_and_ingredient", unique: true
+    t.check_constraint "(quantity IS NULL) = (unit IS NULL)", name: "shopping_list_items_quantity_unit_pair"
+    t.check_constraint "presentation IS NULL OR json_type(presentation) = 'object'", name: "shopping_list_items_presentation_object"
+  end
+
+  create_table "shopping_lists", force: :cascade do |t|
+    t.integer "menu_id", null: false
+    t.datetime "from", null: false
+    t.datetime "to", null: false
+    t.integer "people_count", null: false
+    t.json "meals_without_ingredients", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["menu_id"], name: "index_shopping_lists_on_menu_id", unique: true
+    t.check_constraint "json_type(meals_without_ingredients) = 'array'", name: "shopping_lists_missing_meals_array"
+    t.check_constraint "people_count > 0 AND typeof(people_count) = 'integer'", name: "shopping_lists_positive_people_count"
+  end
+
   create_table "units", force: :cascade do |t|
     t.string "code", null: false
     t.string "name", null: false
@@ -173,4 +202,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_122000) do
   add_foreign_key "meal_meal_types", "meals"
   add_foreign_key "meal_preferred_days", "meals"
   add_foreign_key "meal_preferred_days", "weekdays"
+  add_foreign_key "shopping_list_items", "shopping_lists", on_delete: :cascade
+  add_foreign_key "shopping_lists", "menus", on_delete: :cascade
 end

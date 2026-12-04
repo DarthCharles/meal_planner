@@ -26,7 +26,7 @@ class MenuShoppingListService
 
     items = requirements.each_value.map { |entry| ingredient_purchase(entry) }
     items.sort_by! do |item|
-      [ShoppingCategory::CODES.index(item[:shopping_category]), item[:name].downcase, item[:ingredient_id]]
+      ShoppingCategory.item_sort_key(*item.values_at(:shopping_category, :name, :ingredient_id))
     end
     {
       menu_id: menu.id, from: menu.from, to: menu.to, people_count: menu.people_count,

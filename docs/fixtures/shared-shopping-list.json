@@ -1,0 +1,130 @@
+{
+  "beforeStart": {
+    "request": { "method": "GET", "path": "/menus/42/shared_shopping_list" },
+    "response": { "status": 200, "headers": { "Cache-Control": "no-store" }, "body": { "data": null } }
+  },
+  "start": {
+    "request": { "method": "POST", "path": "/menus/42/shared_shopping_list" },
+    "response": {
+      "status": 201,
+      "body": {
+        "data": {
+          "id": 6,
+          "menu_id": 42,
+          "from": "2026-12-07T00:00:00.000Z",
+          "to": "2026-12-13T23:59:59.000Z",
+          "people_count": 2,
+          "categories": [
+            { "code": "produce", "position": 0 },
+            { "code": "meat", "position": 1 },
+            { "code": "deli", "position": 2 },
+            { "code": "dairy_eggs", "position": 3 },
+            { "code": "bakery_tortillas", "position": 4 },
+            { "code": "pantry", "position": 5 },
+            { "code": "frozen", "position": 6 },
+            { "code": "uncategorized", "position": 7 }
+          ],
+          "items": [
+            {
+              "id": 91, "ingredient_id": 8, "name": "Eggs", "shopping_category": "dairy_eggs",
+              "quantity": "6", "unit": "piece", "checked_at": null
+            },
+            {
+              "id": 92, "ingredient_id": 9, "name": "Oil", "shopping_category": "pantry",
+              "quantity": null, "unit": null, "checked_at": null
+            },
+            {
+              "id": 93, "ingredient_id": 23, "name": "Tuna", "shopping_category": "pantry",
+              "quantity": "2", "unit": "can", "checked_at": null,
+              "presentation": { "ingredient_id": 23, "mode": "package", "shopping_unit": "can", "package_quantity": "140.0", "package_unit": "g" }
+            }
+          ],
+          "meals_without_ingredients": [{ "id": 15, "name": "Breakfast" }]
+        }
+      }
+    }
+  },
+  "repeatStart": {
+    "request": { "method": "POST", "path": "/menus/42/shared_shopping_list" },
+    "response": { "status": 200, "bodyFrom": "#/start/response/body" }
+  },
+  "readSaved": {
+    "request": { "method": "GET", "path": "/menus/42/shared_shopping_list" },
+    "response": { "status": 200, "headers": { "Cache-Control": "no-store" }, "bodyFrom": "#/start/response/body" }
+  },
+  "check": {
+    "request": {
+      "method": "PATCH", "path": "/menus/42/shared_shopping_list/items/91",
+      "headers": { "Content-Type": "application/json" }, "body": { "checked": true }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": 91, "ingredient_id": 8, "name": "Eggs", "shopping_category": "dairy_eggs",
+          "quantity": "6", "unit": "piece", "checked_at": "2026-12-07T15:00:00.000Z"
+        }
+      }
+    }
+  },
+  "uncheck": {
+    "request": {
+      "method": "PATCH", "path": "/menus/42/shared_shopping_list/items/91",
+      "headers": { "Content-Type": "application/json" }, "body": { "checked": false }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": 91, "ingredient_id": 8, "name": "Eggs", "shopping_category": "dairy_eggs",
+          "quantity": "6", "unit": "piece", "checked_at": null
+        }
+      }
+    }
+  },
+  "missingMenu": {
+    "request": { "method": "GET", "path": "/menus/41/shared_shopping_list" },
+    "response": {
+      "status": 404,
+      "headers": { "Cache-Control": "no-store" },
+      "body": { "code": "shopping_menu_not_found", "errors": "This menu is no longer available." }
+    }
+  },
+  "missingList": {
+    "request": {
+      "method": "PATCH", "path": "/menus/43/shared_shopping_list/items/91",
+      "headers": { "Content-Type": "application/json" }, "body": { "checked": true }
+    },
+    "response": {
+      "status": 404,
+      "body": { "code": "shopping_list_not_found", "errors": "Shopping has not started for this menu." }
+    }
+  },
+  "missingItem": {
+    "request": {
+      "method": "PATCH", "path": "/menus/42/shared_shopping_list/items/99",
+      "headers": { "Content-Type": "application/json" }, "body": { "checked": true }
+    },
+    "response": {
+      "status": 404,
+      "body": { "code": "shopping_item_not_found", "errors": "This item is no longer on the shopping list." }
+    }
+  },
+  "invalidCheck": {
+    "request": {
+      "method": "PATCH", "path": "/menus/42/shared_shopping_list/items/91",
+      "headers": { "Content-Type": "application/json" }, "body": { "checked": "true" }
+    },
+    "response": {
+      "status": 422,
+      "body": { "code": "invalid_shopping_check", "errors": { "checked": ["Select checked or unchecked."] } }
+    }
+  },
+  "busy": {
+    "request": { "method": "POST", "path": "/menus/42/shared_shopping_list" },
+    "response": {
+      "status": 503,
+      "body": { "code": "shopping_list_busy", "errors": "The shopping list is busy. Try again." }
+    }
+  }
+}
