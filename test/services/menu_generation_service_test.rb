@@ -3,6 +3,8 @@
 require "test_helper"
 
 class MenuGenerationServiceTest < ActiveSupport::TestCase
+  include ActionCable::TestHelper
+
   setup do
     create_weekdays_and_meal_types
     create_meals_for_generation
@@ -53,8 +55,17 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     list, item = save_checked_purchase(existing)
     initial_count = Menu.count
 
-    replacement = MenuGenerationService.new.call(week_start: week_start)
+    stream = ShoppingListChannel.broadcasting_for(existing.id)
+    replacement = nil
+    messages = capture_broadcasts(stream) do
+      Menu.transaction(requires_new: true) do
+        replacement = MenuGenerationService.new.call(week_start: week_start)
+        assert_no_broadcasts stream
+      end
+    end
 
+    assert_equal [{ "type" => "shopping_list_changed", "menu_id" => existing.id }], messages
+    assert_no_broadcasts ShoppingListChannel.broadcasting_for(replacement.id)
     assert_equal initial_count, Menu.count
     assert_equal 4, replacement.people_count
     assert_equal 1, Menu.where('"from" >= ? AND "from" < ?', week_start, week_start + 7.days).count
@@ -149,10 +160,12 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     list, item = save_checked_purchase(existing)
     checked_at = item.checked_at
     Weekday.find_by!(name: "monday").update!(name: "invalid")
-    assert_no_difference ["Menu.count", "Day.count", "DailyMeal.count", "ShoppingList.count", "ShoppingListItem.count"] do
-      assert_raises(ActiveRecord::RecordNotFound) do
-        # Use a savepoint so the test's outer transaction does not absorb the rollback.
-        Menu.transaction(requires_new: true) { MenuGenerationService.new.call(week_start: week_start) }
+    assert_no_broadcasts(ShoppingListChannel.broadcasting_for(existing.id)) do
+      assert_no_difference ["Menu.count", "Day.count", "DailyMeal.count", "ShoppingList.count", "ShoppingListItem.count"] do
+        assert_raises(ActiveRecord::RecordNotFound) do
+          # Use a savepoint so the test's outer transaction does not absorb the rollback.
+          Menu.transaction(requires_new: true) { MenuGenerationService.new.call(week_start: week_start) }
+        end
       end
     end
     assert Menu.exists?(existing.id)

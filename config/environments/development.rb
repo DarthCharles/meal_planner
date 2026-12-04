@@ -9,6 +9,11 @@ Rails.application.configure do
   # Do not eager load code on boot.
   config.eager_load = false
 
+  config.action_cable.allowed_request_origins = [
+    %r{\Ahttp://(?:localhost|127\.0\.0\.1):\d+\z},
+    ENV["DEV_CLIENT_ORIGIN"].presence
+  ].compact
+
   # Show full error reports.
   config.consider_all_requests_local = true
 

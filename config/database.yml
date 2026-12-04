@@ -21,5 +21,10 @@ test:
   database: db/test.sqlite3
 
 production:
-  <<: *default
-  database: db/production.sqlite3
+  primary:
+    <<: *default
+    database: <%= File.join(ENV.fetch("SQLITE_DATABASE_DIRECTORY", "db"), "production.sqlite3").to_json %>
+  cable:
+    <<: *default
+    database: <%= File.join(ENV.fetch("SQLITE_DATABASE_DIRECTORY", "db"), "production_cable.sqlite3").to_json %>
+    migrations_paths: db/cable_migrate

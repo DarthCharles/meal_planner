@@ -296,6 +296,7 @@ saved item ID (`91`), which stays distinct from the ingredient ID (`8`).
   `{"type":"shopping_list_changed","menu_id":42}` after a committed start,
   check change, refresh, or removal. Use the captured menu ID for removal
   broadcasts because the record has already been deleted.
+  See the [FE2 subscription and event examples](api.md#shared-checklist-events).
 - Route Cable notifications, subscription confirmation, reconnect, and
   foreground transitions through the same read coordinator as successful HTTP
   writes. When a signal arrives during a read, queue one follow-up GET after

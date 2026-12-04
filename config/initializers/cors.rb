@@ -14,6 +14,9 @@ Rails.application.config.middleware.insert_before 0, Rack::Cors do
     if Rails.env.development? && ENV['DEV_CLIENT_ORIGIN'].present?
       allowed_origins << ENV.fetch('DEV_CLIENT_ORIGIN')
     end
+    if Rails.env.production? && ENV['CLIENT_ORIGIN'].present?
+      allowed_origins << ENV.fetch('CLIENT_ORIGIN')
+    end
     origins(*allowed_origins)
 
     resource '*',

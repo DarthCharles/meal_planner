@@ -177,6 +177,8 @@ erDiagram
   `checked_at`. The captured ingredient ID survives deletion of its source.
 - SQLite cascades menu deletion to its shopping list and the list's items.
   Regeneration performs those deletes in the menu replacement transaction.
+- Production Action Cable stores transient notifications in a separate SQLite
+  database. The app database holds the saved checklist and its checkmarks.
 - `Day` belongs to a `Menu` and a `Weekday`.
 - `Day` has many `Meal` records through `DailyMeal`.
 - `DailyMeal.meal_type_id` identifies the saved slot type. A `null` type marks

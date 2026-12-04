@@ -12,8 +12,8 @@ class MenuGenerationService
 
   def call(week_start:, people_count: PRESERVE_PEOPLE_COUNT)
     schedule = MealScheduleService.new.call
-    Menu.transaction do
-      menu = replace_or_create_menu(week_start, people_count)
+    Menu.transaction do |transaction|
+      menu = replace_or_create_menu(week_start, people_count, transaction)
       days = menu.days.includes(:weekday).index_by { |day| day.weekday.name }
       schedule.each do |assignment|
         DailyMeal.create!(day: days.fetch(assignment[:weekday]), meal: assignment[:meal],
@@ -30,7 +30,7 @@ class MenuGenerationService
 
   private
 
-  def replace_or_create_menu(week_start, people_count)
+  def replace_or_create_menu(week_start, people_count, transaction)
     from_begin = week_start.to_date.in_time_zone("UTC")
     from_end = from_begin.advance(weeks: 1)
     existing = Menu.where(from: from_begin...from_end)
@@ -39,7 +39,11 @@ class MenuGenerationService
     end
     menu = Menu.new(people_count: people_count)
     menu.validate!
+    removed_list_menu_ids = ShoppingList.where(menu_id: existing.select(:id)).pluck(:menu_id)
     existing.find_each(&:destroy!)
+    transaction.after_commit do
+      removed_list_menu_ids.each { |menu_id| ShoppingListChannel.broadcast_change(menu_id) }
+    end
     create_menu(menu, from: from_begin, to: from_end - 1.second)
   end
 

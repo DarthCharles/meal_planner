@@ -24,12 +24,13 @@ class SharedShoppingListService
 
   def check(menu_id:, item_id:, checked:)
     with_write_retry do
-      ShoppingList.transaction(requires_new: true) do
+      ShoppingList.transaction(requires_new: true) do |transaction|
         menu = find_menu!(menu_id)
         list = menu.shopping_list || raise(Error.new(:shopping_list_not_found))
         item = list.items.find_by(id: item_id) || raise(Error.new(:shopping_item_not_found))
         if checked != item.checked_at.present?
           item.update!(checked_at: checked ? Time.current : nil)
+          transaction.after_commit { ShoppingListChannel.broadcast_change(menu.id) }
         end
         item_json(item)
       end
@@ -39,7 +40,7 @@ class SharedShoppingListService
   private
 
   def start_transaction(menu_id)
-    ShoppingList.transaction(requires_new: true) do
+    ShoppingList.transaction(requires_new: true) do |transaction|
       menu = find_menu!(menu_id)
       list = menu.shopping_list
       if list
@@ -48,6 +49,7 @@ class SharedShoppingListService
         snapshot = MenuShoppingListService.new.call(menu: menu)
         list = menu.create_shopping_list!(snapshot.slice(:from, :to, :people_count, :meals_without_ingredients))
         list.items.create!(snapshot.fetch(:items).map { |item| item.slice(*ShoppingListItem::PURCHASE_FIELDS) })
+        transaction.after_commit { ShoppingListChannel.broadcast_change(menu.id) }
         [list_json(list), true]
       end
     end

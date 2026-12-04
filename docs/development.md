@@ -203,6 +203,29 @@ Use the shared HTTP endpoints to save and update checkmarks, and point all
 participating clients at the same Rails instance. The [FE1 fixtures](fixtures/shared-shopping-list.json)
 contain the HTTP cases for client mocks.
 
+### Deploy shared checklist events
+
+Development uses the async Cable adapter and supports the local Vite origin or
+the `DEV_CLIENT_ORIGIN` set by `bin/dev --lan`. Production uses Solid Cable with
+a separate SQLite database, `production_cable.sqlite3`. Both databases default
+to `db/`. Set `SQLITE_DATABASE_DIRECTORY` to a persistent writable directory
+on hosts with ephemeral app files. Keep both databases and their SQLite
+sidecar files there. Preserve the existing `production.sqlite3` if you move
+the database directory. Run
+`RAILS_ENV=production bin/rails db:prepare` to apply app migrations and initialize
+the Cable database.
+
+Serve the API over HTTPS and route WebSocket upgrades at `/cable` to Rails.
+If the client is on a different origin, set `CLIENT_ORIGIN` on Rails to the
+exact browser origin, for example `https://meals.example.com`. Rails uses it
+for both HTTP CORS and Cable origin checks. Put both endpoints behind the
+deployment's private access boundary because Rails has no app-level login.
+
+After deployment, open the connection from the intended client origin while
+on mobile data. Check for a `101 Switching Protocols` response and a confirmed
+subscription for an existing menu. The [event contract](api.md#shared-checklist-events)
+shows the subscription identifier and message.
+
 ## Scheduled generation
 
 The backend also exposes a Rake task:

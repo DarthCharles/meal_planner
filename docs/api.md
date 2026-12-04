@@ -678,6 +678,28 @@ Errors include a stable `code` and a localized message in `errors`. For
 uses the standard Rails `400` response. In the fixtures, `bodyFrom` points to
 the identical response body in another case. [FE1 request and response fixtures](fixtures/shared-shopping-list.json)
 
+#### Shared checklist events
+
+Connect to `/cable` on the Rails API origin using the Action Cable protocol.
+Subscribe with this identifier. An existing menu accepts subscriptions before
+shopping starts. Invalid IDs and IDs for missing menus are rejected.
+
+```json
+{"channel":"ShoppingListChannel","menu_id":42}
+```
+
+The channel sends the same message after a start, a changed checkmark, or
+regeneration that removes a saved list. Regeneration publishes on the old
+menu's stream. Repeated starts, repeated checks, and rolled-back writes emit
+no event.
+
+```json
+{"type":"shopping_list_changed","menu_id":42}
+```
+
+On receipt, fetch `GET /menus/42/shared_shopping_list` for the current state.
+After regeneration that read returns `404` with `shopping_menu_not_found`.
+
 ## Days
 
 ```http
@@ -718,4 +740,4 @@ Returns selection pairs such as:
 
 ## CORS
 
-Development origins are configured in [`config/initializers/cors.rb`](../config/initializers/cors.rb). Localhost and `127.0.0.1` origins on any development port are allowed so Vite can use the next available port when the default is occupied.
+Origins are configured in [`config/initializers/cors.rb`](../config/initializers/cors.rb). Localhost and `127.0.0.1` origins on any development port are allowed so Vite can use the next available port when the default is occupied. Set `CLIENT_ORIGIN` in production when the client and API use different origins. Rails also uses this value for the Action Cable origin allowlist.

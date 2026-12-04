@@ -219,6 +219,11 @@ GEM
     reline (0.7.0)
       io-console (~> 0.5)
     securerandom (0.4.1)
+    solid_cable (3.0.12)
+      actioncable (>= 7.2)
+      activejob (>= 7.2)
+      activerecord (>= 7.2)
+      railties (>= 7.2)
     sqlite3 (2.10.1)
       mini_portile2 (~> 2.8.0)
     sqlite3 (2.10.1-aarch64-linux-gnu)
@@ -253,6 +258,7 @@ DEPENDENCIES
   puma (~> 7.0)
   rack-cors
   rails (~> 8.1.4)
+  solid_cable (~> 3.0.12)
   sqlite3 (~> 2.1)
   tzinfo-data
 
