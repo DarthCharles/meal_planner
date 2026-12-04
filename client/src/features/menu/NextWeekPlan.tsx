@@ -58,7 +58,7 @@ export function NextWeekPlan({
   return (
     <section
       aria-labelledby="next-week-title"
-      className="grid gap-sm rounded-[20px] bg-card p-md tablet:grid-cols-[minmax(0,1fr)_auto] tablet:items-center tablet:p-lg"
+      className="grid gap-sm rounded-2xl border border-primary bg-card p-md tablet:grid-cols-[minmax(0,1fr)_auto] tablet:items-center tablet:p-lg"
     >
       <div>
         <h2 id="next-week-title" className="m-0 font-display text-[26px] font-semibold">

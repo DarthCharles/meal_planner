@@ -59,7 +59,10 @@ The client uses `VITE_API_URL` when set, and otherwise targets
   and keep form state and API hooks in the content. Cover keyboard/focus and
   replacement behavior when changing the shared dialog implementation.
 - Import UI primitives directly from `@darthcharles/greda` and use Greda's Comal
-  theme and semantic tokens. Apply its typography utilities directly to
+  theme and semantic tokens. Prefer Greda's named utilities for colors, borders,
+  spacing, corner radii, and typography whenever a token fits. Check the
+  installed Greda token definitions before using an arbitrary value or a
+  Tailwind default. Apply Greda's typography utilities directly to
   components, including `text-label` for labels, `text-body` for field values,
   and `text-caption` for supporting text. Reserve custom CSS for requirements
   that Greda's components and utilities cannot express.
