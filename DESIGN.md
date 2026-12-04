@@ -185,8 +185,9 @@ and three from 1100px; keep each category together. The compact header shows
 the week and people count, with serving controls inside an Adjust disclosure.
 Checked progress sticks below the header while scrolling. Grocery text is 14px,
 checkbox labels provide a 44px-wide touch target, and checked rows stay in place.
-Save checks per menu on the device, clearing checks for changed displayed
-quantities or buying presentations. Each ingredient appears once. Packaged products
+Show checkbox controls and progress after shopping starts. Keep retry beside the
+affected row and use the saved snapshot for the quantities and people count.
+Each ingredient appears once. Packaged products
 show only their name; weights, volumes, and pieces show a quantity when calculable.
 Name-only entries are intentional, without conversion warnings or completeness
 badges. Keep the receipt limited to product, optional amount, and checkbox; no

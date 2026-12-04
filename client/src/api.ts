@@ -15,7 +15,9 @@ import type {
   MenuHome,
   MenuSummary,
   ReplacementCandidate,
+  SharedShoppingList,
   ShoppingCategory,
+  ShoppingCheckPayload,
   ShoppingList,
   UnitOption,
 } from "./types";
@@ -89,9 +91,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new ApiError(
-      typeof body.errors === "string"
+      typeof body?.errors === "string"
         ? body.errors
-        : body.errors && typeof body.errors === "object"
+        : body?.errors && typeof body.errors === "object"
           ? Object.entries(body.errors)
               .map(
                 ([field, messages]) =>
@@ -100,10 +102,14 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
               .join(". ")
           : t("api.generic_error"),
       response.status,
-      typeof body.code === "string" ? body.code : undefined,
+      typeof body?.code === "string" ? body.code : undefined,
     );
   }
-  return body.data as T;
+  return body?.data as T;
+}
+
+function sharedShoppingPath(menuId: number) {
+  return `/menus/${menuId}/shared_shopping_list`;
 }
 
 export const api = {
@@ -139,6 +145,23 @@ export const api = {
     request<ShoppingCategory[]>("/shopping_categories", { signal }),
   getShoppingList: (id: number, signal?: AbortSignal) =>
     request<ShoppingList>(`/menus/${id}/shopping_list`, { signal }),
+  async getSharedShoppingList(menuId: number, signal: AbortSignal) {
+    const list = await request<SharedShoppingList | null | undefined>(sharedShoppingPath(menuId), {
+      signal,
+      cache: "no-store",
+    });
+    if (list === null || list?.menu_id === menuId) return list;
+    throw new Error(t("shopping_list.invalid_response"));
+  },
+  async startShopping(menuId: number) {
+    await request<unknown>(sharedShoppingPath(menuId), { method: "POST" });
+  },
+  async updateShoppingCheck(menuId: number, itemId: number, payload: ShoppingCheckPayload) {
+    await request<unknown>(`${sharedShoppingPath(menuId)}/items/${itemId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
   getMenuHome: (date: string, locale: Locale, signal: AbortSignal) =>
     request<MenuHome>(`/menus/home?date=${encodeURIComponent(date)}`, {
       signal,

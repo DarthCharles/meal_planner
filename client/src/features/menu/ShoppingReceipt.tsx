@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 
 import {
   Button,
@@ -11,67 +11,34 @@ import {
 import { ChevronRight } from "@darthcharles/greda/icons";
 
 import { formatLocale, unitLabel, useI18n } from "../../i18n";
-import type { ShoppingList } from "../../types";
+import type { SharedShoppingList, SharedShoppingListItem, ShoppingList } from "../../types";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 import { formatMenuDateRange } from "./menuDates";
-
-function itemKey(item: ShoppingList["items"][number]) {
-  return JSON.stringify([
-    item.ingredient_id,
-    item.unit,
-    item.quantity,
-    item.presentation?.mode ?? null,
-    item.presentation?.shopping_unit ?? null,
-    item.presentation?.package_quantity ?? null,
-    item.presentation?.package_unit ?? null,
-    // Preserve the existing key shape for previously calculated purchases.
-    false,
-  ]);
-}
-
-function readChecks(storageKey: string) {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-    return new Set<string>(
-      Array.isArray(saved) ? saved.filter((key): key is string => typeof key === "string") : [],
-    );
-  } catch {
-    return new Set<string>();
-  }
-}
+import type { CheckIntent } from "./queries";
 
 export function ShoppingReceipt({
   list,
-  controls,
-  updateAction,
+  adjust,
+  startAction,
+  checklist,
 }: {
-  list: ShoppingList;
-  controls: ReactNode;
-  updateAction: ReactNode;
+  list: ShoppingList | SharedShoppingList;
+  adjust?: { controls: ReactNode; updateAction: ReactNode };
+  startAction?: ReactNode;
+  checklist?: {
+    intents: ReadonlyMap<number, CheckIntent>;
+    onCheck: (item: SharedShoppingListItem, checked: boolean) => void;
+  };
 }) {
   const { t } = useI18n();
   const { preview } = useWorkspaceNavigation();
-  const storageKey = `comal.shopping-checks.v2.${list.menu_id}`;
-  const [checked, setChecked] = useState<Set<string>>(() => readChecks(storageKey));
-  useEffect(() => {
-    const current = new Set(list.items.map(itemKey));
-    setChecked((previous) =>
-      previous.size && [...previous].some((key) => !current.has(key))
-        ? new Set([...previous].filter((key) => current.has(key)))
-        : previous,
-    );
-  }, [list.items]);
-  useEffect(() => {
-    try {
-      const currentChecks = list.items.map(itemKey).filter((key) => checked.has(key));
-      localStorage.setItem(storageKey, JSON.stringify(currentChecks));
-    } catch {
-      // Checking items still works when browser storage is unavailable.
-    }
-  }, [checked, list.items, storageKey]);
   const collator = new Intl.Collator(formatLocale(), { sensitivity: "base" });
   const number = new Intl.NumberFormat(formatLocale(), { maximumFractionDigits: 3 });
-  const checkedCount = list.items.filter((item) => checked.has(itemKey(item))).length;
+  function isChecked(item: SharedShoppingListItem) {
+    const intent = checklist?.intents.get(item.id);
+    return intent?.phase === "pending" ? intent.checked : item.checked_at !== null;
+  }
+  const checkedCount = "id" in list ? list.items.filter(isChecked).length : 0;
 
   const groups = [...list.categories]
     .sort((a, b) => a.position - b.position)
@@ -94,21 +61,24 @@ export function ShoppingReceipt({
         <p className="mt-0 mb-xs text-xl font-bold tracking-[.18em]">COMAL</p>
         <p className="m-0 text-muted-foreground">{formatMenuDateRange(list)}</p>
         <p className="mt-2xs mb-0">{t("shopping_list.people", { count: list.people_count })}</p>
-        <Collapsible className="mt-xs font-sans">
-          <CollapsibleTrigger className="group inline-flex min-h-11 cursor-pointer items-center gap-2xs px-sm text-sm font-semibold text-primary underline-offset-4 hover:underline">
-            <ChevronRight
-              aria-hidden="true"
-              className="size-4 shrink-0 group-data-[state=open]:rotate-90"
-            />
-            {t("shopping_list.adjust")}
-          </CollapsibleTrigger>
-          <CollapsibleContent forceMount className="data-[state=closed]:hidden">
-            {controls}
-            <div className="mt-xs flex justify-center">{updateAction}</div>
-          </CollapsibleContent>
-        </Collapsible>
+        {adjust && (
+          <Collapsible className="mt-xs font-sans">
+            <CollapsibleTrigger className="group inline-flex min-h-11 cursor-pointer items-center gap-2xs px-sm text-sm font-semibold text-primary underline-offset-4 hover:underline">
+              <ChevronRight
+                aria-hidden="true"
+                className="size-4 shrink-0 group-data-[state=open]:rotate-90"
+              />
+              {t("shopping_list.adjust")}
+            </CollapsibleTrigger>
+            <CollapsibleContent forceMount className="data-[state=closed]:hidden">
+              {adjust.controls}
+              <div className="mt-xs flex justify-center">{adjust.updateAction}</div>
+            </CollapsibleContent>
+          </Collapsible>
+        )}
+        {startAction && <div className="mt-sm font-sans">{startAction}</div>}
       </header>
-      {!!list.items.length && (
+      {checklist && !!list.items.length && (
         <div className="sticky top-0 z-[1] border-b border-dashed border-border bg-card py-sm">
           <p role="status" className="m-0 text-center font-bold tabular-nums">
             {t("shopping_list.checked", { checked: checkedCount, count: list.items.length })}
@@ -142,38 +112,39 @@ export function ShoppingReceipt({
             </div>
             <ul className="m-0 list-none p-0">
               {items.map((item) => {
-                const key = itemKey(item);
-                const isChecked = checked.has(key);
+                const saved = "id" in item ? item : undefined;
+                const intent = saved && checklist?.intents.get(saved.id);
+                const checked = saved ? isChecked(saved) : false;
                 const quantity =
                   item.quantity !== null && item.unit !== null
                     ? `${number.format(Number(item.quantity))} ${unitLabel(item.unit, Number(item.quantity))}`
                     : null;
                 return (
-                  <li key={key}>
+                  <li key={saved?.id ?? item.ingredient_id}>
                     <div className="flex min-h-14 min-w-0 items-start gap-2xs">
-                      <label className="flex min-h-14 w-11 shrink-0 cursor-pointer items-start justify-center pt-md">
-                        <Checkbox
-                          className="shrink-0"
-                          aria-label={quantity ? `${item.name}, ${quantity}` : item.name}
-                          checked={isChecked}
-                          onCheckedChange={(value) =>
-                            setChecked((previous) => {
-                              const next = new Set(previous);
-                              if (value === true) next.add(key);
-                              else next.delete(key);
-                              return next;
-                            })
-                          }
-                        />
-                      </label>
+                      {saved && checklist && (
+                        <label
+                          className={`flex min-h-14 w-11 shrink-0 items-start justify-center pt-md ${intent ? "" : "cursor-pointer"}`}
+                        >
+                          <Checkbox
+                            className="shrink-0"
+                            aria-label={quantity ? `${item.name}, ${quantity}` : item.name}
+                            checked={checked}
+                            aria-disabled={!!intent}
+                            onCheckedChange={(value) => {
+                              if (!intent) checklist.onCheck(saved, value === true);
+                            }}
+                          />
+                        </label>
+                      )}
                       <span
-                        className={`min-w-0 flex-1 py-md ${isChecked ? "text-muted-foreground" : ""}`}
+                        className={`min-w-0 flex-1 py-md ${checked ? "text-muted-foreground" : ""}`}
                       >
                         <span className="flex min-w-0 items-baseline gap-xs">
                           <Button
                             type="button"
                             variant="link"
-                            className={`h-auto min-w-0 whitespace-normal break-words px-0 py-0 text-left font-mono text-sm font-normal text-inherit ${isChecked ? "line-through" : ""}`}
+                            className={`h-auto min-w-0 whitespace-normal break-words px-0 py-0 text-left font-mono text-sm font-normal text-inherit ${checked ? "line-through" : ""}`}
                             onClick={() =>
                               preview({ ingredient: item.ingredient_id, name: item.name })
                             }
@@ -186,12 +157,28 @@ export function ShoppingReceipt({
                           />
                           {quantity && (
                             <span
-                              className={`max-w-[45%] shrink-0 break-words text-right tabular-nums ${isChecked ? "line-through" : ""}`}
+                              className={`max-w-[45%] shrink-0 break-words text-right tabular-nums ${checked ? "line-through" : ""}`}
                             >
                               {quantity}
                             </span>
                           )}
                         </span>
+                        {saved && checklist && intent?.phase === "failed" && (
+                          <span className="mt-xs flex flex-wrap items-baseline gap-x-xs font-sans">
+                            <span role="alert" className="text-caption text-destructive">
+                              {t("shopping_list.check_unsaved")}
+                            </span>
+                            <Button
+                              type="button"
+                              variant="link"
+                              className="min-h-11 px-0"
+                              aria-label={t("shopping_list.retry_check", { name: item.name })}
+                              onClick={() => checklist.onCheck(saved, intent.checked)}
+                            >
+                              {t("common.try_again")}
+                            </Button>
+                          </span>
+                        )}
                       </span>
                     </div>
                   </li>
@@ -202,8 +189,9 @@ export function ShoppingReceipt({
         ))}
       </div>
       <footer className="mt-lg border-t border-dashed border-border pt-md text-center text-muted-foreground">
-        <p className="m-0 text-xs">{t("shopping_list.checklist_help")}</p>
-        <p className="mt-sm mb-0 text-[10px] tablet:text-xs">{t("shopping_list.live")}</p>
+        <p className="m-0 text-xs">
+          {t(checklist ? "shopping_list.checklist_help" : "shopping_list.live")}
+        </p>
       </footer>
     </ReceiptPaper>
   );

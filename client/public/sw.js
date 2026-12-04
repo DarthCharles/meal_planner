@@ -26,8 +26,13 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
-    fetch(event.request).catch(() =>
-      caches.match(event.request).then((cached) => cached || caches.match("/")),
-    ),
+    fetch(event.request).catch(async (error) => {
+      if (event.request.mode === "navigate") {
+        return (await caches.match(event.request)) ?? (await caches.match("/")) ?? Response.error();
+      }
+      const cached = await caches.match(event.request);
+      if (cached) return cached;
+      throw error;
+    }),
   );
 });

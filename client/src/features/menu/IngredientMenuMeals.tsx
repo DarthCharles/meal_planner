@@ -4,6 +4,7 @@ import { Button } from "@darthcharles/greda";
 
 import { formatLocale, useI18n } from "../../i18n";
 import { dayLabel } from "../meals/preferredDays";
+import { useIngredients } from "../meals/queries";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 import { useMenu } from "./queries";
 
@@ -22,6 +23,18 @@ export function IngredientMenuMeals({
   const { preview } = useWorkspaceNavigation();
   const { data: menu, isPending, error, refetch, isFetching } = useMenu(menuId);
   const list = useRef<HTMLUListElement>(null);
+  const matches =
+    menu?.days
+      .flatMap((day) => day.meals)
+      .filter((meal) => meal.ingredients.some((row) => row.ingredient_id === ingredientId)) ?? [];
+  const {
+    data: ingredients,
+    error: ingredientsError,
+    refetch: retryIngredients,
+    isFetching: isCheckingIngredient,
+  } = useIngredients({ enabled: !!menu && !matches.length });
+  const ingredientExists =
+    !!matches.length || ingredients?.some((item) => item.id === ingredientId);
   useEffect(() => {
     if (focusMealId)
       list.current
@@ -39,14 +52,9 @@ export function IngredientMenuMeals({
       </div>
     );
   if (!menu) return <p role="alert">{t("shopping_list.menu_missing")}</p>;
-  const meals = [
-    ...new Map(
-      menu.days
-        .flatMap((day) => day.meals)
-        .filter((meal) => meal.ingredients.some((row) => row.ingredient_id === ingredientId))
-        .map((meal) => [meal.id, meal]),
-    ).values(),
-  ].sort((a, b) => a.name.localeCompare(b.name, formatLocale()));
+  const meals = [...new Map(matches.map((meal) => [meal.id, meal])).values()].sort((a, b) =>
+    a.name.localeCompare(b.name, formatLocale()),
+  );
   return (
     <div>
       <p className="mb-md text-sm text-muted-foreground">{t("shopping_list.menu_meals_help")}</p>
@@ -75,13 +83,26 @@ export function IngredientMenuMeals({
           ))}
         </ul>
       ) : (
-        <p>{t("shopping_list.unused_in_menu")}</p>
+        <>
+          <p>{t("shopping_list.unused_in_menu")}</p>
+          {ingredientExists === false && <p>{t("shopping_list.ingredient_removed")}</p>}
+          {ingredientsError && (
+            <>
+              <p role="alert">{ingredientsError.message}</p>
+              <Button disabled={isCheckingIngredient} onClick={() => void retryIngredients()}>
+                {t("common.try_again")}
+              </Button>
+            </>
+          )}
+        </>
       )}
-      <div className="mt-lg border-t border-border pt-sm">
-        <Button variant="link" className="min-h-11 px-0" onClick={onEdit}>
-          {t("ingredients.form.edit_ingredient")}
-        </Button>
-      </div>
+      {ingredientExists && (
+        <div className="mt-lg border-t border-border pt-sm">
+          <Button variant="link" className="min-h-11 px-0" onClick={onEdit}>
+            {t("ingredients.form.edit_ingredient")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

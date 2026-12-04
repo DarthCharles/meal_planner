@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
 import {
@@ -20,6 +20,7 @@ import type {
   Menu,
   MenuHome,
   MenuSummary,
+  SharedShoppingListItem,
 } from "../../types";
 import { localDateKey, nextGenerationWeek, startsWithinWeek } from "./menuDates";
 
@@ -33,6 +34,206 @@ export function useShoppingList(id: number) {
     enabled: Number.isSafeInteger(id) && id > 0,
     staleTime: 0,
   });
+}
+
+function hasShoppingError(error: unknown, code: string) {
+  return error instanceof ApiError && error.status === 404 && error.code === code;
+}
+
+function useSharedShoppingList(menuId: number, enabled: boolean, removed: { current: boolean }) {
+  const client = useQueryClient();
+  const key = queryKeys.sharedShoppingList(menuId);
+  const query = useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => api.getSharedShoppingList(menuId, signal),
+    enabled,
+    staleTime: 0,
+    networkMode: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const { refetch, error } = query;
+  const mounted = useRef(false);
+  const queuedRead = useRef<Promise<Awaited<ReturnType<typeof refetch>> | undefined>>();
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const read = useCallback(async () => {
+    if (!mounted.current || removed.current) return;
+    if (queuedRead.current) return queuedRead.current;
+    const fetchList = () => refetch({ cancelRefetch: false });
+    if (client.getQueryState(queryKeys.sharedShoppingList(menuId))?.fetchStatus !== "fetching") {
+      return fetchList();
+    }
+
+    // Requests made during a GET need a later read. They can share that follow-up.
+    queuedRead.current = fetchList().then((result) => {
+      queuedRead.current = undefined;
+      if (
+        mounted.current &&
+        !removed.current &&
+        !hasShoppingError(result.error, "shopping_menu_not_found")
+      ) {
+        return fetchList();
+      }
+      return result;
+    });
+    return queuedRead.current;
+  }, [client, menuId, refetch, removed]);
+
+  const verifyingCachedList = query.isFetching && !query.isFetchedAfterMount;
+  return {
+    data: verifyingCachedList ? undefined : query.data,
+    error,
+    isPending: query.isPending || verifyingCachedList,
+    isFetching: query.isFetching,
+    read,
+  };
+}
+
+export type CheckIntent = { checked: boolean; phase: "pending" | "failed" };
+
+export function useSharedShoppingFlow(menuId: number) {
+  const client = useQueryClient();
+  const [menuRemoved, setMenuRemoved] = useState(false);
+  const [purchaseChanged, setPurchaseChanged] = useState(false);
+  const [checks, setChecks] = useState<ReadonlyMap<number, CheckIntent>>(() => new Map());
+  const currentChecks = useRef(checks);
+  const removed = useRef(false);
+
+  const updateChecks = useCallback((next: ReadonlyMap<number, CheckIntent>) => {
+    currentChecks.current = next;
+    setChecks(next);
+  }, []);
+  const markMenuRemoved = useCallback(() => {
+    removed.current = true;
+    setMenuRemoved(true);
+    updateChecks(new Map());
+    void client.cancelQueries({ queryKey: queryKeys.sharedShoppingList(menuId), exact: true });
+  }, [client, menuId, updateChecks]);
+
+  const {
+    data: list,
+    error: readError,
+    isPending,
+    isFetching,
+    read,
+  } = useSharedShoppingList(menuId, !menuRemoved, removed);
+
+  useEffect(() => {
+    if (hasShoppingError(readError, "shopping_menu_not_found")) markMenuRemoved();
+  }, [readError, markMenuRemoved]);
+
+  useEffect(() => {
+    if (list === undefined) return;
+    const items = new Map(list?.items.map((item) => [item.id, item]));
+    const next = new Map(currentChecks.current);
+    for (const [id, intent] of next) {
+      const item = items.get(id);
+      if (!item || (intent.phase === "failed" && Boolean(item.checked_at) === intent.checked)) {
+        next.delete(id);
+      }
+    }
+    if (next.size !== currentChecks.current.size) updateChecks(next);
+  }, [list, updateChecks]);
+
+  const {
+    mutate: start,
+    error: startError,
+    isPending: isStarting,
+  } = useMutation({
+    networkMode: "always",
+    retry: false,
+    mutationFn: () => {
+      if (!navigator.onLine) throw new Error(t("api.network_error"));
+      return api.startShopping(menuId);
+    },
+    onSuccess: async () => {
+      await read();
+    },
+    onError: (error) => {
+      if (hasShoppingError(error, "shopping_menu_not_found")) markMenuRemoved();
+    },
+  });
+  const { mutateAsync: writeCheck } = useMutation({
+    networkMode: "always",
+    retry: false,
+    mutationFn: ({ id, checked }: { id: number; checked: boolean }) => {
+      if (!navigator.onLine) throw new Error(t("api.network_error"));
+      return api.updateShoppingCheck(menuId, id, { checked });
+    },
+  });
+
+  async function changeCheck(item: SharedShoppingListItem, checked: boolean) {
+    const id = item.id;
+    const existing = currentChecks.current.get(id);
+    if (removed.current || existing?.phase === "pending") return;
+    const pending: CheckIntent = { checked, phase: "pending" };
+    function finish(intent?: CheckIntent) {
+      if (currentChecks.current.get(id) !== pending) return;
+      const next = new Map(currentChecks.current);
+      if (intent) next.set(id, intent);
+      else next.delete(id);
+      updateChecks(next);
+    }
+    const failed: CheckIntent = { checked, phase: "failed" };
+    updateChecks(new Map(currentChecks.current).set(id, pending));
+
+    if (existing?.phase === "failed") {
+      // The last PATCH may have committed even if its response never arrived.
+      const result = await read();
+      if (removed.current || currentChecks.current.get(id) !== pending) return;
+      if (!result || result.error) {
+        finish(failed);
+        return;
+      }
+      const current = result.data?.items.find((entry) => entry.id === id);
+      if (!current || Boolean(current.checked_at) === checked) {
+        finish();
+        return;
+      }
+    }
+
+    try {
+      await writeCheck({ id, checked });
+    } catch (error) {
+      if (removed.current) return;
+      if (hasShoppingError(error, "shopping_menu_not_found")) {
+        markMenuRemoved();
+      } else if (
+        hasShoppingError(error, "shopping_list_not_found") ||
+        hasShoppingError(error, "shopping_item_not_found")
+      ) {
+        if (hasShoppingError(error, "shopping_item_not_found")) setPurchaseChanged(true);
+        await read();
+        finish();
+      } else {
+        finish(failed);
+      }
+      return;
+    }
+    await read();
+    finish();
+  }
+
+  return {
+    list,
+    readError,
+    isPending,
+    isFetching,
+    read,
+    start,
+    startError,
+    isStarting,
+    checks,
+    changeCheck,
+    purchaseChanged,
+    menuRemoved: menuRemoved || hasShoppingError(readError, "shopping_menu_not_found"),
+  };
 }
 
 function menuHomeOptions(now: Date, locale: Locale) {

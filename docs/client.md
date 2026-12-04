@@ -57,9 +57,9 @@ Home fetches `GET /menus/home` with the browser's local calendar date. It shows
 today's meals, the full current week, and whether a plan exists for next week.
 With no current or next-week plan, Home uses the recipe library status to guide
 the user toward adding a recipe or planning a week. **Regenerate menu** asks the
-user to confirm the dates before replacing the planned meals and clearing the
-shopping list’s checkmarks. If the target week changes during confirmation, the
-user confirms the new range separately.
+user to confirm the dates before replacing the planned meals and deleting the
+saved shopping list and its checkmarks. If the target week changes during
+confirmation, the user confirms the new range separately.
 
 Saved Menus fetches `GET /menus/summaries` and loads the selected week via
 `GET /menus/:id`. The archive holds one saved assignment per week. Recipes still
@@ -156,22 +156,27 @@ and shopping lists so package rows reflect the current presentation.
 ## Shopping lists
 
 The current and selected saved menus link to a dedicated shopping list.
-Opening the page fetches `GET /menus/:id/shopping_list`. Rails scales recipe
-requirements by the menu's people count and calculates grocery quantities.
-The client shows one entry per ingredient with a quantity when available.
-Recipes with no ingredients have a separate notice. See the
-[API reference](api.md) for calculation and request semantics.
+Opening the page fetches `GET /menus/:id/shared_shopping_list`. Before anyone
+starts shopping, the receipt previews `GET /menus/:id/shopping_list`. Rails
+scales ingredients by the menu's people count. **Adjust** saves the menu's
+people count and recalculates the preview. If recalculation fails after saving,
+the receipt retains the previous calculation and offers a retry.
 
-Ingredient names open a preview of the recipes using that ingredient in the
-selected menu. Each recipe appears once, with its scheduled days. The checkbox
-is a separate control. Checked items remain in place and persist in this browser
-under `comal.shopping-checks.v2.<menu ID>`. A change to the displayed purchase
-quantity, unit, or configured buying presentation resets the corresponding check.
-A language change preserves it. Unavailable browser storage falls back to memory.
+**Start shopping** saves the week, people count, purchases, and missing-recipe
+notices as a snapshot. Opening the same menu in another browser loads the same
+snapshot and saved checks. Later recipe and menu edits affect live calculations.
+Ingredient names on the receipt still open recipes from the current version of
+the menu. A removed ingredient stays on the receipt and its preview explains
+that it was removed from the library.
 
-The Adjust form saves a positive whole people count with `PATCH /menus/:id` and
-refreshes the receipt. If saving succeeds and refreshing fails, the form shows the
-saved count while the receipt retains its previous calculation with a retry action.
+Checked items stay in place. Each row sends its desired state to Rails and
+waits for a fresh read before accepting another change. Other rows remain
+interactive. When a write fails, the row offers a retry that reads current
+checks first, so a committed write with a lost response is recognized. Offline
+taps require an explicit retry. If a confirmed write is followed by a failed read,
+the last confirmed receipt stays visible with a read retry. If Rails confirms
+the menu was deleted, the receipt clears and the shopper can return to menus.
+See the [shopping list API](api.md#shopping-lists).
 
 ## Architecture
 

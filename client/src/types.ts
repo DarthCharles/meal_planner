@@ -102,27 +102,33 @@ export type ShoppingCategoryCode =
 export type ShoppingCategory = { code: ShoppingCategoryCode; position: number };
 export type IngredientPayload = { name: string; shopping_category?: ShoppingCategoryCode };
 
-export type ShoppingListItem = {
+export type ShoppingPurchase = {
   ingredient_id: number;
   name: string;
   shopping_category: ShoppingCategoryCode;
   quantity: string | null;
   unit: string | null;
+  presentation?: IngredientShoppingProfile;
+};
+
+export type ShoppingListItem = ShoppingPurchase & {
   status: "calculated" | "approximate" | "unquantified";
   required_quantity: string | null;
   required_unit: string | null;
-  presentation?: IngredientShoppingProfile;
   approximate?: boolean;
 };
 
-export type ShoppingList = {
+type ShoppingListDetails = {
   menu_id: number;
   from: string;
   to: string;
   people_count: number;
   categories: ShoppingCategory[];
-  items: ShoppingListItem[];
   meals_without_ingredients: { id: number; name: string }[];
+};
+
+export type ShoppingList = ShoppingListDetails & {
+  items: ShoppingListItem[];
   conversion_warnings: {
     ingredient_id: number;
     name: string;
@@ -131,6 +137,18 @@ export type ShoppingList = {
     reason: "measurement_reference_missing";
   }[];
 };
+
+export type SharedShoppingListItem = ShoppingPurchase & {
+  id: number;
+  checked_at: string | null;
+};
+
+export type SharedShoppingList = ShoppingListDetails & {
+  id: number;
+  items: SharedShoppingListItem[];
+};
+
+export type ShoppingCheckPayload = { checked: boolean };
 
 export type IngredientShoppingProfile = {
   ingredient_id: number;

@@ -19,7 +19,7 @@ export function ShoppingListPeopleForm({
   initialPeople: number;
   currentPeople?: number;
   refreshing: boolean;
-  children: (controls: ReactNode, updateAction: ReactNode) => ReactNode;
+  children: (controls: ReactNode, updateAction: ReactNode, saving: boolean) => ReactNode;
 }) {
   const { t } = useI18n();
   const formId = useId();
@@ -90,14 +90,15 @@ export function ShoppingListPeopleForm({
       form={formId}
       variant="secondary"
       disabled={isPending || refreshing}
-      aria-label={isPending ? t("shopping_list.updating") : t("shopping_list.refresh")}
-      title={t("shopping_list.refresh")}
+      aria-label={isPending ? t("shopping_list.updating") : t("shopping_list.save_people")}
+      title={t("shopping_list.save_people")}
     >
       <RefreshCw
         aria-hidden="true"
         className={`size-4 ${isPending || refreshing ? "motion-safe:animate-spin" : ""}`}
       />
-      {isPending ? t("shopping_list.updating") : t("shopping_list.refresh")}
+      {isPending ? t("shopping_list.updating") : t("shopping_list.save_people")}
     </Button>,
+    isPending,
   );
 }

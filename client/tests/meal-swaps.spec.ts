@@ -340,7 +340,9 @@ test("confirms a Home swap across screens and locales without changing shopping 
   const ingredientUsage = page.getByRole("dialog", { name: "Meals with Egg" });
   const weekdays = ingredientUsage.getByRole("button", { name: source.name, exact: true });
   await opensShopping.click();
+  await page.getByRole("button", { name: "Start shopping", exact: true }).click();
   await checked.check();
+  await expect(checked).toBeEnabled();
   await egg.click();
   await expect(weekdays).toContainText("Wednesday");
   await ingredientUsage.getByRole("button", { name: "Close", exact: true }).click();

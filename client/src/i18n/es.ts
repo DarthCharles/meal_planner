@@ -70,8 +70,9 @@ export const es: typeof en = {
   },
   shopping_list: {
     menu_meals_title: "Comidas con %{name}",
-    menu_meals_help: "Comidas de este menú que usan este ingrediente.",
+    menu_meals_help: "Recetas de la versión actual de este menú que usan este ingrediente.",
     unused_in_menu: "Ninguna comida de este menú usa este ingrediente.",
+    ingredient_removed: "Este ingrediente se eliminó del recetario.",
     menu_missing: "Este menú ya no está disponible.",
 
     people_label: "Personas",
@@ -80,22 +81,30 @@ export const es: typeof en = {
     people_invalid: "Escribe un número entero positivo dentro del rango permitido.",
     people_saved: "Número de personas guardado.",
     previous_calculation:
-      "El ticket muestra el cálculo anterior. Actualiza la lista para ver las nuevas cantidades.",
+      "El ticket muestra el cálculo anterior. Intenta de nuevo para ver las cantidades actualizadas.",
 
     receipt: "Ticket de compra",
     ingredient: "Ingrediente",
     amount: "Cantidad",
     checked: "%{checked} de %{count} marcados",
     checklist_help:
-      "Marca los ingredientes mientras compras. Tu progreso se guarda en este dispositivo.",
+      "Marca los ingredientes mientras compras. Las marcas se guardan en la lista de compras de este menú.",
+    start: "Empezar a comprar",
+    starting: "Guardando la lista…",
+    stale_checks:
+      "Se muestra la última lista confirmada. Intenta de nuevo para ver las marcas más recientes.",
+    check_unsaved: "No se pudo confirmar el cambio.",
+    retry_check: "Reintentar la marca de %{name}",
+    purchase_changed: "Un producto cambió y ya no está disponible en esta lista.",
+    invalid_response: "No se pudo leer la lista de compras. Intenta de nuevo.",
     title: "Lista de compras",
     back: "Volver a los menús",
     loading: "Cargando lista de compras…",
     loading_categories: "Cargando categorías de compra…",
-    refresh: "Actualizar lista",
+    save_people: "Guardar para el menú",
     people: { one: "Para %{count} persona", other: "Para %{count} personas" },
     empty: "Este menú aún no tiene ingredientes.",
-    live: "Para la semana completa. Las cantidades reflejan las recetas actuales y el número de personas guardado.",
+    live: "Empieza a comprar para guardar estas cantidades y marcar tus compras.",
     missing: "Algunas comidas no tienen ingredientes. Esta lista está incompleta:",
     conversions: "Algunas cantidades no se pudieron combinar. Se muestran por separado:",
     approximate: "Cantidad aproximada",
@@ -341,7 +350,7 @@ export const es: typeof en = {
       regenerate: "Volver a generar menú",
       replace_title: "¿Reemplazar el menú de la próxima semana?",
       replace_help:
-        "Se reemplazarán las comidas planeadas para %{dates} y se borrarán las marcas de la lista de compras.",
+        "Se reemplazarán las comidas planeadas para %{dates} y se borrará la lista de compras guardada con todas sus marcas.",
       replace: "Reemplazar menú",
       date_changed:
         "Cambiaron las fechas de planificación. Revisa las nuevas fechas e inténtalo de nuevo.",

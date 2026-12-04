@@ -19,6 +19,7 @@ import {
   startOfDay,
 } from "date-fns";
 
+import sharedShoppingContract from "../../../docs/fixtures/shared-shopping-list.json" with { type: "json" };
 import type {
   IngredientOption,
   IngredientPayload,
@@ -31,6 +32,8 @@ import type {
   MeasurementReference,
   Menu,
   MenuHome,
+  SharedShoppingList,
+  ShoppingCheckPayload,
   ShoppingList,
 } from "../../src/types";
 import {
@@ -68,6 +71,11 @@ type SaveRequest = { method: string; path: string; body: MealPayload };
 type MockApi = {
   menus: Menu[];
   shoppingLists: Record<number, ShoppingList>;
+  sharedShoppingLists: Record<number, SharedShoppingList>;
+  shoppingStarts: number[];
+  shoppingChecks: { menuId: number; itemId: number; body: ShoppingCheckPayload }[];
+  shoppingCheckBarriers: Record<number, Promise<void>>;
+  droppedShoppingChecks: Set<number>;
   menuSaves: { id: number; people_count: number }[];
   menuSaveError: string | null;
   menuSaveBarrier?: Promise<void>;
@@ -127,6 +135,11 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
       const api: MockApi = {
         menus: structuredClone([menu]),
         shoppingLists: { [menu.id]: structuredClone(shoppingList) },
+        sharedShoppingLists: {},
+        shoppingStarts: [],
+        shoppingChecks: [],
+        shoppingCheckBarriers: {},
+        droppedShoppingChecks: new Set(),
         localizedMenus: {},
         menuSaves: [],
         menuSaveError: null,
@@ -159,6 +172,23 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
         generationRequests: 0,
         saves: [],
       };
+      let nextShoppingListId = 100;
+      let nextShoppingItemId = 1000;
+      function liveShoppingList(id: number) {
+        const list = api.shoppingLists[id];
+        if (!list) return;
+        return {
+          ...list,
+          items: list.items.map((item) => {
+            const ingredient = api.ingredients.find((entry) => entry.id === item.ingredient_id);
+            return {
+              ...item,
+              name: ingredient?.name ?? item.name,
+              shopping_category: ingredient?.shopping_category ?? item.shopping_category,
+            };
+          }),
+        };
+      }
       // Keep weekday ordering and date labels independent of the machine's clock.
       await page.clock.setFixedTime(new Date("2026-10-21T12:00:00Z"));
       await page.addInitScript(() => {
@@ -198,6 +228,80 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
         }
         const respond = (data: unknown) => route.fulfill({ json: { data }, headers });
         const fail = (errors: string) => route.fulfill({ status: 422, json: { errors }, headers });
+        const sharedPath = path.match(/^\/menus\/(\d+)\/shared_shopping_list(?:\/items\/(\d+))?$/);
+        if (sharedPath) {
+          const menuId = Number(sharedPath[1]);
+          const itemId = Number(sharedPath[2]);
+          const method = request.method();
+          const sharedHeaders = { ...headers, "Cache-Control": "no-store" };
+          const contractError = (
+            error: "missingMenu" | "missingList" | "missingItem" | "invalidCheck",
+          ) => {
+            const { status, body } = sharedShoppingContract[error].response;
+            return route.fulfill({ status, json: body, headers: sharedHeaders });
+          };
+          if (method === "GET") {
+            api.reads[path] = (api.reads[path] ?? 0) + 1;
+            await api.initialBarrier;
+            const menuExists = api.menus.some((entry) => entry.id === menuId);
+            const saved = api.sharedShoppingLists[menuId];
+            const body = saved
+              ? { data: structuredClone(saved) }
+              : sharedShoppingContract.beforeStart.response.body;
+            await api.readBarriers[path];
+            if (api.readErrors[path]) return void (await fail(api.readErrors[path]));
+            if (!menuExists) return void (await contractError("missingMenu"));
+            return void (await route.fulfill({ json: body, headers: sharedHeaders }));
+          }
+          const selected = api.menus.find((entry) => entry.id === menuId);
+          if (!selected) return void (await contractError("missingMenu"));
+          const saved = api.sharedShoppingLists[menuId];
+          if (method === "POST") {
+            api.shoppingStarts.push(menuId);
+            if (saved) return void (await respond(saved));
+            const live = liveShoppingList(menuId);
+            const snapshot: SharedShoppingList = {
+              id: nextShoppingListId++,
+              menu_id: menuId,
+              from: selected.from,
+              to: selected.to,
+              people_count: live?.people_count ?? selected.people_count,
+              categories: live?.categories ?? shoppingCategories,
+              meals_without_ingredients: live?.meals_without_ingredients ?? [],
+              items:
+                live?.items.map((item) => ({
+                  id: nextShoppingItemId++,
+                  ingredient_id: item.ingredient_id,
+                  name: item.name,
+                  shopping_category: item.shopping_category,
+                  quantity: item.quantity,
+                  unit: item.unit,
+                  ...(item.presentation && { presentation: item.presentation }),
+                  checked_at: null,
+                })) ?? [],
+            };
+            api.sharedShoppingLists[menuId] = structuredClone(snapshot);
+            return void (await route.fulfill({ status: 201, json: { data: snapshot }, headers }));
+          }
+          if (method === "PATCH") {
+            const body = request.postDataJSON() as ShoppingCheckPayload;
+            api.shoppingChecks.push({ menuId, itemId, body });
+            if (typeof body.checked !== "boolean")
+              return void (await contractError("invalidCheck"));
+            if (!saved) return void (await contractError("missingList"));
+            const item = saved.items.find((entry) => entry.id === itemId);
+            if (!item) return void (await contractError("missingItem"));
+            if (body.checked !== Boolean(item.checked_at)) {
+              item.checked_at = body.checked
+                ? sharedShoppingContract.check.response.body.data.checked_at
+                : null;
+            }
+            const acknowledgment = { ...item };
+            await api.shoppingCheckBarriers[itemId];
+            if (api.droppedShoppingChecks.delete(itemId)) return void (await route.abort());
+            return void (await respond(acknowledgment));
+          }
+        }
         const withPackageSizes = (meal: Meal): Meal => ({
           ...meal,
           ingredients: meal.ingredients.map((row) => {
@@ -326,24 +430,14 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
           if (path === "/shopping_categories") return void (await respond(shoppingCategories));
           if (/^\/menus\/\d+\/shopping_list$/.test(path)) {
             const id = Number(path.split("/")[2]);
-            const list = api.shoppingLists[id];
+            const list = liveShoppingList(id);
             if (!list)
               return void (await route.fulfill({
                 status: 404,
                 json: { errors: `Menu with id ${id} not found` },
                 headers,
               }));
-            return void (await respond({
-              ...list,
-              items: list.items.map((item) => {
-                const ingredient = api.ingredients.find((entry) => entry.id === item.ingredient_id);
-                return {
-                  ...item,
-                  name: ingredient?.name ?? item.name,
-                  shopping_category: ingredient?.shopping_category ?? item.shopping_category,
-                };
-              }),
-            }));
+            return void (await respond(list));
           }
           if (path === "/meal_types") return void (await respond(mealTypes));
           if (path === "/units") return void (await respond(units));
@@ -465,6 +559,9 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
             people_count: existing?.people_count ?? 1,
             generation_notices: api.generationNotices,
           };
+          for (const replaced of api.menus.filter(startsInWeek)) {
+            delete api.sharedShoppingLists[replaced.id];
+          }
           api.menus = [generated, ...api.menus.filter((item) => !startsInWeek(item))];
           return void (await respond(generated));
         }

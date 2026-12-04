@@ -74,7 +74,9 @@ test.describe("Spanish browser preference", () => {
       name: "¿Reemplazar el menú de la próxima semana?",
     });
     await regenerate.click();
-    await expect(confirmation).toHaveAccessibleDescription(/las marcas de la lista de compras/);
+    await expect(confirmation).toHaveAccessibleDescription(
+      /se borrará la lista de compras guardada con todas sus marcas/,
+    );
     await page.keyboard.press("Escape");
     await expect(confirmation).toBeHidden();
     await expect(regenerate).toBeFocused();
