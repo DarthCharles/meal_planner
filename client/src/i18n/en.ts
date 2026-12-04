@@ -339,7 +339,8 @@ export const en = {
       planning: "Planning…",
       regenerate: "Regenerate menu",
       replace_title: "Replace next week’s menu?",
-      replace_help: "This will replace the meals planned for %{dates}.",
+      replace_help:
+        "This will replace the meals planned for %{dates} and clear the shopping list’s checkmarks.",
       replace: "Replace menu",
       date_changed: "The planning dates changed. Check the new dates and try again.",
     },

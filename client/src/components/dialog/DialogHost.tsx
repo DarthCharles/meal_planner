@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import {
   Button,
@@ -25,8 +25,9 @@ export function DialogHost({
   onDismiss: () => void;
   onRestoreFocus: () => void;
 }) {
-  const { title, hideTitle, eyebrow, content, close, fullHeight, scrollBody } = dialog;
+  const { title, description, hideTitle, eyebrow, content, close, fullHeight, scrollBody } = dialog;
   const { t } = useI18n();
+  const descriptionId = useId();
 
   const [dismissalBlocked, setDismissalBlocked] = useState(false);
   const blockedRef = useRef(false);
@@ -41,6 +42,7 @@ export function DialogHost({
   const fullHeightDrawer = isDrawer && fullHeight;
 
   const titleText = typeof title === "function" ? title() : title;
+  const descriptionText = typeof description === "function" ? description() : description;
   const eyebrowText = typeof eyebrow === "function" ? eyebrow() : eyebrow;
 
   function blockDismissal(blocked: boolean) {
@@ -56,7 +58,7 @@ export function DialogHost({
       }}
     >
       <Content
-        aria-describedby={undefined}
+        aria-describedby={descriptionText ? descriptionId : undefined}
         aria-modal="true"
         data-dialog-instance={dialog.id}
         // Greda 3.1.1 always inserts a close button in DialogContent. The wrapper
@@ -118,6 +120,11 @@ export function DialogHost({
               </Button>
             </DialogClose>
           </div>
+          {descriptionText && (
+            <p id={descriptionId} className="mt-0 text-body">
+              {descriptionText}
+            </p>
+          )}
           {content({ close, blockDismissal })}
         </div>
       </Content>

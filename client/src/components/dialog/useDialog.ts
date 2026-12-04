@@ -5,6 +5,7 @@ type DialogText = string | (() => string);
 
 export type DialogOptions = {
   title: DialogText;
+  description?: DialogText;
   hideTitle?: boolean;
   eyebrow?: DialogText;
   onDismiss?: () => void;

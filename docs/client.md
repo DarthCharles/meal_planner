@@ -56,9 +56,10 @@ navigation or browser unload. Successful saves bypass the prompt.
 Home fetches `GET /menus/home` with the browser's local calendar date. It shows
 today's meals, the full current week, and whether a plan exists for next week.
 With no current or next-week plan, Home uses the recipe library status to guide
-the user toward adding a recipe or planning a week. Replacing a plan requires
-confirmation. If the target week changes during confirmation, the user confirms
-the new range separately.
+the user toward adding a recipe or planning a week. **Regenerate menu** asks the
+user to confirm the dates before replacing the planned meals and clearing the
+shopping list’s checkmarks. If the target week changes during confirmation, the
+user confirms the new range separately.
 
 Saved Menus fetches `GET /menus/summaries` and loads the selected week via
 `GET /menus/:id`. The archive holds one saved assignment per week. Recipes still

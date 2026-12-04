@@ -340,7 +340,8 @@ export const es: typeof en = {
       planning: "Planeando…",
       regenerate: "Volver a generar menú",
       replace_title: "¿Reemplazar el menú de la próxima semana?",
-      replace_help: "Se reemplazarán las comidas planeadas para %{dates}.",
+      replace_help:
+        "Se reemplazarán las comidas planeadas para %{dates} y se borrarán las marcas de la lista de compras.",
       replace: "Reemplazar menú",
       date_changed:
         "Cambiaron las fechas de planificación. Revisa las nuevas fechas e inténtalo de nuevo.",

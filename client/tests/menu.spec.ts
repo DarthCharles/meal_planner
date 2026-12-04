@@ -483,9 +483,9 @@ test("confirms the replacement week and shows the new plan’s notices after rel
   const regenerate = page.getByRole("button", { name: "Regenerate menu" });
   const confirm = page.getByRole("dialog", { name: "Replace next week’s menu?" });
   await regenerate.click();
-  await expect(
-    confirm.getByText("This will replace the meals planned for Oct 26, 2026 — Nov 1, 2026."),
-  ).toBeVisible();
+  await expect(confirm).toHaveAccessibleDescription(
+    "This will replace the meals planned for Oct 26, 2026 — Nov 1, 2026 and clear the shopping list’s checkmarks.",
+  );
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(regenerate).toBeFocused();
   expect(api.generationRequests).toBe(1);

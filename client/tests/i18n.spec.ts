@@ -62,6 +62,30 @@ test(
 test.describe("Spanish browser preference", () => {
   test.use({ locale: "es-MX", timezoneId: "America/Hermosillo" });
 
+  test("requires confirmation before regenerating next week’s menu in Spanish", async ({
+    page,
+    api,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Planear próxima semana", exact: true }).click();
+
+    const regenerate = page.getByRole("button", { name: "Volver a generar menú", exact: true });
+    const confirmation = page.getByRole("dialog", {
+      name: "¿Reemplazar el menú de la próxima semana?",
+    });
+    await regenerate.click();
+    await expect(confirmation).toHaveAccessibleDescription(/las marcas de la lista de compras/);
+    await page.keyboard.press("Escape");
+    await expect(confirmation).toBeHidden();
+    await expect(regenerate).toBeFocused();
+    expect(api.generationRequests).toBe(1);
+
+    await regenerate.click();
+    await confirmation.getByRole("button", { name: "Reemplazar menú", exact: true }).click();
+    await expect(confirmation).toBeHidden();
+    await expect.poll(() => api.generationRequests).toBe(2);
+  });
+
   test("keeps today lookup and calendar boundaries correct across years", async ({ page, api }) => {
     await page.clock.setFixedTime(new Date("2026-12-28T07:01:00Z"));
     const menu = api.menus[0];

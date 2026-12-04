@@ -30,27 +30,23 @@ export function NextWeekPlan({
   function confirmReplacement(button: HTMLButtonElement) {
     openDialog({
       title: () => t("menu.next_week.replace_title"),
+      description: () => t("menu.next_week.replace_help", { dates: formatMenuDateRange(week) }),
       returnFocus: button,
       content: ({ close }) => (
-        <>
-          <p className="mt-0 text-body">
-            {t("menu.next_week.replace_help", { dates: formatMenuDateRange(week) })}
-          </p>
-          <div className="mt-lg flex flex-wrap justify-end gap-xs">
-            <Button variant="outline" className="min-h-11" onClick={close}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              className="min-h-11"
-              onClick={() => {
-                close();
-                generateMenu(week.from);
-              }}
-            >
-              {t("menu.next_week.replace")}
-            </Button>
-          </div>
-        </>
+        <div className="mt-lg flex flex-wrap justify-end gap-xs">
+          <Button variant="outline" className="min-h-11" onClick={close}>
+            {t("common.cancel")}
+          </Button>
+          <Button
+            className="min-h-11"
+            onClick={() => {
+              close();
+              generateMenu(week.from);
+            }}
+          >
+            {t("menu.next_week.replace")}
+          </Button>
+        </div>
       ),
     });
   }
@@ -79,6 +75,7 @@ export function NextWeekPlan({
         <Button
           variant={hasSavedMenu ? "outline" : "default"}
           className="h-auto min-h-11 grow whitespace-normal"
+          aria-haspopup={hasSavedMenu ? "dialog" : undefined}
           disabled={disabled || generating}
           onClick={(event) => {
             if (hasSavedMenu) confirmReplacement(event.currentTarget);
