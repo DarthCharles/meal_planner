@@ -4,6 +4,7 @@ export const queryKeys = {
   menuSummaries: ["menus", "summaries"] as const,
   menuDetails: ["menus", "details"] as const,
   menu: (id: number) => ["menus", "details", id] as const,
+  replacementCandidates: (menuId: number) => ["replacement-candidates", menuId] as const,
   meals: ["meals"] as const,
   mealDetails: ["meal"] as const,
   meal: (id: number) => ["meal", id] as const,

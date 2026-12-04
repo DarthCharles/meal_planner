@@ -28,6 +28,7 @@ export type MealAssignmentEntry = {
 
 export type MealSwapAssignments = [MealAssignmentEntry, MealAssignmentEntry];
 export type MealAssignmentChanges = [MealAssignmentEntry] | MealSwapAssignments;
+export type ReplacementCandidate = Pick<Meal, "id" | "name">;
 
 export type Ingredient = {
   id?: number;

@@ -15,6 +15,7 @@ import { type Locale, t, useI18n } from "../../i18n";
 import { queryKeys } from "../../queryKeys";
 import type {
   MealAssignmentChanges,
+  MealAssignmentEntry,
   MealSwapAssignments,
   Menu,
   MenuHome,
@@ -87,6 +88,16 @@ export function useReplacementMenu(menuId: number, homeDate?: Date) {
   });
 }
 
+export function useReplacementCandidates(menuId: number, assignmentId: number, enabled: boolean) {
+  const { locale } = useI18n();
+  return useQuery({
+    queryKey: [...queryKeys.replacementCandidates(menuId), assignmentId, locale],
+    queryFn: ({ signal }) => api.getReplacementCandidates(menuId, assignmentId, locale, signal),
+    enabled,
+    staleTime: 0,
+  });
+}
+
 export async function updateCachedMenus(
   client: QueryClient,
   updateMenu: (menu: Menu) => Menu,
@@ -124,7 +135,9 @@ export async function updateCachedMenus(
   }
 }
 
-type AssignmentVariables = { menuId: number; assignments: MealAssignmentChanges; locale: Locale };
+type AssignmentVariables = { menuId: number; locale: Locale } & (
+  { assignments: MealAssignmentChanges } | { unusedMeal: MealAssignmentEntry }
+);
 
 function assignmentSaveFilter(menuId: number) {
   return {
@@ -141,6 +154,7 @@ export function isAssignmentConflict(error: unknown): error is ApiError {
 async function refreshMenusAfterAssignment(client: QueryClient, menuId: number, status: number) {
   const filters: QueryFilters[] = [
     { queryKey: queryKeys.menu(menuId) },
+    { queryKey: queryKeys.replacementCandidates(menuId) },
     {
       queryKey: queryKeys.menuHome,
       predicate: (query) => {
@@ -160,15 +174,23 @@ export function useMealAssignmentSave(menuId: number, onMissingMenu?: (id: numbe
   const { mutationKey } = assignmentSaveFilter(menuId);
   const mutation = useMutation({
     mutationKey,
-    mutationFn: ({ menuId, assignments, locale }: AssignmentVariables) =>
-      api.updateMealAssignments(menuId, assignments, locale),
-    onSuccess: async (menu, { assignments, locale }) => {
+    mutationFn: (variables: AssignmentVariables) => {
+      const { menuId, locale } = variables;
+      return "unusedMeal" in variables
+        ? api.replaceWithUnusedMeal(menuId, variables.unusedMeal, locale)
+        : api.updateMealAssignments(menuId, variables.assignments, locale);
+    },
+    onSuccess: async (menu, variables) => {
       await updateCachedMenus(
         client,
         (cached) => (cached.id === menu.id ? { ...cached, days: menu.days } : cached),
-        { menu, locale },
+        { menu, locale: variables.locale },
       );
-      if (assignments.length === 1) {
+      void client.invalidateQueries({
+        queryKey: queryKeys.replacementCandidates(menu.id),
+        refetchType: "none",
+      });
+      if ("unusedMeal" in variables || variables.assignments.length === 1) {
         const receipt = { queryKey: [...queryKeys.shoppingLists, menu.id] };
         await client.cancelQueries(receipt);
         // The assignment is confirmed. Let the receipt refresh without holding the editor open.
@@ -200,7 +222,10 @@ export function useSwapMenuMeals(menuId = 0) {
   const isSaving = useIsMutating(pendingFilter) > 0;
   const [pendingAssignments] = useMutationState({
     filters: pendingFilter,
-    select: ({ state }) => (state.variables as AssignmentVariables).assignments,
+    select: ({ state }) => {
+      const variables = state.variables as AssignmentVariables | undefined;
+      return variables && "assignments" in variables ? variables.assignments : undefined;
+    },
   });
   const { mutate, isSuccess, error, variables, reset, isLocked } = useMealAssignmentSave(
     menuId,
@@ -227,7 +252,8 @@ export function useSwapMenuMeals(menuId = 0) {
     return error.message || t("menu.swap.failed");
   }
 
-  const currentSwap = variables?.menuId === menuId ? variables : undefined;
+  const currentSwap =
+    variables && variables.menuId === menuId && "assignments" in variables ? variables : undefined;
   const saveError = !isSaving && currentSwap && error ? failureMessage(error) : undefined;
   return {
     submitSwap,
@@ -236,7 +262,7 @@ export function useSwapMenuMeals(menuId = 0) {
     destinationId:
       pendingAssignments?.[1]?.assignment_id ?? currentSwap?.assignments[1]?.assignment_id,
     feedback: isSaving
-      ? t(pendingAssignments?.length === 1 ? "menu.replace.saving" : "menu.swap.saving")
+      ? t(pendingAssignments?.length === 2 ? "menu.swap.saving" : "menu.replace.saving")
       : (saveError ?? (currentSwap && isSuccess ? t("menu.swap.saved") : undefined)),
     hasSaveError: saveError !== undefined,
     showMissingMenuNotice: missingMenuId !== undefined && missingMenuId !== menuId,

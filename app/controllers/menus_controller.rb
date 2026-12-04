@@ -27,10 +27,29 @@ class MenusController < ApplicationController
     menu = MenuMealAssignmentService.new.call(menu_id: params[:id], assignments: assignment_payload)
     render json: { data: menu }
   rescue MenuMealAssignmentService::Error => e
-    render json: {
-      code: e.code,
-      errors: { assignments: [I18n.t("api.meal_assignments.#{e.code}")] }
-    }, status: e.status
+    render_assignment_error(e)
+  end
+
+  def replacement_candidates
+    candidates = MenuMealAssignmentService.new.replacement_candidates(
+      menu_id: params[:id], assignment_id: params[:assignment_id]
+    )
+    render json: { data: candidates }
+  rescue MenuMealAssignmentService::Error => e
+    render_assignment_error(e)
+  end
+
+  def replace_with_unused_meal
+    body = request.request_parameters
+    menu = MenuMealAssignmentService.new.replace_with_unused_meal(
+      menu_id: params[:id],
+      assignment_id: params[:assignment_id],
+      expected_meal_id: body["expected_meal_id"],
+      meal_id: body["meal_id"]
+    )
+    render json: { data: menu }
+  rescue MenuMealAssignmentService::Error => e
+    render_assignment_error(e)
   end
 
   def index
@@ -64,6 +83,13 @@ class MenusController < ApplicationController
   end
 
   private
+
+  def render_assignment_error(error)
+    render json: {
+      code: error.code,
+      errors: { assignments: [I18n.t("api.meal_assignments.#{error.code}")] }
+    }, status: error.status
+  end
 
   def assignment_payload
     # Rails removes null array entries from params, which can turn an invalid batch into a replacement.

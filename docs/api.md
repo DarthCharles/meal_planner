@@ -205,6 +205,8 @@ apply to every meal time associated with the meal and affect future generation.
 | `POST`          | `/menus/generate`          | Generate the next weekly menu      |
 | `PUT` / `PATCH` | `/menus/:id`               | Update the menu's people count     |
 | `PATCH`         | `/menus/:menu_id/meal_assignments` | Replace or swap scheduled meals |
+| `GET`           | `/menus/:menu_id/meal_assignments/:assignment_id/replacement_candidates` | List compatible meals unused across the menu |
+| `POST`          | `/menus/:menu_id/meal_assignments/:assignment_id/replace_with_unused_meal` | Confirm a selected unused meal |
 | `GET`           | `/menus/:id/shopping_list` | Calculate the menu's shopping list |
 
 Full menu records include the positive integer `people_count`. Existing
@@ -318,6 +320,26 @@ slot returns `422` with code `unassigned_slot`.
   }
 }
 ```
+
+### Unused meal replacements
+
+`GET /menus/:menu_id/meal_assignments/:assignment_id/replacement_candidates`
+returns `200` with an array of `{id, name}` entries in `data`. Candidates match
+the slot's saved meal type and are unused across the entire menu. Preferred
+weekdays are advisory. An empty pool returns `{"data":[]}`.
+
+`POST /menus/:menu_id/meal_assignments/:assignment_id/replace_with_unused_meal`
+accepts `{"expected_meal_id":18,"meal_id":42}` with positive JSON integers for
+both IDs. The server validates availability and saves the chosen meal in one
+transaction. Success returns `200` with the full updated menu in `data`. The
+assignment ID and scheduled meal type are preserved.
+
+Both routes use the assignment error format above. A missing menu or slot returns
+`404`. Invalid assignment IDs return `422` with `code: "invalid_assignment_id"`.
+The POST returns `422` with `code: "invalid_replacement_payload"` for invalid
+body IDs, or `409` with `code: "stale_assignment"` or
+`"meal_already_scheduled"` when the current meal changes or the chosen meal is
+already scheduled. Reload the menu and candidates before trying again.
 
 ### Menu generation
 

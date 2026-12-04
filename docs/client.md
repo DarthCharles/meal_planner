@@ -88,21 +88,23 @@ Other save failures leave the confirmed schedule available for a new swap.
 
 While editing on Home or Saved Menus, choose the **Replace** icon beside an occupied
 slot with a saved meal type. This action also works for meals with no swap
-partner. The picker shows the current meal and loads the recipe library on
-open. Search by recipe name and choose a recipe with the saved slot's type.
-Recipes already on that day are excluded. Recipes on other days and recipes
-with different preferred weekdays can still be selected. Press **Search** on
-the keyboard to move focus to the first result. Search accepts names with or
+partner. The picker shows the current meal and fetches candidates on open.
+Candidates match the saved slot's type and are unused anywhere in that weekly
+menu. Recipes with different preferred weekdays can still be selected. Search
+by recipe name and press **Search** on the keyboard to move focus to the first
+result. Search accepts names with or
 without accents. Changing or clearing the filter preserves the selection.
 
-Choose **Replace meal** to save or **Close** in the header to leave the schedule
-as it was.
+The **I’m feeling lucky** dice button selects a random candidate and clears
+the search if it hides the selection. Choose **Replace meal** to confirm the
+selection or **Close** to leave the schedule as it was. If another edit schedules
+the chosen recipe, the picker reloads the menu and available candidates.
 The picker stays open while saving, and swaps and replacements share one
 pending save per menu. A confirmed replacement updates the weekly cards and
 Today, closes the picker, and announces the updated meal in the editing bar.
 Focus and scroll return to the edited row with edit mode still active. The
 affected shopping list refreshes in the background. If the schedule
-changed, the picker refreshes the week and asks for a new recipe choice.
+changed, the picker refreshes the week so you can choose a recipe or roll again.
 If the slot or week was removed, the picker explains why it cannot continue.
 Other save errors stay in the picker so the same choice can be retried.
 

@@ -25,17 +25,88 @@ const soup = {
   ingredients: meals[0].ingredients,
 };
 
-test("replaces a meal without a swap partner, waits for confirmation, and retries a failed save", async ({
+test("loads unused recipes on open and stages a dice selection until confirmation", async ({
   page,
   api,
 }) => {
   const menu = api.menus[0];
   const [, tuesday, wednesday] = menu.days;
   const current = wednesday.meals[1];
+  tuesday.meals[2] = { ...tuesday.meals[2], ...soup };
+  const unused = { ...soup, id: 5, name: "Ensalada de jalapeño" };
+  api.meals.push(soup, unused);
+  const candidatesPath = `/menus/${menu.id}/meal_assignments/${current.assignment_id}/replacement_candidates`;
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Edit menu", exact: true }).click();
+  expect(api.reads[candidatesPath] ?? 0).toBe(0);
+  const { opener, picker, confirm } = await openPicker(page, "Replace Wednesday lunch");
+  await expect(picker.getByRole("radio")).toHaveCount(1);
+  await expect(picker.getByRole("radio", { name: unused.name })).toBeVisible();
+  expect(api.reads[candidatesPath]).toBeGreaterThan(0);
+  const search = picker.getByRole("searchbox", { name: "Search recipes" });
+  await search.fill("unmatched recipe");
+  await expect(picker.getByText("No eligible recipes match your search.")).toBeVisible();
+  await expect(confirm).toBeDisabled();
+
+  const dice = picker.getByRole("button", { name: "I’m feeling lucky" });
+  await dice.click();
+  await expect(search).toHaveValue("");
+  await expect(picker.getByRole("radio", { name: unused.name })).toBeChecked();
+  await expect(picker.getByText(`Current: ${current.name}`, { exact: true })).toBeVisible();
+  expect(api.unusedMealReplacements).toHaveLength(0);
+
+  await confirm.click();
+  await expect(picker).toBeHidden();
+  await expect(opener).toBeFocused();
+  await expect(dayCard(page, "Wednesday").getByText(unused.name, { exact: true })).toBeVisible();
+  await expect(dayCard(page, "Tuesday").getByText(soup.name, { exact: true })).toBeVisible();
+  const request = {
+    id: menu.id,
+    assignmentId: current.assignment_id,
+    language: "en",
+    body: { expected_meal_id: current.id, meal_id: unused.id },
+  };
+  expect(api.unusedMealReplacements).toEqual([request]);
+  expect(api.mealAssignmentSaves).toHaveLength(0);
+});
+
+test("refreshes the candidates if another edit schedules the selected recipe", async ({
+  page,
+  api,
+}) => {
+  const [, tuesday, wednesday] = api.menus[0].days;
+  const current = wednesday.meals[1];
+  api.meals.push(soup);
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Edit menu", exact: true }).click();
+  const { picker, confirm } = await openPicker(page, "Replace Wednesday lunch");
+  const dice = picker.getByRole("button", { name: "I’m feeling lucky" });
+  await dice.click();
+  await expect(picker.getByRole("radio", { name: soup.name })).toBeChecked();
+
+  tuesday.meals[2] = { ...tuesday.meals[2], ...soup };
+  await confirm.click();
+
+  await expect(
+    picker.getByText("That recipe is now on this week’s menu.", { exact: false }),
+  ).toBeVisible();
+  await expect(picker.getByText(`Current: ${current.name}`, { exact: true })).toBeVisible();
+  await expect(picker.getByRole("radio")).toHaveCount(0);
+  await expect(confirm).toBeDisabled();
+});
+
+test("replaces a meal without a swap partner, waits for confirmation, and retries a failed save", async ({
+  page,
+  api,
+}) => {
+  const menu = api.menus[0];
+  const [, , wednesday] = menu.days;
+  const current = wednesday.meals[1];
   const duplicate = { ...meals[2], meal_types: ["breakfast", "dinner", "lunch"] };
   const libraryOnly = { ...soup, id: 5, name: "Ensalada de jalapeño", meal_types: ["lunch"] };
   api.meals = [meals[0], meals[1], duplicate, soup, libraryOnly];
-  tuesday.meals[2] = { ...tuesday.meals[2], ...soup };
   wednesday.meals[2] = { ...wednesday.meals[2], ...duplicate };
 
   await page.goto("/");
@@ -74,7 +145,7 @@ test("replaces a meal without a swap partner, waits for confirmation, and retrie
   await expect(choice).toBeChecked();
   await picker.getByRole("button", { name: "Close", exact: true }).click();
   await expect(opener).toBeFocused();
-  expect(api.mealAssignmentSaves).toHaveLength(0);
+  expect(api.unusedMealReplacements).toHaveLength(0);
 
   await opener.evaluate((element) => element.scrollIntoView({ block: "center" }));
   const scroll = await page.evaluate(() => window.scrollY);
@@ -89,21 +160,14 @@ test("replaces a meal without a swap partner, waits for confirmation, and retrie
   api.mealAssignmentError = { status: 500, errors: "Save unavailable" };
   const request = {
     id: menu.id,
+    assignmentId: current.assignment_id,
     language: "en",
-    body: {
-      assignments: [
-        {
-          assignment_id: current.assignment_id,
-          expected_meal_id: current.id,
-          meal_id: soup.id,
-        },
-      ],
-    },
+    body: { expected_meal_id: current.id, meal_id: soup.id },
   };
 
   try {
     await confirm.click();
-    await expect.poll(() => api.mealAssignmentSaves).toEqual([request]);
+    await expect.poll(() => api.unusedMealReplacements).toEqual([request]);
     await expect(picker.getByText("Replacing meal…")).toBeVisible();
     await expect(confirm).toBeDisabled();
     await expect(picker.getByRole("button", { name: "Close", exact: true })).toBeDisabled();
@@ -153,7 +217,7 @@ test("replaces a meal without a swap partner, waits for confirmation, and retrie
         name: `View Lunch: ${confirmedName}`,
       }),
     ).toBeVisible();
-    expect(api.mealAssignmentSaves).toEqual([request, request]);
+    expect(api.unusedMealReplacements).toEqual([request, request]);
     expect(menu.days[2].meals[1].assignment_id).toBe(current.assignment_id);
   } finally {
     refreshReceipt();
@@ -200,15 +264,16 @@ test("refreshes an older saved week after a conflict and requires a fresh recipe
   await confirm.click();
 
   await expect(
-    picker.getByText("The schedule changed. Choose a recipe for the updated slot."),
+    picker.getByText("The schedule changed. Choose a recipe or roll again."),
   ).toBeVisible();
   await expect(picker.getByText(`Current: ${changed.name}`, { exact: true })).toBeVisible();
   await expect(recipe).not.toBeChecked();
   await expect(confirm).toBeDisabled();
   expect(api.reads["/menus/2"]).toBeGreaterThan(reads);
-  expect(api.mealAssignmentSaves[0].body.assignments).toEqual([
-    { assignment_id: slot.assignment_id, expected_meal_id: slot.id, meal_id: candidate.id },
-  ]);
+  expect(api.unusedMealReplacements[0].body).toEqual({
+    expected_meal_id: slot.id,
+    meal_id: candidate.id,
+  });
 
   delete api.mealAssignmentError;
   await recipe.click();
@@ -218,14 +283,11 @@ test("refreshes an older saved week after a conflict and requires a fresh recipe
   await expect(
     dayCard(page, "Tuesday").getByRole("button", { name: `View ${tea}: ${candidate.name}` }),
   ).toBeVisible();
-  expect(api.mealAssignmentSaves[1]).toEqual({
+  expect(api.unusedMealReplacements[1]).toEqual({
     id: archive.id,
+    assignmentId: slot.assignment_id,
     language: "en",
-    body: {
-      assignments: [
-        { assignment_id: slot.assignment_id, expected_meal_id: changed.id, meal_id: candidate.id },
-      ],
-    },
+    body: { expected_meal_id: changed.id, meal_id: candidate.id },
   });
 });
 
@@ -258,22 +320,25 @@ for (const missing of ["slot", "menu"] as const) {
     await expect(
       page.getByRole("button", { name: "Replace Tuesday lunch", exact: true }),
     ).toHaveCount(0);
-    expect(api.mealAssignmentSaves).toHaveLength(1);
+    expect(api.unusedMealReplacements).toHaveLength(1);
   });
 }
 
-test("loads the library on open and offers retry followed by the empty state", async ({
+test("offers a retry when candidates fail to load and shows an empty pool", async ({
   page,
   api,
 }) => {
+  const menu = api.menus[0];
+  const assignmentId = menu.days[1].meals[1].assignment_id;
+  const candidatesPath = `/menus/${menu.id}/meal_assignments/${assignmentId}/replacement_candidates`;
   let finishLoad!: () => void;
-  api.readBarriers["/meals"] = new Promise<void>((resolve) => {
+  api.readBarriers[candidatesPath] = new Promise<void>((resolve) => {
     finishLoad = resolve;
   });
-  api.readErrors["/meals"] = "Library unavailable";
+  api.readErrors[candidatesPath] = "Candidates unavailable";
   await page.goto("/");
   await page.getByRole("button", { name: "Edit menu" }).click();
-  expect(api.reads["/meals"] ?? 0).toBe(0);
+  expect(api.reads[candidatesPath] ?? 0).toBe(0);
   const { picker, confirm } = await openPicker(page, "Replace Tuesday lunch");
 
   try {
@@ -282,13 +347,14 @@ test("loads the library on open and offers retry followed by the empty state", a
   } finally {
     finishLoad();
   }
-  await expect(picker.getByText("Could not load the recipe library.")).toBeVisible();
-  const readsBeforeRetry = api.reads["/meals"];
-  delete api.readErrors["/meals"];
+  await expect(picker.getByText("Could not check which recipes are unused.")).toBeVisible();
+  const readsBeforeRetry = api.reads[candidatesPath];
+  delete api.readErrors[candidatesPath];
   await picker.getByRole("button", { name: "Try again" }).click();
-  await expect(picker.getByText("No other recipes fit this slot.")).toBeVisible();
+  await expect(picker.getByText("No unused meals are available for this slot.")).toBeVisible();
+  await expect(picker.getByRole("button", { name: "I’m feeling lucky" })).toHaveCount(0);
   await expect(confirm).toBeDisabled();
-  expect(api.reads["/meals"]).toBe(readsBeforeRetry + 1);
+  expect(api.reads[candidatesPath]).toBe(readsBeforeRetry + 1);
 });
 
 for (const labels of [
@@ -297,6 +363,7 @@ for (const labels of [
     edit: "Edit menu",
     title: "Replace Tuesday lunch",
     search: "Search recipes",
+    lucky: "I’m feeling lucky",
     confirm: "Replace meal",
     close: "Close",
     selected: "Selected",
@@ -307,6 +374,7 @@ for (const labels of [
     edit: "Editar menú",
     title: "Reemplazar comida del martes",
     search: "Buscar recetas",
+    lucky: "Probar suerte",
     confirm: "Reemplazar comida",
     close: "Cerrar",
     selected: "Selección",
@@ -337,9 +405,11 @@ for (const labels of [
       await page.getByRole("button", { name: labels.edit, exact: true }).click();
       const { opener, picker } = await openPicker(page, labels.title);
       const search = picker.getByRole("searchbox", { name: labels.search });
+      const dice = picker.getByRole("button", { name: labels.lucky, exact: true });
       const confirm = picker.getByRole("button", { name: labels.confirm, exact: true });
       const close = picker.getByRole("button", { name: labels.close, exact: true });
       await expect(search).toBeInViewport();
+      await expect(dice).toBeInViewport();
       await expect(confirm).toBeInViewport();
       await expect(close).toBeInViewport();
       const recipes = picker.getByRole("radiogroup");
@@ -348,6 +418,12 @@ for (const labels of [
       expect(await picker.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
         await picker.evaluate((element) => element.clientWidth),
       );
+      const searchBounds = (await search.boundingBox())!;
+      const diceBounds = (await dice.boundingBox())!;
+      expect(diceBounds.y + diceBounds.height / 2).toBeCloseTo(
+        searchBounds.y + searchBounds.height / 2,
+      );
+      expect(diceBounds.x).toBeGreaterThanOrEqual(searchBounds.x + searchBounds.width);
       const viewport = page.viewportSize()!;
       if (viewport.width === 320) {
         const lastRecipe = recipes.getByRole("radio").last();
@@ -357,7 +433,7 @@ for (const labels of [
         await expect(search).toBeInViewport({ ratio: 1 });
         await expect(confirm).toBeInViewport({ ratio: 1 });
         expect((await confirm.boundingBox())!.width).toBeCloseTo(
-          (await search.boundingBox())!.width,
+          diceBounds.x + diceBounds.width - searchBounds.x,
         );
         await expect
           .poll(async () => {
@@ -418,7 +494,7 @@ for (const labels of [
       expect(bounds.width).toBeGreaterThanOrEqual(44);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
       await expect(page.getByRole("button", { name: labels.done, exact: true })).toBeInViewport();
-      expect(api.mealAssignmentSaves).toHaveLength(0);
+      expect(api.unusedMealReplacements).toHaveLength(0);
     },
   );
 }

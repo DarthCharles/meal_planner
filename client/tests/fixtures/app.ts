@@ -26,6 +26,7 @@ import type {
   IngredientShoppingProfilePayload,
   Meal,
   MealAssignmentChanges,
+  MealAssignmentEntry,
   MealPayload,
   MeasurementReference,
   Menu,
@@ -74,6 +75,12 @@ type MockApi = {
     id: number;
     language: string | undefined;
     body: { assignments: MealAssignmentChanges };
+  }[];
+  unusedMealReplacements: {
+    id: number;
+    assignmentId: number;
+    language: string | undefined;
+    body: Omit<MealAssignmentEntry, "assignment_id">;
   }[];
   mealAssignmentBarrier?: Promise<void>;
   mealAssignmentError?: {
@@ -124,6 +131,7 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
         menuSaves: [],
         menuSaveError: null,
         mealAssignmentSaves: [],
+        unusedMealReplacements: [],
         requests: [],
         meals: structuredClone(meals),
         ingredients: [
@@ -210,6 +218,27 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
           await api.initialBarrier;
           await api.readBarriers[path];
           if (api.readErrors[path]) return void (await fail(api.readErrors[path]));
+          const candidatePath = path.match(
+            /^\/menus\/(\d+)\/meal_assignments\/(\d+)\/replacement_candidates$/,
+          );
+          if (candidatePath) {
+            const selected = api.menus.find((menu) => menu.id === Number(candidatePath[1]));
+            const rows = selected?.days.flatMap((day) => day.meals) ?? [];
+            const slot = rows.find((meal) => meal.assignment_id === Number(candidatePath[2]));
+            if (!slot) {
+              const code = selected ? "assignment_not_found" : "menu_not_found";
+              return void (await route.fulfill({ status: 404, json: { code }, headers }));
+            }
+            const candidates = api.meals
+              .filter(
+                (meal) =>
+                  slot.meal_type &&
+                  meal.meal_types.includes(slot.meal_type) &&
+                  !rows.some((scheduled) => scheduled.id === meal.id),
+              )
+              .map(({ id, name }) => ({ id, name }));
+            return void (await respond(candidates));
+          }
           if (/^\/ingredients\/\d+\/measurement_references$/.test(path)) {
             return void (await respond(api.ingredientReferences[Number(path.split("/")[2])] ?? []));
           }
@@ -331,10 +360,25 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
               })),
             ));
         }
-        if (/^\/menus\/\d+\/meal_assignments$/.test(path) && request.method() === "PATCH") {
+        const unusedMealPath =
+          request.method() === "POST" &&
+          path.match(/^\/menus\/\d+\/meal_assignments\/(\d+)\/replace_with_unused_meal$/);
+        if (
+          unusedMealPath ||
+          (/^\/menus\/\d+\/meal_assignments$/.test(path) && request.method() === "PATCH")
+        ) {
           const id = Number(path.split("/")[2]);
-          const body = request.postDataJSON() as { assignments: MealAssignmentChanges };
-          api.mealAssignmentSaves.push({ id, language, body });
+          let assignments: MealAssignmentChanges;
+          if (unusedMealPath) {
+            const assignmentId = Number(unusedMealPath[1]);
+            const body = request.postDataJSON() as Omit<MealAssignmentEntry, "assignment_id">;
+            api.unusedMealReplacements.push({ id, assignmentId, language, body });
+            assignments = [{ assignment_id: assignmentId, ...body }];
+          } else {
+            const body = request.postDataJSON() as { assignments: MealAssignmentChanges };
+            api.mealAssignmentSaves.push({ id, language, body });
+            assignments = body.assignments;
+          }
           await api.mealAssignmentBarrier;
           if (api.mealAssignmentError) {
             const { status, code, errors } = api.mealAssignmentError;
@@ -343,10 +387,17 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
           const selected = api.menus.find((menu) => menu.id === id);
           if (!selected) return void (await fail("Menu not found"));
           const rows = selected.days.flatMap((day) => day.meals);
-          const replacements = body.assignments.map((entry) => ({
+          if (unusedMealPath && rows.some((meal) => meal.id === assignments[0].meal_id)) {
+            return void (await route.fulfill({
+              status: 409,
+              json: { code: "meal_already_scheduled" },
+              headers,
+            }));
+          }
+          const replacements = assignments.map((entry) => ({
             entry,
             current: rows.find((meal) => meal.assignment_id === entry.assignment_id),
-            incoming: (body.assignments.length === 1 ? api.meals : rows).find(
+            incoming: (assignments.length === 1 ? api.meals : rows).find(
               (meal) => meal.id === entry.meal_id,
             ),
           }));

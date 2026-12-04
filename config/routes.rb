@@ -6,6 +6,8 @@ Rails.application.routes.draw do
     get :summaries, on: :collection
     get :shopping_list, on: :member
     patch :meal_assignments, on: :member, to: "menus#update_meal_assignments"
+    get "meal_assignments/:assignment_id/replacement_candidates", on: :member, to: "menus#replacement_candidates"
+    post "meal_assignments/:assignment_id/replace_with_unused_meal", on: :member, to: "menus#replace_with_unused_meal"
   end
 
   resources :days, only: :create

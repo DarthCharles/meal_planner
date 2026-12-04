@@ -7,12 +7,14 @@ import type {
   IngredientShoppingProfilePayload,
   Meal,
   MealAssignmentChanges,
+  MealAssignmentEntry,
   MealPayload,
   MealTypeOption,
   MeasurementReference,
   Menu,
   MenuHome,
   MenuSummary,
+  ReplacementCandidate,
   ShoppingCategory,
   ShoppingList,
   UnitOption,
@@ -110,6 +112,26 @@ export const api = {
       method: "PATCH",
       headers: { "Accept-Language": locale },
       body: JSON.stringify({ assignments }),
+    }),
+  getReplacementCandidates: (
+    id: number,
+    assignmentId: number,
+    locale: Locale,
+    signal: AbortSignal,
+  ) =>
+    request<ReplacementCandidate[]>(
+      `/menus/${id}/meal_assignments/${assignmentId}/replacement_candidates`,
+      { headers: { "Accept-Language": locale }, signal },
+    ),
+  replaceWithUnusedMeal: (
+    id: number,
+    { assignment_id, expected_meal_id, meal_id }: MealAssignmentEntry,
+    locale: Locale,
+  ) =>
+    request<Menu>(`/menus/${id}/meal_assignments/${assignment_id}/replace_with_unused_meal`, {
+      method: "POST",
+      headers: { "Accept-Language": locale },
+      body: JSON.stringify({ expected_meal_id, meal_id }),
     }),
   updateMenuPeople: (id: number, people_count: number) =>
     request<Menu>(`/menus/${id}`, { method: "PATCH", body: JSON.stringify({ people_count }) }),
