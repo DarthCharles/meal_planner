@@ -23,6 +23,7 @@ import type {
   SharedShoppingListItem,
 } from "../../types";
 import { localDateKey, nextGenerationWeek, startsWithinWeek } from "./menuDates";
+import { useShoppingListSync } from "./useShoppingListSync";
 
 export function useShoppingList(id: number) {
   const { locale } = useI18n();
@@ -53,37 +54,43 @@ function useSharedShoppingList(menuId: number, enabled: boolean, removed: { curr
     refetchOnReconnect: false,
   });
   const { refetch, error } = query;
-  const mounted = useRef(false);
-  const queuedRead = useRef<Promise<Awaited<ReturnType<typeof refetch>> | undefined>>();
+  type ReadResult = Awaited<ReturnType<typeof refetch>>;
+  const activeReads = useRef<{ followUp?: Promise<ReadResult> }>();
   useEffect(() => {
-    mounted.current = true;
+    activeReads.current = {};
     return () => {
-      mounted.current = false;
+      activeReads.current = undefined;
     };
-  }, []);
+  }, [menuId]);
 
-  const read = useCallback(async () => {
-    if (!mounted.current || removed.current) return;
-    if (queuedRead.current) return queuedRead.current;
-    const fetchList = () => refetch({ cancelRefetch: false });
-    if (client.getQueryState(queryKeys.sharedShoppingList(menuId))?.fetchStatus !== "fetching") {
-      return fetchList();
-    }
+  const read = useCallback(
+    async ({ skipIfFetching = false } = {}) => {
+      const reads = activeReads.current;
+      if (!reads || removed.current) return;
 
-    // Requests made during a GET need a later read. They can share that follow-up.
-    queuedRead.current = fetchList().then((result) => {
-      queuedRead.current = undefined;
-      if (
-        mounted.current &&
-        !removed.current &&
-        !hasShoppingError(result.error, "shopping_menu_not_found")
-      ) {
-        return fetchList();
-      }
-      return result;
-    });
-    return queuedRead.current;
-  }, [client, menuId, refetch, removed]);
+      const fetchList = () => refetch({ cancelRefetch: false });
+      const fetching =
+        client.getQueryState(queryKeys.sharedShoppingList(menuId))?.fetchStatus === "fetching";
+      if (skipIfFetching && (fetching || reads.followUp)) return;
+      if (reads.followUp) return reads.followUp;
+      if (!fetching) return fetchList();
+
+      // Signals received during a GET share one read that starts after it settles.
+      reads.followUp = fetchList().then((result) => {
+        reads.followUp = undefined;
+        if (
+          activeReads.current === reads &&
+          !removed.current &&
+          !hasShoppingError(result.error, "shopping_menu_not_found")
+        ) {
+          return fetchList();
+        }
+        return result;
+      });
+      return reads.followUp;
+    },
+    [client, menuId, refetch, removed],
+  );
 
   const verifyingCachedList = query.isFetching && !query.isFetchedAfterMount;
   return {
@@ -124,9 +131,11 @@ export function useSharedShoppingFlow(menuId: number) {
     read,
   } = useSharedShoppingList(menuId, !menuRemoved, removed);
 
+  const missingMenu = hasShoppingError(readError, "shopping_menu_not_found");
   useEffect(() => {
-    if (hasShoppingError(readError, "shopping_menu_not_found")) markMenuRemoved();
-  }, [readError, markMenuRemoved]);
+    if (missingMenu) markMenuRemoved();
+  }, [missingMenu, markMenuRemoved]);
+  useShoppingListSync(menuId, !menuRemoved && !missingMenu, read);
 
   useEffect(() => {
     if (list === undefined) return;
@@ -232,7 +241,7 @@ export function useSharedShoppingFlow(menuId: number) {
     checks,
     changeCheck,
     purchaseChanged,
-    menuRemoved: menuRemoved || hasShoppingError(readError, "shopping_menu_not_found"),
+    menuRemoved: menuRemoved || missingMenu,
   };
 }
 

@@ -31,14 +31,19 @@ export function ShoppingListContent({ menuId }: { menuId: number }) {
   return (
     <div className="min-w-0">
       {isPending && <p role="status">{t("shopping_list.loading")}</p>}
-      {readError && (
-        <div className="mb-md">
-          <p role="alert">{readError.message}</p>
-          {list && (
+      {(list || readError) && (
+        <div className="mb-md flex flex-col items-start gap-xs">
+          {readError && <p role="alert">{readError.message}</p>}
+          {list && readError && (
             <p className="text-caption text-muted-foreground">{t("shopping_list.stale_checks")}</p>
           )}
-          <Button disabled={isFetching} onClick={() => void read()}>
-            {t("common.try_again")}
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={isFetching}
+            onClick={() => void read()}
+          >
+            {t(readError ? "common.try_again" : "shopping_list.sync_checks")}
           </Button>
         </div>
       )}

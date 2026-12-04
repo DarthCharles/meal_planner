@@ -162,6 +162,15 @@ scales ingredients by the menu's people count. **Adjust** saves the menu's
 people count and recalculates the preview. If recalculation fails after saving,
 the receipt retains the previous calculation and offers a retry.
 
+The shopping page subscribes to menu-scoped Action Cable events at `/cable` on
+the configured API origin. A change, subscription confirmation, reconnect, or
+return to the foreground fetches the current saved list. A rejected subscription
+also triggers a read so the page can recognize a removed menu. While visible,
+the page checks for missed updates every 30 seconds and skips the tick if a
+read is in progress. **Sync checks** fetches the latest saved checklist on demand.
+The subscription and timer are cleaned up when leaving the page or when Rails
+confirms that the menu is gone.
+
 **Start shopping** saves the week, people count, purchases, and missing-recipe
 notices as a snapshot. Opening the same menu in another browser loads the same
 snapshot and saved checks. Later recipe and menu edits affect live calculations.

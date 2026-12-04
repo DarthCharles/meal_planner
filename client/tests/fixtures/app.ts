@@ -207,6 +207,11 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
       });
       // Browser tests must also work without access to Google Fonts.
       await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
+      // Tests that exercise Cable install their own protocol responses.
+      await page.routeWebSocket(
+        `ws://127.0.0.1:4174${sharedShoppingContract.realtime.path}`,
+        () => {},
+      );
       await page.route("http://127.0.0.1:4174/**", async (route) => {
         const request = route.request();
         const url = new URL(request.url());

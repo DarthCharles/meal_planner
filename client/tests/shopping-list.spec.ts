@@ -1,5 +1,6 @@
-import type { Page } from "@playwright/test";
+import type { Page, WebSocketRoute } from "@playwright/test";
 
+import sharedShoppingContract from "../../docs/fixtures/shared-shopping-list.json" with { type: "json" };
 import {
   cancelEditor,
   editorScreen,
@@ -17,6 +18,216 @@ async function startShopping(page: Page) {
   await page.getByRole("button", { name: "Start shopping", exact: true }).click();
   await expect(page.getByRole("button", { name: /^(Start|Starting) shopping/ })).toHaveCount(0);
 }
+
+type CableCommand = { command: string; identifier: string };
+
+async function mockShoppingCable(page: Page) {
+  type Connection = { socket: WebSocketRoute; commands: CableCommand[]; closed: boolean };
+  const connections: Connection[] = [];
+  await page.routeWebSocket(
+    `ws://127.0.0.1:4174${sharedShoppingContract.realtime.path}`,
+    (socket) => {
+      expect(socket.protocols()).toContain("actioncable-v1-json");
+      const connection: Connection = { socket, commands: [], closed: false };
+      connections.push(connection);
+      socket.onMessage((data) => connection.commands.push(JSON.parse(data.toString())));
+      socket.onClose(() => {
+        connection.closed = true;
+      });
+      socket.send(JSON.stringify({ type: "welcome" }));
+    },
+  );
+  return connections;
+}
+
+async function setVisibility(page: Page, visibilityState: "visible" | "hidden") {
+  await page.evaluate((value) => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value });
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+  }, visibilityState);
+}
+
+test("coalesces Cable signals during the first read and opens a remotely started list", async ({
+  page,
+  api,
+}) => {
+  const { subscription, event } = sharedShoppingContract.realtime;
+  const menuId = subscription.menu_id;
+  const path = `/menus/${menuId}/shared_shopping_list`;
+  const identifier = JSON.stringify(subscription);
+  api.menus[0].id = menuId;
+  api.shoppingLists[menuId] = { ...api.shoppingLists[1], menu_id: menuId };
+  const connections = await mockShoppingCable(page);
+  let release!: () => void;
+  api.readBarriers[path] = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let initialReads: number;
+
+  try {
+    await page.goto(`/menus/${menuId}/shopping-list`);
+    await expect
+      .poll(() => connections[0]?.commands[0])
+      .toEqual({
+        command: "subscribe",
+        identifier,
+      });
+    await expect.poll(() => api.reads[path] ?? 0).toBeGreaterThan(0);
+    // Strict Mode can abort an initial request before the active read starts.
+    initialReads = api.reads[path];
+    const { socket } = connections[0];
+    socket.send(JSON.stringify({ type: "confirm_subscription", identifier }));
+    const live = api.shoppingLists[menuId];
+    api.sharedShoppingLists[menuId] = {
+      ...live,
+      id: 6,
+      items: live.items.map((item, index) => ({ ...item, id: 91 + index, checked_at: null })),
+    };
+    socket.send(JSON.stringify({ identifier, message: event }));
+    socket.send(JSON.stringify({ identifier, message: event }));
+    await expect(page.getByRole("status")).toHaveText("Loading shopping list…");
+    expect(api.reads[path]).toBe(initialReads);
+  } finally {
+    release();
+  }
+
+  const egg = page.getByRole("checkbox", { name: /^Egg/ });
+  await expect(egg).toBeVisible();
+  await expect(egg).not.toBeChecked();
+  expect(api.reads[path]).toBe(initialReads + 1);
+  expect(api.shoppingStarts).toEqual([]);
+
+  const savedEgg = api.sharedShoppingLists[menuId].items.find((item) => item.name === "Egg")!;
+  savedEgg.checked_at = sharedShoppingContract.check.response.body.data.checked_at;
+  connections[0].socket.send(JSON.stringify({ identifier, message: event }));
+  await expect(egg).toBeChecked();
+  await expect(page.getByRole("status")).toHaveText("1 of 2 checked");
+});
+
+test("resubscribes on reconnect and clears a replaced menu after a subscription rejection", async ({
+  page,
+  api,
+}) => {
+  await page.clock.install({ time: new Date("2026-10-21T12:00:00Z") });
+  const connections = await mockShoppingCable(page);
+  const identifier = JSON.stringify({
+    ...sharedShoppingContract.realtime.subscription,
+    menu_id: 1,
+  });
+  const command = { command: "subscribe", identifier };
+  await page.goto("/menus/1/shopping-list");
+  await expect.poll(() => connections[0]?.commands[0]).toEqual(command);
+  connections[0].socket.send(JSON.stringify({ type: "confirm_subscription", identifier }));
+  await startShopping(page);
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Español", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Sincronizar marcas" })).toBeEnabled();
+  expect(connections).toHaveLength(1);
+  expect(connections[0].commands.every((entry) => entry.command === "subscribe")).toBe(true);
+
+  await connections[0].socket.close();
+  const savedEgg = api.sharedShoppingLists[1].items.find((item) => item.name === "Egg")!;
+  savedEgg.checked_at = sharedShoppingContract.check.response.body.data.checked_at;
+  await page.clock.fastForward(15_000);
+  await expect.poll(() => connections[1]?.commands[0]).toEqual(command);
+  connections[1].socket.send(JSON.stringify({ type: "confirm_subscription", identifier }));
+  await expect(page.getByRole("checkbox", { name: /^Egg/ })).toBeChecked();
+  await expect(page.getByRole("status")).toHaveText("1 de 2 marcados");
+
+  await connections[1].socket.close();
+  api.menus = [];
+  await page.clock.fastForward(15_000);
+  await expect.poll(() => connections[2]?.commands[0]).toEqual(command);
+  connections[2].socket.send(JSON.stringify({ type: "reject_subscription", identifier }));
+  await expect(page.getByRole("alert")).toHaveText("Este menú ya no está disponible.");
+  await expect(page.getByRole("region", { name: "Ticket de compra" })).toHaveCount(0);
+  await expect.poll(() => connections[2].closed).toBe(true);
+  const reads = api.reads[sharedPath];
+  await page.clock.fastForward(30_000);
+  expect(api.reads[sharedPath]).toBe(reads);
+});
+
+test("recovers a missed event by polling, foregrounding, and syncing on demand", async ({
+  page,
+  api,
+}) => {
+  // The fixture's fixed date keeps Cable healthy while its reconciliation timers advance.
+  const connections = await mockShoppingCable(page);
+  const identifier = JSON.stringify({
+    ...sharedShoppingContract.realtime.subscription,
+    menu_id: 1,
+  });
+  await page.goto("/menus/1/shopping-list");
+  await expect.poll(() => connections[0]?.commands[0]?.command).toBe("subscribe");
+  connections[0].socket.send(JSON.stringify({ type: "confirm_subscription", identifier }));
+  await startShopping(page);
+  const egg = page.getByRole("checkbox", { name: /^Egg/ });
+  const sync = page.getByRole("button", { name: "Sync checks", exact: true });
+  const checkedAt = sharedShoppingContract.check.response.body.data.checked_at;
+  const savedEgg = api.sharedShoppingLists[1].items.find((item) => item.name === "Egg")!;
+
+  savedEgg.checked_at = checkedAt;
+  await page.clock.fastForward(30_000);
+  await expect(egg).toBeChecked();
+
+  await setVisibility(page, "hidden");
+  const reads = api.reads[sharedPath];
+  savedEgg.checked_at = null;
+  await page.clock.fastForward(60_000);
+  await expect(egg).toBeChecked();
+  expect(api.reads[sharedPath]).toBe(reads);
+  await setVisibility(page, "visible");
+  await expect(egg).not.toBeChecked();
+  await expect(sync).toBeEnabled();
+
+  savedEgg.checked_at = checkedAt;
+  let release!: () => void;
+  api.readBarriers[sharedPath] = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  try {
+    await sync.click();
+    await expect.poll(() => api.reads[sharedPath]).toBe(reads + 2);
+    await page.clock.fastForward(30_000);
+    await expect(sync).toBeDisabled();
+  } finally {
+    release();
+  }
+  await expect(egg).toBeChecked();
+  await expect(sync).toBeEnabled();
+  expect(api.reads[sharedPath]).toBe(reads + 2);
+
+  const connection = connections[0];
+  let releaseObsoleteRead!: () => void;
+  api.readBarriers[sharedPath] = new Promise<void>((resolve) => {
+    releaseObsoleteRead = resolve;
+  });
+  try {
+    await sync.click();
+    await expect.poll(() => api.reads[sharedPath]).toBe(reads + 3);
+    connection.socket.send(
+      JSON.stringify({
+        identifier,
+        message: { ...sharedShoppingContract.realtime.event, menu_id: 1 },
+      }),
+    );
+    await page.getByRole("link", { name: "Back to menus", exact: true }).click();
+    await expect(page).toHaveURL("/saved-menus");
+    await expect
+      .poll(() => connection.commands)
+      .toContainEqual({
+        command: "unsubscribe",
+        identifier,
+      });
+    await expect.poll(() => connection.closed).toBe(true);
+  } finally {
+    releaseObsoleteRead();
+  }
+  await page.clock.fastForward(30_000);
+  expect(api.reads[sharedPath]).toBe(reads + 3);
+});
 
 test("starts a fixed checklist, saves check and uncheck by item id, and reloads it", async ({
   page,
@@ -36,11 +247,13 @@ test("starts a fixed checklist, saves check and uncheck by item id, and reloads 
   const saved = api.sharedShoppingLists[1];
   const savedEgg = saved.items.find((item) => item.name === "Egg")!;
   await expect(egg).not.toBeChecked();
+  const uncheckedFill = await egg.evaluate((element) => getComputedStyle(element).backgroundColor);
   await expect(receipt.getByRole("button", { name: "Adjust" })).toHaveCount(0);
   await egg.check();
   await expect(receipt.getByRole("status")).toHaveText("1 of 2 checked");
   await expect(tomato).not.toBeChecked();
   await expect(egg).toBeEnabled();
+  await expect(egg).not.toHaveCSS("background-color", uncheckedFill);
   expect(api.shoppingChecks).toEqual([{ menuId: 1, itemId: savedEgg.id, body: { checked: true } }]);
 
   api.shoppingLists[1].people_count = 6;
@@ -54,6 +267,7 @@ test("starts a fixed checklist, saves check and uncheck by item id, and reloads 
   await egg.press("Space");
   await expect(egg).toBeEnabled();
   await expect(egg).not.toBeChecked();
+  await expect(egg).toHaveCSS("background-color", uncheckedFill);
   expect(api.shoppingChecks[1]).toEqual({
     menuId: 1,
     itemId: savedEgg.id,

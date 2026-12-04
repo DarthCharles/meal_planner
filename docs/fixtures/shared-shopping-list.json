@@ -126,5 +126,10 @@
       "status": 503,
       "body": { "code": "shopping_list_busy", "errors": "The shopping list is busy. Try again." }
     }
+  },
+  "realtime": {
+    "path": "/cable",
+    "subscription": { "channel": "ShoppingListChannel", "menu_id": 42 },
+    "event": { "type": "shopping_list_changed", "menu_id": 42 }
   }
 }

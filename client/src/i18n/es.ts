@@ -91,6 +91,7 @@ export const es: typeof en = {
       "Marca los ingredientes mientras compras. Las marcas se guardan en la lista de compras de este menú.",
     start: "Empezar a comprar",
     starting: "Guardando la lista…",
+    sync_checks: "Sincronizar marcas",
     stale_checks:
       "Se muestra la última lista confirmada. Intenta de nuevo para ver las marcas más recientes.",
     check_unsaved: "No se pudo confirmar el cambio.",

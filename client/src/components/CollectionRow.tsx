@@ -16,7 +16,7 @@ export function CollectionRow({
   const descriptionId = useId();
 
   return (
-    <li className="surface-raised border-t border-border first:rounded-t-xl first:border-t-0 last:rounded-b-xl">
+    <li className="border-t border-border bg-card first:rounded-t-xl first:border-t-0 last:rounded-b-xl">
       <Button
         type="button"
         variant="ghost"

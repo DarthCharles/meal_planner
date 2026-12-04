@@ -699,6 +699,7 @@ no event.
 
 On receipt, fetch `GET /menus/42/shared_shopping_list` for the current state.
 After regeneration that read returns `404` with `shopping_menu_not_found`.
+[FE2 subscription and event fixtures](fixtures/shared-shopping-list.json)
 
 ## Days
 

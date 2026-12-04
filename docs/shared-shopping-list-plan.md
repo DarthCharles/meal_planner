@@ -21,7 +21,7 @@ Track integration separately after Rails and React are connected.
 - [x] **FE1** Build the start and check flow, including retries.
 - [x] **Integration 1** Verify the shared checklist against the running Rails API.
 - [ ] **BE2** Broadcast committed changes through Action Cable.
-- [ ] **FE2** Sync checkmarks and recover after disconnects or missed events.
+- [x] **FE2** Sync checkmarks and recover after disconnects or missed events.
 - [ ] **Integration 2** Pass the deployed three-client test, including mobile data.
 
 ### Optional follow-up
