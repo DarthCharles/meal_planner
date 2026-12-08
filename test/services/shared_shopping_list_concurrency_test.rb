@@ -20,15 +20,16 @@ class SharedShoppingListConcurrencyTest < ActiveSupport::TestCase
     with_shared_list_menu do
       service = SharedShoppingListService.new
       list, = service.start(menu_id: @menu.id)
-      item_ids = list.fetch(:items).pluck("id")
+      item_ids = list.fetch(:items).pluck(:id)
 
       concurrently(*item_ids) do |item_id|
         SharedShoppingListService.new.check(menu_id: @menu.id, item_id: item_id, checked: true)
       end
 
       items = service.read(menu_id: @menu.id).fetch(:items)
-      assert_equal item_ids, items.pluck("id")
-      assert items.all? { |item| item.fetch("checked_at").present? }
+      assert_equal item_ids, items.pluck(:id)
+      assert items.all? { |item| item.fetch(:checked_at).present? }
+      assert_equal 1 + item_ids.size, @menu.reload.shopping_list.version
     end
   end
 
@@ -37,8 +38,8 @@ class SharedShoppingListConcurrencyTest < ActiveSupport::TestCase
   # Builds a menu with one meal of two ingredients and deletes them afterwards,
   # even when the test fails.
   def with_shared_list_menu
-    @menu = Menu.create!(from: Time.utc(2026, 12, 7), to: Time.utc(2026, 12, 13))
-    @meal = create_meal("Shared list recipe")
+    @menu = create_menu(Date.new(2026, 12, 7))
+    @meal = create_meal("Shared list recipe", :dinner)
     schedule_meal(@menu, @meal, weekday: :monday)
     @ingredients = ["Shared list apple", "Shared list pear"].map do |name|
       add_recipe_row(@meal, name, 2, :piece).ingredient

@@ -1,6 +1,8 @@
 class IngredientsController < ApplicationController
+  FIELDS = [:name, :shopping_category, *Ingredient::BUYING_FIELDS].freeze
+
   def index
-    render json: { data: Ingredient.includes(:meals).order(:normalized_name, :id).map(&:catalog_json) }
+    render json: { data: Ingredient.includes(:meals).by_name.map(&:catalog_json) }
   end
 
   def create
@@ -8,21 +10,15 @@ class IngredientsController < ApplicationController
   end
 
   def update
-    ingredient = Ingredient.find_by(id: params[:id])
-    unless ingredient
-      render json: { errors: I18n.t("api.ingredient_not_found") }, status: :not_found
-      return
-    end
+    ingredient = find_ingredient
+    return render_not_found unless ingredient
 
     save_ingredient(ingredient, :ok)
   end
 
   def destroy
-    ingredient = Ingredient.find_by(id: params[:id])
-    unless ingredient
-      render json: { errors: I18n.t("api.ingredient_not_found") }, status: :not_found
-      return
-    end
+    ingredient = find_ingredient
+    return render_not_found unless ingredient
 
     ingredient.destroy!
     render json: { data: true }, status: :ok
@@ -32,12 +28,19 @@ class IngredientsController < ApplicationController
 
   private
 
+  def find_ingredient
+    Ingredient.find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])
+  end
+
+  def render_not_found
+    render json: { errors: I18n.t("api.ingredient_not_found") }, status: :not_found
+  end
+
   def save_ingredient(ingredient, status)
-    if ingredient.update(params.permit(:name, :shopping_category))
+    if ingredient.update(params.permit(*FIELDS))
       render json: { data: ingredient.catalog_json }, status: status
     else
-      errors = ingredient.errors.to_hash.transform_keys { |key| key == :normalized_name ? :name : key }
-      render json: { errors: errors }, status: :unprocessable_content
+      render json: { errors: ingredient.errors }, status: :unprocessable_content
     end
   end
 end

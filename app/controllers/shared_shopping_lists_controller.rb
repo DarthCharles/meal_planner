@@ -41,7 +41,7 @@ class SharedShoppingListsController < ApplicationController
 
   def path_id!(key, error_code)
     id = request.path_parameters.fetch(key)
-    raise SharedShoppingListService::Error.new(error_code) unless id.match?(/\A[1-9][0-9]*\z/)
+    raise SharedShoppingListService::Error.new(error_code) unless ApplicationRecord.uuid?(id)
 
     id
   end

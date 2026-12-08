@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
-# Reference data only. Recipes, ingredients, and menus are never seeded.
-Date::DAYNAMES.map(&:downcase).each { |name| Weekday.find_or_create_by!(name: name) }
-{ "breakfast" => 10, "lunch" => 20, "dinner" => 30 }.each do |description, schedule_order|
-  MealType.find_or_create_by!(description: description) { |type| type.schedule_order = schedule_order }
-end
-Unit::DEFAULTS.each { |code, name| Unit.find_or_create_by!(code: code) { |unit| unit.name = name } }
+# Seeds hold reference data only, never recipes, ingredients, or menus (D49).
+# Units, weekdays, meal types, and shopping categories are Ruby catalogs, and
+# HouseholdSetting.current creates the settings row on first use, so there is
+# nothing to seed.

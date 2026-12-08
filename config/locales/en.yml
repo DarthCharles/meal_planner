@@ -1,7 +1,4 @@
 en:
-  errors:
-    messages:
-      positive_integer: "must be a positive whole number"
   api:
     ingredient_not_found: "Ingredient not found"
     ingredient_in_use: "Cannot delete an ingredient used by meals. Remove it from those meals first."
@@ -12,28 +9,17 @@ en:
       menu_not_found: "The menu could not be found."
       assignment_not_found: "A scheduled meal could not be found in this menu."
       stale_assignment: "The scheduled meal has changed. Reload the menu and try again."
-      invalid_payload: "Send two assignments with positive whole number IDs."
-      invalid_assignment_id: "Send a positive assignment ID in the path."
-      invalid_replacement_payload: "Send positive integers for expected_meal_id and meal_id in the JSON body."
+      invalid_payload: "Send two assignments with UUID IDs."
+      invalid_assignment_id: "Send an assignment UUID in the path."
+      invalid_replacement_payload: "Send UUIDs for expected_meal_id and meal_id in the JSON body."
       duplicate_assignment: "Each assignment can appear only once in a request."
       invalid_swap: "A swap must exchange two different meals on different days."
       meal_not_found: "The replacement meal could not be found."
-      unassigned_slot: "This scheduled meal has no confirmed time of day."
       incompatible_meal_type: "The meal is not tagged for this time of day."
       duplicate_daily_meal: "A meal can only be scheduled once per day."
       meal_already_scheduled: "That meal is already scheduled in this menu."
   menu:
     insufficient_meals: "Cannot complete the menu. Each meal time on a day needs a different eligible recipe."
-    no_scheduled_meal_types: "Cannot complete the menu. No meal times are configured."
-    preference_notice: "%{meal} was scheduled on %{weekday} to complete the menu; its preferred days are %{preferred}."
-  weekdays:
-    monday: "Monday"
-    tuesday: "Tuesday"
-    wednesday: "Wednesday"
-    thursday: "Thursday"
-    friday: "Friday"
-    saturday: "Saturday"
-    sunday: "Sunday"
   activerecord:
     errors:
       models:
@@ -45,13 +31,20 @@ en:
           attributes:
             preferred_days:
               invalid_weekdays: "must be an array of weekday names"
-            meal_type_ids:
+            meal_types:
               unknown_meal_type: "contains an unknown meal type"
             ingredients:
               invalid_array: "must be an array"
               invalid_identity: "must use either ingredient_id or name"
               unknown_ingredient: "contains an unknown ingredient"
               unknown_unit: "contains an unknown unit"
-              legacy_package_contents: "use ingredient_package to set the buying size"
-              invalid_package_contents: "requires a container, valid contents, and the ID for an existing ingredient"
-              package_already_configured: "includes an ingredient with a saved package size. Change it in My Ingredients"
+              invalid_quantity: "contains a quantity that is not a positive number up to 1000000"
+              package_size_unknown: "counts packages of an ingredient whose package size is not set"
+        meal_ingredient:
+          attributes:
+            unit:
+              package_size_unknown: "counts packages of an ingredient whose package size is not set"
+        menu:
+          attributes:
+            week_start:
+              not_monday: "must be a Monday"

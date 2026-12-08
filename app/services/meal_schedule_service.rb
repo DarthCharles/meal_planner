@@ -1,21 +1,21 @@
-# Finds a minimum-cost assignment for all configured slots. One preference exception
-# costs more than every possible weekly repeat combined. Residual edges allow
-# later assignments to revise earlier choices instead of getting stuck greedily.
+# Finds a minimum-cost assignment for all slots of a week. One slot outside a
+# meal's preferred days costs more than every possible weekly repeat combined.
+# Residual edges allow later assignments to revise earlier choices instead of
+# getting stuck greedily. Archived meals and meals without a type are excluded.
 class MealScheduleService
   Edge = Struct.new(:to, :reverse, :capacity, :cost)
 
+  # Returns [{weekday:, meal_type:, meal:}] for every weekday and meal type.
   def call
-    meal_types = MealType.scheduled.to_a
-    slot_count = Meal::WEEKDAY_NAMES.size * meal_types.size
-    if slot_count.zero?
-      raise MenuGenerationService::InsufficientMealsError, I18n.t("menu.no_scheduled_meal_types")
-    end
+    meal_types = MealType::CODES
+    slot_count = Weekday::NUMBERS.size * meal_types.size
     exception_cost = slot_count + 1
 
     @graph = []
     source = node
     sink = node
-    meals = Meal.includes(:meal_types, :preferred_weekdays).to_a.shuffle
+    meals = Meal.active.preload(:meal_meal_types, :meal_preferred_weekdays).to_a
+      .select { |meal| meal.meal_meal_types.any? }.shuffle
     meal_nodes = meals.to_h { |meal| [meal.id, node] }
     meals.each do |meal|
       edge(meal_nodes.fetch(meal.id), sink, 1, 0)
@@ -23,7 +23,7 @@ class MealScheduleService
     end
 
     choices = []
-    Meal::WEEKDAY_NAMES.each do |weekday|
+    Weekday::NUMBERS.each do |weekday|
       day_nodes = meals.to_h do |meal|
         day_node = node
         edge(day_node, meal_nodes.fetch(meal.id), 1, 0)
@@ -33,11 +33,11 @@ class MealScheduleService
         slot = node
         edge(source, slot, 1, 0)
         meals.each do |meal|
-          next unless meal.meal_types.any? { |meal_type| meal_type.id == type.id }
+          next unless meal.tagged?(type)
 
-          exception = meal.preferred_days.any? && !meal.preferred_days.include?(weekday)
-          assignment = edge(slot, day_nodes.fetch(meal.id), 1, exception ? exception_cost : 0)
-          choices << [assignment, weekday, type, meal, exception]
+          cost = meal.outside_preferred_days?(weekday) ? exception_cost : 0
+          assignment = edge(slot, day_nodes.fetch(meal.id), 1, cost)
+          choices << [assignment, weekday, type, meal]
         end
       end
     end
@@ -62,10 +62,7 @@ class MealScheduleService
         end
         break unless changed
       end
-      unless previous[sink]
-        raise MenuGenerationService::InsufficientMealsError,
-              I18n.t("menu.insufficient_meals")
-      end
+      raise MenuGenerationService::InsufficientMealsError, I18n.t("menu.insufficient_meals") unless previous[sink]
 
       current = sink
       until current == source
@@ -76,10 +73,8 @@ class MealScheduleService
       end
     end
 
-    choices.filter_map do |assignment, weekday, type, meal, exception|
-      if assignment.capacity.zero?
-        { weekday: weekday, meal_type: type, meal: meal, exception: exception }
-      end
+    choices.filter_map do |assignment, weekday, type, meal|
+      { weekday: weekday, meal_type: type, meal: meal } if assignment.capacity.zero?
     end
   end
 

@@ -2,167 +2,126 @@ require "test_helper"
 
 class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
   setup do
-    notices = [{ "meal_name" => "Rice", "weekday" => "monday", "preferred_days" => ["friday"] }]
-    @menu = Menu.create!(from: Time.utc(2026, 11, 16), to: Time.utc(2026, 11, 22, 23, 59, 59),
-      generation_notices: notices)
-    @monday = @menu.days.create!(weekday: weekdays(:monday))
-    @tuesday = @menu.days.create!(weekday: weekdays(:tuesday))
-    @rice = create_meal("Rice", "breakfast", "lunch")
-    @soup = create_meal("Soup", "lunch", "breakfast")
-    @breakfast_type = meal_types(:breakfast)
-    @lunch_type = meal_types(:lunch)
-    @slot = @monday.daily_meals.create!(meal: @rice, meal_type: @lunch_type)
+    @menu = create_menu(Date.new(2026, 11, 16))
+    @rice = create_meal("Rice", :breakfast, :lunch)
+    @soup = create_meal("Soup", :lunch, :breakfast)
+    @slot = schedule_meal(@menu, @rice, weekday: :monday, meal_type: :lunch)
     @path = "/menus/#{@menu.id}/meal_assignments"
   end
 
-  test "replacement updates full reads and the shopping list while keeping the occupied lunch slot" do
+  test "replacement updates full reads and the shopping preview while keeping the slot" do
     add_recipe_row(@rice, "White rice", 100)
     add_recipe_row(@soup, "Carrot", 150)
-    @soup.update!(preferred_days: ["sunday"])
-
-    get "/menus/#{@menu.id}"
-    assert_response :ok
-    original = response.parsed_body.fetch("data")
-    assert_equal [[@rice.id, @slot.id, @lunch_type.id]], scheduled_meal_slots(original, @monday)
+    @soup.meal_preferred_weekdays.create!(weekday: 7)
 
     post "#{@path}/#{@slot.id}/replace_with_unused_meal", params: edit(@slot, @soup).except(:assignment_id), as: :json
     assert_response :ok
     updated = response.parsed_body.fetch("data")
     assert_equal @menu.id, updated.fetch("id")
-    assert_not_empty original.fetch("generation_notices")
-    assert_equal original.fetch("generation_notices"), updated.fetch("generation_notices")
-    assert_equal ["sunday"], serialized_day(updated, @monday).dig("meals", 0, "preferred_days")
-    assert_equal [[@soup.id, @slot.id, @lunch_type.id]], scheduled_meal_slots(updated, @monday)
-    scheduled_meal = serialized_day(updated, @monday).fetch("meals").sole
-    assert_equal [@lunch_type.id, "lunch"], scheduled_meal.values_at("meal_type_id", "meal_type")
-    assert_empty serialized_day(updated, @tuesday).fetch("meals")
-    @slot.reload
-    assert_equal [@monday.id, @soup.id, @lunch_type.id], [@slot.day_id, @slot.meal_id, @slot.meal_type_id]
+    monday = updated.dig("days", 0, "meals").sole
+    assert_equal [@soup.id, @slot.id, "lunch", ["sunday"], true],
+      monday.values_at("id", "assignment_id", "meal_type", "preferred_days", "outside_preferred_days")
+    assert_equal [@soup.id, 1, "lunch"], [@slot.reload.meal_id, @slot.weekday, @slot.meal_type]
 
     get "/menus/#{@menu.id}"
-    assert_response :ok
     assert_equal updated, response.parsed_body.fetch("data")
-
     get "/menus/home", params: { date: "2026-11-16" }
-    assert_response :ok
     assert_equal updated, response.parsed_body.dig("data", "current_menu")
-
-    items = shopping_list.fetch("items")
-    assert_equal ["Carrot"], items.pluck("name")
-    assert_equal ["150.0"], items.pluck("quantity")
+    assert_equal [["Carrot", "150"]], shopping_preview.fetch("items").map { |item| item.values_at("name", "quantity") }
   end
 
-  test "a lunch created through the days API can be replaced in its saved slot" do
-    wednesday = weekdays(:wednesday)
-    lunch = create_meal("Pasta", "lunch")
-    post "/days", params: { id: @monday.id, menu_id: @menu.id, weekday_id: wednesday.id, meal_ids: [lunch.id] }, as: :json
-    assert_response :ok
-    day = response.parsed_body.fetch("data")
-    assert_not_equal @monday.id, day.fetch("id")
-    assignment = day.fetch("meals").sole
-    assert_equal lunch.id, assignment.fetch("id")
-    assert_equal [@lunch_type.id, "lunch"], assignment.values_at("meal_type_id", "meal_type")
-
-    post "#{@path}/#{assignment.fetch("assignment_id")}/replace_with_unused_meal",
-      params: { expected_meal_id: lunch.id, meal_id: @soup.id }, as: :json
-    assert_response :ok
-    updated_day = response.parsed_body.dig("data", "days").find { |entry| entry.fetch("id") == day.fetch("id") }
-    assert_equal [[@soup.id, assignment.fetch("assignment_id"), @lunch_type.id]],
-      updated_day.fetch("meals").pluck("id", "assignment_id", "meal_type_id")
-  end
-
-  test "lists compatible unused candidates and saves the requested candidate" do
-    @tuesday.daily_meals.create!(meal: @soup, meal_type: @breakfast_type)
-    unused = create_meal("Pasta", "lunch")
-    create_meal("Oatmeal", "breakfast")
-    add_recipe_row(@rice, "White rice", 100)
-    add_recipe_row(unused, "Pasta", 150)
+  test "lists active compatible unused candidates by name and saves one" do
+    schedule_meal(@menu, @soup, weekday: :tuesday, meal_type: :breakfast)
+    unused = create_meal("Pasta", :lunch)
+    create_meal("Archived rice", :lunch).archive!
+    create_meal("Oatmeal", :breakfast)
+    earlier = create_meal("Arancini", :lunch)
     path = "#{@path}/#{@slot.id}"
 
     get "#{path}/replacement_candidates"
     assert_response :ok
-    assert_equal [{ "id" => unused.id, "name" => unused.name }], response.parsed_body.fetch("data")
-    assert_equal @rice.id, @slot.reload.meal_id
+    assert_equal [{ "id" => earlier.id, "name" => "Arancini" }, { "id" => unused.id, "name" => "Pasta" }],
+      response.parsed_body.fetch("data")
 
     replacement = { expected_meal_id: @rice.id, meal_id: unused.id }
     post "#{path}/replace_with_unused_meal", params: replacement, as: :json
     assert_response :ok
-    updated = response.parsed_body.fetch("data")
-    assert_equal @menu.id, updated.fetch("id")
-    assert_equal [[unused.id, @slot.id, @lunch_type.id]], scheduled_meal_slots(updated, @monday)
-    assert_equal [@soup.id], serialized_day(updated, @tuesday).fetch("meals").pluck("id")
-    assert_equal ["Pasta"], shopping_list.fetch("items").pluck("name")
+    assert_equal unused.id, @slot.reload.meal_id
 
     post "#{path}/replace_with_unused_meal", params: replacement, as: :json
     assert_response :conflict
     assert_equal "stale_assignment", response.parsed_body.fetch("code")
-    assert_equal unused.id, @slot.reload.meal_id
   end
 
-  test "replacement rejects a candidate scheduled elsewhere in the week after the list was loaded" do
-    path = "#{@path}/#{@slot.id}"
-    get "#{path}/replacement_candidates"
-    assert_response :ok
-    assert_includes response.parsed_body.fetch("data").pluck("id"), @soup.id
+  test "replacement rejects archived meals and meals scheduled elsewhere in the week" do
+    archived = create_meal("Archived", :lunch)
+    archived.archive!
+    post "#{@path}/#{@slot.id}/replace_with_unused_meal", params: { expected_meal_id: @rice.id, meal_id: archived.id }, as: :json
+    assert_response :unprocessable_content
+    assert_equal "meal_not_found", response.parsed_body.fetch("code")
 
-    @tuesday.daily_meals.create!(meal: @soup, meal_type: @lunch_type)
-    post "#{path}/replace_with_unused_meal", params: { expected_meal_id: @rice.id, meal_id: @soup.id },
+    schedule_meal(@menu, @soup, weekday: :tuesday, meal_type: :lunch)
+    post "#{@path}/#{@slot.id}/replace_with_unused_meal", params: { expected_meal_id: @rice.id, meal_id: @soup.id },
       headers: { "Accept-Language" => "es" }, as: :json
     assert_response :conflict
     assert_equal "meal_already_scheduled", response.parsed_body.fetch("code")
-    assert_equal ["Esa comida ya está programada en este menú."],
-      response.parsed_body.dig("errors", "assignments")
+    assert_equal ["Esa comida ya está programada en este menú."], response.parsed_body.dig("errors", "assignments")
     assert_equal @rice.id, @slot.reload.meal_id
-
-    get "#{path}/replacement_candidates"
-    assert_response :ok
-    assert_empty response.parsed_body.fetch("data")
   end
 
-  test "replacement requires numeric JSON meal IDs and an assignment in the requested menu" do
-    post "#{@path}/#{@slot.id}/replace_with_unused_meal",
-      params: { expected_meal_id: @rice.id.to_s, meal_id: @soup.id }, as: :json
-    assert_response :unprocessable_content
-    assert_equal "invalid_replacement_payload", response.parsed_body.fetch("code")
+  test "replacement requires UUID meal IDs and an assignment in the requested menu" do
+    [1, "rice", nil].each do |invalid|
+      post "#{@path}/#{@slot.id}/replace_with_unused_meal", params: { expected_meal_id: invalid, meal_id: @soup.id }, as: :json
+      assert_response :unprocessable_content
+      assert_equal "invalid_replacement_payload", response.parsed_body.fetch("code")
+    end
 
-    other_menu = Menu.create!(from: @menu.from, to: @menu.to)
+    post "#{@path}/1/replace_with_unused_meal", params: { expected_meal_id: @rice.id, meal_id: @soup.id }, as: :json
+    assert_response :unprocessable_content
+    assert_equal "invalid_assignment_id", response.parsed_body.fetch("code")
+
+    other_menu = create_menu(Date.new(2026, 11, 23))
     path = "/menus/#{other_menu.id}/meal_assignments/#{@slot.id}"
     get "#{path}/replacement_candidates"
     assert_response :not_found
     assert_equal "assignment_not_found", response.parsed_body.fetch("code")
-
     post "#{path}/replace_with_unused_meal", params: { expected_meal_id: @rice.id, meal_id: @soup.id }, as: :json
     assert_response :not_found
-    assert_equal "assignment_not_found", response.parsed_body.fetch("code")
     assert_equal @rice.id, @slot.reload.meal_id
   end
 
-  test "cross-day swap preserves assignment metadata and shopping totals and rejects a replay" do
-    other_slot = @tuesday.daily_meals.create!(meal: @soup, meal_type: @breakfast_type)
+  test "cross-day swap keeps slot types and shopping totals and rejects a replay" do
+    other_slot = schedule_meal(@menu, @soup, weekday: :tuesday, meal_type: :breakfast)
     add_recipe_row(@rice, "White rice", 100)
     add_recipe_row(@soup, "Carrot", 150)
-    original_list = shopping_list
+    original_preview = shopping_preview
     swap = { assignments: [edit(@slot, @soup), edit(other_slot, @rice)] }
 
     patch @path, params: swap, as: :json
     assert_response :ok
-    updated = response.parsed_body.fetch("data")
-    assert_equal [[@soup.id, @slot.id, @lunch_type.id]], scheduled_meal_slots(updated, @monday)
-    assert_equal [[@rice.id, other_slot.id, @breakfast_type.id]], scheduled_meal_slots(updated, @tuesday)
-    assert_equal original_list, shopping_list
+    days = response.parsed_body.fetch("data").fetch("days")
+    assert_equal [[@soup.id, @slot.id, "lunch"]], days[0]["meals"].pluck("id", "assignment_id", "meal_type")
+    assert_equal [[@rice.id, other_slot.id, "breakfast"]], days[1]["meals"].pluck("id", "assignment_id", "meal_type")
+    assert_equal original_preview, shopping_preview
 
     patch @path, params: swap, headers: { "Accept-Language" => "es" }, as: :json
     assert_response :conflict
-    assert_equal "es", response.headers["Content-Language"]
-    assert_equal({
-      "code" => "stale_assignment",
-      "errors" => { "assignments" => ["La comida programada ha cambiado. Vuelve a cargar el menú e inténtalo de nuevo."] }
-    }, response.parsed_body)
+    assert_equal({ "code" => "stale_assignment",
+      "errors" => { "assignments" => ["La comida programada ha cambiado. Vuelve a cargar el menú e inténtalo de nuevo."] } },
+      response.parsed_body)
+    assert_equal [@soup.id, @rice.id], [@slot.reload.meal_id, other_slot.reload.meal_id]
+  end
+
+  test "archived meals already in the menu can move between slots" do
+    other_slot = schedule_meal(@menu, @soup, weekday: :tuesday, meal_type: :breakfast)
+    @soup.archive!
+    patch @path, params: { assignments: [edit(@slot, @soup), edit(other_slot, @rice)] }, as: :json
+    assert_response :ok
     assert_equal [@soup.id, @rice.id], [@slot.reload.meal_id, other_slot.reload.meal_id]
   end
 
   test "a stale second entry leaves the first assignment alone" do
-    other_slot = @tuesday.daily_meals.create!(meal: @soup, meal_type: @breakfast_type)
+    other_slot = schedule_meal(@menu, @soup, weekday: :tuesday, meal_type: :breakfast)
     stale = edit(other_slot, @rice).merge(expected_meal_id: @rice.id)
 
     patch @path, params: { assignments: [edit(@slot, @soup), stale] }, as: :json
@@ -171,22 +130,18 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
     assert_equal [@rice.id, @soup.id], [@slot.reload.meal_id, other_slot.reload.meal_id]
   end
 
-  test "missing menus and assignments outside the menu return localized 404 responses" do
-    other_menu = Menu.create!(from: @menu.from, to: @menu.to)
-    other_day = other_menu.days.create!(weekday: @tuesday.weekday)
-    other_slot = other_day.daily_meals.create!(meal: @soup, meal_type: @breakfast_type)
+  test "missing menus and assignments outside the menu return 404" do
+    other_slot = schedule_meal(create_menu(Date.new(2026, 11, 23)), @soup, weekday: :tuesday, meal_type: :breakfast)
 
-    patch "/menus/0/meal_assignments", params: { assignments: [edit(@slot, @soup)] }, as: :json
-    assert_response :not_found
-    assert_equal "menu_not_found", response.parsed_body.fetch("code")
-    assert response.parsed_body.dig("errors", "assignments").present?
+    [SecureRandom.uuid_v7, "0"].each do |id|
+      patch "/menus/#{id}/meal_assignments", params: { assignments: [edit(@slot, @soup)] }, as: :json
+      assert_response :not_found
+      assert_equal "menu_not_found", response.parsed_body.fetch("code")
+    end
 
-    patch @path, params: { assignments: [edit(@slot, @soup), edit(other_slot, @rice)] },
-      headers: { "Accept-Language" => "es" }, as: :json
+    patch @path, params: { assignments: [edit(@slot, @soup), edit(other_slot, @rice)] }, as: :json
     assert_response :not_found
     assert_equal "assignment_not_found", response.parsed_body.fetch("code")
-    assert_equal ["No se encontró una de las comidas programadas en este menú."],
-      response.parsed_body.dig("errors", "assignments")
     assert_equal [@rice.id, @soup.id], [@slot.reload.meal_id, other_slot.reload.meal_id]
   end
 
@@ -197,12 +152,11 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
 
     valid = edit(@slot, @soup)
     invalid = [nil, {}, [], [valid], [valid, nil], [valid, valid, valid], [valid.except(:meal_id)]]
-    invalid += [0, -1, true, "2", 2.0].map { |id| [valid.merge(meal_id: id)] }
-
+    invalid += [0, -1, true, "2", 2.0, @soup.id.upcase + "x"].map { |id| [valid, valid.merge(meal_id: id)] }
     invalid.each do |assignments|
       patch @path, params: { assignments: assignments }, as: :json
       assert_response :unprocessable_content
-      assert_equal "invalid_payload", response.parsed_body.fetch("code")
+      assert_equal "invalid_payload", response.parsed_body.fetch("code"), assignments.inspect
     end
 
     patch @path, params: { assignments: [valid, valid] }, as: :json
@@ -217,15 +171,7 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
     { assignment_id: slot.id, expected_meal_id: slot.meal_id, meal_id: meal.id }
   end
 
-  def serialized_day(menu, day)
-    menu.fetch("days").find { |entry| entry.fetch("id") == day.id }
-  end
-
-  def scheduled_meal_slots(menu, day)
-    serialized_day(menu, day).fetch("meals").pluck("id", "assignment_id", "meal_type_id")
-  end
-
-  def shopping_list
+  def shopping_preview
     get "/menus/#{@menu.id}/shopping_list"
     assert_response :ok
     response.parsed_body.fetch("data")

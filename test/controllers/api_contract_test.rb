@@ -1,210 +1,45 @@
 require "test_helper"
 
-# Cover the response shapes and write semantics consumed by API clients.
+# Response shapes consumed by API clients that no single feature test owns.
 class ApiContractTest < ActionDispatch::IntegrationTest
-  setup do
-    @breakfast = meal_types(:breakfast)
-    @dinner = meal_types(:dinner)
-    @unit = units(:piece)
-    @meal = Meal.create!(servings: 1, name: "Avena", description: "Con leche", recipe_url: nil)
-    @meal.meal_types << @breakfast
-  end
-
-  test "meal list and detail preserve fields, decimal strings, and ingredient order" do
-    later = @meal.meal_ingredients.create!(
-      ingredient: Ingredient.create!(name: "Plátano"), unit: @unit,
-      quantity: "0.125", position: 2, preparation_note: "rebanado"
-    )
-    earlier = @meal.meal_ingredients.create!(
-      ingredient: Ingredient.create!(name: "Manzana"), unit: @unit,
-      quantity: 1, position: 0
-    )
-    expected = {
-      "id" => @meal.id, "name" => "Avena", "description" => "Con leche",
-      "servings" => 1,
-      "recipe_url" => nil, "meal_types" => ["breakfast"],
-      "preferred_days" => [],
-      "ingredients" => [
-        { "id" => earlier.id, "ingredient_id" => earlier.ingredient_id,
-          "name" => "Manzana", "quantity" => "1.0", "unit" => "piece",
-          "package_quantity" => nil, "package_unit" => nil, "preparation_note" => nil, "position" => 0 },
-        { "id" => later.id, "ingredient_id" => later.ingredient_id,
-          "name" => "Plátano", "quantity" => "0.125", "unit" => "piece",
-          "package_quantity" => nil, "package_unit" => nil, "preparation_note" => "rebanado", "position" => 2 }
-      ]
-    }
-
-    get "/meals/#{@meal.id}", as: :json
-    assert_response :ok
-    assert_equal({ "data" => expected }, response.parsed_body)
-
-    get "/meals", as: :json
-    assert_response :ok
-    assert_includes response.parsed_body.fetch("data"), expected
-  end
-
-  test "meal writes accept nested ingredients and replace meal types" do
-    post "/meals", params: { servings: 1,
-      name: "Tacos", description: "Con verduras", meal_type_ids: [@breakfast.id],
-      ingredients: [{ name: "  Zanahoria  ", quantity: "0.25", unit: "PIECE" }]
-    }, as: :json
-    assert_response :ok
-    created = response.parsed_body.fetch("data")
-    assert_equal ["breakfast"], created.fetch("meal_types")
-    assert_equal "Zanahoria", created.fetch("ingredients").first.fetch("name")
-    assert_equal "0.25", created.fetch("ingredients").first.fetch("quantity")
-
-    put "/meals/#{created.fetch('id')}", params: {
-      name: "Tacos actualizados", meal_type_ids: [@dinner.id],
-      ingredients: [{ name: "Pepino", quantity: 2, unit: "piece" }]
-    }, as: :json
-    assert_response :ok
-    updated = response.parsed_body.fetch("data")
-    assert_equal "Tacos actualizados", updated.fetch("name")
-    assert_equal "Con verduras", updated.fetch("description")
-    assert_equal ["dinner"], updated.fetch("meal_types")
-    assert_equal ["Pepino"], updated.fetch("ingredients").map { |row| row.fetch("name") }
-    assert_equal ["Pepino"], Meal.find(created.fetch("id")).meal_ingredients.map { |row| row.ingredient.name }
-  end
-
-  test "omitting associations on update preserves them" do
-    @meal.meal_ingredients.create!(
-      ingredient: Ingredient.create!(name: "Avena"), unit: @unit, quantity: 1
-    )
-    put "/meals/#{@meal.id}", params: { description: "Sin leche" }, as: :json
-    assert_response :ok
-    assert_equal ["breakfast"], response.parsed_body.dig("data", "meal_types")
-    assert_equal 1, response.parsed_body.dig("data", "ingredients").length
-  end
-
-  test "invalid meal creates and updates return field errors without saving" do
-    assert_no_difference "Meal.count" do
-      post "/meals", params: { servings: 1, name: "", description: "" }, as: :json
-    end
-    assert_response :unprocessable_content
-    assert_equal ["can't be blank"], response.parsed_body.dig("errors", "name")
-    assert_equal ["can't be blank"], response.parsed_body.dig("errors", "description")
-
-    put "/meals/#{@meal.id}", params: { name: "" }, as: :json
-    assert_response :unprocessable_content
-    assert_equal ["can't be blank"], response.parsed_body.dig("errors", "name")
-    assert_equal "Avena", @meal.reload.name
-  end
-
-  test "oversized counts return field errors instead of overflowing storage" do
-    menu = Menu.create!(from: Time.utc(2026, 11, 16), to: Time.utc(2026, 11, 22))
-    [["meals", @meal, :servings], ["menus", menu, :people_count]].each do |resource, record, attribute|
-      [2**63, (2**63).to_s].each do |invalid|
-        patch "/#{resource}/#{record.id}", params: { attribute => invalid },
-          headers: { "Accept-Language" => "es" }, as: :json
-        assert_response :unprocessable_content
-        assert_equal ["debe ser menor o igual que 9223372036854775807"],
-          response.parsed_body.dig("errors", attribute.to_s)
-        assert_equal 1, record.reload.public_send(attribute)
-      end
-    end
-  end
-
-  test "deleting a meal removes joins and returns a boolean" do
-    @meal.meal_ingredients.create!(
-      ingredient: Ingredient.create!(name: "Avena"), unit: @unit, quantity: 1
-    )
-    assert_difference "Meal.count", -1 do
-      delete "/meals/#{@meal.id}", as: :json
-    end
-    assert_response :ok
-    assert_equal({ "data" => true }, response.parsed_body)
-    assert_empty MealIngredient.where(meal_id: @meal.id)
-    assert_empty MealMealType.where(meal_id: @meal.id)
-  end
-
-  test "missing meal and menu reads return string errors" do
-    %w[meals menus].each do |resource|
-      get "/#{resource}/0", as: :json
-      assert_response :not_found
-      assert_equal "#{resource.singularize.capitalize} with id 0 not found",
-        response.parsed_body.fetch("errors")
-    end
-  end
-
-  test "reference endpoints preserve meal type tuples and sorted unit objects" do
+  test "reference endpoints return catalog codes and positions" do
     get "/meal_types", as: :json
     assert_response :ok
-    assert_includes response.parsed_body.fetch("data"), ["breakfast", @breakfast.id]
+    assert_equal [{ "code" => "breakfast", "position" => 0 }, { "code" => "lunch", "position" => 1 },
+      { "code" => "dinner", "position" => 2 }], response.parsed_body.fetch("data")
 
     get "/units", as: :json
-    assert_response :ok
     units = response.parsed_body.fetch("data")
-    assert_includes units, { "code" => "piece", "name" => "pieces", "dimension" => "count", "canonical_unit" => "piece", "factor" => "1.0" }
-    assert_equal units.map { |unit| unit.fetch("code") }.sort,
-      units.map { |unit| unit.fetch("code") }
+    assert_equal Unit::CODES, units.pluck("code")
+    assert_includes units, { "code" => "cup", "position" => 6, "dimension" => "volume", "base_unit" => "ml", "factor" => 240 }
+    assert_includes units, { "code" => "package", "position" => 8, "dimension" => "package", "base_unit" => "package", "factor" => nil }
+
+    %w[en es].each do |locale|
+      get "/shopping_categories", headers: { "Accept-Language" => locale }, as: :json
+      assert_equal ShoppingCategory.catalog.as_json, response.parsed_body.fetch("data")
+    end
   end
 
-  test "day creation and menu reads preserve nested ordering and UTC timestamps" do
-    menu = Menu.create!(from: Time.utc(2026, 10, 26), to: Time.utc(2026, 11, 1, 23, 59, 59))
-    weekday = weekdays(:monday)
-    post "/days", params: {
-      menu_id: menu.id, weekday_id: weekday.id
-    }, as: :json
-    assert_response :ok
-    day = response.parsed_body.fetch("data")
-    assert_equal "monday", day.fetch("weekday")
-    assert_equal [], day.fetch("meals")
-    untyped_meal = Meal.create!(servings: 1, name: "Sopa", description: "Verduras")
-    untyped_assignment = DailyMeal.create!(day_id: day.fetch("id"), meal: untyped_meal)
-    dinner = Meal.create!(servings: 1, name: "Tacos", description: "Verduras", meal_types: [@dinner])
-    dinner_assignment = DailyMeal.create!(day_id: day.fetch("id"), meal: dinner, meal_type: @dinner)
-    breakfast_assignment = DailyMeal.create!(day_id: day.fetch("id"), meal: @meal, meal_type: @breakfast)
+  test "menu reads group slots into dated days and flag slots outside preferences or tags" do
+    menu = create_menu(Date.new(2026, 10, 26))
+    oats = create_meal("Oatmeal", :breakfast, preferred_days: %i[friday])
+    tacos = create_meal("Tacos", :dinner)
+    breakfast = schedule_meal(menu, oats, weekday: :monday, meal_type: :breakfast)
+    lunch = schedule_meal(menu, tacos, weekday: :monday, meal_type: :lunch)
+
     get "/menus/#{menu.id}", as: :json
     assert_response :ok
-    expected = response.parsed_body.fetch("data")
-    assert_equal %w[created_at days from generation_notices id people_count to], expected.keys.sort
-    assert_equal 1, expected.fetch("people_count")
-    assert_equal "2026-10-26T00:00:00.000Z", expected.fetch("from")
-    assert_equal "2026-11-01T23:59:59.000Z", expected.fetch("to")
-    assert_equal menu.created_at.iso8601(3), expected.fetch("created_at")
-    serialized_day = expected.fetch("days").first
+    data = response.parsed_body.fetch("data")
+    assert_equal %w[created_at days id people_count week_end week_start], data.keys.sort
+    assert_equal ["2026-10-26", "2026-11-01", 1, menu.created_at.utc.iso8601(3)],
+      data.values_at("week_start", "week_end", "people_count", "created_at")
+    assert_equal [["monday", "2026-10-26"], ["sunday", "2026-11-01"]],
+      [data["days"].first, data["days"].last].map { |day| day.values_at("weekday", "date") }
     assert_equal [
-      [@meal.id, breakfast_assignment.id, @breakfast.id, "breakfast"],
-      [dinner.id, dinner_assignment.id, @dinner.id, "dinner"],
-      [untyped_meal.id, untyped_assignment.id, nil, nil]
-    ], serialized_day.fetch("meals").pluck("id", "assignment_id", "meal_type_id", "meal_type")
-    refute serialized_day.fetch("meals").any? { |meal| meal.key?("position") }
-    refute serialized_day.key?("meal_assignments")
-
-    get "/menus", as: :json
-    assert_response :ok
-    assert_includes response.parsed_body.fetch("data"), expected
-
-    @dinner.update!(schedule_order: @breakfast.schedule_order)
-    get "/menus/#{menu.id}", as: :json
-    assert_response :ok
-    meals = response.parsed_body.dig("data", "days", 0, "meals")
-    assert_equal [@breakfast.id, @dinner.id].sort + [nil], meals.pluck("meal_type_id")
-  end
-
-  test "day creation uses distinct eligible slots and retains meals without a slot" do
-    menu = Menu.create!(from: Time.utc(2026, 10, 26), to: Time.utc(2026, 11, 1))
-    weekday = weekdays(:monday)
-    @meal.meal_types << @dinner
-    breakfast_only = Meal.create!(name: "Eggs", description: "Scrambled", servings: 1, meal_types: [@breakfast])
-    untagged = Meal.create!(name: "Snack", description: "Fruit", servings: 1)
-
-    post "/days", params: { menu_id: menu.id, weekday_id: weekday.id,
-      meal_ids: [@meal.id, breakfast_only.id, untagged.id] }, as: :json
-    assert_response :ok
-    day = response.parsed_body.fetch("data")
-    assert_equal [[breakfast_only.id, @breakfast.id], [@meal.id, @dinner.id], [untagged.id, nil]],
-      day.fetch("meals").pluck("id", "meal_type_id")
-    assert_equal({ breakfast_only.id => @breakfast.id, @meal.id => @dinner.id, untagged.id => nil },
-      Day.find(day.fetch("id")).daily_meals.pluck(:meal_id, :meal_type_id).to_h)
-  end
-
-  test "invalid day returns association validation errors" do
-    post "/days", params: {}, as: :json
-    assert_response :unprocessable_content
-    assert_equal ["must exist"], response.parsed_body.dig("errors", "menu")
-    assert_equal ["must exist"], response.parsed_body.dig("errors", "weekday")
+      [oats.id, breakfast.id, "breakfast", true, false],
+      [tacos.id, lunch.id, "lunch", false, true]
+    ], data.dig("days", 0, "meals").pluck("id", "assignment_id", "meal_type", "outside_preferred_days", "meal_type_mismatch")
+    assert_equal [], data.dig("days", 1, "meals")
   end
 
   test "CORS preflight permits the local React client" do

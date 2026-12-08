@@ -6,9 +6,3 @@ en:
       shopping_item_not_found: "This item is no longer on the shopping list."
       invalid_shopping_check: "Select checked or unchecked."
       shopping_list_busy: "The shopping list is busy. Try again."
-  errors:
-    messages:
-      invalid_quantity: "must be positive, no greater than 1000000000, and representable with six decimal places"
-      invalid_array: "must be an array"
-      duplicate_references: "must contain each reference kind only once"
-      unexpected_contents: "is only allowed for packages"

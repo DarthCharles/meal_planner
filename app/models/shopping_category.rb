@@ -7,6 +7,6 @@ module ShoppingCategory
   end
 
   def self.item_sort_key(category, name, ingredient_id)
-    [CODES.index(category), name.downcase, ingredient_id]
+    [CODES.index(category), IngredientName.normalize(name), ingredient_id.to_s]
   end
 end

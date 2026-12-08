@@ -42,17 +42,44 @@ From the repository root:
 ```bash
 bundle install
 bin/rails db:prepare
-bin/rails db:seed
 bin/rails server -b 127.0.0.1 -p 3000
 ```
 
 `db:prepare` creates the development databases and loads their schemas, or
 runs pending migrations on an existing database. Development uses two SQLite
 databases: `db/development.sqlite3` for application data and
-`db/development_cable.sqlite3` for Action Cable messages. `db:seed` adds the
-[reference data](database.md#reference-data) and can run repeatedly; it never
-creates meals, ingredients, or menus. The API listens on
+`db/development_cable.sqlite3` for Action Cable messages. A new database starts
+empty: units, weekdays, and meal types are catalogs in code, and the household
+settings row is created on first use. The API listens on
 `http://127.0.0.1:3000`.
+
+### Back up and restore the recipe book
+
+Three Rake tasks move the recipes, ingredients, menus, and shopping lists of a
+database through a JSON export. Each takes `DIR=path`, which defaults to
+`db/backups/<today>/`. `db/backups/` is ignored by Git.
+
+| Task | What it does |
+| --- | --- |
+| `bin/rails recipes:export` | Copies the database file to `DIR` and writes `recipe-book.json` and `counts.json`. It refuses to replace an export unless `FORCE=1` is set. |
+| `bin/rails recipes:review` | Writes `review.md`, a list of duplicates, rows that cannot convert, and other cleanup candidates, and a draft `cleanup.json` with the safe choices preselected. It keeps an existing `cleanup.json`. |
+| `bin/rails recipes:import` | Loads `recipe-book.json` into an empty database, applying `cleanup.json`, and checks the resulting row counts |
+
+`cleanup.json` records the edits the import makes: ingredients to create,
+delete, merge, rename, or recategorize, buying fields and equivalences, meals to
+archive, rename, or strip of instructions, recipe rows to delete or update, and
+menus to leave out. It also sets `default_people_count`, which the import
+requires, and `export_sha256`, which must match the export it was reviewed
+against. The import rejects unknown keys. An ingredient whose buying unit
+cannot be decided from its rows is bought by `piece`, and the import prints a
+warning naming it.
+
+To rebuild the development database from an export:
+
+```bash
+bin/rails db:drop db:prepare
+bin/rails recipes:import DIR=db/backups/2026-12-08
+```
 
 After changing the Ruby version or gems, stop any running server, select the
 pinned Ruby, run `bundle install`, and start the server again. A running

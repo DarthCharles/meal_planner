@@ -1,34 +1,46 @@
-# Record builders shared across test files. Reference data (weekdays, meal
-# types, units) comes from fixtures: use weekdays(:monday), meal_types(:lunch),
-# and units(:g).
+# Record builders shared across test files. Reference data (units, weekdays,
+# meal types, shopping categories) lives in Ruby catalogs, so there are no
+# fixtures.
 module Builders
-  # A meal tagged with the named meal types.
-  def create_meal(name, *types, **attributes)
-    Meal.create!(name: name, description: "Recipe", servings: 1,
-      meal_types: types.map { |type| meal_types(type) }, **attributes)
+  # A meal tagged with the named meal types and, optionally, preferred weekday names.
+  def create_meal(name, *types, preferred_days: [], servings: 1, **attributes)
+    meal = Meal.create!(name: name, servings: servings, **attributes)
+    types.each { |type| meal.meal_meal_types.create!(meal_type: type.to_s) }
+    preferred_days.each { |day| meal.meal_preferred_weekdays.create!(weekday: Weekday.number_of(day.to_s)) }
+    meal.meal_meal_types.reset
+    meal.meal_preferred_weekdays.reset
+    meal
   end
 
-  # IDs for a meal save request, which requires at least one meal type.
-  def meal_type_ids(*types)
-    (types.presence || [:dinner]).map { |type| meal_types(type).id }
+  def create_ingredient(name, buy_by: "weight", **attributes)
+    Ingredient.create!(name: name, buy_by: buy_by, **attributes)
   end
 
-  # Adds a recipe row; `ingredient` is a record or the name of a new ingredient.
-  def add_recipe_row(meal, ingredient, quantity, unit = :g, **attributes)
-    ingredient = Ingredient.create!(name: ingredient) if ingredient.is_a?(String)
-    meal.meal_ingredients.create!(ingredient: ingredient, quantity: quantity, unit: units(unit), **attributes)
+  # Adds a recipe row at the end of the meal; `ingredient` is a record or the
+  # name of a new ingredient bought by the dimension of the unit.
+  def add_recipe_row(meal, ingredient, quantity, unit = "g", **attributes)
+    unit = unit.to_s
+    ingredient = create_ingredient(ingredient, buy_by: Ingredient.buy_by_for_unit(unit)) if ingredient.is_a?(String)
+    position = (meal.meal_ingredients.maximum(:position) || -1) + 1
+    quantity = Quantity.parse(quantity) || raise(ArgumentError, "invalid quantity #{quantity.inspect}") unless quantity.is_a?(Rational)
+    row = meal.meal_ingredients.create!(ingredient: ingredient, quantity: quantity, unit: unit, position: position, **attributes)
+    meal.meal_ingredients.reset
+    row
   end
 
-  # Puts a meal on a weekday of the menu, creating the day when needed.
-  def schedule_meal(menu, meal, weekday:, meal_type: nil)
-    day = menu.days.find_or_create_by!(weekday: weekdays(weekday))
-    meal_type = meal_types(meal_type) unless meal_type.nil? || meal_type.is_a?(MealType)
-    day.daily_meals.create!(meal: meal, meal_type: meal_type)
+  def create_menu(week_start = Date.new(2026, 11, 30), people_count: 1)
+    Menu.create!(week_start: week_start, people_count: people_count)
   end
 
-  # Replaces every meal with a library of the given size per meal type.
+  # Puts a meal in the menu's slot for a weekday name and meal type.
+  def schedule_meal(menu, meal, weekday:, meal_type: :dinner)
+    slot = menu.slots.create!(weekday: Weekday.number_of(weekday.to_s), meal_type: meal_type.to_s, meal: meal)
+    menu.slots.reset
+    slot
+  end
+
+  # A library with the given number of meals per meal type.
   def create_generation_pool(breakfast: 7, lunch: 7, dinner: 7)
-    Meal.destroy_all
     { breakfast: breakfast, lunch: lunch, dinner: dinner }.each do |type, count|
       count.times { |index| create_meal("#{type} #{index}", type) }
     end

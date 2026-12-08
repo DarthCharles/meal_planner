@@ -1,122 +1,156 @@
 require "test_helper"
 
 class MealsControllerTest < ActionDispatch::IntegrationTest
-  setup do
+  test "meal list and detail return fields, canonical quantities, and rows in order" do
+    meal = create_meal("Oatmeal", :breakfast, instructions: "Con leche")
+    apple = add_recipe_row(meal, "Apple", 1, :piece)
+    banana = add_recipe_row(meal, "Banana", "⅛", :cup, note: "sliced")
+    expected = {
+      "id" => meal.id, "name" => "Oatmeal", "instructions" => "Con leche", "servings" => 1, "recipe_url" => nil,
+      "meal_types" => ["breakfast"], "preferred_days" => [], "archived_at" => nil,
+      "ingredients" => [
+        { "id" => apple.id, "ingredient_id" => apple.ingredient_id, "name" => "Apple", "quantity" => "1",
+          "unit" => "piece", "package_name" => nil, "note" => nil, "position" => 0 },
+        { "id" => banana.id, "ingredient_id" => banana.ingredient_id, "name" => "Banana", "quantity" => "0.125",
+          "unit" => "cup", "package_name" => nil, "note" => "sliced", "position" => 1 }
+      ]
+    }
+
+    get "/meals/#{meal.id}", as: :json
+    assert_response :ok
+    assert_equal({ "data" => expected }, response.parsed_body)
+
+    get "/meals", as: :json
+    assert_equal [expected], response.parsed_body.fetch("data")
   end
 
-  test "creation requires servings and omitted updates preserve the saved value" do
-    post "/meals", params: { name: "Soup", description: "Warm", meal_type_ids: meal_type_ids }, as: :json
+  test "creation requires servings and meal types; omitted fields keep saved values on update" do
+    post "/meals", params: { name: "Soup", meal_types: ["lunch"] }, as: :json
     assert_response :unprocessable_content
     assert response.parsed_body.dig("errors", "servings").present?
-    post "/meals", params: { servings: 1, name: "Soup", description: "Warm", meal_type_ids: meal_type_ids }, as: :json
+
+    post "/meals", params: { name: "Soup", servings: 1, meal_types: [" LUNCH ", "lunch"], instructions: "Warm" }, as: :json
     assert_response :ok
-    id = response.parsed_body.fetch("data").fetch("id")
-    assert_equal 1, response.parsed_body.dig("data", "servings")
-    meal = Meal.find(id)
-    row = meal.meal_ingredients.create!(ingredient: Ingredient.create!(name: "Carrot"),
-      unit: units(:g), quantity: 100)
+    id = response.parsed_body.dig("data", "id")
+    assert ApplicationRecord.uuid?(id)
+    add_recipe_row(Meal.find(id), "Carrot", 100)
+
     patch "/meals/#{id}", params: { servings: 2 }, as: :json
     assert_response :ok
-    assert_equal 2, response.parsed_body.dig("data", "servings")
-    assert_equal 100, row.reload.quantity
-    patch "/meals/#{id}", params: { name: "Updated soup" }, as: :json
-    assert_response :ok
-    assert_equal 2, Meal.find(id).servings
+    data = response.parsed_body.fetch("data")
+    assert_equal [2, "Warm", ["lunch"], 1], [data["servings"], data["instructions"], data["meal_types"], data["ingredients"].size]
   end
 
-  test "invalid servings return localized field errors and roll back other meal changes" do
-    meal = Meal.create!(name: "Soup", description: "Warm", servings: 2)
-    [0, -1, 1.5, "2.5", "2people", nil, true, [], {}].each do |invalid|
-      patch "/meals/#{meal.id}", params: { name: "Changed", servings: invalid },
-        headers: { "Accept-Language" => "es" }, as: :json
+  test "invalid servings return field errors and roll back other meal changes" do
+    meal = create_meal("Soup", :lunch, servings: 2)
+    [0, -1, 101, 1.5, "2.5", "2people", nil, true, [], {}, 2**63].each do |invalid|
+      patch "/meals/#{meal.id}", params: { name: "Changed", servings: invalid }, as: :json
       assert_response :unprocessable_content
-      assert_equal ["debe ser un número entero positivo"], response.parsed_body.dig("errors", "servings")
-      assert_equal "Soup", meal.reload.name
-      assert_equal 2, meal.servings
+      assert response.parsed_body.dig("errors", "servings").present?, invalid.inspect
+      assert_equal ["Soup", 2], [meal.reload.name, meal.servings]
     end
   end
 
-  test "creates preferences and returns them in weekday order" do
-    post "/meals", params: { servings: 1, name: "Pizza", description: "Cheesy", meal_type_ids: meal_type_ids, preferred_days: %w[sunday friday saturday friday] }, as: :json
-    assert_response :ok
-    meal = Meal.find(response.parsed_body["data"]["id"])
-    assert_equal %w[friday saturday sunday], meal.reload.preferred_days
-    get "/meals/#{meal.id}", as: :json
-    assert_equal %w[friday saturday sunday], response.parsed_body["data"]["preferred_days"]
-  end
-
-  test "omitted preferences default to any day and updates preserve or clear them" do
-    post "/meals", params: { servings: 1, name: "Pizza", description: "Cheesy", meal_type_ids: meal_type_ids }, as: :json
-    assert_response :ok
-    id = response.parsed_body["data"]["id"]
-    assert_equal [], response.parsed_body["data"]["preferred_days"]
-    patch "/meals/#{id}", params: { preferred_days: %w[monday thursday] }, as: :json
-    assert_response :ok
-    patch "/meals/#{id}", params: { name: "Custom pizza" }, as: :json
-    assert_response :ok
-    assert_equal %w[monday thursday], response.parsed_body["data"]["preferred_days"]
-    patch "/meals/#{id}", params: { preferred_days: [] }, as: :json
-    assert_response :ok
-    assert_empty Meal.find(id).preferred_days
-  end
-
   test "a meal needs at least one known meal type" do
-    dinner_ids = meal_type_ids
-    [nil, [], [0], ["dinner"], dinner_ids + [0]].each do |invalid|
-      params = { servings: 1, name: "Soup", description: "Warm" }
-      params[:meal_type_ids] = invalid unless invalid.nil?
+    [nil, [], ["brunch"], [1], ["dinner", "brunch"]].each do |invalid|
+      params = { servings: 1, name: "Soup" }
+      params[:meal_types] = invalid unless invalid.nil?
       assert_no_difference "Meal.count" do
         post "/meals", params: params, as: :json
       end
       assert_response :unprocessable_content
-      assert response.parsed_body.dig("errors", "meal_type_ids").present?, invalid.inspect
+      assert response.parsed_body.dig("errors", "meal_types").present?, invalid.inspect
     end
 
-    post "/meals", params: { servings: 1, name: "Soup", description: "Warm", meal_type_ids: dinner_ids }, as: :json
-    assert_response :ok
-    meal = Meal.find(response.parsed_body.dig("data", "id"))
-    patch "/meals/#{meal.id}", params: { name: "Changed", meal_type_ids: [] }, as: :json
+    meal = create_meal("Soup", :dinner)
+    patch "/meals/#{meal.id}", params: { name: "Changed", meal_types: [] }, as: :json
     assert_response :unprocessable_content
-    assert_equal ["Soup", dinner_ids], [meal.reload.name, meal.meal_type_ids]
+    assert_equal ["Soup", ["dinner"]], [meal.reload.name, meal.meal_types]
 
-    untyped = Meal.create!(servings: 1, name: "Untyped", description: "Legacy")
-    patch "/meals/#{untyped.id}", params: { name: "Still untyped" }, as: :json
-    assert_response :unprocessable_content
-    assert response.parsed_body.dig("errors", "meal_type_ids").present?
+    patch "/meals/#{meal.id}", params: { meal_types: %w[dinner breakfast] }, as: :json
+    assert_response :ok
+    assert_equal %w[breakfast dinner], response.parsed_body.dig("data", "meal_types")
   end
 
-  test "ignores a client id and stores blank notes and recipe URLs as null" do
-    other = Meal.create!(servings: 1, name: "Other", description: "Kept")
-    unit = units(:g)
-    post "/meals", params: { id: other.id, servings: 1, name: "Soup", description: "Warm", recipe_url: " ",
-      meal_type_ids: meal_type_ids, ingredients: [{ name: "Carrot", quantity: 1, unit: unit.code, preparation_note: "" }] },
-      as: :json
+  test "preferences are stored Monday first, all seven mean any day, and omitted keeps them" do
+    post "/meals", params: { servings: 1, name: "Pizza", meal_types: ["dinner"],
+      preferred_days: %w[sunday friday saturday friday] }, as: :json
     assert_response :ok
-    created = response.parsed_body.fetch("data")
-    assert_not_equal other.id, created.fetch("id")
-    assert_equal "Other", other.reload.name
-    assert_nil created.fetch("recipe_url")
-    assert_nil created.dig("ingredients", 0, "preparation_note")
-  end
+    id = response.parsed_body.dig("data", "id")
+    assert_equal %w[friday saturday sunday], response.parsed_body.dig("data", "preferred_days")
 
-  test "lists meals by case-insensitive name" do
-    Meal.destroy_all
-    %w[tacos Avena Molletes].each do |name|
-      Meal.create!(servings: 1, name: name, description: "Recipe")
-    end
-    get "/meals", as: :json
+    patch "/meals/#{id}", params: { name: "Custom pizza" }, as: :json
+    assert_equal %w[friday saturday sunday], response.parsed_body.dig("data", "preferred_days")
+
+    patch "/meals/#{id}", params: { preferred_days: Weekday::NAMES }, as: :json
     assert_response :ok
-    assert_equal %w[Avena Molletes tacos], response.parsed_body.fetch("data").pluck("name")
+    assert_equal [], response.parsed_body.dig("data", "preferred_days")
+    assert_empty MealPreferredWeekday.where(meal_id: id)
   end
 
   test "invalid preferences return 422 without changing the meal" do
-    meal = Meal.create!(servings: 1, name: "Pizza", description: "Cheesy", preferred_days: %w[friday])
+    meal = create_meal("Pizza", :dinner, preferred_days: %i[friday])
     [%w[funday], [1], "friday", nil, { friday: true }, [["friday"]]].each do |invalid|
       patch "/meals/#{meal.id}", params: { name: "Changed", preferred_days: invalid }, as: :json
       assert_response :unprocessable_content
-      assert response.parsed_body["errors"]["preferred_days"].present?
-      assert_equal "Pizza", meal.reload.name
-      assert_equal %w[friday], meal.preferred_days
+      assert response.parsed_body.dig("errors", "preferred_days").present?, invalid.inspect
+      assert_equal ["Pizza", %w[friday]], [meal.reload.name, meal.preferred_days]
+    end
+  end
+
+  test "names are unique among active meals, and blank text and URLs are stored as null" do
+    create_meal("Bean toast", :breakfast)
+    post "/meals", params: { servings: 1, name: " bean toast ", meal_types: ["breakfast"] }, as: :json
+    assert_response :unprocessable_content
+    assert_equal ["has already been taken"], response.parsed_body.dig("errors", "name")
+
+    other = create_meal("Other", :dinner)
+    post "/meals", params: { id: other.id, servings: 1, name: "Soup", instructions: " ", recipe_url: " ", meal_types: ["lunch"] }, as: :json
+    assert_response :ok
+    created = response.parsed_body.fetch("data")
+    assert_not_equal other.id, created["id"]
+    assert_equal [nil, nil], created.values_at("instructions", "recipe_url")
+
+    patch "/meals/#{created["id"]}", params: { recipe_url: "javascript:alert(1)" }, as: :json
+    assert_response :unprocessable_content
+    assert response.parsed_body.dig("errors", "recipe_url").present?
+  end
+
+  test "deleting a meal archives it: menus keep it and the library lists it separately" do
+    meal = create_meal("Stew", :dinner)
+    create_meal("Oatmeal", :breakfast)
+    slot = schedule_meal(create_menu, meal, weekday: :monday)
+
+    assert_no_difference "Meal.count" do
+      delete "/meals/#{meal.id}", as: :json
+    end
+    assert_response :ok
+    assert_equal({ "data" => true }, response.parsed_body)
+    assert meal.reload.archived?
+    assert_equal meal.id, slot.reload.meal_id
+
+    get "/meals", as: :json
+    assert_equal ["Oatmeal"], response.parsed_body.fetch("data").pluck("name")
+    get "/meals?archived=true", as: :json
+    assert_equal ["Stew"], response.parsed_body.fetch("data").pluck("name")
+    get "/meals/#{meal.id}", as: :json
+    assert_response :ok
+    assert response.parsed_body.dig("data", "archived_at").present?
+  end
+
+  test "lists active meals by accent- and case-insensitive name" do
+    ["tacos", "Éclair", "apple", "Muffin"].each { |name| create_meal(name, :dinner) }
+    get "/meals", as: :json
+    assert_equal ["apple", "Éclair", "Muffin", "tacos"], response.parsed_body.fetch("data").pluck("name")
+  end
+
+  test "missing and malformed meal ids return 404" do
+    ["0", SecureRandom.uuid_v7].each do |id|
+      %i[get patch delete].each do |verb|
+        public_send(verb, "/meals/#{id}", as: :json)
+        assert_response :not_found
+        assert_equal "Meal with id #{id} not found", response.parsed_body.fetch("errors")
+      end
     end
   end
 end

@@ -27,7 +27,6 @@ repository root:
 ```bash
 bundle install
 bin/rails db:prepare
-bin/rails db:seed
 bin/rails server -b 127.0.0.1 -p 3000
 bundle exec rails test
 bin/rake menu:generate
@@ -45,6 +44,8 @@ Rails integration.
   duplicating its logic in controllers or Rake tasks.
 - When changing the database schema, add a new migration. Do not edit an old
   migration that may already have run.
+- `db/development.sqlite3` holds a real recipe book. Before any change that
+  drops or rebuilds it, run `bin/rails recipes:export` and keep the backup.
 - Update Rails tests for backend behavior changes. Execute them on user request
   during active editing, and run the full suite before committing, following
   the root verification policy.

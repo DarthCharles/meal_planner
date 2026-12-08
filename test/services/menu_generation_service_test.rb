@@ -1,199 +1,151 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 class MenuGenerationServiceTest < ActiveSupport::TestCase
   include ActionCable::TestHelper
+
+  WEEK = Week.starting(Date.new(2025, 3, 3))
 
   setup do
     create_generation_pool
   end
 
   test "creates a seven-day menu with 21 distinct meals when the pool allows" do
-    week_start = Date.new(2025, 3, 3)
-
-    menu = MenuGenerationService.new.call(week_start: week_start)
+    menu = MenuGenerationService.new.call(week: WEEK)
 
     assert menu.persisted?
-    assert menu.association(:days).loaded?
-    assert_equal Time.utc(2025, 3, 3), menu.from
-    assert_equal Time.utc(2025, 3, 9, 23, 59, 59), menu.to
-    assert_equal 7, menu.days.count
-    assert_equal 21, DailyMeal.joins(:day).where(days: { menu_id: menu.id }).count
-    assert_equal 21, menu.days.flat_map { |day| day.meals.pluck(:id) }.uniq.size
+    assert menu.association(:slots).loaded?
+    assert_equal WEEK.start, menu.week_start
+    assert_equal 21, menu.slots.size
+    assert_equal 21, menu.slots.map(&:meal_id).uniq.size
+    assert_equal 21, menu.slots.map { |slot| [slot.weekday, slot.meal_type] }.uniq.size
+    assert menu.slots.all? { |slot| slot.meal.tagged?(slot.meal_type) }
   end
 
   test "small pools repeat meals to complete a week" do
+    Meal.delete_all
     create_generation_pool(breakfast: 1, lunch: 1, dinner: 1)
-    menu = MenuGenerationService.new.call(week_start: Date.new(2025, 3, 3))
-    assert_equal 21, menu.days.sum { |day| day.daily_meals.count }
-    assert_empty menu.generation_notices
+    menu = MenuGenerationService.new.call(week: WEEK)
+    assert_equal 21, menu.slots.size
+    assert_equal 3, menu.slots.map(&:meal_id).uniq.size
   end
 
-  test "generation reads slot order from the database and preserves historical slot types" do
-    week_start = Date.new(2025, 3, 3)
-    previous = MenuGenerationService.new.call(week_start: week_start)
-    lunch = meal_types(:lunch)
-    dinner = meal_types(:dinner)
-    previous_day = previous.days.first
-    previous_lunch = previous_day.daily_meals.find_by!(meal_type: lunch)
-    extra = MealType.create!(description: "extra", schedule_order: 15)
-    Meal.create!(name: "Extra recipe", description: "Recipe", servings: 1, meal_types: [extra])
-    lunch.update!(schedule_order: 40)
-
-    upcoming = MenuGenerationService.new.call(week_start: week_start + 7.days)
-    upcoming.days.each do |day|
-      assert_equal [extra.id, dinner.id, lunch.id], day.as_json.fetch(:meals).pluck(:meal_type_id).drop(1)
-    end
-    assert_equal lunch.id, previous_lunch.reload.meal_type_id
-    # The generate result preloads meal types, so read the saved day again to see the new slot order.
-    assert_equal [dinner.id, lunch.id], Day.find(previous_day.id).as_json.fetch(:meals).pluck(:meal_type_id).drop(1)
+  test "archived meals and meals without a type are never planned" do
+    archived = Meal.tagged("lunch").first
+    archived.archive!
+    untyped = create_meal("Untyped")
+    menu = MenuGenerationService.new.call(week: WEEK)
+    assert_not_includes menu.slots.map(&:meal_id), archived.id
+    assert_not_includes menu.slots.map(&:meal_id), untyped.id
   end
 
-  test "replaces existing menu for same week" do
-    week_start = Date.new(2025, 3, 3)
-    existing = MenuGenerationService.new.call(week_start: week_start, people_count: 4)
+  test "replacing a week deletes its menu and list and broadcasts after commit" do
+    existing = MenuGenerationService.new.call(week: WEEK, people_count: 4)
     list, item = save_checked_purchase(existing)
-    initial_count = Menu.count
 
     stream = ShoppingListChannel.broadcasting_for(existing.id)
     replacement = nil
     messages = capture_broadcasts(stream) do
       Menu.transaction(requires_new: true) do
-        replacement = MenuGenerationService.new.call(week_start: week_start)
+        replacement = MenuGenerationService.new.call(week: WEEK)
         assert_no_broadcasts stream
       end
     end
 
     assert_equal [{ "type" => "shopping_list_changed", "menu_id" => existing.id }], messages
-    assert_no_broadcasts ShoppingListChannel.broadcasting_for(replacement.id)
-    assert_equal initial_count, Menu.count
+    assert_equal [replacement.id], Menu.where(week_start: WEEK.start).pluck(:id)
     assert_equal 4, replacement.people_count
-    assert_equal 1, Menu.where('"from" >= ? AND "from" < ?', week_start, week_start + 7.days).count
     assert_not ShoppingList.exists?(list.id)
     assert_not ShoppingListItem.exists?(item.id)
     assert_nil replacement.shopping_list
-    error = assert_raises(SharedShoppingListService::Error) do
-      SharedShoppingListService.new.check(menu_id: existing.id, item_id: item.id, checked: false)
-    end
-    assert_equal :shopping_menu_not_found, error.code
   end
 
   test "keeps an already planned week when replacement is not requested" do
-    week_start = Date.new(2025, 3, 3)
-    existing = MenuGenerationService.new.call(week_start: week_start, people_count: 2)
+    existing = MenuGenerationService.new.call(week: WEEK, people_count: 2)
 
-    assert_no_difference ["Menu.count", "DailyMeal.count"] do
-      assert_nil MenuGenerationService.new.call(week_start: week_start, replace: false)
+    assert_no_difference ["Menu.count", "MenuSlot.count"] do
+      assert_nil MenuGenerationService.new.call(week: WEEK, replace: false)
     end
-    assert Menu.exists?(existing.id)
     assert_equal 2, existing.reload.people_count
-
-    upcoming = MenuGenerationService.new.call(week_start: week_start + 7.days, replace: false)
-    assert_equal Time.utc(2025, 3, 10), upcoming.from
+    assert_equal WEEK.following.start, MenuGenerationService.new.call(week: WEEK.following, replace: false).week_start
   end
 
-  test "people default to one for new weeks and explicit values override an existing week" do
-    week_start = Date.new(2025, 3, 3)
-    menu = MenuGenerationService.new.call(week_start: week_start)
-    assert_equal 1, menu.people_count
-    replacement = MenuGenerationService.new.call(week_start: week_start, people_count: 3)
-    assert_equal 3, replacement.people_count
-    next_week = MenuGenerationService.new.call(week_start: week_start + 7.days)
-    assert_equal 1, next_week.people_count
+  test "a new week takes the household default and explicit values override an existing week" do
+    HouseholdSetting.current.update!(default_people_count: 2)
+    assert_equal 2, MenuGenerationService.new.call(week: WEEK).people_count
+    assert_equal 3, MenuGenerationService.new.call(week: WEEK, people_count: 3).people_count
+    assert_equal 3, MenuGenerationService.new.call(week: WEEK).people_count
   end
 
   test "weekend meals never displace suitable weekday meals and Friday is included" do
-    meals = Meal.lunch.to_a
-    pizza = meals.first
-    pizza.update!(preferred_days: %w[friday saturday sunday])
-    meals.drop(1).each { |meal| meal.update!(preferred_days: %w[monday tuesday wednesday thursday]) }
+    pizza, *others = Meal.tagged("lunch").to_a
+    [5, 6, 7].each { |weekday| pizza.meal_preferred_weekdays.create!(weekday: weekday) }
+    others.each { |meal| [1, 2, 3, 4].each { |weekday| meal.meal_preferred_weekdays.create!(weekday: weekday) } }
 
-    menu = MenuGenerationService.new.call(week_start: Date.new(2025, 3, 3))
-    menu.days.includes(:weekday, :daily_meals).each do |day|
-      lunch = day.daily_meals.find_by!(meal_type: meal_types(:lunch)).meal
-      if %w[friday saturday sunday].include?(day.weekday.name)
-        assert_equal pizza.id, lunch.id
-      else
-        assert_not_equal pizza.id, lunch.id
-      end
+    menu = MenuGenerationService.new.call(week: WEEK)
+    menu.slots.select { |slot| slot.meal_type == "lunch" }.each do |slot|
+      assert_equal slot.weekday >= 5, slot.meal_id == pizza.id, "weekday #{slot.weekday}"
+      assert_not slot.outside_preferred_days?
     end
-    assert_empty menu.generation_notices
   end
 
-  test "fallbacks are minimal and persist in menu responses" do
-    Meal.lunch.each { |meal| meal.update!(preferred_days: %w[friday saturday sunday]) }
-    menu = MenuGenerationService.new.call(week_start: Date.new(2025, 3, 3))
-    assert_equal 4, menu.generation_notices.size
-    assert menu.generation_notices.any? { |notice| notice.fetch("weekday") == "monday" }
-    assert menu.generation_notices.all? { |notice| notice.fetch("preferred_days") == %w[friday saturday sunday] }
-    messages = menu.as_json[:generation_notices]
-    assert messages.any? { |notice| notice.include?("on Monday") }
-    assert_equal messages, menu.reload.as_json[:generation_notices]
-    snapshots = menu.generation_notices.deep_dup
-    Meal.lunch.each { |meal| meal.update!(name: "Renamed", preferred_days: []) }
-    I18n.with_locale(:es) do
-      translated = menu.reload.as_json[:generation_notices]
-      assert translated.any? { |notice| notice.include?("el lunes") }
-      assert translated.all? { |notice| notice.include?("viernes, sábado, domingo") }
-      assert translated.none? { |notice| notice.include?("Renamed") }
-    end
-    assert_equal snapshots, menu.reload.generation_notices
+  test "slots outside preferred days are kept to a minimum and computed on read" do
+    Meal.tagged("lunch").each { |meal| [5, 6, 7].each { |weekday| meal.meal_preferred_weekdays.create!(weekday: weekday) } }
+    menu = MenuGenerationService.new.call(week: WEEK)
+    outside = menu.slots.select(&:outside_preferred_days?)
+    assert_equal [1, 2, 3, 4], outside.map(&:weekday).sort
+    assert outside.all? { |slot| slot.meal_type == "lunch" }
+
+    MealPreferredWeekday.delete_all
+    assert_empty Menu.with_recipe_details.find(menu.id).slots.select(&:outside_preferred_days?)
   end
 
-  test "global planning preserves an unrestricted meal for another meal time" do
-    Meal.destroy_all
-    breakfast = meal_types(:breakfast)
-    lunch = meal_types(:lunch)
-    dinner = meal_types(:dinner)
-    shared = Meal.create!(servings: 1, name: "Shared", description: "Flexible", meal_types: [breakfast, lunch])
-    Meal.create!(servings: 1, name: "Breakfast", description: "Morning", meal_types: [breakfast])
-    Meal.create!(servings: 1, name: "Dinner", description: "Evening", meal_types: [dinner])
-    menu = MenuGenerationService.new.call(week_start: Date.new(2025, 3, 3))
-    menu.days.each do |day|
-      assert_equal shared.id, day.daily_meals.find_by!(meal_type: lunch).meal_id
-      assert_equal 3, day.meals.distinct.count
+  test "global planning keeps an unrestricted meal for another meal time" do
+    Meal.delete_all
+    shared = create_meal("Shared", :breakfast, :lunch)
+    create_meal("Breakfast", :breakfast)
+    create_meal("Dinner", :dinner)
+    menu = MenuGenerationService.new.call(week: WEEK)
+    menu.slots.group_by(&:weekday).each_value do |slots|
+      assert_equal shared.id, slots.find { |slot| slot.meal_type == "lunch" }.meal_id
+      assert_equal 3, slots.map(&:meal_id).uniq.size
     end
-    assert_empty menu.generation_notices
   end
 
-  test "an impossible schedule preserves the existing menu" do
-    week_start = Date.new(2025, 3, 3)
-    existing = MenuGenerationService.new.call(week_start: week_start)
-    Meal.lunch.each { |meal| meal.meal_types.delete_all }
-    assert_no_difference ["Menu.count", "Day.count", "DailyMeal.count"] do
-      assert_raises(MenuGenerationService::InsufficientMealsError) do
-        MenuGenerationService.new.call(week_start: week_start)
-      end
+  test "an impossible schedule keeps the existing menu" do
+    existing = MenuGenerationService.new.call(week: WEEK)
+    MealMealType.where(meal_type: "lunch").delete_all
+    assert_no_difference ["Menu.count", "MenuSlot.count"] do
+      assert_raises(MenuGenerationService::InsufficientMealsError) { MenuGenerationService.new.call(week: WEEK) }
     end
     assert Menu.exists?(existing.id)
   end
 
-  test "persistence errors roll back replacement" do
-    week_start = Date.new(2025, 3, 3)
-    existing = MenuGenerationService.new.call(week_start: week_start)
+  test "persistence errors roll back a replacement" do
+    existing = MenuGenerationService.new.call(week: WEEK)
     list, item = save_checked_purchase(existing)
-    checked_at = item.checked_at
-    weekdays(:monday).update!(name: "invalid")
     assert_no_broadcasts(ShoppingListChannel.broadcasting_for(existing.id)) do
-      assert_no_difference ["Menu.count", "Day.count", "DailyMeal.count", "ShoppingList.count", "ShoppingListItem.count"] do
-        assert_raises(ActiveRecord::RecordNotFound) do
-          # Use a savepoint so the test's outer transaction does not absorb the rollback.
-          Menu.transaction(requires_new: true) { MenuGenerationService.new.call(week_start: week_start) }
+      assert_no_difference ["Menu.count", "MenuSlot.count", "ShoppingList.count", "ShoppingListItem.count"] do
+        Menu.stub(:with_recipe_details, -> { raise ActiveRecord::RecordNotFound }) do
+          assert_raises(ActiveRecord::RecordNotFound) do
+            # Use a savepoint so the test's outer transaction does not absorb the rollback.
+            Menu.transaction(requires_new: true) { MenuGenerationService.new.call(week: WEEK) }
+          end
         end
       end
     end
     assert Menu.exists?(existing.id)
     assert_equal list.id, item.reload.shopping_list_id
-    assert_equal checked_at, item.checked_at
   end
 
   private
 
   def save_checked_purchase(menu)
-    list = menu.create_shopping_list!(from: menu.from, to: menu.to, people_count: menu.people_count)
-    item = list.items.create!(ingredient_id: 1, name: "Rice", shopping_category: "pantry", quantity: "100",
-      unit: "g", checked_at: Time.utc(2025, 3, 3, 12))
+    list = menu.create_shopping_list!(people_count: menu.people_count)
+    item = list.items.create!(name: "Rice", shopping_category: "pantry", quantity: 100, unit: "g",
+      status: "calculated", checked_at: Time.utc(2025, 3, 3, 12))
     [list, item]
   end
 end

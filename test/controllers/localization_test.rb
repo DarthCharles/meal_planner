@@ -20,67 +20,40 @@ class LocalizationTest < ActionDispatch::IntegrationTest
     assert_equal :en, I18n.locale
   end
 
-  test "Spanish validation preserves field keys and rolls back invalid ingredients" do
+  test "Spanish validation keeps field keys and has a message for every code" do
     headers = { "Accept-Language" => "es" }
-    post "/meals", params: { servings: 1, name: "", description: "" }, headers: headers, as: :json
+    post "/meals", params: { servings: 1, name: "", meal_types: ["brunch"] }, headers: headers, as: :json
     assert_response :unprocessable_content
     assert_equal ["no puede estar en blanco"], response.parsed_body.dig("errors", "name")
-    assert_equal ["no puede estar en blanco"], response.parsed_body.dig("errors", "description")
+    assert_equal ["contiene un tipo de comida desconocido"], response.parsed_body.dig("errors", "meal_types")
 
-    post "/meals", params: { servings: 1, name: "Sopa", description: "Caliente", preferred_days: ["lunes"] }, headers: headers, as: :json
-    assert_response :unprocessable_content
+    post "/meals", params: { servings: 1, name: "Sopa", meal_types: ["lunch"], preferred_days: ["lunes"] }, headers: headers, as: :json
     assert_equal ["debe ser una lista de nombres de días de la semana"], response.parsed_body.dig("errors", "preferred_days")
 
-    unit = units(:piece)
-    ingredient = Ingredient.create!(name: "Localized test ingredient")
-    assert_no_difference ["Meal.count", "MealIngredient.count"] do
-      post "/meals", params: { servings: 1, meal_type_ids: meal_type_ids,
-        name: "Sopa", description: "Caliente", ingredients: [
-          { ingredient_id: ingredient.id, quantity: 0, unit: unit.code }
-        ]
-      }, headers: headers, as: :json
+    egg = create_ingredient("Huevo", buy_by: "piece")
+    [{ ingredient_id: egg.id, quantity: 0, unit: "piece" }, { ingredient_id: egg.id, quantity: 1, unit: "package" },
+      { name: "Nuevo", quantity: 1, unit: "package" }, { ingredient_id: egg.id, quantity: 1, unit: "can" }].each do |row|
+      post "/meals", params: { servings: 1, meal_types: ["lunch"], name: "Sopa", ingredients: [row] }, headers: headers, as: :json
+      assert_response :unprocessable_content
+      assert response.parsed_body.dig("errors", "ingredients").present?
+      assert_not response.body.include?("Translation missing"), row.inspect
     end
-    assert_response :unprocessable_content
-    assert response.parsed_body.dig("errors", "ingredients").present?
+
+    menu = create_menu
+    patch "/menus/#{menu.id}", params: { people_count: 0 }, headers: headers, as: :json
     assert_not response.body.include?("Translation missing")
   end
 
-  test "Spanish requests preserve user content and reference identifiers" do
-    type = meal_types(:breakfast)
-    post "/meals", params: { servings: 1,
-      name: "My oats", description: "Con canela", meal_type_ids: [type.id], preferred_days: ["monday"]
-    }, headers: { "Accept-Language" => "es" }, as: :json
+  test "Spanish requests keep user content and codes unchanged" do
+    post "/meals", params: { servings: 1, name: "My oats", instructions: "Con canela", meal_types: ["breakfast"],
+      preferred_days: ["monday"] }, headers: { "Accept-Language" => "es" }, as: :json
     assert_response :ok
-    meal = response.parsed_body.fetch("data")
-    assert_equal "My oats", meal.fetch("name")
-    assert_equal "Con canela", meal.fetch("description")
-    assert_equal ["monday"], meal.fetch("preferred_days")
-    assert_equal ["breakfast"], meal.fetch("meal_types")
-
-    get "/meal_types", headers: { "Accept-Language" => "es" }, as: :json
-    assert_includes response.parsed_body.fetch("data"), ["breakfast", type.id]
+    assert_equal ["My oats", "Con canela", ["monday"], ["breakfast"]],
+      response.parsed_body.fetch("data").values_at("name", "instructions", "preferred_days", "meal_types")
   end
 
-  test "menu reads localize structured and legacy notices without rewriting snapshots" do
-    snapshot = { "meal_name" => "Pizza", "weekday" => "monday", "preferred_days" => %w[friday saturday sunday] }
-    legacy = "Tacos was scheduled on Tuesday to complete the menu; its preferred days are Friday, Saturday, Sunday."
-    menu = Menu.create!(from: Time.utc(2026, 11, 9), to: Time.utc(2026, 11, 15), generation_notices: [snapshot, legacy, "Custom historical note"])
-    get "/menus/#{menu.id}", headers: { "Accept-Language" => "es" }, as: :json
-    assert_response :ok
-    notices = response.parsed_body.dig("data", "generation_notices")
-    assert_equal [
-      "Se programó Pizza el lunes para completar el menú; sus días preferidos son viernes, sábado, domingo.",
-      "Se programó Tacos el martes para completar el menú; sus días preferidos son viernes, sábado, domingo.",
-      "Custom historical note"
-    ], notices
-    get "/menus/#{menu.id}", as: :json
-    assert_equal legacy, response.parsed_body.dig("data", "generation_notices", 1)
-    assert_equal [snapshot, legacy, "Custom historical note"], menu.reload.generation_notices
-  end
-
-  test "generation failures are translated and preserve saved menus" do
-    Meal.destroy_all
-    menu = Menu.create!(from: Time.utc(2026, 11, 9), to: Time.utc(2026, 11, 15))
+  test "generation failures are translated and keep saved menus" do
+    menu = create_menu(MenuGenerationService.next_week.start)
     post "/menus/generate", headers: { "Accept-Language" => "es" }, as: :json
     assert_response :unprocessable_content
     assert_equal "No se puede completar el menú. Cada horario del día necesita una receta diferente y compatible.",

@@ -1,14 +1,10 @@
-class MealType < ApplicationRecord
-  has_many :meal_meal_types, dependent: :destroy
-  has_many :meals, through: :meal_meal_types
+# Meal types in the order a day lists them. Labels belong to the client.
+module MealType
+  CODES = %w[breakfast lunch dinner].freeze
 
-  scope :scheduled, -> { where.not(schedule_order: nil).order(:schedule_order, :id) }
+  def self.position(code) = CODES.index(code)
 
-  %i[breakfast lunch dinner].each do |name|
-    scope name, -> { find_by(description: name.to_s) }
-  end
+  def self.sort(codes) = codes.sort_by { |code| position(code) }
 
-  def self.for_select
-    MealType.all.map { |type| [type.description, type.id] }
-  end
+  def self.catalog = CODES.each_with_index.map { |code, position| { code: code, position: position } }
 end

@@ -1,30 +1,56 @@
 require "test_helper"
 
 class IngredientTest < ActiveSupport::TestCase
-  test "normalizes the name before validation" do
-    ingredient = Ingredient.create!(name: "  Jitomate  ")
+  test "cleans the name and rejects names equal after folding accents, case, and spaces" do
+    ingredient = create_ingredient("  Cherry   tomato ")
+    assert_equal ["Cherry tomato", "cherry tomato"], [ingredient.name, ingredient.normalized_name]
 
-    assert_equal "Jitomate", ingredient.name
-    assert_equal "jitomate", ingredient.normalized_name
-  end
-
-  test "does not allow duplicate normalized names" do
-    Ingredient.create!(name: "Jitomate")
-
-    duplicate = Ingredient.new(name: " jitomate ")
-
+    duplicate = Ingredient.new(name: " CHÉRRY tomato", buy_by: "piece")
     assert_not duplicate.valid?
-    assert_includes duplicate.errors[:normalized_name], "has already been taken"
+    assert_equal ["has already been taken"], duplicate.errors[:name]
   end
-  test "new ingredients default to uncategorized and only accept known codes" do
+
+  test "requires known codes and a buy_by" do
     ingredient = Ingredient.new(name: "New grocery")
     assert_equal "uncategorized", ingredient.shopping_category
+    assert_not ingredient.valid?
+    assert ingredient.errors[:buy_by].present?
+
+    ingredient.buy_by = "weight"
     ShoppingCategory::CODES.each do |code|
       ingredient.shopping_category = code
       assert ingredient.valid?, code
     end
-    ingredient.shopping_category = "seafood"
-    assert_not ingredient.valid?
+    { shopping_category: "seafood", buy_by: "kg", package_name: "crate", package_size_unit: "kg" }.each do |field, value|
+      candidate = Ingredient.new(name: "Candidate", buy_by: "weight", package_size: 1, package_size_unit: "g", field => value)
+      assert_not candidate.valid?, field
+      assert candidate.errors[field].present?, field
+    end
   end
 
+  test "packages need a name, and a package size needs its unit" do
+    assert_not Ingredient.new(name: "Tuna", buy_by: "package").valid?
+    can = Ingredient.new(name: "Tuna", buy_by: "package", package_name: " CAN ")
+    assert can.valid?
+    assert_equal "can", can.package_name
+
+    half = Ingredient.new(name: "Cream", buy_by: "weight", package_size: 200)
+    assert_not half.valid?
+    assert half.errors[:package_size_unit].present?
+
+    [0, -1, Quantity::MAXIMUM + 1, "abc"].each do |invalid|
+      ingredient = Ingredient.new(name: "Milk", buy_by: "volume", grams_per_ml: invalid)
+      assert_not ingredient.valid?, invalid.inspect
+    end
+  end
+
+  test "the database enforces the buying constraints when validations are bypassed" do
+    ingredient = create_ingredient("Tuna")
+    [
+      { buy_by: "kg" }, { buy_by: "package", package_name: nil }, { package_size: 140, package_size_unit: nil },
+      { package_size: 0, package_size_unit: "g" }, { grams_per_ml: -1 }, { shopping_category: "seafood" }
+    ].each do |attributes|
+      assert_raises(ActiveRecord::StatementInvalid, attributes.inspect) { ingredient.update_columns(attributes) }
+    end
+  end
 end

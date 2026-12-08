@@ -28,11 +28,14 @@ class SharedShoppingListService
         menu = find_menu!(menu_id)
         list = menu.shopping_list || raise(Error.new(:shopping_list_not_found))
         item = list.items.find_by(id: item_id) || raise(Error.new(:shopping_item_not_found))
-        if checked != item.checked_at.present?
-          item.update!(checked_at: checked ? Time.current : nil)
+        if checked != item.checked?
+          # Checking records what was bought: the amount to buy at that moment.
+          item.update!(checked ? { checked_at: Time.current, checked_quantity: item.quantity, checked_unit: item.unit }
+            : { checked_at: nil, checked_quantity: nil, checked_unit: nil })
+          list.update!(version: list.version + 1)
           transaction.after_commit { ShoppingListChannel.broadcast_change(menu.id) }
         end
-        item_json(item)
+        item.as_json
       end
     end
   end
@@ -46,9 +49,10 @@ class SharedShoppingListService
       if list
         [list_json(list), false]
       else
-        snapshot = MenuShoppingListService.new.call(menu: menu)
-        list = menu.create_shopping_list!(snapshot.slice(:from, :to, :people_count, :meals_without_ingredients))
-        list.items.create!(snapshot.fetch(:items).map { |item| item.slice(*ShoppingListItem::PURCHASE_FIELDS) })
+        calculator = ShoppingListCalculator.new(menu)
+        list = menu.create_shopping_list!(people_count: menu.people_count, version: 1,
+          meals_without_ingredients: calculator.meals_without_ingredients, source_digest: calculator.digest)
+        list.items.create!(calculator.lines.map { |line| line.slice(*ShoppingListItem::LINE_FIELDS) })
         transaction.after_commit { ShoppingListChannel.broadcast_change(menu.id) }
         [list_json(list), true]
       end
@@ -84,16 +88,12 @@ class SharedShoppingListService
     items = list.items.sort_by do |item|
       ShoppingCategory.item_sort_key(item.shopping_category, item.name, item.ingredient_id)
     end
+    meals = Meal.where(id: list.meals_without_ingredients).pluck(:id, :name).to_h
     {
-      id: list.id, menu_id: list.menu_id, from: list.from, to: list.to, people_count: list.people_count,
-      categories: ShoppingCategory.catalog, items: items.map { |item| item_json(item) },
-      meals_without_ingredients: list.meals_without_ingredients
+      id: list.id, menu_id: list.menu_id, week_start: list.menu.week_start, week_end: list.menu.week.end_date,
+      people_count: list.people_count, version: list.version,
+      categories: ShoppingCategory.catalog, items: items.map(&:as_json),
+      meals_without_ingredients: list.meals_without_ingredients.filter_map { |id| meals[id] && { id: id, name: meals[id] } }
     }
-  end
-
-  def item_json(item)
-    fields = item.slice(*ShoppingListItem::PURCHASE_FIELDS)
-    fields.delete("presentation") if item.presentation.nil?
-    fields.merge("id" => item.id, "checked_at" => item.checked_at&.utc)
   end
 end

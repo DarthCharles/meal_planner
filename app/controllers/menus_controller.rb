@@ -2,8 +2,7 @@ class MenusController < ApplicationController
   before_action :find_menu, only: %i[update shopping_list]
 
   def generate
-    week_start = MenuGenerationService.next_monday(from: Time.current.utc)
-    menu = MenuGenerationService.new.call(week_start: week_start, **menu_params)
+    menu = MenuGenerationService.new.call(week: MenuGenerationService.next_week, **menu_params)
     render json: { data: menu }, status: :created
   rescue MenuGenerationService::InsufficientMealsError => e
     render json: { errors: e.message }, status: :unprocessable_content
@@ -13,14 +12,14 @@ class MenusController < ApplicationController
 
   def update
     if @menu.update(menu_params)
-      render json: { data: @menu }
+      render json: { data: Menu.with_recipe_details.find(@menu.id) }
     else
       render json: { errors: @menu.errors }, status: :unprocessable_content
     end
   end
 
   def shopping_list
-    render json: { data: MenuShoppingListService.new.call(menu: @menu) }
+    render json: { data: ShoppingListCalculator.new(@menu).preview_json }
   end
 
   def update_meal_assignments
@@ -67,12 +66,11 @@ class MenusController < ApplicationController
   end
 
   def summaries
-    menus = Menu.newest_first.pluck(:id, :from, :to)
-    render json: { data: menus.map { |id, from, to| { id: id, from: from, to: to } } }
+    render json: { data: Menu.newest_first.map(&:summary_json) }
   end
 
   def show
-    @menu = Menu.with_recipe_details.find_by(id: params[:id])
+    @menu = Menu.with_recipe_details.find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])
 
     if @menu.present?
       render json: { data: @menu }, status: :ok
@@ -102,7 +100,7 @@ class MenusController < ApplicationController
   end
 
   def find_menu
-    @menu = Menu.find_by(id: params[:id])
+    @menu = Menu.find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])
     render json: { errors: I18n.t("api.menu_not_found", id: params[:id]) }, status: :not_found unless @menu
   end
 

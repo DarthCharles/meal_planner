@@ -1,65 +1,82 @@
 class Meal < ApplicationRecord
-  has_many :meal_meal_types, dependent: :destroy
-  has_many :meal_types, through: :meal_meal_types
-  has_many :daily_meals, dependent: :destroy
-  has_many :days, through: :daily_meals
-  has_many :meal_ingredients, -> { ordered }, dependent: :destroy
+  NAME_LENGTH = 120
+  URL_LENGTH = 2048
+  SERVINGS = 1..100
+  RECIPE_DETAILS = [:meal_meal_types, :meal_preferred_weekdays, { meal_ingredients: :ingredient }].freeze
+
+  # Rows, types, and preferred weekdays are deleted by the database with the meal.
+  has_many :meal_meal_types
+  has_many :meal_preferred_weekdays
+  has_many :meal_ingredients, -> { order(:position) }, inverse_of: :meal
   has_many :ingredients, through: :meal_ingredients
+  has_many :menu_slots
 
-  WEEKDAY_NAMES = %w[monday tuesday wednesday thursday friday saturday sunday].freeze
-  RECIPE_DETAILS = [:meal_types, :preferred_weekdays, { meal_ingredients: [:unit, { ingredient: { shopping_profile: :package_unit } }] }].freeze
+  scope :active, -> { where(archived_at: nil) }
+  scope :archived, -> { where.not(archived_at: nil) }
+  scope :tagged, ->(meal_type) { where(id: MealMealType.where(meal_type: meal_type).select(:meal_id)) }
+  scope :by_name, -> { order(:normalized_name, :id) }
 
-  has_many :meal_preferred_days, dependent: :destroy
-  has_many :preferred_weekdays, through: :meal_preferred_days, source: :weekday
+  normalizes :name, with: ->(name) { IngredientName.clean(name) }
+  normalizes :instructions, :recipe_url, with: ->(text) { text.is_a?(String) ? text.strip.presence : text }
+  before_validation { self.normalized_name = IngredientName.normalize(name) }
 
-  validate :valid_preferred_days
-  after_save :save_preferred_days
+  validates :name, presence: true, length: { maximum: NAME_LENGTH }
+  validates :servings, numericality: { only_integer: true, in: SERVINGS }
+  validates :recipe_url, length: { maximum: URL_LENGTH }, allow_nil: true
+  validate :recipe_url_is_http
+  validate :name_unique_among_active
 
-  def preferred_days
-    return @preferred_days if defined?(@preferred_days)
+  def meal_types = MealType.sort(meal_meal_types.map(&:meal_type))
 
-    WEEKDAY_NAMES & preferred_weekdays.map(&:name)
+  def tagged?(meal_type) = meal_meal_types.any? { |row| row.meal_type == meal_type }
+
+  # Weekday numbers, Monday first. None means any day.
+  def preferred_weekdays = meal_preferred_weekdays.map(&:weekday).sort
+
+  def preferred_days = preferred_weekdays.map { |weekday| Weekday.name_of(weekday) }
+
+  def outside_preferred_days?(weekday)
+    weekdays = preferred_weekdays
+    weekdays.any? && !weekdays.include?(weekday)
   end
 
-  def preferred_days=(names)
-    @preferred_days = names
+  def archived? = archived_at.present?
+
+  # Archived meals leave the library, generation, and replacements; menus keep them (D5).
+  def archive!
+    update!(archived_at: Time.current) unless archived?
   end
 
-  # Scopes by meal time (a meal can appear in more than one, e.g. avena at breakfast or dinner)
-  # Classified Mexican-style: lunch = main/heavy meal, dinner = lighter evening
-  scope :breakfast, -> { joins(:meal_types).where(meal_types: { description: "breakfast" }).distinct }
-  scope :lunch,     -> { joins(:meal_types).where(meal_types: { description: "lunch" }).distinct }
-  scope :dinner,    -> { joins(:meal_types).where(meal_types: { description: "dinner" }).distinct }
-
-  validates :name, :description, presence: true
-  validates :servings, positive_integer: true
-
-  def as_json(options = {})
-    {}.tap do |h|
-      h[:id] = id
-      h[:description] = description
-      h[:name] = name
-      h[:servings] = servings
-      h[:recipe_url] = recipe_url
-      h[:meal_types] = meal_types.map(&:description)
-      h[:preferred_days] = preferred_days
-      h[:ingredients] = meal_ingredients
-    end
+  def as_json(_options = nil)
+    {
+      id: id,
+      name: name,
+      instructions: instructions,
+      servings: servings,
+      recipe_url: recipe_url,
+      meal_types: meal_types,
+      preferred_days: preferred_days,
+      archived_at: archived_at&.utc,
+      ingredients: meal_ingredients.map(&:as_json)
+    }
   end
 
   private
 
-  def valid_preferred_days
-    names = preferred_days
-    unless names.is_a?(Array) && names.all? { |name| WEEKDAY_NAMES.include?(name) }
-      errors.add(:preferred_days, :invalid_weekdays)
-    end
+  def recipe_url_is_http
+    return if recipe_url.nil?
+
+    uri = URI.parse(recipe_url)
+    errors.add(:recipe_url, :invalid) unless uri.is_a?(URI::HTTP) && uri.host.present?
+  rescue URI::InvalidURIError
+    errors.add(:recipe_url, :invalid)
   end
 
-  def save_preferred_days
-    return unless defined?(@preferred_days)
+  def name_unique_among_active
+    return if archived? || normalized_name.blank?
 
-    self.preferred_weekdays = Weekday.where(name: @preferred_days.uniq)
-    remove_instance_variable(:@preferred_days)
+    others = Meal.active.where(normalized_name: normalized_name)
+    others = others.where.not(id: id) if persisted?
+    errors.add(:name, :taken) if others.exists?
   end
 end

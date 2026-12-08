@@ -1,74 +1,9 @@
 {
   "info": {
-    "name": "Meal Planner API - Ingredient shopping",
+    "name": "Meal Planner API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Importable Postman Collection v2.1. No authentication. Set base_url and run folders 01-06 in order. Response scripts capture IDs automatically. All unit codes are English. Requires the November 21 measurement and English-unit migrations plus seeded reference data. Requests create demo records, update a selected menu and generate the next weekly menu. Optional folders 07 and 08 cover errors and cleanup. No requests were executed when this collection was generated."
+    "description": "Importable Postman Collection v2.1. No authentication. Set base_url and run folders 01-04 in order; response scripts capture IDs. Folder 05 shows validation errors and folder 06 removes the demonstration records."
   },
-  "auth": {
-    "type": "noauth"
-  },
-  "variable": [
-    {
-      "key": "base_url",
-      "value": "http://127.0.0.1:3000",
-      "type": "string"
-    },
-    {
-      "key": "locale",
-      "value": "es",
-      "type": "string"
-    },
-    {
-      "key": "people_count",
-      "value": "1",
-      "type": "string"
-    },
-    {
-      "key": "run_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "mayonnaise_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "onion_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "tuna_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "meal_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "menu_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "breakfast_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "lunch_id",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "dinner_id",
-      "value": "",
-      "type": "string"
-    }
-  ],
   "event": [
     {
       "listen": "prerequest",
@@ -84,10 +19,9 @@
   "item": [
     {
       "name": "01 - Reference data",
-      "description": "Run first to capture meal-type IDs. Unit codes and technical labels are English; Accept-Language localizes errors, not codes.",
       "item": [
         {
-          "name": "List standard units",
+          "name": "List units",
           "request": {
             "method": "GET",
             "header": [
@@ -111,12 +45,8 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "if (pm.response.code === 200) {",
-                  "  const units = pm.response.json().data;",
-                  "  pm.test(\"Unit codes use English identifiers\", function () {",
-                  "    const codes = units.map(unit => unit.code);",
-                  "    pm.expect(codes).to.include.members([\"jar\", \"piece\", \"cup\", \"tablespoon\", \"teaspoon\"]);",
-                  "    for (const legacy of [\"frasco\", \"pieza\", \"taza\", \"cucharada\", \"cucharadita\"]) pm.expect(codes).not.to.include(legacy);",
-                  "  });",
+                  "  const data = pm.response.json().data;",
+                  "  pm.test(\"Recipe units\", function () { pm.expect(data.map((unit) => unit.code)).to.include.members([\"g\", \"cup\", \"piece\", \"package\"]); });",
                   "}"
                 ]
               }
@@ -153,7 +83,7 @@
           ]
         },
         {
-          "name": "List meal types and capture IDs",
+          "name": "List meal types",
           "request": {
             "method": "GET",
             "header": [
@@ -177,11 +107,8 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "if (pm.response.code === 200) {",
-                  "  const rows = pm.response.json().data;",
-                  "  for (const name of [\"breakfast\", \"lunch\", \"dinner\"]) {",
-                  "    const row = rows.find(entry => entry[0] === name);",
-                  "    if (row) pm.collectionVariables.set(name + \"_id\", row[1]);",
-                  "  }",
+                  "  const data = pm.response.json().data;",
+                  "  pm.test(\"Meal type codes\", function () { pm.expect(data.map((type) => type.code)).to.eql([\"breakfast\", \"lunch\", \"dinner\"]); });",
                   "}"
                 ]
               }
@@ -191,8 +118,7 @@
       ]
     },
     {
-      "name": "02 - Create demonstration ingredients",
-      "description": "Creates three ingredients with a unique run suffix and captures their IDs. Running the first request again starts a new set of demonstration records.",
+      "name": "02 - Ingredients",
       "item": [
         {
           "name": "Create mayonnaise",
@@ -213,10 +139,10 @@
               }
             ],
             "url": "{{base_url}}/ingredients",
-            "description": "",
+            "description": "Synthetic example: a 390 g jar and a density of 0.866667 g per ml.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman mayonnaise {{run_id}}\",\n  \"shopping_category\": \"pantry\"\n}",
+              "raw": "{\n  \"name\": \"Postman mayonnaise {{run_id}}\",\n  \"shopping_category\": \"pantry\",\n  \"buy_by\": \"package\",\n  \"package_name\": \"jar\",\n  \"package_size\": \"390\",\n  \"package_size_unit\": \"g\",\n  \"grams_per_ml\": \"0.866667\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -240,8 +166,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
-                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
-                  "  pm.collectionVariables.set(\"mayonnaise_id\", pm.response.json().data.id);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.collectionVariables.set(\"mayonnaise_id\", data.id);",
                   "}"
                 ]
               }
@@ -267,10 +194,10 @@
               }
             ],
             "url": "{{base_url}}/ingredients",
-            "description": "",
+            "description": "Synthetic example: 150 g per onion.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman onion {{run_id}}\",\n  \"shopping_category\": \"produce\"\n}",
+              "raw": "{\n  \"name\": \"Postman onion {{run_id}}\",\n  \"shopping_category\": \"produce\",\n  \"buy_by\": \"piece\",\n  \"grams_per_piece\": \"150\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -285,8 +212,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
-                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
-                  "  pm.collectionVariables.set(\"onion_id\", pm.response.json().data.id);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.collectionVariables.set(\"onion_id\", data.id);",
                   "}"
                 ]
               }
@@ -315,7 +243,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman tuna {{run_id}}\",\n  \"shopping_category\": \"pantry\"\n}",
+              "raw": "{\n  \"name\": \"Postman tuna {{run_id}}\",\n  \"shopping_category\": \"pantry\",\n  \"buy_by\": \"package\",\n  \"package_name\": \"can\",\n  \"package_size\": \"140\",\n  \"package_size_unit\": \"g\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -330,8 +258,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
-                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
-                  "  pm.collectionVariables.set(\"tuna_id\", pm.response.json().data.id);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.collectionVariables.set(\"tuna_id\", data.id);",
                   "}"
                 ]
               }
@@ -339,7 +268,7 @@
           ]
         },
         {
-          "name": "List ingredients and recipe usage",
+          "name": "List ingredients",
           "request": {
             "method": "GET",
             "header": [
@@ -368,7 +297,7 @@
           ]
         },
         {
-          "name": "Update ingredient category",
+          "name": "Update a buying field",
           "request": {
             "method": "PATCH",
             "header": [
@@ -389,7 +318,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"shopping_category\": \"pantry\"\n}",
+              "raw": "{\n  \"omit_from_shopping_list\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -412,404 +341,10 @@
       ]
     },
     {
-      "name": "03 - Ingredient measurement references",
-      "description": "Independent from buying presentations. PUT/PATCH replace the complete reference set; an empty array clears it. Factors here are explicitly synthetic demonstration data.",
+      "name": "03 - Recipes",
       "item": [
         {
-          "name": "Read mayonnaise references",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{mayonnaise_id}}/measurement_references",
-            "description": ""
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Set mayonnaise weight per volume",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{mayonnaise_id}}/measurement_references",
-            "description": "13 g per 15 ml. The single ratio derives teaspoons, tablespoons and cups using the global standard.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"references\": [\n    {\n      \"kind\": \"density\",\n      \"quantity\": \"13\",\n      \"reference_quantity\": \"15\",\n      \"source\": \"Synthetic Postman fixture\",\n      \"description\": \"Demonstration ratio: 13 g per 15 ml. Replace with a reference for the product used.\",\n      \"approximate\": true\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Set onion weight per piece",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{onion_id}}/measurement_references",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"references\": [\n    {\n      \"kind\": \"piece_weight\",\n      \"quantity\": \"150\",\n      \"reference_quantity\": \"1\",\n      \"source\": \"Synthetic Postman fixture\",\n      \"description\": \"Demonstration onion weight: 150 g per whole piece.\",\n      \"approximate\": true\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Replace references using PATCH",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{mayonnaise_id}}/measurement_references",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"references\": [\n    {\n      \"kind\": \"density\",\n      \"quantity\": \"13\",\n      \"reference_quantity\": \"15\",\n      \"source\": \"Synthetic Postman fixture\",\n      \"description\": \"Demonstration ratio: 13 g per 15 ml. Replace with a reference for the product used.\",\n      \"approximate\": true\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Read saved onion references",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{onion_id}}/measurement_references",
-            "description": ""
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "04 - Habitual buying presentations",
-      "description": "Each ingredient has one habitual presentation. Package contents may use g, kg, ml, l or piece. No density is required just to save a presentation.",
-      "item": [
-        {
-          "name": "Read mayonnaise presentation",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{mayonnaise_id}}/shopping_profile",
-            "description": ""
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Configure mayonnaise jar",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{mayonnaise_id}}/shopping_profile",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"mode\": \"package\",\n  \"shopping_unit\": \"jar\",\n  \"package_quantity\": \"390\",\n  \"package_unit\": \"g\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Configure whole onions",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{onion_id}}/shopping_profile",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"mode\": \"piece\",\n  \"shopping_unit\": \"piece\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Configure tuna can",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{tuna_id}}/shopping_profile",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"mode\": \"package\",\n  \"shopping_unit\": \"can\",\n  \"package_quantity\": \"140\",\n  \"package_unit\": \"g\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Replace presentation using PATCH",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{mayonnaise_id}}/shopping_profile",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"mode\": \"package\",\n  \"shopping_unit\": \"jar\",\n  \"package_quantity\": \"390\",\n  \"package_unit\": \"g\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "05 - Recipes",
-      "description": "Run the first folder beforehand to populate meal-type IDs. A single occurrence for one person needs 130 g mayonnaise, 2.4 onions (displayed as 3), and two 140 g cans of tuna. Weekly totals depend on which recipes are actually scheduled.",
-      "item": [
-        {
-          "name": "Create recipe and capture its ID",
+          "name": "Create recipe",
           "request": {
             "method": "POST",
             "header": [
@@ -830,7 +365,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Postman salad {{run_id}}\",\n  \"description\": \"Demonstrates culinary measures, repeated ingredient rows, whole pieces and a shared buying presentation.\",\n  \"servings\": 1,\n  \"meal_type_ids\": [\n    {{breakfast_id}},\n    {{lunch_id}},\n    {{dinner_id}}\n  ],\n  \"preferred_days\": [],\n  \"ingredients\": [\n    {\n      \"ingredient_id\": {{mayonnaise_id}},\n      \"quantity\": \"1\",\n      \"unit\": \"tablespoon\"\n    },\n    {\n      \"ingredient_id\": {{mayonnaise_id}},\n      \"quantity\": \"3\",\n      \"unit\": \"teaspoon\"\n    },\n    {\n      \"ingredient_id\": {{mayonnaise_id}},\n      \"quantity\": \"1/2\",\n      \"unit\": \"cup\"\n    },\n    {\n      \"ingredient_id\": {{onion_id}},\n      \"quantity\": \"360\",\n      \"unit\": \"g\"\n    },\n    {\n      \"ingredient_id\": {{tuna_id}},\n      \"quantity\": \"2\",\n      \"unit\": \"can\"\n    }\n  ]\n}",
+              "raw": "{\n  \"name\": \"Postman salad {{run_id}}\",\n  \"instructions\": \"Demonstrates culinary measures, repeated ingredient rows, fractions, and packages.\",\n  \"servings\": 1,\n  \"meal_types\": [\n    \"breakfast\",\n    \"lunch\",\n    \"dinner\"\n  ],\n  \"preferred_days\": [],\n  \"ingredients\": [\n    {\n      \"ingredient_id\": \"{{mayonnaise_id}}\",\n      \"quantity\": \"1\",\n      \"unit\": \"tablespoon\"\n    },\n    {\n      \"ingredient_id\": \"{{mayonnaise_id}}\",\n      \"quantity\": \"3\",\n      \"unit\": \"teaspoon\"\n    },\n    {\n      \"ingredient_id\": \"{{mayonnaise_id}}\",\n      \"quantity\": \"⅓\",\n      \"unit\": \"cup\"\n    },\n    {\n      \"ingredient_id\": \"{{onion_id}}\",\n      \"quantity\": \"360\",\n      \"unit\": \"g\",\n      \"note\": \"diced\"\n    },\n    {\n      \"ingredient_id\": \"{{tuna_id}}\",\n      \"quantity\": \"2\",\n      \"unit\": \"package\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -845,8 +380,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
-                  "  pm.collectionVariables.set(\"meal_id\", pm.response.json().data.id);",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.collectionVariables.set(\"meal_id\", data.id);",
+                  "  pm.test(\"Fractions are kept exactly\", function () { pm.expect(data.ingredients[2].quantity).to.eql(\"1/3\"); });",
                   "}"
                 ]
               }
@@ -854,7 +391,7 @@
           ]
         },
         {
-          "name": "Read created recipe",
+          "name": "Get recipe",
           "request": {
             "method": "GET",
             "header": [
@@ -912,7 +449,36 @@
           ]
         },
         {
-          "name": "Update recipe servings without replacing ingredients",
+          "name": "List archived recipes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{locale}}"
+              }
+            ],
+            "url": "{{base_url}}/meals?archived=true",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update servings",
           "request": {
             "method": "PATCH",
             "header": [
@@ -930,7 +496,7 @@
               }
             ],
             "url": "{{base_url}}/meals/{{meal_id}}",
-            "description": "Halves the recipe requirements per person; stored quantities and can contents remain unchanged.",
+            "description": "",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"servings\": 2\n}",
@@ -954,7 +520,7 @@
           ]
         },
         {
-          "name": "Restore recipe servings",
+          "name": "Restore servings",
           "request": {
             "method": "PUT",
             "header": [
@@ -998,11 +564,10 @@
       ]
     },
     {
-      "name": "06 - Menus and shopping list",
-      "description": "List menus selects the most recent menu; you may set menu_id manually instead. Generation replaces the next Monday-Sunday menu and captures its new ID. Generation requires enough classified recipes and does not guarantee selection of the demonstration recipe. This collection does not modify scheduling logic.",
+      "name": "04 - Menus and shopping",
       "item": [
         {
-          "name": "List menus and select latest",
+          "name": "List menus",
           "request": {
             "method": "GET",
             "header": [
@@ -1035,7 +600,74 @@
           ]
         },
         {
-          "name": "Read selected menu",
+          "name": "List menu summaries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{locale}}"
+              }
+            ],
+            "url": "{{base_url}}/menus/summaries",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Home snapshot",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{locale}}"
+              }
+            ],
+            "url": "{{base_url}}/menus/home?date={{today}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"today\", new Date().toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get menu",
           "request": {
             "method": "GET",
             "header": [
@@ -1064,7 +696,7 @@
           ]
         },
         {
-          "name": "Read selected shopping list",
+          "name": "Preview shopping list",
           "request": {
             "method": "GET",
             "header": [
@@ -1089,13 +721,12 @@
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "if (pm.response.code === 200) {",
                   "  const data = pm.response.json().data;",
-                  "  pm.test(\"Shopping response includes calculation states\", function () {",
-                  "    pm.expect(data.items).to.be.an(\"array\");",
-                  "    pm.expect(data.conversion_warnings).to.be.an(\"array\");",
+                  "  pm.test(\"Items carry amounts, leftovers, and a status\", function () {",
                   "    for (const item of data.items) {",
-                  "      pm.expect(item.status).to.be.oneOf([\"calculated\", \"approximate\", \"unquantified\"]);",
-                  "      pm.expect(item).to.have.property(\"required_quantity\");",
-                  "      pm.expect(item).to.have.property(\"required_unit\");",
+                  "      pm.expect(item.status).to.be.oneOf([\"calculated\", \"approximate\", \"partial\"]);",
+                  "      pm.expect(item.leftovers).to.be.an(\"array\");",
+                  "      pm.expect(item).to.have.property(\"needed_quantity\");",
+                  "      pm.expect(item.meal_ids).to.be.an(\"array\");",
                   "    }",
                   "  });",
                   "}"
@@ -1147,48 +778,7 @@
           ]
         },
         {
-          "name": "Recalculate shopping list",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              }
-            ],
-            "url": "{{base_url}}/menus/{{menu_id}}/shopping_list",
-            "description": ""
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "if (pm.response.code === 200) {",
-                  "  const data = pm.response.json().data;",
-                  "  pm.test(\"Shopping response includes calculation states\", function () {",
-                  "    pm.expect(data.items).to.be.an(\"array\");",
-                  "    pm.expect(data.conversion_warnings).to.be.an(\"array\");",
-                  "    for (const item of data.items) {",
-                  "      pm.expect(item.status).to.be.oneOf([\"calculated\", \"approximate\", \"unquantified\"]);",
-                  "      pm.expect(item).to.have.property(\"required_quantity\");",
-                  "      pm.expect(item).to.have.property(\"required_unit\");",
-                  "    }",
-                  "  });",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Generate next weekly menu and capture ID",
+          "name": "Generate next week",
           "request": {
             "method": "POST",
             "header": [
@@ -1224,8 +814,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
-                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
-                  "  pm.collectionVariables.set(\"menu_id\", pm.response.json().data.id);",
+                  "if (pm.response.code === 201) {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.collectionVariables.set(\"menu_id\", data.id);",
                   "}"
                 ]
               }
@@ -1233,7 +824,7 @@
           ]
         },
         {
-          "name": "Read generated shopping list",
+          "name": "Preview generated shopping list",
           "request": {
             "method": "GET",
             "header": [
@@ -1258,13 +849,12 @@
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "if (pm.response.code === 200) {",
                   "  const data = pm.response.json().data;",
-                  "  pm.test(\"Shopping response includes calculation states\", function () {",
-                  "    pm.expect(data.items).to.be.an(\"array\");",
-                  "    pm.expect(data.conversion_warnings).to.be.an(\"array\");",
+                  "  pm.test(\"Items carry amounts, leftovers, and a status\", function () {",
                   "    for (const item of data.items) {",
-                  "      pm.expect(item.status).to.be.oneOf([\"calculated\", \"approximate\", \"unquantified\"]);",
-                  "      pm.expect(item).to.have.property(\"required_quantity\");",
-                  "      pm.expect(item).to.have.property(\"required_unit\");",
+                  "      pm.expect(item.status).to.be.oneOf([\"calculated\", \"approximate\", \"partial\"]);",
+                  "      pm.expect(item.leftovers).to.be.an(\"array\");",
+                  "      pm.expect(item).to.have.property(\"needed_quantity\");",
+                  "      pm.expect(item.meal_ids).to.be.an(\"array\");",
                   "    }",
                   "  });",
                   "}"
@@ -1272,233 +862,11 @@
               }
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "07 - Validation examples",
-      "description": "These requests intentionally return 422 and should preserve the saved recipe, presentation or reference set.",
-      "item": [
-        {
-          "name": "Reject incomplete contents for a new ingredient",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/meals",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Invalid container\",\n  \"description\": \"Invalid buying contents\",\n  \"servings\": 1,\n  \"meal_type_ids\": [\n    {{dinner_id}}\n  ],\n  \"ingredients\": [\n    {\n      \"name\": \"New Postman ingredient {{run_id}}\",\n      \"quantity\": 1,\n      \"unit\": \"can\",\n      \"ingredient_package\": { \"quantity\": \"140\" }\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
-                ]
-              }
-            }
-          ]
         },
         {
-          "name": "Reject a recipe without servings",
+          "name": "Read shared checklist",
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/meals",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Invalid servings\",\n  \"description\": \"Servings are required\",\n  \"meal_type_ids\": [\n    {{dinner_id}}\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Reject a culinary unit as a buying unit",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{mayonnaise_id}}/shopping_profile",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"mode\": \"bulk\",\n  \"shopping_unit\": \"tablespoon\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Reject an independent cup conversion",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{mayonnaise_id}}/measurement_references",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"references\": [\n    {\n      \"kind\": \"cup\",\n      \"quantity\": 100,\n      \"source\": \"Invalid fixture\",\n      \"description\": \"Cups come from the standard\"\n    }\n  ]\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "08 - Optional cleanup",
-      "description": "Run only when finished with the demonstration records. Deleting the demo recipe also removes its assignments from menus. Ingredient deletion requires removing its recipe first. This folder is included if you run the entire collection.",
-      "item": [
-        {
-          "name": "Clear mayonnaise references",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{mayonnaise_id}}/measurement_references",
-            "description": "",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"references\": []\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Remove mayonnaise buying presentation",
-          "request": {
-            "method": "DELETE",
+            "method": "GET",
             "header": [
               {
                 "key": "Accept",
@@ -1509,7 +877,7 @@
                 "value": "{{locale}}"
               }
             ],
-            "url": "{{base_url}}/ingredients/{{mayonnaise_id}}/shopping_profile",
+            "url": "{{base_url}}/menus/{{menu_id}}/shared_shopping_list",
             "description": ""
           },
           "event": [
@@ -1525,7 +893,303 @@
           ]
         },
         {
-          "name": "Delete demonstration recipe",
+          "name": "Start shared checklist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{locale}}"
+              }
+            ],
+            "url": "{{base_url}}/menus/{{menu_id}}/shared_shopping_list",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201 or 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                  "if (pm.response.code < 300 && pm.response.json().data.items.length) pm.collectionVariables.set(\"item_id\", pm.response.json().data.items[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check an item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{locale}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/menus/{{menu_id}}/shared_shopping_list/items/{{item_id}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"checked\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Validation examples",
+      "item": [
+        {
+          "name": "Recipe without servings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{locale}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/meals",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid servings {{run_id}}\",\n  \"meal_types\": [\n    \"dinner\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "pm.test(\"Error on servings\", function () { pm.expect(pm.response.json().errors).to.have.property(\"servings\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown meal type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{locale}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/meals",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid type {{run_id}}\",\n  \"servings\": 1,\n  \"meal_types\": [\n    \"brunch\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "pm.test(\"Error on meal_types\", function () { pm.expect(pm.response.json().errors).to.have.property(\"meal_types\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Package of a new ingredient",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{locale}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/meals",
+            "description": "A new ingredient has no package size, so a row cannot count its packages.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid package {{run_id}}\",\n  \"servings\": 1,\n  \"meal_types\": [\n    \"dinner\"\n  ],\n  \"ingredients\": [\n    {\n      \"name\": \"New Postman ingredient {{run_id}}\",\n      \"quantity\": 1,\n      \"unit\": \"package\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "pm.test(\"Error on ingredients\", function () { pm.expect(pm.response.json().errors).to.have.property(\"ingredients\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Package without a name",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{locale}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ingredients/{{tuna_id}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"buy_by\": \"package\",\n  \"package_name\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "pm.test(\"Error on package_name\", function () { pm.expect(pm.response.json().errors).to.have.property(\"package_name\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Optional cleanup",
+      "item": [
+        {
+          "name": "Remove recipe rows",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{locale}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/meals/{{meal_id}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ingredients\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Archive recipe",
           "request": {
             "method": "DELETE",
             "header": [
@@ -1554,7 +1218,7 @@
           ]
         },
         {
-          "name": "Delete demonstration mayonnaise",
+          "name": "Delete mayonnaise",
           "request": {
             "method": "DELETE",
             "header": [
@@ -1583,7 +1247,7 @@
           ]
         },
         {
-          "name": "Delete demonstration onion",
+          "name": "Delete onion",
           "request": {
             "method": "DELETE",
             "header": [
@@ -1612,7 +1276,7 @@
           ]
         },
         {
-          "name": "Delete demonstration tuna",
+          "name": "Delete tuna",
           "request": {
             "method": "DELETE",
             "header": [
@@ -1641,6 +1305,52 @@
           ]
         }
       ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:3000"
+    },
+    {
+      "key": "locale",
+      "value": "es"
+    },
+    {
+      "key": "people_count",
+      "value": "1"
+    },
+    {
+      "key": "run_id",
+      "value": ""
+    },
+    {
+      "key": "mayonnaise_id",
+      "value": ""
+    },
+    {
+      "key": "onion_id",
+      "value": ""
+    },
+    {
+      "key": "tuna_id",
+      "value": ""
+    },
+    {
+      "key": "meal_id",
+      "value": ""
+    },
+    {
+      "key": "menu_id",
+      "value": ""
+    },
+    {
+      "key": "item_id",
+      "value": ""
+    },
+    {
+      "key": "today",
+      "value": ""
     }
   ]
 }

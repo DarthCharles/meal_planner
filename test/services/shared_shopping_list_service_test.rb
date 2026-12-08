@@ -5,8 +5,8 @@ class SharedShoppingListServiceTest < ActiveSupport::TestCase
   include ActionCable::TestHelper
 
   setup do
-    @menu = Menu.create!(from: Time.utc(2026, 12, 7), to: Time.utc(2026, 12, 13))
-    meal = create_meal("Shared list recipe")
+    @menu = create_menu(Date.new(2026, 12, 7))
+    meal = create_meal("Shared list recipe", :dinner)
     schedule_meal(@menu, meal, weekday: :monday)
     add_recipe_row(meal, "Shared list apple", 2, :piece)
   end
@@ -19,8 +19,8 @@ class SharedShoppingListServiceTest < ActiveSupport::TestCase
 
     messages = capture_broadcasts(stream) do
       ShoppingList.transaction do
-        list, = service.start(menu_id: @menu.id.to_s)
-        item_id = list.fetch(:items).first.fetch("id")
+        list, = service.start(menu_id: @menu.id)
+        item_id = list.fetch(:items).first.fetch(:id)
         assert_no_broadcasts stream
       end
     end
@@ -52,7 +52,7 @@ class SharedShoppingListServiceTest < ActiveSupport::TestCase
     assert_nil service.read(menu_id: @menu.id)
 
     list, = service.start(menu_id: @menu.id)
-    item_id = list.fetch(:items).first.fetch("id")
+    item_id = list.fetch(:items).first.fetch(:id)
     assert_no_broadcasts(stream) do
       ShoppingList.transaction do
         service.check(menu_id: @menu.id, item_id: item_id, checked: true)

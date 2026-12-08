@@ -1,65 +1,31 @@
-class Unit < ApplicationRecord
-  STANDARD = {
-    "g" => ["grams", "mass", 1], "kg" => ["kilograms", "mass", 1000],
-    "ml" => ["milliliters", "volume", 1], "l" => ["liters", "volume", 1000],
-    "teaspoon" => ["teaspoons", "volume", 5], "tablespoon" => ["tablespoons", "volume", 15],
-    "cup" => ["cups", "volume", 240], "piece" => ["pieces", "count", 1],
-    "jar" => ["jars", "package", nil], "bag" => ["bags", "package", nil],
-    "can" => ["cans", "package", nil], "bottle" => ["bottles", "package", nil],
-    "package" => ["packages", "package", nil]
-  }.freeze
-  DEFAULTS = STANDARD.transform_values(&:first).freeze
-  CANONICAL_CODES = { "mass" => "g", "volume" => "ml", "count" => "piece" }.freeze
+# Recipe units. Rows store the code; labels belong to the client's translation
+# catalogs. `package` means one of the ingredient's packages, so its size comes
+# from the ingredient rather than from a factor.
+module Unit
+  Definition = Data.define(:code, :dimension, :factor) do
+    def package? = dimension == "package"
 
-  has_many :meal_ingredients, dependent: :restrict_with_exception
-  has_many :shopping_profiles, class_name: "IngredientShoppingProfile", foreign_key: :shopping_unit_id, dependent: :restrict_with_exception
-  has_many :package_shopping_profiles, class_name: "IngredientShoppingProfile", foreign_key: :package_unit_id, dependent: :restrict_with_exception
-
-  before_validation :apply_standard, on: :create
-  validates :code, uniqueness: true, inclusion: { in: STANDARD.keys }
-  validates :name, :dimension, presence: true
-  validate :standard_definition
-
-  def package?
-    dimension == "package"
+    # The base unit of the dimension: g, ml, piece, or package.
+    def base_code = BASE_CODES.fetch(dimension)
   end
 
-  def canonical_code
-    CANONICAL_CODES.fetch(dimension)
-  end
+  BASE_CODES = { "mass" => "g", "volume" => "ml", "count" => "piece", "package" => "package" }.freeze
+  DEFINITIONS = [
+    ["g", "mass", 1], ["kg", "mass", 1000], ["ml", "volume", 1], ["l", "volume", 1000],
+    ["teaspoon", "volume", 5], ["tablespoon", "volume", 15], ["cup", "volume", 240],
+    ["piece", "count", 1], ["package", "package", 1]
+  ].to_h { |code, dimension, factor| [code, Definition.new(code:, dimension:, factor: Rational(factor))] }.freeze
+  CODES = DEFINITIONS.keys.freeze
 
-  def canonical_factor
-    Rational(factor.to_s)
-  end
-
-  def selection_json
-    { code: code, name: name, dimension: dimension,
-      canonical_unit: package? ? nil : canonical_code, factor: factor }
-  end
+  def self.fetch(code) = DEFINITIONS.fetch(code)
 
   # Codes are matched trimmed and case-insensitively wherever the API accepts them.
-  def self.find_by_code(code)
-    find_by(code: code.strip.downcase) if code.is_a?(String)
-  end
+  def self.normalize(code) = code.is_a?(String) ? code.strip.downcase : code
 
-  def self.for_select
-    order(:code).map(&:selection_json)
-  end
-
-  private
-
-  def apply_standard
-    return unless (definition = STANDARD[code])
-
-    self.name ||= definition[0]
-    self.dimension = definition[1]
-    self.factor = definition[2]
-  end
-
-  def standard_definition
-    return unless (definition = STANDARD[code])
-
-    errors.add(:dimension, :invalid) unless dimension == definition[1]
-    errors.add(:factor, :invalid) unless factor == definition[2]
+  def self.catalog
+    DEFINITIONS.each_value.with_index.map do |unit, position|
+      { code: unit.code, position: position, dimension: unit.dimension,
+        base_unit: unit.base_code, factor: unit.package? ? nil : unit.factor.to_i }
+    end
   end
 end

@@ -2,6 +2,7 @@
 
 require_relative "../recipe_book/export"
 require_relative "../recipe_book/review"
+require_relative "../recipe_book/import"
 
 namespace :recipes do
   default_directory = -> { ENV.fetch("DIR") { Rails.root.join("db/backups", Date.current.iso8601).to_s } }
@@ -24,5 +25,16 @@ namespace :recipes do
     created = review.call
     puts "Review: #{review.review_path}"
     puts "Cleanup: #{review.cleanup_path}#{created ? " (draft written)" : " (kept the existing file)"}"
+  end
+
+  desc "Load an export into an empty database, applying its cleanup.json (DIR=path)"
+  task import: :environment do
+    import = RecipeBook::Import.new(directory: default_directory.call)
+    counts = import.call
+    puts "Imported #{import.export_path} with #{import.cleanup_path}"
+    counts.each { |table, count| puts format("  %-26s %5d", table, count) }
+    import.warnings.each { |warning| puts "Warning: #{warning}" }
+  rescue RecipeBook::Import::Error => error
+    abort error.message
   end
 end

@@ -9,38 +9,28 @@ es:
       menu_not_found: "No se encontró el menú."
       assignment_not_found: "No se encontró una de las comidas programadas en este menú."
       stale_assignment: "La comida programada ha cambiado. Vuelve a cargar el menú e inténtalo de nuevo."
-      invalid_payload: "Envía dos asignaciones con IDs que sean números enteros positivos."
-      invalid_assignment_id: "Envía un ID de asignación positivo en la ruta."
-      invalid_replacement_payload: "Envía números enteros positivos para expected_meal_id y meal_id en el cuerpo JSON."
+      invalid_payload: "Envía dos asignaciones con IDs UUID."
+      invalid_assignment_id: "Envía un UUID de asignación en la ruta."
+      invalid_replacement_payload: "Envía UUIDs para expected_meal_id y meal_id en el cuerpo JSON."
       duplicate_assignment: "Cada asignación puede aparecer una sola vez por solicitud."
       invalid_swap: "Un intercambio debe cambiar de lugar dos comidas distintas en días diferentes."
       meal_not_found: "No se encontró la comida de reemplazo."
-      unassigned_slot: "Esta comida programada no tiene un horario confirmado."
       incompatible_meal_type: "La comida no está etiquetada para este horario."
       duplicate_daily_meal: "Una comida solo se puede programar una vez por día."
       meal_already_scheduled: "Esa comida ya está programada en este menú."
   menu:
     insufficient_meals: "No se puede completar el menú. Cada horario del día necesita una receta diferente y compatible."
-    no_scheduled_meal_types: "No se puede completar el menú. No hay horarios de comida configurados."
-    preference_notice: "Se programó %{meal} el %{weekday} para completar el menú; sus días preferidos son %{preferred}."
-  weekdays:
-    monday: "lunes"
-    tuesday: "martes"
-    wednesday: "miércoles"
-    thursday: "jueves"
-    friday: "viernes"
-    saturday: "sábado"
-    sunday: "domingo"
   errors:
     format: "%{attribute} %{message}"
     messages:
-      positive_integer: "debe ser un número entero positivo"
       less_than_or_equal_to: "debe ser menor o igual que %{count}"
       blank: "no puede estar en blanco"
       taken: "ya está en uso"
       required: "debe existir"
       not_a_number: "debe ser un número"
       greater_than: "debe ser mayor que %{count}"
+      in: "debe estar entre %{count}"
+      not_an_integer: "debe ser un número entero"
   support:
     array:
       words_connector: ", "
@@ -51,24 +41,30 @@ es:
       meal:
         servings: "Porciones"
         name: "Nombre"
-        description: "Descripción"
+        instructions: "Instrucciones"
+        recipe_url: "URL de la receta"
+        meal_types: "Tipos de comida"
         preferred_days: "Días preferidos"
         ingredients: "Ingredientes"
       ingredient:
         name: "Nombre"
         normalized_name: "Nombre"
         shopping_category: "Categoría de compra"
+        buy_by: "Forma de compra"
+        package_name: "Envase"
+        package_size: "Contenido del envase"
+        package_size_unit: "Unidad del contenido"
+        grams_per_piece: "Gramos por pieza"
+        grams_per_ml: "Gramos por ml"
       meal_ingredient:
         quantity: "Cantidad"
         ingredient_id: "Ingrediente"
         ingredient: "Ingrediente"
         unit: "Unidad"
         meal: "Comida"
-      day:
-        menu: "Menú"
-        weekday: "Día de la semana"
       menu:
         people_count: "Personas"
+        week_start: "Inicio de semana"
     errors:
       models:
         ingredient:
@@ -79,13 +75,20 @@ es:
           attributes:
             preferred_days:
               invalid_weekdays: "debe ser una lista de nombres de días de la semana"
-            meal_type_ids:
+            meal_types:
               unknown_meal_type: "contiene un tipo de comida desconocido"
             ingredients:
               invalid_array: "debe ser una lista"
               invalid_identity: "debe usar ingredient_id o name, pero no ambos"
               unknown_ingredient: "contiene un ingrediente desconocido"
               unknown_unit: "contiene una unidad desconocida"
-              legacy_package_contents: "usa ingredient_package para guardar el tamaño de compra"
-              invalid_package_contents: "requiere un envase, contenido válido y el ID del ingrediente si ya existe"
-              package_already_configured: "incluye un ingrediente con un tamaño de envase guardado. Puedes cambiarlo en Mis ingredientes"
+              invalid_quantity: "contiene una cantidad que no es un número positivo de hasta 1000000"
+              package_size_unknown: "cuenta envases de un ingrediente sin contenido del envase"
+        meal_ingredient:
+          attributes:
+            unit:
+              package_size_unknown: "cuenta envases de un ingrediente sin contenido del envase"
+        menu:
+          attributes:
+            week_start:
+              not_monday: "debe ser un lunes"

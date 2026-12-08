@@ -1,5 +1,0 @@
-# Reference rows that db/seeds.rb creates in development.
-<% %w[sunday monday tuesday wednesday thursday friday saturday].each do |name| %>
-<%= name %>:
-  name: <%= name %>
-<% end %>

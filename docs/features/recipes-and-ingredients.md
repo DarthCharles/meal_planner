@@ -90,5 +90,5 @@ Two optional amounts help the list convert recipe units:
 When recipe amounts cannot be converted to the chosen unit, the shopping list
 shows the ingredient by name without an amount.
 
-[Shopping profile API](../api.md#ingredient-shopping-profile) ·
+[Buying fields API](../api.md#buying-fields) ·
 [How quantities are calculated](../api.md#how-quantities-are-calculated)
