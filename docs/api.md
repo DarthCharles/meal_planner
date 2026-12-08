@@ -462,7 +462,8 @@ first schedules the fewest meals outside their preferred days, then repeats
 meals the fewest times, and then uses the fewest meals from nearby weeks. A
 meal planned in another menu one, two, or three weeks away costs 3, 2, or 1 per
 use; when generation replaces a week, the meals of the menu it replaces cost 4.
-Ties are broken at random.
+Ties are broken at random. [Menu generation](menu-generation.md) explains how
+the planner finds this schedule.
 
 A week has at most one menu. Generating replaces the week's menu, including its
 shopping checklist, and returns a menu with a new ID. Generation is atomic: a

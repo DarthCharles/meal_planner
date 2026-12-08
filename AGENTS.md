@@ -137,8 +137,9 @@ CI passed based only on a local run.
 The root `README.md` is the documentation index. It lists:
 
 - General guides: `docs/development.md` (setup, tests, scheduled generation),
-  `docs/api.md` (API reference), `docs/postman.md`, `docs/database.md`
-  (data model and ER diagram), and `docs/client.md` (client structure).
+  `docs/api.md` (API reference), `docs/menu-generation.md` (how the planner
+  works), `docs/postman.md`, `docs/database.md` (data model and ER diagram),
+  and `docs/client.md` (client structure).
 - Feature guides in `docs/features/`: weekly menus, recipes and ingredients,
   and shopping lists.
 
