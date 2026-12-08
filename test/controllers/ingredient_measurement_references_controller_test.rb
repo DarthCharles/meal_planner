@@ -25,7 +25,7 @@ class IngredientMeasurementReferencesControllerTest < ActionDispatch::Integratio
     [[], nil].each { |value| invalid_rows << [@reference.merge(source: value)] }
     invalid_rows.each do |references|
       put @path, params: { references: references }, as: :json
-      assert_response :unprocessable_entity
+      assert_response :unprocessable_content
       get @path, as: :json
       assert_equal saved, response.parsed_body["data"]
     end

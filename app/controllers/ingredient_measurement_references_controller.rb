@@ -9,7 +9,7 @@ class IngredientMeasurementReferencesController < ApplicationController
     references = IngredientMeasurementReferencesSaveService.new.call(ingredient: @ingredient, references: reference_params)
     render json: { data: references.sort_by(&:kind).map(&:configuration_json) }
   rescue ActiveRecord::RecordInvalid => error
-    render json: { errors: error.record.errors }, status: :unprocessable_entity
+    render json: { errors: error.record.errors }, status: :unprocessable_content
   end
 
   private

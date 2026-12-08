@@ -326,5 +326,3 @@ they came from is deleted.
 - the meal types `breakfast`, `lunch`, and `dinner`, with schedule orders 10,
   20, and 30;
 - every unit in the catalog.
-
-The seeds also add sample meals, ingredients, and menus for development.

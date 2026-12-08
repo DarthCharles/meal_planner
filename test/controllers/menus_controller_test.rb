@@ -4,10 +4,10 @@ require "test_helper"
 
 class MenusControllerTest < ActionDispatch::IntegrationTest
   test "generate returns 422 when insufficient meals" do
-    create_meal_pool_for_generate
+    create_generation_pool
     Meal.joins(:meal_types).where(meal_types: { description: "dinner" }).destroy_all
     post "/menus/generate", as: :json
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal I18n.t("menu.insufficient_meals"), response.parsed_body.fetch("errors")
   end
 
@@ -19,7 +19,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "generation returns the weekly menu and keeps it first on later reads" do
-    create_meal_pool_for_generate
+    create_generation_pool
     Menu.create!(from: Time.utc(2025, 3, 3), to: Time.utc(2025, 3, 9, 23, 59, 59))
 
     travel_to Time.utc(2026, 11, 9, 12) do
@@ -59,8 +59,8 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     future = Menu.create!(from: Time.utc(2026, 11, 25), to: Time.utc(2026, 12, 1))
     upcoming = Menu.create!(from: Time.utc(2026, 11, 30), to: Time.utc(2026, 12, 6))
     meal = Meal.create!(name: "Rice", description: "Steamed", servings: 1)
-    add_scheduled_meal(future, meal, weekday: "thursday")
-    add_scheduled_meal(upcoming, meal, weekday: "monday")
+    schedule_meal(future, meal, weekday: "thursday")
+    schedule_meal(upcoming, meal, weekday: "monday")
 
     travel_to Time.utc(2026, 11, 23, 0, 30) do
       get "/menus/home", params: { date: "2026-11-22" }
@@ -78,7 +78,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
   test "home rejects invalid dates and reports an empty library and history" do
     travel_to Time.utc(2026, 11, 22, 12)
     get "/menus/home", params: { date: "2026-02-30" }
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
 
     get "/menus/home", params: { date: "2026-11-22" }
     assert_response :ok
@@ -105,18 +105,15 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
   test "home and the full menu index batch recipe queries as history grows" do
     travel_to Time.utc(2026, 11, 16, 12)
     current = Menu.create!(from: Time.utc(2026, 11, 16), to: Time.utc(2026, 11, 22, 23, 59, 59))
-    Weekday.find_or_create_by!(name: "monday")
     first = Meal.create!(name: "Breakfast", description: "Steamed", servings: 1, preferred_days: ["monday"])
     second = Meal.create!(name: "Lunch", description: "Steamed", servings: 2)
-    breakfast = MealType.find_or_create_by!(description: "breakfast")
-    lunch = MealType.find_or_create_by!(description: "lunch")
-    breakfast.update!(schedule_order: 10)
-    lunch.update!(schedule_order: 20)
+    breakfast = meal_types(:breakfast)
+    lunch = meal_types(:lunch)
     first.meal_types << breakfast
     first.meal_ingredients.create!(ingredient: Ingredient.create!(name: "Rice"),
-      unit: Unit.find_or_create_by!(code: "g"), quantity: 100)
-    add_scheduled_meal(current, second, weekday: "monday", meal_type: lunch)
-    add_scheduled_meal(current, first, weekday: "monday", meal_type: breakfast)
+      unit: units(:g), quantity: 100)
+    schedule_meal(current, second, weekday: "monday", meal_type: lunch)
+    schedule_meal(current, first, weekday: "monday", meal_type: breakfast)
 
     home_path = "/menus/home?date=2026-11-16"
     home_before = count_selects { get home_path }
@@ -136,7 +133,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     12.times do |index|
       from = current.from - (index + 1).weeks
       archived = Menu.create!(from: from, to: from + 6.days)
-      add_scheduled_meal(archived, first, weekday: "monday", meal_type: breakfast)
+      schedule_meal(archived, first, weekday: "monday", meal_type: breakfast)
     end
 
     assert_equal home_before, count_selects { get home_path }
@@ -152,20 +149,20 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     [0, -1, 1.5, "2.5", "2people", nil, true, [], {}].each do |invalid|
       patch "/menus/#{menu.id}", params: { people_count: invalid },
         headers: { "Accept-Language" => "es" }, as: :json
-      assert_response :unprocessable_entity
+      assert_response :unprocessable_content
       assert_equal ["debe ser un número entero positivo"], response.parsed_body.dig("errors", "people_count")
       assert_equal 2, menu.reload.people_count
     end
   end
 
   test "invalid generation input does not replace the existing week" do
-    create_meal_pool_for_generate
+    create_generation_pool
     menu = Menu.create!(from: Time.utc(2026, 11, 16), to: Time.utc(2026, 11, 22), people_count: 2)
     travel_to Time.utc(2026, 11, 9, 12) do
       [0, 1.5, nil, [], {}, 2**63, (2**63).to_s].each do |invalid|
         assert_no_difference ["Menu.count", "Day.count", "DailyMeal.count"] do
           post "/menus/generate", params: { people_count: invalid }, as: :json
-          assert_response :unprocessable_entity
+          assert_response :unprocessable_content
           assert response.parsed_body.dig("errors", "people_count").present?
         end
         assert_equal 2, menu.reload.people_count
@@ -175,10 +172,10 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
 
   test "shopping list uses live recipe data and saved people count" do
     menu = Menu.create!(from: Time.utc(2026, 11, 16), to: Time.utc(2026, 11, 22), people_count: 4)
-    day = menu.days.create!(weekday: Weekday.find_or_create_by!(name: "monday"))
+    day = menu.days.create!(weekday: weekdays(:monday))
     meal = Meal.create!(name: "Rice", description: "Steamed", servings: 2)
     row = meal.meal_ingredients.create!(ingredient: Ingredient.create!(name: "Rice"),
-      unit: Unit.find_or_create_by!(code: "g") { |unit| unit.name = "grams" }, quantity: 100)
+      unit: units(:g), quantity: 100)
     day.daily_meals.create!(meal: meal)
 
     get "/menus/#{menu.id}/shopping_list", as: :json
@@ -214,11 +211,6 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
 
   private
 
-  def add_scheduled_meal(menu, meal, weekday:, meal_type: nil)
-    day = menu.days.find_or_create_by!(weekday: Weekday.find_or_create_by!(name: weekday))
-    day.daily_meals.create!(meal: meal, meal_type: meal_type)
-  end
-
   def count_selects
     queries = 0
     subscriber = ->(_name, _started, _finished, _id, payload) do
@@ -226,20 +218,5 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     end
     ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") { yield }
     queries
-  end
-
-  def create_meal_pool_for_generate
-    %w[monday tuesday wednesday thursday friday saturday sunday].each { |n| Weekday.find_or_create_by!(name: n) }
-    { "breakfast" => 10, "lunch" => 20, "dinner" => 30 }.each do |description, schedule_order|
-      MealType.find_or_create_by!(description: description).update!(schedule_order: schedule_order)
-    end
-    Meal.destroy_all
-    %w[breakfast lunch dinner].each do |type_name|
-      type = MealType.find_by!(description: type_name)
-      7.times do |i|
-        meal = Meal.create!(servings: 1, name: "#{type_name}_#{i}_#{SecureRandom.hex(2)}", description: "Desc", recipe_url: "")
-        meal.meal_types << type unless meal.meal_types.include?(type)
-      end
-    end
   end
 end

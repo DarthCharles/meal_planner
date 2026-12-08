@@ -2,7 +2,6 @@ require "test_helper"
 
 class IngredientShoppingProfilesControllerTest < ActionDispatch::IntegrationTest
   setup do
-    Unit::DEFAULTS.each { |code, name| Unit.find_or_create_by!(code: code, name: name) }
     @ingredient = Ingredient.create!(name: "Shopping ingredient")
     @path = "/ingredients/#{@ingredient.id}/shopping_profile"
   end
@@ -34,7 +33,7 @@ class IngredientShoppingProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body.dig("data", "package_quantity")
     assert_nil response.parsed_body.dig("data", "package_unit")
     put @path, params: { mode: "package", shopping_unit: "jar", package_quantity: 250 }, as: :json
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     get @path, as: :json
     assert_nil response.parsed_body.dig("data", "package_quantity")
   end
@@ -47,7 +46,7 @@ class IngredientShoppingProfilesControllerTest < ActionDispatch::IntegrationTest
       valid.merge(package_unit: []), valid.merge(package_quantity: "0.0000001"),
       valid.merge(package_quantity: "1000000001"), valid.merge(shopping_unit: "missing")].each do |invalid|
       put @path, params: invalid, headers: { "Accept-Language" => "es" }, as: :json
-      assert_response :unprocessable_entity
+      assert_response :unprocessable_content
       assert response.parsed_body["errors"].present?
       assert_not response.body.include?("Translation missing")
       get @path, as: :json
@@ -94,7 +93,7 @@ class IngredientShoppingProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     [[], true, "bad", {}, { quantity: 0 }, { quantity: "1e1000" }, { quantity: 272, reference_quantity: 0 }].each do |invalid|
       put @path, params: { mode: "bulk", shopping_unit: "kg", piece_weight: invalid }, as: :json
-      assert_response :unprocessable_entity
+      assert_response :unprocessable_content
       assert response.parsed_body.fetch("errors").key?("piece_weight")
       assert_equal "piece", @ingredient.reload.shopping_profile.mode
       assert_equal 60, @ingredient.measurement_references.find_by!(kind: "piece_weight").quantity

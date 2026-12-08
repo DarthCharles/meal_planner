@@ -18,11 +18,11 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
       assert_no_difference "Ingredient.count" do
         post "/ingredients", params: { name: name }, as: :json
       end
-      assert_response :unprocessable_entity
+      assert_response :unprocessable_content
       assert response.parsed_body.dig("errors", "name").present?
 
       put "/ingredients/#{other.id}", params: { name: name }, as: :json
-      assert_response :unprocessable_entity
+      assert_response :unprocessable_content
       assert response.parsed_body.dig("errors", "name").present?
       assert_equal "Catalog onion", other.reload.name
     end
@@ -31,7 +31,7 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
 
   test "renames a shared ingredient without changing recipe quantities or identity" do
     ingredient = Ingredient.create!(name: "Catalog tomato")
-    unit = Unit.find_or_create_by!(code: "g") { |record| record.name = "grams" }
+    unit = units(:g)
     meal = Meal.create!(servings: 1, name: "Soup", description: "Tomato soup")
     row = meal.meal_ingredients.create!(ingredient: ingredient, unit: unit, quantity: 150, preparation_note: "diced")
     patch "/ingredients/#{ingredient.id}", params: { name: "  Catalog cherry tomato  " }, as: :json
@@ -56,7 +56,7 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
 
   test "catalog lists every meal using an ingredient in name order" do
     ingredient = Ingredient.create!(name: "Usage onion")
-    unit = Unit.find_or_create_by!(code: "g") { |record| record.name = "grams" }
+    unit = units(:g)
     soup = Meal.create!(servings: 1, name: "Soup", description: "Onion soup")
     pasta = Meal.create!(servings: 1, name: "Pasta", description: "Onion pasta")
     [soup, pasta].each { |meal| meal.meal_ingredients.create!(ingredient: ingredient, unit: unit, quantity: 100) }
@@ -82,14 +82,14 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
 
   test "rejects deletion of an ingredient used by a meal and preserves the recipe" do
     ingredient = Ingredient.create!(name: "Used catalog onion")
-    unit = Unit.find_or_create_by!(code: "g") { |record| record.name = "grams" }
+    unit = units(:g)
     meal = Meal.create!(servings: 1, name: "Onion soup", description: "Soup with onions")
     row = meal.meal_ingredients.create!(ingredient: ingredient, unit: unit, quantity: 100, preparation_note: "diced")
 
     assert_no_difference ["Ingredient.count", "Meal.count", "MealIngredient.count"] do
       delete "/ingredients/#{ingredient.id}", as: :json
     end
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal "Cannot delete an ingredient used by meals. Remove it from those meals first.", response.parsed_body["errors"]
     assert_equal ingredient.id, row.reload.ingredient_id
     assert_equal 100, row.quantity
@@ -123,7 +123,7 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     ["seafood", "Congelados", "", nil].each do |invalid|
       patch "/ingredients/#{ingredient.id}", params: { name: "Unsaved name", shopping_category: invalid },
         headers: { "Accept-Language" => "es" }, as: :json
-      assert_response :unprocessable_entity
+      assert_response :unprocessable_content
       assert_equal ["no es una categoría de compra válida"], response.parsed_body.dig("errors", "shopping_category")
       assert_equal "Frozen broccoli", ingredient.reload.name
       assert_equal "produce", ingredient.shopping_category

@@ -4,7 +4,7 @@ require "minitest/mock"
 class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @menu = Menu.create!(from: Time.utc(2026, 12, 7), to: Time.utc(2026, 12, 13, 23, 59, 59), people_count: 2)
-    day = @menu.days.create!(weekday: Weekday.find_or_create_by!(name: "monday"))
+    day = @menu.days.create!(weekday: weekdays(:monday))
     @meal = Meal.create!(name: "Lunch", description: "Recipe", servings: 2)
     day.daily_meals.create!(meal: @meal)
     @path = "/menus/#{@menu.id}/shared_shopping_list"
@@ -41,11 +41,11 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
 
   test "starts once and preserves the live purchase snapshot through edits and ingredient deletion" do
     tuna = Ingredient.create!(name: "Tuna", shopping_category: "pantry")
-    g = unit("g")
-    tuna.create_shopping_profile!(mode: "package", shopping_unit: unit("can"), package_quantity: 140, package_unit: g)
+    g = units(:g)
+    tuna.create_shopping_profile!(mode: "package", shopping_unit: units(:can), package_quantity: 140, package_unit: g)
     tuna_row = @meal.meal_ingredients.create!(ingredient: tuna, unit: g, quantity: 280)
     oil = Ingredient.create!(name: "Oil", shopping_category: "pantry")
-    @meal.meal_ingredients.create!(ingredient: oil, unit: unit("ml"), quantity: 50)
+    @meal.meal_ingredients.create!(ingredient: oil, unit: units(:ml), quantity: 50)
     @meal.meal_ingredients.create!(ingredient: oil, unit: g, quantity: 10)
 
     get "/menus/#{@menu.id}/shopping_list"
@@ -131,7 +131,7 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     item_path = "#{@path}/items/#{item_id}"
     [{}, { checked: "true" }, { checked: 1 }, { checked: nil }, { checked: [true] }].each do |body|
       patch "#{item_path}?checked=true", params: body, as: :json
-      assert_response :unprocessable_entity
+      assert_response :unprocessable_content
       assert_equal({
         "code" => "invalid_shopping_check", "errors" => { "checked" => ["Select checked or unchecked."] }
       }, response.parsed_body)
@@ -196,10 +196,6 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
 
   def add_purchase
     eggs = Ingredient.create!(name: "Eggs", shopping_category: "dairy_eggs")
-    @meal.meal_ingredients.create!(ingredient: eggs, unit: unit("piece"), quantity: 6)
-  end
-
-  def unit(code)
-    Unit.find_or_create_by!(code: code, name: Unit::DEFAULTS.fetch(code))
+    @meal.meal_ingredients.create!(ingredient: eggs, unit: units(:piece), quantity: 6)
   end
 end

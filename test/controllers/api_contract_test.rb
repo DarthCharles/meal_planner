@@ -3,9 +3,9 @@ require "test_helper"
 # Cover the response shapes and write semantics consumed by API clients.
 class ApiContractTest < ActionDispatch::IntegrationTest
   setup do
-    @breakfast = MealType.find_or_create_by!(description: "breakfast")
-    @dinner = MealType.find_or_create_by!(description: "dinner")
-    @unit = Unit.find_or_create_by!(code: "piece") { |unit| unit.name = "pieces" }
+    @breakfast = meal_types(:breakfast)
+    @dinner = meal_types(:dinner)
+    @unit = units(:piece)
     @meal = Meal.create!(servings: 1, name: "Avena", description: "Con leche", recipe_url: nil)
     @meal.meal_types << @breakfast
   end
@@ -81,12 +81,12 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     assert_no_difference "Meal.count" do
       post "/meals", params: { servings: 1, name: "", description: "" }, as: :json
     end
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal ["can't be blank"], response.parsed_body.dig("errors", "name")
     assert_equal ["can't be blank"], response.parsed_body.dig("errors", "description")
 
     put "/meals/#{@meal.id}", params: { name: "" }, as: :json
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal ["can't be blank"], response.parsed_body.dig("errors", "name")
     assert_equal "Avena", @meal.reload.name
   end
@@ -97,7 +97,7 @@ class ApiContractTest < ActionDispatch::IntegrationTest
       [2**63, (2**63).to_s].each do |invalid|
         patch "/#{resource}/#{record.id}", params: { attribute => invalid },
           headers: { "Accept-Language" => "es" }, as: :json
-        assert_response :unprocessable_entity
+        assert_response :unprocessable_content
         assert_equal ["debe ser menor o igual que 9223372036854775807"],
           response.parsed_body.dig("errors", attribute.to_s)
         assert_equal 1, record.reload.public_send(attribute)
@@ -142,7 +142,7 @@ class ApiContractTest < ActionDispatch::IntegrationTest
 
   test "day creation and menu reads preserve nested ordering and UTC timestamps" do
     menu = Menu.create!(from: Time.utc(2026, 10, 26), to: Time.utc(2026, 11, 1, 23, 59, 59))
-    weekday = Weekday.find_or_create_by!(name: "monday")
+    weekday = weekdays(:monday)
     post "/days", params: {
       menu_id: menu.id, weekday_id: weekday.id
     }, as: :json
@@ -150,8 +150,6 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     day = response.parsed_body.fetch("data")
     assert_equal "monday", day.fetch("weekday")
     assert_equal [], day.fetch("meals")
-    @breakfast.update!(schedule_order: 10)
-    @dinner.update!(schedule_order: 30)
     untyped_meal = Meal.create!(servings: 1, name: "Sopa", description: "Verduras")
     untyped_assignment = DailyMeal.create!(day_id: day.fetch("id"), meal: untyped_meal)
     dinner = Meal.create!(servings: 1, name: "Tacos", description: "Verduras", meal_types: [@dinner])
@@ -187,10 +185,7 @@ class ApiContractTest < ActionDispatch::IntegrationTest
 
   test "day creation uses distinct eligible slots and retains meals without a slot" do
     menu = Menu.create!(from: Time.utc(2026, 10, 26), to: Time.utc(2026, 11, 1))
-    weekday = Weekday.find_or_create_by!(name: "monday")
-    @breakfast.update!(schedule_order: 10)
-    MealType.find_or_create_by!(description: "lunch").update!(schedule_order: 20)
-    @dinner.update!(schedule_order: 30)
+    weekday = weekdays(:monday)
     @meal.meal_types << @dinner
     breakfast_only = Meal.create!(name: "Eggs", description: "Scrambled", servings: 1, meal_types: [@breakfast])
     untagged = Meal.create!(name: "Snack", description: "Fruit", servings: 1)
@@ -207,7 +202,7 @@ class ApiContractTest < ActionDispatch::IntegrationTest
 
   test "invalid day returns association validation errors" do
     post "/days", params: {}, as: :json
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal ["must exist"], response.parsed_body.dig("errors", "menu")
     assert_equal ["must exist"], response.parsed_body.dig("errors", "weekday")
   end

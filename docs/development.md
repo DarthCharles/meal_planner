@@ -11,7 +11,6 @@ This guide covers setting up, running, testing, and deploying Meal Planner.
 - [Run API and client together](#run-api-and-client-together)
 - [Git hooks](#git-hooks)
 - [Tests](#tests)
-- [Sample data](#sample-data)
 - [Scheduled generation](#scheduled-generation)
 - [Deploy](#deploy)
 
@@ -47,10 +46,13 @@ bin/rails db:seed
 bin/rails server -b 127.0.0.1 -p 3000
 ```
 
-`db:prepare` creates the development database and loads the schema, or runs
-pending migrations on an existing database. `db:seed` adds the
-[reference data](database.md#reference-data) and sample data. The API listens
-on `http://127.0.0.1:3000`.
+`db:prepare` creates the development databases and loads their schemas, or
+runs pending migrations on an existing database. Development uses two SQLite
+databases: `db/development.sqlite3` for application data and
+`db/development_cable.sqlite3` for Action Cable messages. `db:seed` adds the
+[reference data](database.md#reference-data) and can run repeatedly; it never
+creates meals, ingredients, or menus. The API listens on
+`http://127.0.0.1:3000`.
 
 After changing the Ruby version or gems, stop any running server, select the
 pinned Ruby, run `bundle install`, and start the server again. A running
@@ -135,15 +137,15 @@ bundle exec rails test
 RAILS_ENV=test bundle exec rails zeitwerk:check
 ```
 
-Tests run in one worker. They create their own records, so the test database
-must start without sample data. To create or reset it:
+Tests run in one worker. Reference data (weekdays, meal types, units) comes
+from fixtures in `test/fixtures/`; tests create every other record, with the
+builders in `test/support/builders.rb`. Each test runs in a transaction, except
+the threaded shopping-list tests, which delete what they create. To create or
+reset the test database:
 
 ```bash
 RAILS_ENV=test bundle exec rails db:create db:schema:load
 ```
-
-Use `db:schema:load` rather than `db:prepare` here: `db:prepare` seeds a new
-database, and the seeded ingredients conflict with the ones tests create.
 
 ### Client
 
@@ -159,22 +161,6 @@ GitHub Actions runs two independent workflows on every push and pull request:
 | --- | --- |
 | `.github/workflows/rails-tests.yml` | Load the schema into a new test database, run `rails test`, run `zeitwerk:check` |
 | `.github/workflows/client-tests.yml` | From `client/`: `npm ci`, install Chromium, `npm run build`, `npx tsc -p tsconfig.tests.json`, `npm run test:browser` |
-
-## Sample data
-
-`bin/rails db:seed` can run repeatedly; it creates missing records and keeps
-existing ones. Besides the reference data, it adds:
-
-- sample meals for breakfast, lunch, and dinner, each with `servings` of 1 and
-  recipe rows;
-- shopping profiles for demonstration: tuna bought in 140 g cans and mayonnaise
-  in 390 g jars;
-- two measurement references, each with its source: mayonnaise at 13 g per
-  15 ml, from the product label, and a 148 g medium onion;
-- a menu for the current week with breakfast, lunch, and dinner on each day.
-  Days that already exist keep their meals.
-
-The container sizes are examples, not standard product sizes.
 
 ## Scheduled generation
 
@@ -210,8 +196,9 @@ This applies application migrations and creates the Cable database.
 Serve the API over HTTPS and route WebSocket upgrades at `/cable` to Rails. If
 the client is served from another origin, set `CLIENT_ORIGIN` to its exact
 origin, such as `https://meals.example.com`. Rails uses it for CORS and for
-Action Cable's origin check. Development uses Action Cable's in-process adapter
-and production uses Solid Cable. [Origins](api.md#origins)
+Action Cable's origin check. Development and production both use Solid Cable,
+so broadcasts from other processes, such as `bin/rake menu:generate`, reach
+connected clients. [Origins](api.md#origins)
 
 The API has no login. Keep both the HTTP endpoints and `/cable` behind the
 deployment's own access control.

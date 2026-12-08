@@ -27,7 +27,7 @@ class IngredientsController < ApplicationController
     ingredient.destroy!
     render json: { data: true }, status: :ok
   rescue ActiveRecord::DeleteRestrictionError, ActiveRecord::InvalidForeignKey
-    render json: { errors: I18n.t("api.ingredient_in_use") }, status: :unprocessable_entity
+    render json: { errors: I18n.t("api.ingredient_in_use") }, status: :unprocessable_content
   end
 
   private
@@ -37,7 +37,7 @@ class IngredientsController < ApplicationController
       render json: { data: ingredient.catalog_json }, status: status
     else
       errors = ingredient.errors.to_hash.transform_keys { |key| key == :normalized_name ? :name : key }
-      render json: { errors: errors }, status: :unprocessable_entity
+      render json: { errors: errors }, status: :unprocessable_content
     end
   end
 end

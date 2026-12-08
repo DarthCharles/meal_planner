@@ -77,6 +77,6 @@ class MealsController < ApplicationController
     MealSaveService.new(@meal, meal_params).call
     render json: { data: @meal }, status: :ok
   rescue ActiveRecord::RecordInvalid
-    render json: { errors: @meal.errors }, status: :unprocessable_entity
+    render json: { errors: @meal.errors }, status: :unprocessable_content
   end
 end

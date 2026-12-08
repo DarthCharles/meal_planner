@@ -5,22 +5,20 @@ require Rails.root.join("lib/recipe_book/review").to_s
 class RecipeBookTest < ActiveSupport::TestCase
   setup do
     @directory = Dir.mktmpdir("recipe-book")
-    Unit::DEFAULTS.each { |code, name| Unit.find_or_create_by!(code: code, name: name) }
-    %w[sunday monday tuesday wednesday thursday friday saturday].each { |name| Weekday.find_or_create_by!(name: name) }
-    @lunch = MealType.find_or_create_by!(description: "lunch") { |type| type.schedule_order = 20 }
-    @dinner = MealType.find_or_create_by!(description: "dinner") { |type| type.schedule_order = 30 }
+    @lunch = meal_types(:lunch)
+    @dinner = meal_types(:dinner)
 
     @onion = Ingredient.create!(name: "Cebolla", shopping_category: "produce")
-    @onion.create_shopping_profile!(mode: "piece", shopping_unit: unit("piece"))
+    @onion.create_shopping_profile!(mode: "piece", shopping_unit: units(:piece))
     @rice = Ingredient.create!(name: "Arroz")
     @meal = Meal.create!(name: "Arroz rojo", description: "Cook the rice.", servings: 4, recipe_url: "",
       meal_types: [@lunch], preferred_days: %w[friday])
-    @meal.meal_ingredients.create!(ingredient: @onion, quantity: BigDecimal("0.333333"), unit: unit("piece"), preparation_note: "", position: 0)
-    @meal.meal_ingredients.create!(ingredient: @rice, quantity: 200, unit: unit("g"), position: 1)
-    @meal.meal_ingredients.create!(ingredient: @rice, quantity: 1, unit: unit("cup"), position: 2)
+    @meal.meal_ingredients.create!(ingredient: @onion, quantity: BigDecimal("0.333333"), unit: units(:piece), preparation_note: "", position: 0)
+    @meal.meal_ingredients.create!(ingredient: @rice, quantity: 200, unit: units(:g), position: 1)
+    @meal.meal_ingredients.create!(ingredient: @rice, quantity: 1, unit: units(:cup), position: 2)
 
     @menu = Menu.create!(from: Time.utc(2026, 11, 30), to: Time.utc(2026, 12, 6, 23, 59, 59), people_count: 2)
-    @menu.days.create!(weekday: Weekday.find_by!(name: "monday")).daily_meals.create!(meal: @meal, meal_type: @lunch)
+    @menu.days.create!(weekday: weekdays(:monday)).daily_meals.create!(meal: @meal, meal_type: @lunch)
     list = ShoppingList.create!(menu: @menu, from: @menu.from, to: @menu.to, people_count: 2)
     list.items.create!(ingredient_id: @onion.id, name: "Cebolla", shopping_category: "produce", quantity: "1", unit: "piece",
       checked_at: Time.utc(2026, 12, 1, 10))
@@ -98,5 +96,4 @@ class RecipeBookTest < ActiveSupport::TestCase
 
   private
 
-  def unit(code) = Unit.find_by!(code: code)
 end

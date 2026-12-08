@@ -23,15 +23,15 @@ class LocalizationTest < ActionDispatch::IntegrationTest
   test "Spanish validation preserves field keys and rolls back invalid ingredients" do
     headers = { "Accept-Language" => "es" }
     post "/meals", params: { servings: 1, name: "", description: "" }, headers: headers, as: :json
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal ["no puede estar en blanco"], response.parsed_body.dig("errors", "name")
     assert_equal ["no puede estar en blanco"], response.parsed_body.dig("errors", "description")
 
     post "/meals", params: { servings: 1, name: "Sopa", description: "Caliente", preferred_days: ["lunes"] }, headers: headers, as: :json
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal ["debe ser una lista de nombres de días de la semana"], response.parsed_body.dig("errors", "preferred_days")
 
-    unit = Unit.find_or_create_by!(code: "piece") { |record| record.name = "pieces" }
+    unit = units(:piece)
     ingredient = Ingredient.create!(name: "Localized test ingredient")
     assert_no_difference ["Meal.count", "MealIngredient.count"] do
       post "/meals", params: { servings: 1, meal_type_ids: meal_type_ids,
@@ -40,14 +40,13 @@ class LocalizationTest < ActionDispatch::IntegrationTest
         ]
       }, headers: headers, as: :json
     end
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert response.parsed_body.dig("errors", "ingredients").present?
     assert_not response.body.include?("Translation missing")
   end
 
   test "Spanish requests preserve user content and reference identifiers" do
-    Weekday.find_or_create_by!(name: "monday")
-    type = MealType.find_or_create_by!(description: "breakfast")
+    type = meal_types(:breakfast)
     post "/meals", params: { servings: 1,
       name: "My oats", description: "Con canela", meal_type_ids: [type.id], preferred_days: ["monday"]
     }, headers: { "Accept-Language" => "es" }, as: :json
@@ -80,11 +79,10 @@ class LocalizationTest < ActionDispatch::IntegrationTest
   end
 
   test "generation failures are translated and preserve saved menus" do
-    MealType.find_or_create_by!(description: "lunch").update!(schedule_order: 20)
     Meal.destroy_all
     menu = Menu.create!(from: Time.utc(2026, 11, 9), to: Time.utc(2026, 11, 15))
     post "/menus/generate", headers: { "Accept-Language" => "es" }, as: :json
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal "No se puede completar el menú. Cada horario del día necesita una receta diferente y compatible.",
       response.parsed_body.fetch("errors")
     assert Menu.exists?(menu.id)

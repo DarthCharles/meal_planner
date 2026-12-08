@@ -19,10 +19,10 @@ class SharedShoppingListsController < ApplicationController
   end
 
   def update_item
-    checked = request.request_parameters["checked"]
+    checked = params[:checked]
     unless checked == true || checked == false
       code = :invalid_shopping_check
-      return render json: { code: code, errors: { checked: [error_message(code)] } }, status: :unprocessable_entity
+      return render json: { code: code, errors: { checked: [error_message(code)] } }, status: :unprocessable_content
     end
 
     item = service.check(menu_id: menu_id, item_id: path_id!(:item_id, :shopping_item_not_found), checked: checked)

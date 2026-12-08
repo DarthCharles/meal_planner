@@ -1,0 +1,10 @@
+# The unit catalog (Unit::STANDARD), as db/seeds.rb creates it in development.
+<% Unit::STANDARD.each do |code, (name, dimension, factor)| %>
+<%= code %>:
+  code: <%= code %>
+  name: <%= name %>
+  dimension: <%= dimension %>
+<% if factor %>
+  factor: <%= factor %>
+<% end %>
+<% end %>

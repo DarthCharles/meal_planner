@@ -2,10 +2,9 @@ require "test_helper"
 
 class MenuShoppingListServiceTest < ActiveSupport::TestCase
   setup do
-    Unit::DEFAULTS.each { |code, name| Unit.find_or_create_by!(code: code, name: name) }
     @menu = Menu.create!(from: Time.utc(2026, 11, 16), to: Time.utc(2026, 11, 22), people_count: 1)
-    @monday = @menu.days.create!(weekday: Weekday.find_or_create_by!(name: "monday"))
-    @tuesday = @menu.days.create!(weekday: Weekday.find_or_create_by!(name: "tuesday"))
+    @monday = @menu.days.create!(weekday: weekdays(:monday))
+    @tuesday = @menu.days.create!(weekday: weekdays(:tuesday))
   end
 
   test "mixed recipe measures produce one packaged grocery without asking for conversions" do
@@ -26,7 +25,7 @@ class MenuShoppingListServiceTest < ActiveSupport::TestCase
     meal = recipe(mayo, [[500, "g"]])
     @monday.daily_meals.create!(meal: meal)
     assert_name_only result[:items].sole, mayo
-    mayo.shopping_profile.update!(package_quantity: 250, package_unit: unit("g"))
+    mayo.shopping_profile.update!(package_quantity: 250, package_unit: units(:g))
     assert_equal ["jar", "2"], result[:items].sole.values_at(:unit, :quantity)
     assert_equal 500, meal.meal_ingredients.sole.quantity
   end
@@ -44,7 +43,7 @@ class MenuShoppingListServiceTest < ActiveSupport::TestCase
   test "piece counts ignore the remainder of stored six-decimal fractions" do
     onion = ingredient("Onion", mode: "piece", shopping_unit: "piece")
     meal = recipe(onion, [["0.666667", "piece"]])
-    wednesday = @menu.days.create!(weekday: Weekday.find_or_create_by!(name: "wednesday"))
+    wednesday = @menu.days.create!(weekday: weekdays(:wednesday))
     [@monday, @tuesday, wednesday].each { |day| day.daily_meals.create!(meal: meal) }
     assert_equal ["piece", "2", "2.0"], result[:items].sole.values_at(:unit, :quantity, :required_quantity)
   end
@@ -89,7 +88,7 @@ class MenuShoppingListServiceTest < ActiveSupport::TestCase
     tuna = Ingredient.create!(name: "Tuna")
     tomato = Ingredient.create!(name: "Tomato")
     meal = recipe(tuna, [[1, "can"], [10, "g"]])
-    meal.meal_ingredients.create!(ingredient: tomato, unit: unit("piece"), quantity: 2)
+    meal.meal_ingredients.create!(ingredient: tomato, unit: units(:piece), quantity: 2)
     @monday.daily_meals.create!(meal: meal)
     items = result[:items].index_by { |item| item[:ingredient_id] }
     assert_equal 2, items.size
@@ -103,7 +102,7 @@ class MenuShoppingListServiceTest < ActiveSupport::TestCase
     @monday.daily_meals.create!(meal: meal)
     assert_equal ["can", "2", "2.0"], result[:items].sole.values_at(:unit, :quantity, :required_quantity)
 
-    tuna.shopping_profile.update!(shopping_unit: unit("jar"), package_quantity: 100)
+    tuna.shopping_profile.update!(shopping_unit: units(:jar), package_quantity: 100)
     assert_equal ["jar", "2", "2.4"], result[:items].sole.values_at(:unit, :quantity, :required_quantity)
     assert_equal [1, 140], meal.meal_ingredients.ordered.pluck(:quantity)
 
@@ -116,7 +115,7 @@ class MenuShoppingListServiceTest < ActiveSupport::TestCase
     meal = recipe(tuna, [[1, "package"]])
     @monday.daily_meals.create!(meal: meal)
     assert_equal ["can", "1"], result[:items].sole.values_at(:unit, :quantity)
-    tuna.shopping_profile.update!(package_quantity: 140, package_unit: unit("g"))
+    tuna.shopping_profile.update!(package_quantity: 140, package_unit: units(:g))
     assert_equal ["can", "1"], result[:items].sole.values_at(:unit, :quantity)
     tuna.shopping_profile.destroy!
     assert_equal ["package", "1"], result[:items].sole.values_at(:unit, :quantity)
@@ -160,7 +159,7 @@ class MenuShoppingListServiceTest < ActiveSupport::TestCase
     flour = Ingredient.create!(name: "Flour")
     salt = Ingredient.create!(name: "Salt")
     meal = recipe(flour, [[1, "g"]], servings: 3)
-    meal.meal_ingredients.create!(ingredient: salt, unit: unit("g"), quantity: "0.000001")
+    meal.meal_ingredients.create!(ingredient: salt, unit: units(:g), quantity: "0.000001")
     @monday.daily_meals.create!(meal: meal)
     @tuesday.daily_meals.create!(meal: meal)
     assert_equal ["0.667", "0.001"], result[:items].map { |item| item[:quantity] }
@@ -179,7 +178,7 @@ class MenuShoppingListServiceTest < ActiveSupport::TestCase
     first = Ingredient.create!(name: "Zucchini", shopping_category: "produce")
     second = Ingredient.create!(name: "Apples", shopping_category: "frozen")
     meal = recipe(first, [[1, "g"]])
-    meal.meal_ingredients.create!(ingredient: second, unit: unit("g"), quantity: 1)
+    meal.meal_ingredients.create!(ingredient: second, unit: units(:g), quantity: 1)
     @monday.daily_meals.create!(meal: meal)
     assert_equal %w[Zucchini Apples], result[:items].map { |item| item[:name] }
     assert_equal ShoppingCategory.catalog, result[:categories]
@@ -197,10 +196,6 @@ class MenuShoppingListServiceTest < ActiveSupport::TestCase
     assert_nil item[:required_unit]
   end
 
-  def unit(code)
-    Unit.find_by!(code: code)
-  end
-
   def ingredient(name, **attributes)
     ingredient = Ingredient.create!(name: name)
     IngredientShoppingProfileSaveService.new.call(ingredient: ingredient, attributes: attributes)
@@ -215,7 +210,7 @@ class MenuShoppingListServiceTest < ActiveSupport::TestCase
   def recipe(ingredient, rows, servings: 1)
     meal = Meal.create!(name: "Recipe #{Meal.count}", description: "Test recipe", servings: servings)
     rows.each do |quantity, code|
-      meal.meal_ingredients.create!(ingredient: ingredient, quantity: quantity, unit: unit(code))
+      meal.meal_ingredients.create!(ingredient: ingredient, quantity: quantity, unit: units(code))
     end
     meal
   end

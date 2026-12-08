@@ -2,7 +2,7 @@ class MenuMealAssignmentService
   class Error < StandardError
     attr_reader :code, :status
 
-    def initialize(code, status = :unprocessable_entity)
+    def initialize(code, status = :unprocessable_content)
       @code = code
       @status = status
       super(code.to_s)

@@ -37,7 +37,7 @@ requires them.
 
 - `app/`: Rails models, controllers, services, and jobs.
 - `config/routes.rb`: API routes.
-- `db/migrate/`: database migrations; `db/seeds.rb` contains development data.
+- `db/migrate/`: database migrations; `db/seeds.rb` creates reference data.
 - `test/`: Rails unit, controller, service, and channel tests.
 - `lib/tasks/`: custom Rake tasks, including menu generation.
 - `client/src/`: React screens, API client, TypeScript types, and styles.

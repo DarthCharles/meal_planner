@@ -2,12 +2,11 @@ require "test_helper"
 
 class IngredientShoppingProfileTest < ActiveSupport::TestCase
   setup do
-    Unit::DEFAULTS.each { |code, name| Unit.find_or_create_by!(code: code, name: name) }
     @ingredient = Ingredient.create!(name: "Profile ingredient")
   end
 
   test "piece shopping does not require a fictional weight" do
-    profile = @ingredient.create_shopping_profile!(mode: "piece", shopping_unit: Unit.find_by!(code: "piece"))
+    profile = @ingredient.create_shopping_profile!(mode: "piece", shopping_unit: units(:piece))
     assert profile.valid?
     assert_empty @ingredient.measurement_references
   end

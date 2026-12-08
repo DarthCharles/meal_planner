@@ -6,16 +6,16 @@ class MenusController < ApplicationController
     menu = MenuGenerationService.new.call(week_start: week_start, **menu_params)
     render json: { data: menu }, status: :created
   rescue MenuGenerationService::InsufficientMealsError => e
-    render json: { errors: e.message }, status: :unprocessable_entity
+    render json: { errors: e.message }, status: :unprocessable_content
   rescue ActiveRecord::RecordInvalid => e
-    render json: { errors: e.record.errors }, status: :unprocessable_entity
+    render json: { errors: e.record.errors }, status: :unprocessable_content
   end
 
   def update
     if @menu.update(menu_params)
       render json: { data: @menu }
     else
-      render json: { errors: @menu.errors }, status: :unprocessable_entity
+      render json: { errors: @menu.errors }, status: :unprocessable_content
     end
   end
 
@@ -40,12 +40,11 @@ class MenusController < ApplicationController
   end
 
   def replace_with_unused_meal
-    body = request.request_parameters
     menu = MenuMealAssignmentService.new.replace_with_unused_meal(
       menu_id: params[:id],
       assignment_id: params[:assignment_id],
-      expected_meal_id: body["expected_meal_id"],
-      meal_id: body["meal_id"]
+      expected_meal_id: params[:expected_meal_id],
+      meal_id: params[:meal_id]
     )
     render json: { data: menu }
   rescue MenuMealAssignmentService::Error => e
@@ -92,15 +91,14 @@ class MenusController < ApplicationController
   end
 
   def assignment_payload
-    # Rails removes null array entries from params, which can turn an invalid batch into a replacement.
-    body = JSON.parse(request.raw_post.to_s)
-    body["assignments"] if body.is_a?(Hash)
-  rescue JSON::ParserError
-    nil
+    assignments = params[:assignments]
+    return assignments unless assignments.is_a?(Array)
+
+    assignments.map { |entry| entry.is_a?(ActionController::Parameters) ? entry.to_unsafe_h : entry }
   end
 
   def render_invalid_home_date
-    render json: { errors: I18n.t("api.invalid_menu_date") }, status: :unprocessable_entity
+    render json: { errors: I18n.t("api.invalid_menu_date") }, status: :unprocessable_content
   end
 
   def find_menu

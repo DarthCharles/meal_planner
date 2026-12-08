@@ -10,7 +10,7 @@ class DaysController < ApplicationController
       @day.save!
       render json: { data: @day }, status: :ok
     else
-      render json: { errors: @day.errors }, status: :unprocessable_entity
+      render json: { errors: @day.errors }, status: :unprocessable_content
     end
   end
 end

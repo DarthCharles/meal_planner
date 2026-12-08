@@ -16,7 +16,7 @@ repository root with `bin/dev` and open `http://127.0.0.1:5173/`. The
 
 ## General documentation
 
-- [Development guide](docs/development.md) covers requirements, setup, running both servers, Git hooks, tests, sample data, scheduled generation, and deployment.
+- [Development guide](docs/development.md) covers requirements, setup, running both servers, Git hooks, tests, scheduled generation, and deployment.
 - [API reference](docs/api.md) covers every endpoint's request, response, and errors, and how shopping quantities are calculated.
 - [Postman](docs/postman.md) covers the request collection and its run order.
 - [Database model](docs/database.md) covers the ER diagram, each table's columns and rules, and what deleting a record removes.

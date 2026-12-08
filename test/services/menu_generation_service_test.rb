@@ -6,8 +6,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
   include ActionCable::TestHelper
 
   setup do
-    create_weekdays_and_meal_types
-    create_meals_for_generation
+    create_generation_pool
   end
 
   test "creates a seven-day menu with 21 distinct meals when the pool allows" do
@@ -25,7 +24,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
   end
 
   test "small pools repeat meals to complete a week" do
-    create_meals_for_generation(breakfast_count: 1, lunch_count: 1, dinner_count: 1)
+    create_generation_pool(breakfast: 1, lunch: 1, dinner: 1)
     menu = MenuGenerationService.new.call(week_start: Date.new(2025, 3, 3))
     assert_equal 21, menu.days.sum { |day| day.daily_meals.count }
     assert_empty menu.generation_notices
@@ -34,8 +33,8 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
   test "generation reads slot order from the database and preserves historical slot types" do
     week_start = Date.new(2025, 3, 3)
     previous = MenuGenerationService.new.call(week_start: week_start)
-    lunch = MealType.find_by!(description: "lunch")
-    dinner = MealType.find_by!(description: "dinner")
+    lunch = meal_types(:lunch)
+    dinner = meal_types(:dinner)
     previous_day = previous.days.first
     previous_lunch = previous_day.daily_meals.find_by!(meal_type: lunch)
     extra = MealType.create!(description: "extra", schedule_order: 15)
@@ -112,7 +111,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
 
     menu = MenuGenerationService.new.call(week_start: Date.new(2025, 3, 3))
     menu.days.includes(:weekday, :daily_meals).each do |day|
-      lunch = day.daily_meals.find_by!(meal_type: MealType.lunch).meal
+      lunch = day.daily_meals.find_by!(meal_type: meal_types(:lunch)).meal
       if %w[friday saturday sunday].include?(day.weekday.name)
         assert_equal pizza.id, lunch.id
       else
@@ -144,9 +143,9 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
 
   test "global planning preserves an unrestricted meal for another meal time" do
     Meal.destroy_all
-    breakfast = MealType.find_by!(description: "breakfast")
-    lunch = MealType.find_by!(description: "lunch")
-    dinner = MealType.find_by!(description: "dinner")
+    breakfast = meal_types(:breakfast)
+    lunch = meal_types(:lunch)
+    dinner = meal_types(:dinner)
     shared = Meal.create!(servings: 1, name: "Shared", description: "Flexible", meal_types: [breakfast, lunch])
     Meal.create!(servings: 1, name: "Breakfast", description: "Morning", meal_types: [breakfast])
     Meal.create!(servings: 1, name: "Dinner", description: "Evening", meal_types: [dinner])
@@ -175,7 +174,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     existing = MenuGenerationService.new.call(week_start: week_start)
     list, item = save_checked_purchase(existing)
     checked_at = item.checked_at
-    Weekday.find_by!(name: "monday").update!(name: "invalid")
+    weekdays(:monday).update!(name: "invalid")
     assert_no_broadcasts(ShoppingListChannel.broadcasting_for(existing.id)) do
       assert_no_difference ["Menu.count", "Day.count", "DailyMeal.count", "ShoppingList.count", "ShoppingListItem.count"] do
         assert_raises(ActiveRecord::RecordNotFound) do
@@ -196,25 +195,5 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     item = list.items.create!(ingredient_id: 1, name: "Rice", shopping_category: "pantry", quantity: "100",
       unit: "g", checked_at: Time.utc(2025, 3, 3, 12))
     [list, item]
-  end
-
-  def create_weekdays_and_meal_types
-    %w[monday tuesday wednesday thursday friday saturday sunday].each do |name|
-      Weekday.find_or_create_by!(name: name)
-    end
-    { "breakfast" => 10, "lunch" => 20, "dinner" => 30 }.each do |description, schedule_order|
-      MealType.find_or_create_by!(description: description).update!(schedule_order: schedule_order)
-    end
-  end
-
-  def create_meals_for_generation(breakfast_count: 7, lunch_count: 7, dinner_count: 7)
-    Meal.destroy_all
-    { breakfast: breakfast_count, lunch: lunch_count, dinner: dinner_count }.each do |type_name, count|
-      type = MealType.find_by!(description: type_name.to_s)
-      count.times do |i|
-        meal = Meal.create!(servings: 1, name: "#{type_name}_meal_#{i}_#{SecureRandom.hex(2)}", description: "Description #{i}", recipe_url: "")
-        meal.meal_types << type unless meal.meal_types.include?(type)
-      end
-    end
   end
 end

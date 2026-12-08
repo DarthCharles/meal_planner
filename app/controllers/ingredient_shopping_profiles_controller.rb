@@ -14,7 +14,7 @@ class IngredientShoppingProfilesController < ApplicationController
     profile = IngredientShoppingProfileSaveService.new.call(ingredient: @ingredient, attributes: attributes)
     render json: { data: profile.configuration_json }
   rescue ActiveRecord::RecordInvalid => error
-    render json: { errors: error.record.errors }, status: :unprocessable_entity
+    render json: { errors: error.record.errors }, status: :unprocessable_content
   end
 
   def destroy

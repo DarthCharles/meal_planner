@@ -3,24 +3,24 @@ require "test_helper"
 class MenuMealAssignmentServiceTest < ActiveSupport::TestCase
   setup do
     @menu = Menu.create!(from: Time.utc(2026, 11, 16), to: Time.utc(2026, 11, 22))
-    @monday = @menu.days.create!(weekday: Weekday.find_or_create_by!(name: "monday"))
-    @tuesday = @menu.days.create!(weekday: Weekday.find_or_create_by!(name: "tuesday"))
+    @monday = @menu.days.create!(weekday: weekdays(:monday))
+    @tuesday = @menu.days.create!(weekday: weekdays(:tuesday))
     @rice = create_meal("Rice", "breakfast", "lunch")
     @soup = create_meal("Soup", "breakfast", "lunch")
-    @lunch = @monday.daily_meals.create!(meal: @rice, meal_type: MealType.lunch)
-    @breakfast = @tuesday.daily_meals.create!(meal: @soup, meal_type: MealType.breakfast)
+    @lunch = @monday.daily_meals.create!(meal: @rice, meal_type: meal_types(:lunch))
+    @breakfast = @tuesday.daily_meals.create!(meal: @soup, meal_type: meal_types(:breakfast))
   end
 
   test "checks compatibility in both directions before updating a swap" do
-    @rice.meal_types = [MealType.find_by!(description: "lunch")]
+    @rice.meal_types = [meal_types(:lunch)]
 
     assert_rejected :incompatible_meal_type, edit(@lunch, @soup), edit(@breakfast, @rice)
     assert_original_meals
   end
 
   test "checks untouched slots on each destination day for duplicates" do
-    monday_extra = @monday.daily_meals.create!(meal: @soup, meal_type: MealType.breakfast)
-    tuesday_extra = @tuesday.daily_meals.create!(meal: @rice, meal_type: MealType.lunch)
+    monday_extra = @monday.daily_meals.create!(meal: @soup, meal_type: meal_types(:breakfast))
+    tuesday_extra = @tuesday.daily_meals.create!(meal: @rice, meal_type: meal_types(:lunch))
     swap = [edit(@lunch, @soup), edit(@breakfast, @rice)]
 
     assert_rejected :duplicate_daily_meal, *swap
@@ -33,7 +33,7 @@ class MenuMealAssignmentServiceTest < ActiveSupport::TestCase
   end
 
   test "requires two-entry requests to exchange different meals across days" do
-    same_day = @monday.daily_meals.create!(meal: @soup, meal_type: MealType.breakfast)
+    same_day = @monday.daily_meals.create!(meal: @soup, meal_type: meal_types(:breakfast))
     assert_rejected :invalid_swap, edit(@lunch, @soup), edit(same_day, @rice)
     same_day.destroy!
 
@@ -65,12 +65,6 @@ class MenuMealAssignmentServiceTest < ActiveSupport::TestCase
 
   private
 
-  def create_meal(name, *types)
-    meal = Meal.create!(name: name, description: "Recipe", servings: 1)
-    meal.meal_types = types.map { |type| MealType.find_or_create_by!(description: type) }
-    meal
-  end
-
   def edit(slot, meal)
     { "assignment_id" => slot.id, "expected_meal_id" => slot.meal_id, "meal_id" => meal.id }
   end
@@ -80,7 +74,7 @@ class MenuMealAssignmentServiceTest < ActiveSupport::TestCase
       MenuMealAssignmentService.new.call(menu_id: @menu.id, assignments: assignments)
     end
     assert_equal code, error.code
-    assert_equal :unprocessable_entity, error.status
+    assert_equal :unprocessable_content, error.status
   end
 
   def assert_original_meals

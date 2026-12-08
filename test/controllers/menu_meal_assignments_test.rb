@@ -5,22 +5,19 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
     notices = [{ "meal_name" => "Rice", "weekday" => "monday", "preferred_days" => ["friday"] }]
     @menu = Menu.create!(from: Time.utc(2026, 11, 16), to: Time.utc(2026, 11, 22, 23, 59, 59),
       generation_notices: notices)
-    @monday = @menu.days.create!(weekday: Weekday.find_or_create_by!(name: "monday"))
-    @tuesday = @menu.days.create!(weekday: Weekday.find_or_create_by!(name: "tuesday"))
+    @monday = @menu.days.create!(weekday: weekdays(:monday))
+    @tuesday = @menu.days.create!(weekday: weekdays(:tuesday))
     @rice = create_meal("Rice", "breakfast", "lunch")
     @soup = create_meal("Soup", "lunch", "breakfast")
-    @breakfast_type = MealType.find_by!(description: "breakfast")
-    @lunch_type = MealType.find_by!(description: "lunch")
-    @breakfast_type.update!(schedule_order: 10)
-    @lunch_type.update!(schedule_order: 20)
+    @breakfast_type = meal_types(:breakfast)
+    @lunch_type = meal_types(:lunch)
     @slot = @monday.daily_meals.create!(meal: @rice, meal_type: @lunch_type)
     @path = "/menus/#{@menu.id}/meal_assignments"
   end
 
   test "replacement updates full reads and the shopping list while keeping the occupied lunch slot" do
-    add_ingredient(@rice, "White rice", 100)
-    add_ingredient(@soup, "Carrot", 150)
-    Weekday.find_or_create_by!(name: "sunday")
+    add_recipe_row(@rice, "White rice", 100)
+    add_recipe_row(@soup, "Carrot", 150)
     @soup.update!(preferred_days: ["sunday"])
 
     get "/menus/#{@menu.id}"
@@ -56,7 +53,7 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
   end
 
   test "a lunch created through the days API can be replaced in its saved slot" do
-    wednesday = Weekday.find_or_create_by!(name: "wednesday")
+    wednesday = weekdays(:wednesday)
     lunch = create_meal("Pasta", "lunch")
     post "/days", params: { id: @monday.id, menu_id: @menu.id, weekday_id: wednesday.id, meal_ids: [lunch.id] }, as: :json
     assert_response :ok
@@ -78,8 +75,8 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
     @tuesday.daily_meals.create!(meal: @soup, meal_type: @breakfast_type)
     unused = create_meal("Pasta", "lunch")
     create_meal("Oatmeal", "breakfast")
-    add_ingredient(@rice, "White rice", 100)
-    add_ingredient(unused, "Pasta", 150)
+    add_recipe_row(@rice, "White rice", 100)
+    add_recipe_row(unused, "Pasta", 150)
     path = "#{@path}/#{@slot.id}"
 
     get "#{path}/replacement_candidates"
@@ -125,7 +122,7 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
   test "replacement requires numeric JSON meal IDs and an assignment in the requested menu" do
     post "#{@path}/#{@slot.id}/replace_with_unused_meal",
       params: { expected_meal_id: @rice.id.to_s, meal_id: @soup.id }, as: :json
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal "invalid_replacement_payload", response.parsed_body.fetch("code")
 
     other_menu = Menu.create!(from: @menu.from, to: @menu.to)
@@ -142,8 +139,8 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
 
   test "cross-day swap preserves assignment metadata and shopping totals and rejects a replay" do
     other_slot = @tuesday.daily_meals.create!(meal: @soup, meal_type: @breakfast_type)
-    add_ingredient(@rice, "White rice", 100)
-    add_ingredient(@soup, "Carrot", 150)
+    add_recipe_row(@rice, "White rice", 100)
+    add_recipe_row(@soup, "Carrot", 150)
     original_list = shopping_list
     swap = { assignments: [edit(@slot, @soup), edit(other_slot, @rice)] }
 
@@ -195,7 +192,7 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
 
   test "invalid batches return 422 and leave occupied slots alone" do
     patch @path
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal "invalid_payload", response.parsed_body.fetch("code")
 
     valid = edit(@slot, @soup)
@@ -204,28 +201,17 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
 
     invalid.each do |assignments|
       patch @path, params: { assignments: assignments }, as: :json
-      assert_response :unprocessable_entity
+      assert_response :unprocessable_content
       assert_equal "invalid_payload", response.parsed_body.fetch("code")
     end
 
     patch @path, params: { assignments: [valid, valid] }, as: :json
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
     assert_equal "duplicate_assignment", response.parsed_body.fetch("code")
     assert_equal @rice.id, @slot.reload.meal_id
   end
 
   private
-
-  def create_meal(name, *types)
-    meal = Meal.create!(name: name, description: "Recipe", servings: 1)
-    meal.meal_types = types.map { |type| MealType.find_or_create_by!(description: type) }
-    meal
-  end
-
-  def add_ingredient(meal, name, quantity)
-    unit = Unit.find_or_create_by!(code: "g") { |record| record.name = "grams" }
-    meal.meal_ingredients.create!(ingredient: Ingredient.create!(name: name), unit: unit, quantity: quantity)
-  end
 
   def edit(slot, meal)
     { assignment_id: slot.id, expected_meal_id: slot.meal_id, meal_id: meal.id }

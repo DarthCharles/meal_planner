@@ -2,8 +2,6 @@ require "test_helper"
 
 class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
   setup do
-    Unit::DEFAULTS.each { |code, name| Unit.find_or_create_by!(code: code) { |unit| unit.name = name } }
-    %w[monday friday].each { |name| Weekday.find_or_create_by!(name: name) }
   end
 
   test "lists the shared ingredient catalog in normalized name order" do
@@ -42,10 +40,10 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
   test "invalid ingredient rows return field errors and roll back the entire update" do
     egg = Ingredient.create!(name: "Egg")
     meal = Meal.create!(servings: 1, name: "Breakfast", description: "Original", preferred_days: ["monday"])
-    breakfast = MealType.create!(description: "breakfast")
-    dinner = MealType.create!(description: "dinner")
+    breakfast = meal_types(:breakfast)
+    dinner = meal_types(:dinner)
     meal.meal_types = [breakfast]
-    original = meal.meal_ingredients.create!(ingredient: egg, quantity: 2, unit: Unit.find_by!(code: "piece"))
+    original = meal.meal_ingredients.create!(ingredient: egg, quantity: 2, unit: units(:piece))
     invalid_rows = [
       { ingredient_id: -1, quantity: 1, unit: "g" },
       { ingredient_id: egg.id, name: "Egg", quantity: 1, unit: "g" },
@@ -66,7 +64,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
           ]
         }, as: :json
       end
-      assert_response :unprocessable_entity
+      assert_response :unprocessable_content
       assert response.parsed_body.dig("errors", "ingredients").present?
       assert_equal "Breakfast", meal.reload.name
       assert_equal ["monday"], meal.preferred_days
@@ -82,13 +80,13 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
         ingredients: [{ name: "New draft", quantity: 1, unit: "g" }, { name: "Invalid", quantity: -1, unit: "g" }]
       }, as: :json
     end
-    assert_response :unprocessable_entity
+    assert_response :unprocessable_content
   end
 
   test "an empty ingredient array clears the recipe" do
     meal = Meal.create!(servings: 1, name: "Breakfast", description: "Egg")
     meal.meal_type_ids = meal_type_ids
-    meal.meal_ingredients.create!(ingredient: Ingredient.create!(name: "Egg"), quantity: 2, unit: Unit.find_by!(code: "piece"))
+    meal.meal_ingredients.create!(ingredient: Ingredient.create!(name: "Egg"), quantity: 2, unit: units(:piece))
     put "/meals/#{meal.id}", params: { ingredients: [] }, as: :json
     assert_response :ok
     assert_empty meal.reload.meal_ingredients
@@ -97,7 +95,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
   test "rejects non-array ingredients" do
     [nil, "Egg", { name: "Egg" }, ["Egg"]].each do |ingredients|
       post "/meals", params: { servings: 1, name: "Breakfast", description: "Egg", meal_type_ids: meal_type_ids, ingredients: ingredients }, as: :json
-      assert_response :unprocessable_entity
+      assert_response :unprocessable_content
       assert response.parsed_body.dig("errors", "ingredients").present?
     end
   end
