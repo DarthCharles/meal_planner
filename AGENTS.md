@@ -17,7 +17,9 @@ requires them.
   entry points, dependencies, and backend CI/setup files.
 - Before client work, read [client instructions](client/AGENTS.md), even when
   starting from the repository root. The client agent owns `client/` and
-  `docs/client.md`.
+  `docs/client.md`. Feature guides under `docs/features/` are shared: the
+  agent that changes a workflow updates its guide, and the coordinating agent
+  assigns them when both sides change.
 - For work spanning both sides, the coordinating agent defines the API contract
   and acceptance criteria, assigns backend and client work to their respective
   agents when delegating, and verifies the combined result. Give each agent
@@ -41,7 +43,10 @@ requires them.
 - `client/src/`: React screens, API client, TypeScript types, and styles.
 - `client/tests/`: Playwright browser tests and shared API fixtures.
 - `client/playwright.config.ts`: browser projects and test server configuration.
-- `docs/`: database, API, client, and development documentation.
+- `docs/`: development, API, Postman, database, and client guides at the top
+  level; workflow guides in `docs/features/`; implementation plans in
+  `docs/plans/`; agent instructions in `docs/agents/`; the Postman collection
+  in `docs/postman/`; shared API fixtures in `docs/fixtures/`.
 
 ## Shared development guidelines
 
@@ -51,14 +56,47 @@ requires them.
   apply its semantic tokens and typography roles directly to components. See
   [DESIGN.md](DESIGN.md) and the [client instructions](client/AGENTS.md).
 - Update the relevant file under `docs/` when changing routes, data models,
-  or setup, or when adding or changing a client workflow. Routine styling
+  or setup, or when adding or changing a workflow. Routine styling
   tweaks and behavior-preserving refactors require no documentation update.
+  When a route or request changes, update its `docs/api.md` section, the
+  affected feature guide, and the Postman collection together.
+- Write documentation as a reference, following
+  [Documentation style](#documentation-style). Start each page under `docs/`
+  with a link back to the [documentation index](README.md), and list new pages there.
+- Put a new feature's design in `docs/plans/` with a status line such as
+  **Status: proposed.** When the work lands, update the status with the
+  commits and point to the feature guide that now describes the behavior.
 - Do not commit secrets, local `.env` files, generated `client/dist/` output,
   `node_modules/`, or generated Playwright reports and test results.
 
 To run both development servers after installing their dependencies, use
 `bin/dev` from the repository root. Runtime requirements, area-specific commands,
 and implementation rules live in the backend and client instructions above.
+
+## Documentation style
+
+Documentation describes what the system does now, for a reader who was not part
+of the conversation that produced it.
+
+- Describe current behavior in the present tense. Leave out how it used to work,
+  what was removed or renamed, and whether a change was breaking or needed a
+  migration; Git history and commit messages record that.
+- Leave out session reports: which checks ran or were skipped, what remains to
+  review, or what a collection or fixture was tested against. Report those in
+  the conversation or the commit message.
+- Use names a new reader can find in the code or the docs. Milestone labels
+  such as `BE2` or `FE1` belong only in `docs/plans/`.
+- State what the system does. Add a negative statement only when a reader would
+  otherwise reasonably expect the opposite, and do not answer questions nobody
+  reading the page would ask.
+- Keep one home for each fact. `docs/api.md` owns request and response
+  contracts and the rules that determine response values; feature guides own
+  user workflows; `docs/client.md` owns client structure; `docs/database.md`
+  owns the schema. Link instead of repeating.
+- In `docs/api.md`, document each endpoint with its method and path, request
+  fields, a response example, and its errors in tables. Add new coded errors to
+  the [error code table](docs/api.md#error-codes).
+- Verify every statement against the code before writing it.
 
 ## Verification expectations
 
@@ -96,8 +134,14 @@ CI passed based only on a local run.
 
 ## Documentation references
 
-- `README.md`: setup and high-level project overview.
-- `docs/development.md`: local development workflow and scheduled generation.
-- `docs/api.md`: API reference.
-- `docs/database.md`: database model and ER diagram.
-- `docs/client.md`: client structure and current flows.
+The root `README.md` is the documentation index. It lists:
+
+- General guides: `docs/development.md` (setup, tests, scheduled generation),
+  `docs/api.md` (API reference), `docs/postman.md`, `docs/database.md`
+  (data model and ER diagram), and `docs/client.md` (client structure).
+- Feature guides in `docs/features/`: weekly menus, recipes and ingredients,
+  and shopping lists.
+- Plans in `docs/plans/`, with their status.
+
+Run `/maintain-docs` to audit the documentation and the Postman collection
+against the code.

@@ -1,279 +1,330 @@
 # Database model
 
-The application models shared menus, recipes, ingredients, measurement references,
-and buying presentations. It has no authentication or ownership.
+[Project documentation](../README.md)
 
-## Relationships
+The API stores its data in SQLite. There are no users or ownership columns:
+every record is shared. `db/schema.rb` is the authoritative definition; this
+page explains what each table means and how records depend on each other.
+
+| Environment | Database file |
+| --- | --- |
+| Development | `db/development.sqlite3` |
+| Test | `db/test.sqlite3` |
+| Production | `production.sqlite3`, plus `production_cable.sqlite3` for Action Cable messages, in `SQLITE_DATABASE_DIRECTORY` (default `db/`) |
+
+- [Diagram](#diagram)
+- [Recipes](#recipes)
+- [Ingredients and units](#ingredients-and-units)
+- [Menus](#menus)
+- [Shopping lists](#shopping-lists)
+- [Deleting records](#deleting-records)
+- [Reference data](#reference-data)
+
+## Diagram
+
+Every table also has `created_at` and `updated_at`, except `meal_preferred_days`.
 
 ```mermaid
 erDiagram
-  MENUS ||--o| SHOPPING_LISTS : snapshots
-  SHOPPING_LISTS ||--o{ SHOPPING_LIST_ITEMS : contains
-  MENUS ||--o{ DAYS : "has many"
-  WEEKDAYS ||--o{ DAYS : "belongs to"
-  DAYS ||--o{ DAILY_MEALS : "has many"
-  MEALS ||--o{ DAILY_MEALS : "has many"
+  MEALS ||--o{ MEAL_MEAL_TYPES : "tagged with"
+  MEAL_TYPES ||--o{ MEAL_MEAL_TYPES : tags
   MEALS ||--o{ MEAL_PREFERRED_DAYS : prefers
-  WEEKDAYS ||--o{ MEAL_PREFERRED_DAYS : identifies
-  MEALS }o--o{ MEAL_TYPES : "many-to-many via meal_meal_types"
-  MEAL_TYPES |o--o{ DAILY_MEALS : identifies_slot
+  WEEKDAYS ||--o{ MEAL_PREFERRED_DAYS : "preferred on"
   MEALS ||--o{ MEAL_INGREDIENTS : contains
-  INGREDIENTS ||--o{ MEAL_INGREDIENTS : used_in
+  INGREDIENTS ||--o{ MEAL_INGREDIENTS : "used in"
   UNITS ||--o{ MEAL_INGREDIENTS : measures
-  INGREDIENTS ||--o| INGREDIENT_SHOPPING_PROFILES : configures
-  INGREDIENTS ||--o{ INGREDIENT_MEASUREMENT_REFERENCES : describes
-  UNITS ||--o{ INGREDIENT_SHOPPING_PROFILES : measures
-  UNITS ||--o{ INGREDIENT_SHOPPING_PROFILES : package_contents
-
-  INGREDIENT_SHOPPING_PROFILES {
-    int id PK
-    int ingredient_id FK "unique, not null"
-    string mode "bulk, piece, package"
-    int shopping_unit_id FK "not null"
-    decimal package_quantity "optional for packages"
-    int package_unit_id FK "optional for packages"
-  }
-
-  INGREDIENT_MEASUREMENT_REFERENCES {
-    int id PK
-    int ingredient_id FK "not null"
-    string kind "density or piece_weight; unique per ingredient"
-    decimal quantity "grams; positive"
-    decimal reference_quantity "ml or pieces; positive; default 1"
-    string source "not null"
-    string description "not null"
-    boolean approximate "default true, not null"
-  }
-
-  MENUS {
-    int id PK
-    datetime from "not null"
-    datetime to "not null"
-    json generation_notices "default [], not null"
-    int people_count "default 1, positive, not null"
-    datetime created_at
-    datetime updated_at
-  }
-
-  SHOPPING_LISTS {
-    int id PK
-    int menu_id FK "unique, required"
-    datetime from "required"
-    datetime to "required"
-    int people_count "positive, required"
-    json meals_without_ingredients "array, default []"
-    datetime created_at
-    datetime updated_at
-  }
-
-  SHOPPING_LIST_ITEMS {
-    int id PK
-    int shopping_list_id FK "required"
-    int ingredient_id "captured source ID, unique per list"
-    string name "required"
-    string shopping_category "required"
-    string quantity "decimal string or null"
-    string unit "null for name-only items"
-    json presentation "object or null"
-    datetime checked_at "null when unchecked"
-    datetime created_at
-    datetime updated_at
-  }
-
-  DAYS {
-    int id PK
-    int menu_id FK "not null, unique with weekday_id"
-    int weekday_id FK "not null"
-    datetime created_at
-    datetime updated_at
-  }
-
-  WEEKDAYS {
-    int id PK
-    string name "not null, unique"
-    datetime created_at
-    datetime updated_at
-  }
-
-  DAILY_MEALS {
-    int id PK
-    int day_id FK "not null"
-    int meal_id FK "not null"
-    int meal_type_id FK "nullable scheduled type"
-    datetime created_at
-    datetime updated_at
-  }
+  INGREDIENTS ||--o| INGREDIENT_SHOPPING_PROFILES : "bought as"
+  UNITS ||--o{ INGREDIENT_SHOPPING_PROFILES : "shopping unit"
+  UNITS |o--o{ INGREDIENT_SHOPPING_PROFILES : "contents unit"
+  INGREDIENTS ||--o{ INGREDIENT_MEASUREMENT_REFERENCES : "converted by"
+  MENUS ||--o{ DAYS : contains
+  WEEKDAYS ||--o{ DAYS : names
+  DAYS ||--o{ DAILY_MEALS : "has slots"
+  MEALS ||--o{ DAILY_MEALS : fills
+  MEAL_TYPES |o--o{ DAILY_MEALS : "slot type"
+  MENUS ||--o| SHOPPING_LISTS : "shopped with"
+  SHOPPING_LISTS ||--o{ SHOPPING_LIST_ITEMS : contains
 
   MEALS {
     int id PK
-    string name "not null"
-    string description "not null"
+    string name
+    string description
     string recipe_url
-    int servings "explicit, positive, not null"
-    datetime created_at
-    datetime updated_at
+    int servings
   }
-
-  MEAL_PREFERRED_DAYS {
-    int id PK
-    int meal_id FK "not null, unique with weekday_id"
-    int weekday_id FK "not null"
-  }
-
   MEAL_TYPES {
     int id PK
-    string description "not null, unique"
-    int schedule_order "nullable"
-    datetime created_at
-    datetime updated_at
+    string description UK
+    int schedule_order
   }
-
+  MEAL_MEAL_TYPES {
+    int id PK
+    int meal_id FK
+    int meal_type_id FK
+  }
+  MEAL_PREFERRED_DAYS {
+    int id PK
+    int meal_id FK
+    int weekday_id FK
+  }
+  WEEKDAYS {
+    int id PK
+    string name UK
+  }
   INGREDIENTS {
     int id PK
-    string name "not null"
-    string normalized_name "not null, unique"
-    string shopping_category "default uncategorized, not null, constrained code"
-    datetime created_at
-    datetime updated_at
+    string name
+    string normalized_name UK
+    string shopping_category
   }
-
-  MEAL_INGREDIENTS {
-    int id PK
-    int meal_id FK "not null"
-    int ingredient_id FK "not null"
-    decimal quantity "not null"
-    int unit_id FK "not null"
-    string preparation_note
-    int position "default 0"
-    datetime created_at
-    datetime updated_at
-  }
-
   UNITS {
     int id PK
-    string code "not null, unique"
-    string name "not null"
-    string dimension "mass, volume, count, package"
-    decimal factor "factor to canonical unit; null for packages"
-    datetime created_at
-    datetime updated_at
+    string code UK
+    string name
+    string dimension
+    decimal factor
+  }
+  MEAL_INGREDIENTS {
+    int id PK
+    int meal_id FK
+    int ingredient_id FK
+    int unit_id FK
+    decimal quantity
+    string preparation_note
+    int position
+  }
+  INGREDIENT_SHOPPING_PROFILES {
+    int id PK
+    int ingredient_id FK,UK
+    string mode
+    int shopping_unit_id FK
+    decimal package_quantity
+    int package_unit_id FK
+  }
+  INGREDIENT_MEASUREMENT_REFERENCES {
+    int id PK
+    int ingredient_id FK
+    string kind
+    decimal quantity
+    decimal reference_quantity
+    string source
+    string description
+    boolean approximate
+  }
+  MENUS {
+    int id PK
+    datetime from
+    datetime to
+    int people_count
+    json generation_notices
+  }
+  DAYS {
+    int id PK
+    int menu_id FK
+    int weekday_id FK
+  }
+  DAILY_MEALS {
+    int id PK
+    int day_id FK
+    int meal_id FK
+    int meal_type_id FK
+  }
+  SHOPPING_LISTS {
+    int id PK
+    int menu_id FK,UK
+    datetime from
+    datetime to
+    int people_count
+    json meals_without_ingredients
+  }
+  SHOPPING_LIST_ITEMS {
+    int id PK
+    int shopping_list_id FK
+    int ingredient_id
+    string name
+    string shopping_category
+    string quantity
+    string unit
+    json presentation
+    datetime checked_at
   }
 ```
 
-## Summary
+Decimal quantities use 18 digits with 6 decimal places and must be greater than
+0 and at most 1000000000, enforced by check constraints.
 
-- `Menu` has many `Day` records, one for each weekday.
-- `Menu.people_count` is a positive integer defaulting to 1. `Meal.servings`
-  explicitly records the positive number of people served by its stored quantities;
-  new recipes have no implicit serving count. Changing counts does not rewrite quantities.
-- Shopping lists use `quantity × people_count ÷ servings` for every scheduled
-  occurrence, accumulate before rounding, and do not subtract pantry stock.
-  They display calculable package counts, piece counts, or bulk quantities.
-  Ingredients whose totals cannot be fully converted appear by name only.
-  See the [shopping list API](api.md#shopping-lists) for display rules.
-- Starting shopping creates a `ShoppingList` for the menu and captures the
-  purchases in `ShoppingListItem` rows. The list also stores the date range,
-  people count, and recipes missing ingredients. Checks update the item's
-  `checked_at`. The captured ingredient ID survives deletion of its source.
-- SQLite cascades menu deletion to its shopping list and the list's items.
-  Regeneration performs those deletes in the menu replacement transaction.
-- Production Action Cable stores transient notifications in a separate SQLite
-  database. The app database holds the saved checklist and its checkmarks.
-- `Day` belongs to a `Menu` and a `Weekday`.
-- `Day` has many `Meal` records through `DailyMeal`.
-- `DailyMeal.meal_type_id` identifies the saved slot type. A `null` type marks
-  an assignment without a confirmed slot. The migration maps historical
-  positions to breakfast, lunch, and dinner IDs. It leaves repeated
-  position-`0` assignments untyped. On a day with no saved lunch or dinner
-  position, a single position-`0` assignment is treated as breakfast only
-  if the recipe still has a breakfast tag. The removal of the original
-  positions is irreversible.
-- `MealType.schedule_order` controls meal order for both generated and saved
-  days, with meal-type ID breaking ties. A `null` schedule order keeps a type
-  available as a recipe tag and places any existing meals with that type
-  after the configured slots.
-- `Meal` has many `MealType` records through `MealMealType`.
-- A meal can belong to more than one type, such as breakfast and dinner.
-- `MealPreferredDay` joins meals to preferred `Weekday` records. No rows means
-  Any day. These preferences guide automatic generation and apply across the
-  meal's types. They do not prevent assignments on other days.
-- `Menu.generation_notices` stores generation snapshots in the existing JSON
-  array. New entries are objects with `meal_name`, `weekday`, and
-  `preferred_days`; the API renders these as localized strings. Historical
-  string entries remain supported, including translation of the original
-  English notice template. Reading another language does not modify storage.
-- Seeded meal types are `breakfast`, `lunch`, and `dinner`.
-- `Meal` has many `Ingredient` records through `MealIngredient`.
-- `MealIngredient` stores the quantity, unit, preparation note, and display order.
-- Units are selected from the structured `Unit` catalog instead of free text.
-- Repeated ingredient rows are permitted in one recipe; quantities accumulate by
-  ingredient ID while row notes and order remain independent.
-- `Unit` stores a fixed standard's dimension and factor to g, ml, or pieces.
-  Culinary volumes use 5 ml teaspoons, 15 ml tablespoons, and 240 ml cups.
-  Package units have no universal factor. Model validation protects the standard.
-- `IngredientMeasurementReference` stores a measured ratio, with at most one
-  density and one piece weight per ingredient. `quantity` is grams;
-  `reference_quantity` is ml for density or whole pieces for piece weight.
-  Ratios use exact rational division during calculation, not a rounded density.
-  Sources, descriptions, and approximation flags document each reference.
-  The buying-profile API can update the piece-weight reference atomically with
-  the profile. New weights get internal provenance; unchanged ratios retain
-  existing metadata. No duplicate weight column is added to shopping profiles.
-- `IngredientShoppingProfile` independently selects bulk, piece, or package
-  buying. A package may store a content quantity and mass/volume/count unit;
-  both fields may be null. When supplied they must form a valid pair.
-  It is not a cooking conversion. Deleting a profile retains the ingredient's
-  measurement references; deleting an unused ingredient removes both.
-- Recipe packages store a count and their selected container unit. The buying
-  container and its size come from `IngredientShoppingProfile`. The migration preserves
-  conflicting historical sizes as exact direct measurements before removing
-  the old contents columns.
-  Updating a shopping presentation changes the contents used to calculate package
-  rows. These rows also allow unknown contents. Direct recipe measurements keep
-  their original quantities.
-- Missing dimension bridges produce one name-only checklist item. Original
-  quantities remain stored in recipe rows; no conversion is invented and no
-  reference configuration is required. Existing reference records are retained,
-  but the client has no measurement-reference form. Preparation notes do not
-  automatically apply cooking or peeling yields.
-- The measurement rebuild removes legacy equivalences, base units, and `round_up`.
-  It clears disposable recipe ingredient rows and installs the standard catalog.
-  Seeds recreate sample recipe rows and documented example references.
+## Recipes
 
-## Constraints
+### `meals`
 
-The schema enforces required foreign keys and prevents duplicate relationships:
+A recipe.
 
-- One weekday can appear only once within a menu.
-- A meal cannot be added twice to the same day.
-- Each preferred weekday can occur only once per meal, with foreign keys to both records.
-- An ingredient name is unique after trimming and lowercasing.
-- Ingredients may repeat within a meal; the meal/ingredient index is nonunique.
-- Meal ingredient units must reference the unit catalog.
-- Weekday names and meal type descriptions are unique.
-- Recipe servings and menu people counts must be non-null positive integers,
-  enforced by model validations and SQLite check constraints.
-- Each ingredient has at most one shopping profile and one reference per kind.
-- Each menu has at most one saved shopping list, with one item per captured
-  ingredient ID. The quantity and unit must both be present or both be null.
-- Measurement quantities and recipe quantities are positive, at most 1000000000,
-  stored to six decimal places, and must remain positive after storage rounding.
-- Profile modes, reference kinds, unit dimensions, positive factors, and package
-  content field consistency have database constraints. Cross-table compatibility
-  of unit dimensions is validated by models.
+| Column | Rules |
+| --- | --- |
+| `name`, `description` | Required |
+| `recipe_url` | Optional; defaults to an empty string |
+| `servings` | Required positive integer: the number of people the recipe's quantities serve |
 
-## Shopping categories
+### `meal_types`
 
-`ingredients.shopping_category` is a non-null string with default `uncategorized`.
-Both a database check constraint and model validation restrict it to the ordered
-codes in `ShoppingCategory`: `produce`, `meat`, `deli`, `dairy_eggs`,
-`bakery_tortillas`, `pantry`, `frozen`, `uncategorized`. Categories describe grocery
-departments and belong to shared ingredients, independently of recipes and optional
-shopping profiles. No category table or translated labels are stored.
+The times of day a meal can fill, such as breakfast.
 
-The category migration assigns the reviewed existing catalog by normalized name,
-including canned tuna/corn and packaged sauces to pantry, broccoli and Pulled pork
-BBQ Kowi to frozen, and spinach to produce. Unrecognized names remain uncategorized.
-This is a one-time backfill; future ingredients default to uncategorized and are
-classified explicitly through ingredient editing. Renaming preserves their category.
-English and Spanish display labels live in the client translation catalogs.
+| Column | Rules |
+| --- | --- |
+| `description` | Required and unique. The API returns it as the meal type's name. |
+| `schedule_order` | Optional. Types with a value get a slot on every generated day, in ascending order. Types without one can tag meals but get no slot. |
+
+### `meal_meal_types`
+
+Tags a meal with a meal type. Each pair is unique.
+
+### `meal_preferred_days`
+
+Records a weekday the generator prefers for a meal. Each pair is unique. A meal
+with no rows can be scheduled on any day without a notice.
+
+### `weekdays`
+
+The seven days, by lowercase English `name`, which is unique.
+
+## Ingredients and units
+
+### `ingredients`
+
+The shared ingredient catalog.
+
+| Column | Rules |
+| --- | --- |
+| `name` | Required; trimmed before saving |
+| `normalized_name` | Lowercase `name`; unique, so names are unique ignoring case |
+| `shopping_category` | One of `produce`, `meat`, `deli`, `dairy_eggs`, `bakery_tortillas`, `pantry`, `frozen`, `uncategorized`. Defaults to `uncategorized`. |
+
+### `units`
+
+The fixed unit catalog. The model accepts only the codes and definitions listed
+in [`GET /units`](api.md#get-units).
+
+| Column | Rules |
+| --- | --- |
+| `code` | Unique unit code, such as `g` or `can` |
+| `name` | English plural, such as `grams` |
+| `dimension` | `mass`, `volume`, `count`, or `package` |
+| `factor` | Amount of the canonical unit (`g`, `ml`, or `piece`) in one unit. `NULL` exactly when `dimension` is `package`. |
+
+### `meal_ingredients`
+
+One row of a recipe.
+
+| Column | Rules |
+| --- | --- |
+| `meal_id`, `ingredient_id`, `unit_id` | Required references |
+| `quantity` | Required decimal quantity, in `unit_id` |
+| `preparation_note` | Optional text such as `diced` |
+| `position` | Display order within the meal; defaults to 0 |
+
+The same ingredient can appear in several rows of one meal.
+
+### `ingredient_shopping_profiles`
+
+How an ingredient is bought. At most one per ingredient.
+
+| Column | Rules |
+| --- | --- |
+| `mode` | `bulk`, `piece`, or `package` |
+| `shopping_unit_id` | Required. `g`, `kg`, `ml`, or `l` for bulk; `piece` for piece; a container unit for package. |
+| `package_quantity`, `package_unit_id` | Contents of one container. Both `NULL`, or both set on a package profile with a unit of `g`, `kg`, `ml`, `l`, or `piece`. |
+
+The database checks `mode` and the pairing of the contents columns; the model
+checks which units each mode accepts.
+
+### `ingredient_measurement_references`
+
+Ratios that let shopping lists convert one ingredient between grams, millilitres,
+and pieces. At most one of each `kind` per ingredient.
+
+| Column | Rules |
+| --- | --- |
+| `kind` | `density`: `quantity` grams per `reference_quantity` millilitres. `piece_weight`: `quantity` grams per `reference_quantity` pieces. |
+| `quantity`, `reference_quantity` | Required decimal quantities; `reference_quantity` defaults to 1 |
+| `source`, `description` | Required text explaining where the ratio comes from |
+| `approximate` | Required boolean, default `true`. Shopping list items that use an approximate reference are marked approximate. |
+
+## Menus
+
+### `menus`
+
+One week of meals.
+
+| Column | Rules |
+| --- | --- |
+| `from`, `to` | Required. Monday 00:00:00 and Sunday 23:59:59 UTC for generated menus. |
+| `people_count` | Positive integer, default 1 |
+| `generation_notices` | JSON array, default `[]`. Each entry is an object with `meal_name`, `weekday`, and `preferred_days`, captured at generation for a meal scheduled outside its preferred days. The API renders each entry as a sentence in the request language. An entry stored as a string is returned as stored, or translated when it matches the English notice sentence. |
+
+Generation keeps one menu per week by replacing any menu that starts in the
+same week.
+
+### `days`
+
+A weekday within a menu. Each menu has at most one day per weekday.
+
+### `daily_meals`
+
+A slot: one meal scheduled on a day. The API calls its ID `assignment_id`.
+
+| Column | Rules |
+| --- | --- |
+| `day_id`, `meal_id` | Required. A meal appears at most once per day. |
+| `meal_type_id` | The slot's meal type, or `NULL` for a meal without a confirmed slot |
+
+The API orders a day's slots by the meal type's `schedule_order`, then
+`meal_type_id`, then slot ID, with untyped slots last.
+
+## Shopping lists
+
+### `shopping_lists`
+
+The saved checklist for a menu, created when shopping starts. At most one per
+menu.
+
+| Column | Rules |
+| --- | --- |
+| `menu_id` | Required and unique |
+| `from`, `to`, `people_count` | The menu's values when shopping started |
+| `meals_without_ingredients` | JSON array of `{id, name}` for scheduled meals that had no recipe rows |
+
+### `shopping_list_items`
+
+One purchase on a saved checklist. The columns copy the calculated shopping
+list item, so later changes to recipes or ingredients do not alter them.
+
+| Column | Rules |
+| --- | --- |
+| `ingredient_id` | The source ingredient's ID, unique within a list. It has no foreign key, so the item survives the ingredient's deletion. |
+| `name`, `shopping_category` | Required |
+| `quantity`, `unit` | Display quantity as a decimal string and its unit code. Both `NULL` or both set. |
+| `presentation` | JSON object copied from the ingredient's shopping profile, or `NULL` |
+| `checked_at` | When the item was checked, or `NULL` while unchecked |
+
+## Deleting records
+
+| Deleting | Also deletes | Blocked when |
+| --- | --- | --- |
+| A menu | Its days and slots; its shopping list and items (database cascade) | — |
+| A meal | Its recipe rows, meal type tags, preferred days, and slots in every menu | — |
+| An ingredient | Its shopping profile and measurement references | Any recipe row uses it |
+| A unit | — | Any recipe row or shopping profile uses it |
+
+Saved shopping list items keep their copied values when the meal or ingredient
+they came from is deleted.
+
+## Reference data
+
+`bin/rails db:seed` creates the reference rows if they are missing:
+
+- the seven weekdays;
+- the meal types `breakfast`, `lunch`, and `dinner`, with schedule orders 10,
+  20, and 30;
+- every unit in the catalog.
+
+The seeds also add sample meals, ingredients, and menus for development.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-20T15:38:32.485603+00:00",
+  "generatedAt": "2026-12-08T06:04:13+00:00",
   "title": "Design System: Comal",
   "extensions": {
     "colorMeta": {
@@ -188,33 +188,33 @@
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Empty Menu Hero",
-        "purpose": "Fluid heading in the empty menu hero."
-      },
       "headline": {
-        "displayName": "Section Heading",
-        "purpose": "Section headings; today’s overview increases from 32px to 36px at tablet width."
+        "displayName": "Screen Title",
+        "purpose": "Fraunces screen titles such as My Meals and Saved Menus; Home sections use 28px and Today's heading 28px rising to 36px from tablet width."
       },
       "day-title": {
-        "displayName": "Day Heading",
-        "purpose": "Fraunces headings in weekly day cards."
+        "displayName": "Day Title",
+        "purpose": "Day names on weekly cards."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "DM Sans general text; supporting copy uses smaller sizes."
+        "purpose": "Field values, meal names, and running text, at body size on every viewport."
       },
       "label": {
-        "displayName": "Control Label",
-        "purpose": "Medium-weight control text; small controls use 12px."
+        "displayName": "Label",
+        "purpose": "Field and group labels and control text (Greda text-label)."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Hints, optional markers, validation messages, metadata, and meal-time labels (Greda text-caption)."
       },
       "eyebrow": {
         "displayName": "Eyebrow",
-        "purpose": "Compact uppercase metadata with increased tracking where implemented."
+        "purpose": "Small uppercase kickers above dialog and page titles."
       },
       "receipt": {
         "displayName": "Shopping Receipt",
-        "purpose": "Shopping list only; increases to 14px at tablet width."
+        "purpose": "Shopping receipt only; quantities use tabular numerals."
       }
     },
     "shadows": [
@@ -226,12 +226,12 @@
       {
         "name": "raised",
         "value": "0 8px 24px hsl(var(--base-black) / 0.12)",
-        "purpose": "Primary buttons, floating navigation, popovers, and receipt paper."
+        "purpose": "Primary buttons and receipt paper."
       },
       {
         "name": "dialog",
         "value": "0 24px 70px hsl(var(--base-black) / 0.24)",
-        "purpose": "Dialog panels."
+        "purpose": "Dialogs and drawers."
       }
     ],
     "motion": [
@@ -248,7 +248,7 @@
       {
         "name": "shimmer",
         "value": "1.4s infinite",
-        "purpose": "Existing skeleton loading animation; preserve reduced-motion handling."
+        "purpose": "Skeleton loading shimmer; stops under reduced motion."
       }
     ],
     "breakpoints": [
@@ -275,7 +275,7 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Primary Button extracted from the existing Comal interface.",
+      "description": "Primary action: Terracotta fill that darkens on hover.",
       "html": "<button class=\"ds-button-primary\" type=\"button\">Plan my week</button>",
       "css": ".ds-button-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:hsl(var(--primary, 18 68% 31%));color:hsl(var(--primary-foreground, 32 32% 94%));font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:var(--shadow, 0 8px 24px hsl(26 20% 16% / 0.12));cursor:pointer}.ds-button-primary:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-primary:hover{background:hsl(var(--primary-hover, 18 68% 28%));}.ds-button-primary:focus-visible{outline:2px solid hsl(var(--primary, 18 68% 31%));outline-offset:2px}.ds-button-primary:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-primary:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-primary:active{transform:none}}"
     },
@@ -283,7 +283,7 @@
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Secondary Button extracted from the existing Comal interface.",
+      "description": "Secondary action and filled supporting controls.",
       "html": "<button class=\"ds-button-secondary\" type=\"button\">Add a meal</button>",
       "css": ".ds-button-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:hsl(var(--secondary, 32 22% 86%));color:hsl(var(--foreground, 26 20% 16%));font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:var(--shadow-sm, 0 1px 2px hsl(26 20% 16% / 0.08));cursor:pointer}.ds-button-secondary:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-secondary:hover{background:hsl(var(--secondary, 32 22% 86%) / 0.8);}.ds-button-secondary:focus-visible{outline:2px solid hsl(var(--primary, 18 68% 31%));outline-offset:2px}.ds-button-secondary:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-secondary:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-secondary:active{transform:none}}"
     },
@@ -291,7 +291,7 @@
       "name": "Outline Button",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "Outline Button extracted from the existing Comal interface.",
+      "description": "Outline action; also the resting state of filter and day toggles.",
       "html": "<button class=\"ds-button-outline\" type=\"button\">Retry</button>",
       "css": ".ds-button-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border:1px solid hsl(var(--border, 30 14% 39%));border-radius:var(--radius,12px);background:hsl(var(--surface-primary, 32 32% 94%));color:hsl(var(--foreground, 26 20% 16%));font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:var(--shadow-sm, 0 1px 2px hsl(26 20% 16% / 0.08));cursor:pointer}.ds-button-outline:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-outline:hover{background:hsl(var(--accent, 18 44% 84%));}.ds-button-outline:focus-visible{outline:2px solid hsl(var(--primary, 18 68% 31%));outline-offset:2px}.ds-button-outline:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-outline:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-outline:active{transform:none}}"
     },
@@ -299,7 +299,7 @@
       "name": "Ghost Button",
       "kind": "button",
       "refersTo": "button-ghost",
-      "description": "Ghost Button extracted from the existing Comal interface.",
+      "description": "Quiet action and non-current menu choices; clay fill on hover.",
       "html": "<button class=\"ds-button-ghost\" type=\"button\">Edit</button>",
       "css": ".ds-button-ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:transparent;color:inherit;font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:none;cursor:pointer}.ds-button-ghost:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-ghost:hover{background:hsl(var(--accent, 18 44% 84%));}.ds-button-ghost:focus-visible{outline:2px solid hsl(var(--primary, 18 68% 31%));outline-offset:2px}.ds-button-ghost:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-ghost:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-ghost:active{transform:none}}"
     },
@@ -307,7 +307,7 @@
       "name": "Link Button",
       "kind": "button",
       "refersTo": "button-link",
-      "description": "Link Button extracted from the existing Comal interface.",
+      "description": "Inline action text that underlines on hover.",
       "html": "<button class=\"ds-button-link\" type=\"button\">View recipes</button>",
       "css": ".ds-button-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:transparent;color:hsl(var(--primary, 18 68% 31%));font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:none;cursor:pointer}.ds-button-link:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-link:hover{background:transparent;text-decoration:underline;text-underline-offset:4px;}.ds-button-link:focus-visible{outline:2px solid hsl(var(--primary, 18 68% 31%));outline-offset:2px}.ds-button-link:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-link:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-link:active{transform:none}}"
     },
@@ -315,87 +315,93 @@
       "name": "Search Field",
       "kind": "input",
       "refersTo": "input-search",
-      "description": "Search Field extracted from the existing Comal interface.",
+      "description": "Full-width collection search on raised cream, 44px tall.",
       "html": "<input class=\"ds-search\" type=\"search\" aria-label=\"Search meals\" placeholder=\"Search meals\">",
-      "css": ".ds-search{width:100%;height:36px;padding:4px 12px;border:1px solid hsl(var(--border, 30 14% 39%));border-radius:var(--radius,12px);background:hsl(var(--card, 32 38% 97%));color:hsl(var(--foreground, 26 20% 16%));font:400 16px/1.5 \"DM Sans\", sans-serif;box-shadow:var(--shadow-sm, 0 1px 2px hsl(26 20% 16% / 0.08));transition:border-color var(--duration,150ms)}.ds-search::placeholder{color:hsl(var(--text-muted, 28 12% 31%))}.ds-search[aria-invalid=\"true\"]{border-color:hsl(var(--destructive, 6.512 57.848% 35%))}.ds-search:disabled{opacity:.5;cursor:not-allowed}.ds-search:focus-visible{outline:2px solid hsl(var(--primary, 18 68% 31%));outline-offset:2px}@media(min-width:768px){.ds-search{font-size:14px}}"
+      "css": ".ds-search{width:100%;min-height:44px;padding:4px 12px;border:1px solid hsl(var(--border, 30 14% 39%));border-radius:var(--radius,12px);background:hsl(var(--card, 32 38% 97%));color:hsl(var(--foreground, 26 20% 16%));font:400 16px/1.5 \"DM Sans\", sans-serif;box-shadow:var(--shadow-sm, 0 1px 2px hsl(26 20% 16% / 0.08));transition:border-color var(--duration,150ms)}.ds-search::placeholder{color:hsl(var(--text-muted, 28 12% 31%))}.ds-search[aria-invalid=\"true\"]{border-color:hsl(var(--destructive, 6.512 57.848% 35%))}.ds-search:disabled{opacity:.5;cursor:not-allowed}.ds-search:focus-visible{outline:2px solid hsl(var(--primary, 18 68% 31%));outline-offset:2px}"
     },
     {
       "name": "Breakfast Badge",
       "kind": "chip",
       "refersTo": "meal-type-breakfast",
-      "description": "Breakfast Badge extracted from the existing Comal interface.",
+      "description": "Noninteractive meal-time badge on Today's hero; lunch uses tan and dinner reverses to dark brown.",
       "html": "<span class=\"ds-badge\">Breakfast</span>",
-      "css": ".ds-badge{display:inline-flex;align-items:center;padding:4px 6px;border:0;border-radius:5px;background:hsl(var(--surface-tertiary, 90 20.40816% 80.78431%));color:hsl(var(--text-secondary, 28 13% 27%));font:700 9px/1.5 \"DM Sans\", sans-serif;text-transform:uppercase}"
+      "css": ".ds-badge{display:inline-flex;align-items:center;padding:4px;border:0;border-radius:5px;background:hsl(var(--surface-tertiary, 90 20.40816% 80.78431%));color:hsl(var(--text-secondary, 28 13% 27%));font:400 12px/1.5 \"DM Sans\", sans-serif}"
     },
     {
       "name": "Day Card",
       "kind": "card",
       "refersTo": "day-card",
-      "description": "Weekly day card; only today receives an action-colored border.",
-      "html": "<article class=\"ds-day\"><p class=\"ds-day-label\">Day 23</p><h4 class=\"ds-day-title\">Monday</h4><p class=\"ds-day-copy\">Your planned meals</p></article>",
-      "css": ".ds-day{padding:19px;border:0;border-radius:20px;background:hsl(var(--card, 32 38% 97%));color:hsl(var(--foreground, 26 20% 16%));box-shadow:var(--shadow-sm, 0 1px 2px hsl(26 20% 16% / 0.08))}.ds-day-label{margin:0 0 5px;font:700 11px/1.5 \"DM Sans\", sans-serif;letter-spacing:.13em;text-transform:uppercase}.ds-day-title{margin:0;font:600 23px Fraunces,serif}.ds-day-copy{font:400 14px/1.5 \"DM Sans\", sans-serif}@media(min-width:641px){.ds-day{padding:22px}}.ds-day[data-today=\"true\"]{border:1px solid hsl(var(--border-action,18 68% 31%))}"
-    },
-    {
-      "name": "Bottom Navigation",
-      "kind": "nav",
-      "refersTo": "navigation",
-      "description": "Bottom Navigation extracted from the existing Comal interface.",
-      "html": "<nav class=\"ds-nav\" aria-label=\"Primary navigation\"><a class=\"ds-nav-link\" href=\"/\" aria-current=\"page\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z\"/></svg><span>Menu</span></a><a class=\"ds-nav-link\" href=\"/saved-menus\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 11h18m-10 5h.01M12 16h.01M16 16h.01\"/></svg><span>Saved Menus</span></a><a class=\"ds-nav-link\" href=\"/meals\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 3v7a2 2 0 0 0 4 0V3M6 3v18M20 21V3c-3 0-5 5-5 9h5\"/></svg><span>Meals</span></a><a class=\"ds-nav-link\" href=\"/ingredients\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 20h10M12 20v-8M12 12C7 12 4 9 4 4c5 0 8 3 8 8Zm0 4c0-5 3-8 8-8 0 5-3 8-8 8Z\"/></svg><span>Ingredients</span></a></nav>",
-      "css": ".ds-nav{display:flex;gap:4px;padding:7px;border:1px solid hsl(var(--border, 30 14% 39%) / .9);border-radius:19px;background:hsl(var(--card,32 38% 97%) / .95);color:hsl(var(--foreground, 26 20% 16%));box-shadow:var(--shadow, 0 8px 24px hsl(26 20% 16% / 0.12));backdrop-filter:blur(15px)}.ds-nav-link{flex:1;min-width:44px;min-height:44px;padding:8px 4px;border-radius:var(--radius,12px);color:inherit;text-align:center;text-decoration:none;font:500 12px/1.5 \"DM Sans\", sans-serif}.ds-nav-link[aria-current=\"page\"]{background:hsl(var(--secondary, 32 22% 86%))}.ds-nav-link:hover{background:hsl(var(--accent, 18 44% 84%))}.ds-nav-link:focus-visible{outline:2px solid hsl(var(--primary, 18 68% 31%));outline-offset:2px}.ds-nav-link{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.ds-nav-link svg{width:16px;height:16px;flex-shrink:0}.ds-nav-link[aria-current=\"page\"]:hover{background:hsl(var(--secondary,32 22% 86%) / .8)}"
+      "description": "Weekly day card; today takes the action-colored border.",
+      "html": "<article class=\"ds-day\" data-today=\"true\"><h4 class=\"ds-day-title\">Monday</h4><p class=\"ds-day-copy\">Your planned meals</p></article>",
+      "css": ".ds-day{padding:8px 12px;border:1px solid hsl(var(--border, 30 14% 39%));border-radius:20px;background:hsl(var(--card, 32 38% 97%));color:hsl(var(--foreground, 26 20% 16%));box-shadow:var(--shadow-sm, 0 1px 2px hsl(26 20% 16% / 0.08))}.ds-day-title{margin:0 0 16px;font:600 23px Fraunces,serif}.ds-day-copy{margin:0;font:400 12px/1.5 \"DM Sans\", sans-serif;color:hsl(var(--text-muted, 28 12% 31%))}@media(min-width:641px){.ds-day{padding:12px 16px}}.ds-day[data-today=\"true\"]{border-color:hsl(var(--border-action,18 68% 31%))}"
     },
     {
       "name": "Meal Row",
       "kind": "button",
       "refersTo": "meal-row",
-      "description": "Meal Row extracted from the existing Comal interface.",
+      "description": "Full-width ghost row opening a recipe preview.",
       "html": "<button class=\"ds-row\" type=\"button\"><span class=\"ds-row-content\"><span class=\"ds-row-label\">Breakfast</span><strong class=\"ds-row-name\">Your recipe</strong></span><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m9 18 6-6-6-6\"/></svg></button>",
-      "css": ".ds-row{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:6px 12px;border:1px solid transparent;border-radius:var(--radius-lg,12px);background:hsl(var(--card, 32 38% 97%));color:hsl(var(--foreground, 26 20% 16%));text-align:left;cursor:pointer}.ds-row-content{display:grid;gap:4px;flex:1;min-width:0}.ds-row-label{font:700 11px/1.25 \"DM Sans\", sans-serif;letter-spacing:.08em;text-transform:uppercase}.ds-row-name{overflow-wrap:break-word;font:700 13px/1.25 \"DM Sans\", sans-serif}.ds-row:hover{background:hsl(var(--accent, 18 44% 84%))}.ds-row:active{transform:translateY(1px)}.ds-row:focus-visible{outline:2px solid hsl(var(--primary, 18 68% 31%));outline-offset:2px}@media(prefers-reduced-motion:reduce){.ds-row:active{transform:none}}"
+      "css": ".ds-row{display:flex;align-items:center;gap:12px;width:100%;min-height:57px;padding:8px 12px;border:1px solid transparent;border-radius:var(--radius-lg,12px);background:hsl(var(--card, 32 38% 97%));color:hsl(var(--foreground, 26 20% 16%));text-align:left;cursor:pointer;transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1)}.ds-row-content{display:grid;gap:4px;flex:1;min-width:0}.ds-row-label{font:400 12px/1.5 \"DM Sans\", sans-serif;color:hsl(var(--text-muted, 28 12% 31%))}.ds-row-name{overflow-wrap:break-word;font:400 16px/1.5 \"DM Sans\", sans-serif}.ds-row svg{color:hsl(var(--text-muted, 28 12% 31%));flex-shrink:0}.ds-row:hover{background:hsl(var(--accent, 18 44% 84%))}.ds-row:focus-visible{outline:2px solid hsl(var(--primary, 18 68% 31%));outline-offset:2px}@media(min-width:641px){.ds-row{min-height:67px}}"
+    },
+    {
+      "name": "Filter Toggle",
+      "kind": "chip",
+      "refersTo": "button-outline",
+      "description": "Meal-time filter and preferred-day toggle: outline at rest, Garden Sage when pressed.",
+      "html": "<button class=\"ds-toggle\" type=\"button\" aria-pressed=\"true\">Breakfast</button><button class=\"ds-toggle\" type=\"button\" aria-pressed=\"false\">Lunch</button>",
+      "css": ".ds-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;margin-right:8px;border:1px solid hsl(var(--border, 30 14% 39%));border-radius:var(--radius,12px);background:hsl(var(--surface-primary, 32 32% 94%));color:hsl(var(--foreground, 26 20% 16%));font:500 14px/1.5 \"DM Sans\", sans-serif;cursor:pointer;transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1)}.ds-toggle:hover{background:hsl(var(--accent, 18 44% 84%))}.ds-toggle[aria-pressed=\"true\"],.ds-toggle[aria-pressed=\"true\"]:hover{background:hsl(var(--surface-tertiary, 90 20.40816% 80.78431%))}.ds-toggle:focus-visible{outline:2px solid hsl(var(--primary, 18 68% 31%));outline-offset:2px}"
     }
   ],
   "narrative": {
     "northStar": "The Everyday Kitchen",
-    "overview": "Comal takes its warmth from Mexican cazuelas de barro: glazed clay cookware,\ncopper-brown surfaces, burnt-orange highlights, dark fired edges, and cream\npainted details. Warm ivory backgrounds and near-white raised surfaces pair with\nterracotta actions and sage category accents. The full neutral palette runs from\npale tan stone supporting surfaces to warm charcoal text, with subdued borders\nand secondary controls. A soft tan undertone keeps the foundation earthy while\nlighter surfaces reduce the brown cast. Hover and focus backgrounds use a\nwarmer, more saturated clay tint.\n\nDM Sans keeps body text clear, while Fraunces and generous corners give the\ninterface a handmade character. Dark mode uses warm charcoal surfaces, lighter\ncopper actions, and deep olive tertiary surfaces. Supporting text and field\nboundaries remain readable on the supporting surfaces in both schemes. Badges\nkeep a stable background on hover because they represent noninteractive status;\nbuttons retain their hover feedback. Color and typography carry the reference\nwithout decorative textures.\n\n\"The Everyday Kitchen\" remains the guiding metaphor, with **tactile and\nconfident** components. Greda owns the Comal theme and semantic role assignments;\nthe app currently selects the light scheme. Frontmatter captures the installed\nGreda 1.5.1 light tokens and app overrides as a source snapshot, not a second\ntheme to copy into application CSS. The description above is the confirmed theme\nintent; its readability requirements have not been verified in this pass.",
+    "overview": "Comal takes its warmth from Mexican cazuelas de barro: glazed clay cookware,\ncopper-brown surfaces, burnt-orange highlights, dark fired edges, and cream\npainted details. Warm ivory backgrounds and near-white raised surfaces pair with\nterracotta actions and sage category accents. The neutrals run from pale tan\nstone supporting surfaces to warm charcoal text, with subdued borders and\nsecondary controls. A soft tan undertone keeps the foundation earthy while the\nlighter surfaces keep it from reading brown. Hover and focus fills use a warmer,\nmore saturated clay tint.\n\nDM Sans keeps text and controls clear; Fraunces and generous corners give the\ninterface its handmade character. Color and typography carry the cazuela\nreference, never decorative texture. Components are **tactile and confident**.\n\nGreda (`@darthcharles/greda`) owns the Comal theme and its semantic roles. The\napp applies it with `data-theme=\"comal\"` and `data-color-scheme=\"light\"` on\n`<html>`. Frontmatter records the resolved light values for reference; code uses\nGreda's semantic utilities, never these values directly.",
     "keyCharacteristics": [
       "Mexican glazed clay cookware expressed through color and typography, without decorative textures.",
       "Terracotta actions, warm ivory foundations, near-white raised surfaces, and Garden Sage category accents.",
       "Pale tan stone supporting surfaces, warm charcoal text, and subdued boundaries.",
-      "Clear DM Sans body text, Fraunces headings, and generous handmade corners.",
-      "Warm charcoal, lighter copper, and deep olive in Greda's dark scheme.",
-      "Stable noninteractive badges and visible button hover feedback.",
-      "A supermarket receipt pattern reserved for the shopping list."
+      "Clear DM Sans text and controls, Fraunces headings, and generous handmade corners.",
+      "Labeled, noninteractive meal-time badges that keep their fill on hover.",
+      "A supermarket receipt reserved for the shopping list."
     ],
     "rules": [
       {
         "name": "The Semantic Role Rule",
-        "body": "Background, text, and border roles are independent: Greda's primary background is Terracotta, while primary text and borders are neutral. Use action text/border roles for Terracotta emphasis.",
+        "body": "Background, text, and border roles are independent: Greda's primary background is Terracotta, while primary text and borders are neutral. Use the action text and border roles for Terracotta emphasis.",
         "section": "colors"
       },
       {
         "name": "The Labeled Category Rule",
-        "body": "Breakfast uses sage, lunch uses tan, and dinner uses cream; all retain visible labels and secondary brown text. Category fills do not change on hover and do not substitute for selected-control styling.",
+        "body": "Breakfast uses sage and lunch tan, both with secondary brown text; dinner reverses to a dark brown fill with cream text (`bg-foreground text-background`). Other meal types use the primary surface. Every badge keeps its text label. Category fills do not change on hover and do not stand in for selected-control styling.",
         "section": "colors"
       },
       {
+        "name": "The Greda Type Rule",
+        "body": "Apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for supporting text, instead of composing sizes by hand.",
+        "section": "typography"
+      },
+      {
         "name": "The Today Border Rule",
-        "body": "Today's day card uses the action-colored border while retaining the same raised cream fill and subtle shadow as other day cards. Other day cards have no border.",
+        "body": "Today's day card uses the action-colored border and keeps the same raised cream fill and subtle shadow as the other day cards, which use the neutral border.",
         "section": "elevation"
       }
     ],
     "dos": [
       "Do import Greda primitives directly and use its Comal semantic roles.",
+      "Do apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for hints, optional markers, and validation messages.",
       "Do preserve the mobile-first layout and allow translated labels and names to wrap.",
       "Do retain labeled categories, visible keyboard focus, and explicit field errors.",
       "Do use Fraunces for headings and DM Sans for general text and controls.",
-      "Do preserve readable supporting text and field boundaries in both color schemes.",
+      "Do keep supporting text and field boundaries readable in both color schemes.",
       "Do keep the receipt's monospace and torn-paper treatment within shopping lists."
     ],
     "donts": [
       "Don't copy this palette into a second application theme or add UI colors without discussion.",
-      "Don't confuse neutral primary text/borders with action-colored emphasis.",
+      "Don't confuse neutral primary text and borders with action-colored emphasis.",
       "Don't change category badge fills on hover or rely on category color alone.",
       "Don't add decorative textures to convey the cazuela reference; use color and typography.",
-      "Don't add a decorative illustration to the existing menu hero during refinement.",
-      "Don't replace Greda behavior with consumer overrides before investigating the library."
+      "Don't add a decorative illustration to the menu hero.",
+      "Don't stack previews or put the main recipe and ingredient editors in dialogs.",
+      "Don't override Greda behavior in the app before investigating the library."
     ]
   }
 }

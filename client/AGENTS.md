@@ -9,7 +9,9 @@ The client agent owns `client/` and `docs/client.md`: React screens, UI
 components, forms, query hooks, API-facing types, styles, PWA assets, build
 configuration, and Playwright tests. Coordinate API contract changes with the
 backend agent before changing request or response assumptions. Backend guidance
-is in `docs/agents/backend.md` at the repository root.
+is in `docs/agents/backend.md` at the repository root. Feature guides under
+`docs/features/` are shared with the backend agent; update the guide for any
+client workflow you add or change.
 
 ## Setup and commands
 
@@ -28,9 +30,10 @@ The client uses `VITE_API_URL` when set, and otherwise targets
 
 ## Development guidelines
 
-- Consult the sections of `docs/client.md` relevant to the task. Update the
-  relevant section in place when setup or routes change or a client workflow
-  is added or changed. Routine styling tweaks and behavior-preserving refactors
+- Consult the sections of `docs/client.md` and the feature guides in
+  `docs/features/` relevant to the task. Update `docs/client.md` in place when
+  setup, routes, or client structure change, and the matching feature guide
+  when a workflow is added or changed. Routine styling tweaks and behavior-preserving refactors
   require no update to the guide.
 - Keep API-facing TypeScript types in `client/src/types.ts` and HTTP calls in
   `client/src/api.ts`.
@@ -151,4 +154,4 @@ Use `--debug` instead of `--headed` to pause and step through actions.
 
 Client browser tests mock the API. Coordinate fixture updates with backend
 contract changes and report Rails integration, PWA, and browser-engine coverage
-limits explicitly. See `../docs/client.md` for the current flows and structure.
+limits explicitly. See `../docs/client.md` for the client structure and `../docs/features/` for the current flows.

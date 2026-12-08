@@ -61,7 +61,7 @@ to buy.
 
 ## Evidence on Hand
 
-- `docs/client.md` documents the current user workflows and their limitations.
+- `docs/features/` documents the current user workflows and their limitations.
 - `README.md` records the existing Rails API and React/TypeScript/Vite PWA setup.
 - `client/src/i18n/en.ts` and `client/src/i18n/es.ts` contain interface copy.
 - `client/public/comal-icon.svg` is the app icon source; locale manifests and

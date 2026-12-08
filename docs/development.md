@@ -1,23 +1,29 @@
 # Development guide
 
-## Agent workflow
+[Project documentation](../README.md)
 
-The root [AGENTS.md](../AGENTS.md) contains shared rules and coordination
-guidance. The backend agent reads [backend instructions](agents/backend.md)
-for Rails work across the repository. The client agent reads
-[client/AGENTS.md](../client/AGENTS.md) for work in `client/` and the client
-documentation. Read the relevant instructions even when starting at the root.
+This guide covers setting up, running, testing, and deploying Meal Planner.
+[AGENTS.md](../AGENTS.md) covers conventions, agent roles, and when to run checks.
 
-For changes spanning both areas, define the API contract and acceptance criteria
-first, assign non-overlapping files to each agent, and coordinate updates to
-shared documentation and configuration. Run both sets of required checks and
-verify Rails integration separately when necessary; browser tests use mocks.
-Single-area tasks only need the responsible role. These instruction files do not
-start agent processes or create persistent agent instances.
+- [Requirements](#requirements)
+- [Set up the API](#set-up-the-api)
+- [Set up the client](#set-up-the-client)
+- [Run API and client together](#run-api-and-client-together)
+- [Git hooks](#git-hooks)
+- [Tests](#tests)
+- [Sample data](#sample-data)
+- [Scheduled generation](#scheduled-generation)
+- [Deploy](#deploy)
 
-## Rails environment
+## Requirements
 
-The Rails 8.1 app requires Ruby 3.4.12 and Bundler 2.7.2. With RVM:
+- Ruby 3.4.12, as set in `Gemfile` and `.ruby-version`
+- Bundler 2.7.2, as recorded in `Gemfile.lock`
+- Node.js 22.12 or newer and npm. Node 24 is recommended.
+- SQLite
+- `lsof`, used by `bin/dev`
+
+To install Ruby and Bundler with RVM:
 
 ```bash
 source "$HOME/.rvm/scripts/rvm"
@@ -26,60 +32,31 @@ rvm use ruby-3.4.12
 gem install bundler -v 2.7.2
 ```
 
-On macOS, use OpenSSL 3 when compiling Ruby. If an older RVM installation
-selects OpenSSL 1.1, install `openssl@3` with Homebrew and pass
-`--with-openssl-dir="$(brew --prefix openssl@3)"` to `rvm install`.
+On macOS, compile Ruby against OpenSSL 3. If RVM selects OpenSSL 1.1, install
+`openssl@3` with Homebrew and pass `--with-openssl-dir="$(brew --prefix openssl@3)"`
+to `rvm install`.
 
-Install dependencies and prepare the database:
+## Set up the API
+
+From the repository root:
 
 ```bash
 bundle install
 bin/rails db:prepare
 bin/rails db:seed
-```
-
-Seeding fills newly created sample menu days and preserves existing assignments.
-
-Run the API:
-
-```bash
 bin/rails server -b 127.0.0.1 -p 3000
 ```
 
-## Run API and client together
+`db:prepare` creates the development database and loads the schema, or runs
+pending migrations on an existing database. `db:seed` adds the
+[reference data](database.md#reference-data) and sample data. The API listens
+on `http://127.0.0.1:3000`.
 
-After installing the Rails and client dependencies, start both development
-servers from the repository root:
+After changing the Ruby version or gems, stop any running server, select the
+pinned Ruby, run `bundle install`, and start the server again. A running
+server keeps the Ruby and gems it started with.
 
-```bash
-bin/dev
-```
-
-Press `Ctrl+C` to stop both processes. The default ports are `3000` for Rails
-and `5173` for Vite. They can be changed with environment variables, for
-example:
-
-```bash
-API_PORT=3001 CLIENT_PORT=5174 bin/dev
-```
-
-`bin/dev` uses `lsof` to check both configured TCP ports before startup. If
-either port has a listener, it displays the process name, PID, and address
-and asks whether to terminate the listed processes. Enter `y` to send them
-`SIGTERM` and start both servers once the ports are free. Press Enter to
-cancel. With no interactive terminal, an occupied port stops startup.
-
-To open the development app on a phone connected to the same Wi-Fi, run:
-
-```bash
-bin/dev --lan
-```
-
-Open the URL printed by `bin/dev` on your phone. If the computer has multiple
-network interfaces, set `LAN_IP` to its Wi-Fi IPv4 address before running the
-command. `API_PORT` and `CLIENT_PORT` also apply in LAN mode.
-
-## Client environment
+## Set up the client
 
 ```bash
 cd client
@@ -87,13 +64,46 @@ npm install
 npm run dev
 ```
 
-Build the client for production:
+Vite serves the client at `http://127.0.0.1:5173/`. The client calls the API
+at `VITE_API_URL`, which defaults to `http://127.0.0.1:3000`; copy
+`client/.env.example` to `client/.env` to change it. The [client guide](client.md)
+lists the client's commands.
+
+## Run API and client together
+
+After installing both sets of dependencies, start both servers from the
+repository root:
 
 ```bash
-npm run build
+bin/dev
 ```
 
-Generated client files in `node_modules/`, `dist/`, and TypeScript build metadata are ignored by Git.
+`Ctrl+C` stops both, and if either server exits, `bin/dev` stops the other.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `API_HOST` | `127.0.0.1` | Rails bind address |
+| `API_PORT` | `3000` | Rails port |
+| `CLIENT_HOST` | `127.0.0.1` | Vite bind address |
+| `CLIENT_PORT` | `5173` | Vite port. Vite fails instead of choosing another port. |
+| `LAN_IP` | Detected | Address used by `--lan` |
+
+Before starting, `bin/dev` checks both ports. If a process is listening, it
+lists the process name, PID, and address and asks whether to terminate it.
+Answering `y` sends `SIGTERM` and starts the servers once the ports are free.
+Without an interactive terminal, an occupied port stops startup.
+
+### Open the app on a phone
+
+```bash
+bin/dev --lan
+```
+
+`--lan` binds both servers to the computer's private IPv4 address, points the
+client at the API on that address, and allows that client origin in Rails. Open
+the printed URL on a phone connected to the same Wi-Fi. If the detected address
+is wrong, for example on a computer with several network interfaces, set
+`LAN_IP` to the Wi-Fi address.
 
 ## Git hooks
 
@@ -103,140 +113,109 @@ Enable the tracked hooks once per clone, from the repository root:
 git config --local core.hooksPath .githooks
 ```
 
-When a commit includes staged files under `client/`, the pre-commit hook runs
-ESLint with `--fix --max-warnings=0` on staged JavaScript and TypeScript files,
-then Prettier with `--write --ignore-unknown` on staged client files. Both tools
-use the client's existing configuration and ignore rules. Deleted files are
-skipped. Install client dependencies first. Other commits skip these tools.
+When a commit stages files under `client/`, the pre-commit hook runs ESLint
+with `--fix --max-warnings=0` on the staged JavaScript and TypeScript files, then
+Prettier with `--write --ignore-unknown` on the staged client files. It needs the
+client dependencies installed. Commits without client files skip it.
 
-Stage or stash unstaged changes in files included in the commit; the hook stops
-if any remain so fixes do not mix with unfinished work. Unrelated unstaged files
-are left alone. ESLint errors or warnings and Prettier errors block the commit.
-If either tool applies fixes, review and stage them, then commit again.
-The hook never stages changes automatically. The full verification
-requirements in `AGENTS.md` still apply before committing.
+The hook stops the commit when:
+
+- a staged client file also has unstaged changes; stage or stash them first;
+- ESLint reports an error or warning, or Prettier fails;
+- either tool changed a file; review and stage the fixes, then commit again.
+
+The hook never stages changes itself.
 
 ## Tests
 
-Run the Rails test suite with the pinned Ruby version:
+### Rails
 
 ```bash
 bundle exec rails test
 RAILS_ENV=test bundle exec rails zeitwerk:check
 ```
 
-The backend tests cover API response shapes, meal writes and validation,
-ingredients, reference data, nested menus, UTC timestamps, CORS, and menu generation.
-Rails tests default to one worker to limit local CPU use. API contract tests own
-basic ingredient writes and association preservation; ingredient-specific tests
-cover catalog identity, clearing, malformed inputs, and transactional rollback.
-Service tests own scheduling rules; controller tests cover HTTP responses and
-saved-menu ordering. Keep these distinct rather than repeating the same happy
-path at each layer. Generated test files with no executable tests are omitted.
-Pure next-Monday calculations live separately from scheduling tests so they do
-not create a database meal pool.
+Tests run in one worker. They create their own records, so the test database
+must start without sample data. To create or reset it:
 
-The menu-generation tests cover:
+```bash
+RAILS_ENV=test bundle exec rails db:create db:schema:load
+```
 
-- Seven-day, 21-meal menu creation.
-- Small pools with repeats and impossible schedules.
-- Preferred days, minimal fallback notices, and variety after preferences.
-- Atomic replacement and preservation of existing menus on failure.
-- Replacing an existing menu for a week.
-- Finding the next Monday.
+Use `db:schema:load` rather than `db:prepare` here: `db:prepare` seeds a new
+database, and the seeded ingredients conflict with the ones tests create.
 
-GitHub Actions runs Rails tests and eager-loading checks independently of the
-client workflow. It initializes the test database with
-`RAILS_ENV=test bundle exec rails db:create db:schema:load` so tests start without
-sample data. Avoid `db:prepare` for this step: it loads `db/seeds.rb` when creating
-a database, causing duplicate ingredient errors in tests that create their own
-records. To reset a previously seeded local test database, run the same schema
-load command; it replaces all test data.
+### Client
 
-Client browser tests mock API responses; they do not test the Rails integration.
+The client's build, type checks, and Playwright browser tests are described in
+the [client guide](client.md#browser-tests). Browser tests replace the API with
+mocked responses, so they do not exercise Rails.
 
-After changing Ruby or dependencies, stop any existing `bin/dev` process, select
-the pinned Ruby, run `bundle install`, and restart `bin/dev`. A running server
-continues using the Ruby and gems with which it started.
+### Continuous integration
 
-## Ingredient measurements and shopping
+GitHub Actions runs two independent workflows on every push and pull request:
 
-Apply `bundle exec rails db:migrate`, then `bundle exec rails db:seed`.
-The November 21 measurement rebuild intentionally deletes prototype recipe
-ingredient rows, old shopping profiles/equivalences, and units before installing
-the new standard. Meals and menus remain; seeds repopulate sample recipe rows.
-The rebuild is irreversible; no legacy compatibility or data backfill is provided.
-The schema dump supports fresh setup with `db:prepare` followed by seeds.
+| Workflow | Steps |
+| --- | --- |
+| `.github/workflows/rails-tests.yml` | Load the schema into a new test database, run `rails test`, run `zeitwerk:check` |
+| `.github/workflows/client-tests.yml` | From `client/`: `npm ci`, install Chromium, `npm run build`, `npx tsc -p tsconfig.tests.json`, `npm run test:browser` |
 
-The following unit-code migration replaces the Spanish codes with `jar`, `piece`,
-`cup`, `tablespoon`, and `teaspoon`, preserving IDs and their relationships.
+## Sample data
 
-The standard is g/kg, ml/l, a 240 ml cup, 15 ml tablespoon, 5 ml teaspoon, and
-whole pieces. Containers have no universal size. Recipe container contents are
-optional and stay separate from the ingredient's habitual buying presentation.
-Recipes require explicit `servings` on creation.
+`bin/rails db:seed` can run repeatedly; it creates missing records and keeps
+existing ones. Besides the reference data, it adds:
 
-The client only configures how an ingredient is bought through
-`PUT /ingredients/:id/shopping_profile`. Package contents are optional. Apply the
-`AllowUnknownShoppingPackageContents` migration before using these profiles.
-Existing measurement references and their API remain supported, but the client
-no longer exposes a reference form. Removing shopping setup retains references.
+- sample meals for breakfast, lunch, and dinner, each with `servings` of 1 and
+  recipe rows;
+- shopping profiles for demonstration: tuna bought in 140 g cans and mayonnaise
+  in 390 g jars;
+- two measurement references, each with its source: mayonnaise at 13 g per
+  15 ml, from the product label, and a 148 g medium onion;
+- a menu for the current week with breakfast, lunch, and dinner on each day.
+  Days that already exist keep their meals.
 
-Seeds contain a sample mayonnaise reference of 13 g per 15 ml based on the linked
-Hellmann's product label and an approximate 148 g medium-onion edible weight from
-the FDA. Sources and limitations are stored with each reference. The 390 g jar
-and 140 g tuna can are chosen demonstration presentations, not universal product
-sizes. Other ingredients use natural buying units without invented densities.
-The current-week sample menu includes a recipe with an explicit can size.
-Seeded recipe quantities are explicitly for one person; they are demonstration
-recipes rather than nutritional guidance.
-
-The checklist contains one line per ingredient. It shows package counts and
-other quantities when calculable, and the ingredient name alone when the recipe
-amounts cannot be combined. Calculation runs in Rails without external calls
-and preserves the original recipe quantities. See the
-[shopping list API](api.md#shopping-lists) for conversion and rounding rules.
-
-The shared checklist uses the same SQLite database as the menu. Apply the
-shopping-list migration with `bin/rails db:migrate` on an existing installation.
-Use the shared HTTP endpoints to save and update checkmarks, and point all
-participating clients at the same Rails instance. The [FE1 fixtures](fixtures/shared-shopping-list.json)
-contain the HTTP cases for client mocks.
-
-### Deploy shared checklist events
-
-Development uses the async Cable adapter and supports the local Vite origin or
-the `DEV_CLIENT_ORIGIN` set by `bin/dev --lan`. Production uses Solid Cable with
-a separate SQLite database, `production_cable.sqlite3`. Both databases default
-to `db/`. Set `SQLITE_DATABASE_DIRECTORY` to a persistent writable directory
-on hosts with ephemeral app files. Keep both databases and their SQLite
-sidecar files there. Preserve the existing `production.sqlite3` if you move
-the database directory. Run
-`RAILS_ENV=production bin/rails db:prepare` to apply app migrations and initialize
-the Cable database.
-
-Serve the API over HTTPS and route WebSocket upgrades at `/cable` to Rails.
-If the client is on a different origin, set `CLIENT_ORIGIN` on Rails to the
-exact browser origin, for example `https://meals.example.com`. Rails uses it
-for both HTTP CORS and Cable origin checks. Put both endpoints behind the
-deployment's private access boundary because Rails has no app-level login.
-
-After deployment, open the connection from the intended client origin while
-on mobile data. Check for a `101 Switching Protocols` response and a confirmed
-subscription for an existing menu. The [event contract](api.md#shared-checklist-events)
-shows the subscription identifier and message.
+The container sizes are examples, not standard product sizes.
 
 ## Scheduled generation
-
-The backend also exposes a Rake task:
 
 ```bash
 bin/rake menu:generate
 ```
 
-It generates the next Monday–Sunday menu using the same service as the API endpoint.
-For a new week, the people count defaults to `1`. Regenerating an existing week
-preserves its saved count. Set a different count through `PATCH /menus/:id` or
-by sending `people_count` to `POST /menus/generate`; there is no global household
-default. Generation replaces the menu ID and deletes the previous menu's saved
-shopping checklist in the same transaction.
+The task generates next week's menu exactly like `POST /menus/generate` without
+a body: a new week gets a people count of 1, and an existing week keeps its
+count. See [Generate a menu](api.md#generate-a-menu). The repository does not
+schedule the task; run it from the host's scheduler, for example every Sunday
+at 06:00 UTC.
+
+## Deploy
+
+### Databases
+
+Production uses two SQLite databases: `production.sqlite3` for application data
+and `production_cable.sqlite3` for Action Cable messages. Both live in
+`SQLITE_DATABASE_DIRECTORY`, which defaults to `db/`. On hosts where application
+files do not persist, point it at a persistent, writable directory, and keep
+SQLite's sidecar files (`-wal`, `-shm`) with each database. When moving the
+directory, move the existing `production.sqlite3` with it.
+
+```bash
+RAILS_ENV=production bin/rails db:prepare
+```
+
+This applies application migrations and creates the Cable database.
+
+### Origins and realtime
+
+Serve the API over HTTPS and route WebSocket upgrades at `/cable` to Rails. If
+the client is served from another origin, set `CLIENT_ORIGIN` to its exact
+origin, such as `https://meals.example.com`. Rails uses it for CORS and for
+Action Cable's origin check. Development uses Action Cable's in-process adapter
+and production uses Solid Cable. [Origins](api.md#origins)
+
+The API has no login. Keep both the HTTP endpoints and `/cable` behind the
+deployment's own access control.
+
+To check realtime after deploying, connect from the client's origin over mobile
+data and confirm a `101 Switching Protocols` response and a confirmed
+subscription to an existing menu. [Checklist events](api.md#checklist-events)

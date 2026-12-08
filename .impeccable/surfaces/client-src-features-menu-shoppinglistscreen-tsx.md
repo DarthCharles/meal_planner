@@ -2,46 +2,48 @@
 version: 1
 slug: "client-src-features-menu-shoppinglistscreen-tsx"
 primary_target: "client/src/features/menu/ShoppingListScreen.tsx"
-related_targets: ["client/src/features/navigation/EditorScreen.tsx"]
+related_targets: ["client/src/features/menu/ShoppingReceipt.tsx", "client/src/features/navigation/EditorScreen.tsx"]
 ---
 
-# Shopping previews and editors
+# Shopping list, previews, and editors
 
-Mode: Operate. Approved interactive reference: `.impeccable/mocks/shopping-navigation.html`, Single preview, desktop and mobile.
+Mode: Operate. Reference: `.impeccable/mocks/shopping-navigation.html`, single
+preview, desktop and mobile.
 
 ## Direction contract
 
-THESIS: Preserve the quick ingredient-to-meal glance in one preview; recipes and ingredients get dedicated editor pages with direct contextual entry.
+THESIS: The receipt is the primary surface. One preview gives a quick
+ingredient-to-meal glance; recipes and ingredients are edited on dedicated pages
+reached directly from that preview.
 
-OWN-WORLD: Inherit Comal's clay action color, cream surfaces, Fraunces headings, DM Sans controls, receipt monospace, and Greda primitives. Preserve the original header Menu popover and floating mobile bottom navigation; the user requested reverting the navbar implementation.
+OWN-WORLD: Inherit Comal's clay action color, cream surfaces, Fraunces headings,
+DM Sans controls, receipt monospace, and Greda primitives. Navigation lives in
+the header's Menu.
 
-STORY: Shopping ingredient opens this week's usage; selecting a meal replaces the preview contents. Back returns to usage; Close returns to shopping. Edit opens a page; Save or Cancel returns to the originating preview or library.
+STORY: Selecting an ingredient on the receipt opens its use this week; selecting
+a meal replaces the preview's contents. Back returns to the ingredient; Close
+returns to the list. Edit opens the editor page; Save or Cancel returns to the
+preview or library it came from.
 
-FIRST VIEWPORT: Existing shopping receipt stays the primary surface. One compact centered desktop modal or mobile bottom sheet presents usage and a secondary Edit ingredient action. Editor back links, headings, forms, and supporting messages use the shared centered page container without an additional editor-specific width limit, with clear form groups and wrapping footer actions.
-
-FORM: seed: none (pinned). User selected Single preview; subsequently requested reverting the navbar changes.
-
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+FIRST VIEWPORT: The receipt. Previews are a bottom drawer below 760px and a
+compact centered dialog from 760px, with a secondary Edit ingredient action.
+Editor pages use the shared centered page container, with clear form groups and
+wrapping footer actions.
 
 ## Boundaries and acceptance
 
-Client-only; retain the API contract and existing identity. Preserve mounted shopping progress, unfinished people input, library filters, selected saved week, and return scroll during editor visits. Uncheck changed quantities while retaining unchanged checks. Protect dirty forms during navigation. Direct editor URLs support loading, errors, retry, and missing items. URL previews support browser Back and Forward. Use existing translations and add English/Spanish labels together.
+Client surface over the existing API. While an editor is open, the screen
+beneath keeps its shopping progress, unsaved people count, library filters,
+selected week, and scroll position. Unsaved forms ask before leaving. Direct
+editor URLs handle loading, errors, retry, and missing items. Previews live in
+the URL, so browser Back and Forward move through them. English and Spanish
+labels change together.
 
-The production build and browser-test TypeScript checks passed before committing. Automated tests were explicitly skipped at the user's request; rendered browser review remains pending. No new raster assets or design-system replacement.
+## In-store use
 
-## Sunday supermarket refinement
-
-Approved use: phone checklist at the supermarket; a check means the item is in
-the cart. Preserve the receipt and existing one/two/three-column breakpoints,
-including three desktop columns. Keep the header compact, place serving controls
-behind Adjust, keep progress visible while scrolling, and provide comfortable
-checkbox touch targets. Checked rows stay in place; checks persist per menu on
-this device, with changed quantities unchecked. No pantry workflow is included.
-
-Implementation and regression coverage updated. Code and diff reviewed. The
-commit request authorized full client verification: `npm run build`,
-`npx tsc -p tsconfig.tests.json`, and `npm run test:browser -- --workers=1` passed
-(154 browser tests across desktop, tablet, and mobile Chromium). The build
-reported a bundle-size warning. Browser coverage uses mocked API responses;
-Rails integration, offline PWA behavior, and a separate visual review remain
-outside this verification.
+The list is a phone checklist at the supermarket; a check means the item is in
+the cart. Keep the receipt's one-, two-, and three-column layout. The header
+stays compact, with the people control behind Adjust. Progress stays visible
+while scrolling, and checkboxes have 44px-wide targets. Checked rows stay in
+place. Checks are shared by every device once shopping starts, and a failed
+check offers a retry beside its row.

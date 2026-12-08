@@ -1,8 +1,16 @@
-# Menu meal assignment plan
+# Plan: Edit scheduled meals in a saved menu
 
-**Status** The Rails endpoint and client edit mode are implemented. The client
-recipe picker is planned for Phase 2. Mobile edge scrolling remains a
-verification checkpoint.
+[Project documentation](../../README.md)
+
+**Status: done; mobile edge-scrolling check pending.** Phase 1 (swaps) is on
+`main` from `03bf570` (tap and keyboard swaps) through `e65aa05` (edit mode).
+Phase 2 (replacement) landed in `db69d4d` and `adaa737`. It shipped with a
+different contract from the one below: the picker offers only recipes unused
+anywhere in the menu and saves through dedicated candidate and replacement
+endpoints rather than a single-entry `PATCH`. The Milestone 5 touch
+edge-scrolling checkpoint has not been recorded. The [menus guide](../features/menus.md)
+and the [API reference](../api.md#scheduled-meal-changes) describe the current behavior.
+The rest of this plan records the design as it was proposed.
 
 The Rails API replaces one scheduled meal with a recipe from the meal pool or
 swaps two scheduled meals on different days of the same saved menu.
@@ -50,7 +58,7 @@ Each entry in a day's `meals` array includes the recipe's `id` and details,
 along with its `assignment_id`, `meal_type_id`, and
 `meal_type`. This applies to full menu responses, including `current_menu`
 from `GET /menus/home`. An empty day has an empty `meals` array. See the
-[API reference](api.md#scheduled-meals) for the full response example.
+[API reference](../api.md#scheduled-meal-changes) for the full response example.
 
 A successful patch returns `200 OK` with the full updated menu in `data`,
 using the same representation as `GET /menus/:menu_id`. The configured meal
@@ -196,7 +204,7 @@ Backend commit `9c08b40` stores the slot on `DailyMeal.meal_type_id` and
 removes `position`. Rails orders rows by the configured meal type order, then
 by meal type ID and assignment ID. An assignment that could not be backfilled
 still has an `assignment_id` and returns `null` for both saved type fields.
-For the shipped response and error envelope, see [Scheduled meals](api.md#scheduled-meals).
+For the shipped response and error envelope, see [Scheduled meals](../api.md#scheduled-meal-changes).
 
 - In `client/src/types.ts`, define a scheduled recipe type extending `Meal`
   with `assignment_id`, `meal_type_id`, and `meal_type` in `Day.meals`.
@@ -407,7 +415,7 @@ the bottom editing bar.
 
 ### Save and refresh
 
-- Use the [existing assignment endpoint](api.md#scheduled-meals) with one
+- Use the [existing assignment endpoint](../api.md#scheduled-meal-changes) with one
   entry containing the slot's `assignment_id`, the current `expected_meal_id`,
   and the chosen `meal_id`. Share the per-menu save lock with swaps. Update
   the weekly cards and Today from the confirmed response while preserving the

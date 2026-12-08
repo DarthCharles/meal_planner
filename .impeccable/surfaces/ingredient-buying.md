@@ -1,28 +1,27 @@
 ---
 version: 1
 slug: "ingredient-buying"
-primary_target: "client/src/features/ingredients/IngredientShoppingSummary.tsx"
-related_targets: ["client/src/features/ingredients/IngredientShoppingFields.tsx", "client/src/features/ingredients/IngredientShoppingEditor.tsx"]
+primary_target: "client/src/features/ingredients/IngredientShoppingEditor.tsx"
+related_targets: ["client/src/features/ingredients/IngredientShoppingFields.tsx", "client/src/features/ingredients/shoppingProfileForm.ts"]
 ---
 
-# Ingredient buying setup
+# Ingredient buying preference
 
-Mode: Operate. Improve the existing buying section within Comal's visual world.
+Mode: Operate. The buying section of the ingredient editor, within Comal's visual world.
 
-Show the three methods together as accessible native radio choices. Keep fields
-conditional, explain what reaches the receipt, and replace bare-unit summaries
-with sentences. Weight/volume replaces the redundant g/kg/ml/l selection without
-changing the API. Preserve existing units on unrelated saves. Package contents
-remain optional recipe information; packaged groceries remain name-only.
+**How do you buy this ingredient?** is one select with five choices: Use recipe
+measurements, By the piece, By weight, By volume, and In a package. Only the
+fields the choice needs appear beneath it: the weight of one piece for the
+piece, weight, and volume choices; the package type and its optional contents
+for the package choice. Paired fields sit side by side from tablet width and
+stack on phones.
 
-Use Comal semantic tokens, Fraunces headings, DM Sans controls, visible field
-labels, generous touch targets, and stacking on phones. Show field errors inline,
-expand invalid package contents, and restore focus when editing ends. Keep
-Save/Cancel primary and reset behind a secondary disclosure explaining retained
-recipes and piece weights. Preserve independent ingredient drafts and dirty
-navigation protection. Update both English and Spanish.
+The section saves on its own with an outline **Save buying preference** button,
+enabled only when the preference has changed, and announces the result in a
+status message beside it. Choosing Use recipe measurements and saving removes
+the preference. Field errors appear as caption text beside their field;
+request errors appear as an alert above the button.
 
-Source and diff review completed; regression coverage updated. Before committing,
-`npm run build` and `npx tsc -p tsconfig.tests.json` passed. The build reported a
-bundle-size warning. Tests were skipped at the user's explicit request; rendered
-browser review remains pending. No backend contract changes or raster assets.
+Use Comal semantic tokens, a Fraunces section heading, DM Sans labels and
+values, visible field labels, and 44px touch targets. Keep English and Spanish
+labels in step.

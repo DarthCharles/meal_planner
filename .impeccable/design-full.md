@@ -16,12 +16,6 @@ colors:
   field-border: "hsl(30 14% 39%)"
   destructive: "hsl(6.512 57.848% 35%)"
 typography:
-  display:
-    fontFamily: "Fraunces, serif"
-    fontSize: "clamp(37px, 5vw, 62px)"
-    fontWeight: 600
-    lineHeight: 0.98
-    letterSpacing: "-0.04em"
   headline:
     fontFamily: "Fraunces, serif"
     fontSize: "32px"
@@ -40,6 +34,11 @@ typography:
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.5
+  caption:
+    fontFamily: '"DM Sans", sans-serif'
+    fontSize: "0.75rem"
+    fontWeight: 400
+    lineHeight: 1.5
   eyebrow:
     fontFamily: '"DM Sans", sans-serif'
     fontSize: "10px"
@@ -47,24 +46,27 @@ typography:
     letterSpacing: "0.13em"
   receipt:
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace"
-    fontSize: "0.75rem"
+    fontSize: "0.875rem"
     lineHeight: 1.625
 rounded:
   sm: "0.375rem"
   md: "0.75rem"
   lg: "0.75rem"
-  meal-card: "17px"
+  field: "10px"
   day-card: "20px"
   dialog: "24px"
   hero: "30px"
   full: "9999px"
 spacing:
-  unit: "0.25rem"
-  gap-2: "0.5rem"
-  gap-3: "0.75rem"
-  gap-4: "1rem"
-  gap-6: "1.5rem"
-  gap-8: "2rem"
+  3xs: "0.125rem"
+  2xs: "0.25rem"
+  xs: "0.5rem"
+  sm: "0.75rem"
+  md: "1rem"
+  lg: "1.5rem"
+  xl: "2rem"
+  2xl: "3rem"
+  3xl: "4rem"
 components:
   button-primary:
     backgroundColor: "{colors.terracotta}"
@@ -98,25 +100,22 @@ components:
   input-search:
     backgroundColor: "{colors.raised-cream}"
     rounded: "{rounded.md}"
-    height: "36px"
+    height: "44px"
     padding: "4px 12px"
   meal-type-breakfast:
     backgroundColor: "{colors.garden-sage}"
     textColor: "{colors.secondary-text}"
     rounded: "5px"
-    padding: "4px 6px"
+    padding: "4px"
   day-card:
     backgroundColor: "{colors.raised-cream}"
     textColor: "{colors.dark-brown}"
     rounded: "{rounded.day-card}"
-    padding: "19px"
-  navigation:
-    rounded: "19px"
-    padding: "7px"
+    padding: "8px 12px"
   meal-row:
     backgroundColor: "{colors.raised-cream}"
     rounded: "{rounded.lg}"
-    padding: "6px 12px"
+    padding: "8px 12px"
 ---
 
 # Design System: Comal
@@ -128,295 +127,259 @@ components:
 Comal takes its warmth from Mexican cazuelas de barro: glazed clay cookware,
 copper-brown surfaces, burnt-orange highlights, dark fired edges, and cream
 painted details. Warm ivory backgrounds and near-white raised surfaces pair with
-terracotta actions and sage category accents. The full neutral palette runs from
-pale tan stone supporting surfaces to warm charcoal text, with subdued borders
-and secondary controls. A soft tan undertone keeps the foundation earthy while
-lighter surfaces reduce the brown cast. Hover and focus backgrounds use a
-warmer, more saturated clay tint.
+terracotta actions and sage category accents. The neutrals run from pale tan
+stone supporting surfaces to warm charcoal text, with subdued borders and
+secondary controls. A soft tan undertone keeps the foundation earthy while the
+lighter surfaces keep it from reading brown. Hover and focus fills use a warmer,
+more saturated clay tint.
 
-DM Sans keeps body text clear, while Fraunces and generous corners give the
-interface a handmade character. Dark mode uses warm charcoal surfaces, lighter
-copper actions, and deep olive tertiary surfaces. Supporting text and field
-boundaries remain readable on the supporting surfaces in both schemes. Badges
-keep a stable background on hover because they represent noninteractive status;
-buttons retain their hover feedback. Color and typography carry the reference
-without decorative textures.
+DM Sans keeps text and controls clear; Fraunces and generous corners give the
+interface its handmade character. Color and typography carry the cazuela
+reference, never decorative texture. Components are **tactile and confident**.
 
-"The Everyday Kitchen" remains the guiding metaphor, with **tactile and
-confident** components. Greda owns the Comal theme and semantic role assignments;
-the app currently selects the light scheme. Frontmatter captures the installed
-Greda 1.5.1 light tokens and app overrides as a source snapshot, not a second
-theme to copy into application CSS. The description above is the confirmed theme
-intent; its readability requirements have not been verified in this pass.
+Greda (`@darthcharles/greda`) owns the Comal theme and its semantic roles. The
+app applies it with `data-theme="comal"` and `data-color-scheme="light"` on
+`<html>`. Frontmatter records the resolved light values for reference; code uses
+Greda's semantic utilities, never these values directly.
 
 **Key Characteristics:**
 
 - Mexican glazed clay cookware expressed through color and typography, without decorative textures.
 - Terracotta actions, warm ivory foundations, near-white raised surfaces, and Garden Sage category accents.
 - Pale tan stone supporting surfaces, warm charcoal text, and subdued boundaries.
-- Clear DM Sans body text, Fraunces headings, and generous handmade corners.
-- Warm charcoal, lighter copper, and deep olive in Greda's dark scheme.
-- Stable noninteractive badges and visible button hover feedback.
-- A supermarket receipt pattern reserved for the shopping list.
+- Clear DM Sans text and controls, Fraunces headings, and generous handmade corners.
+- Labeled, noninteractive meal-time badges that keep their fill on hover.
+- A supermarket receipt reserved for the shopping list.
 
 ## Colors
 
-Warm clay, cream, brown, and sage supply the existing palette. Frontmatter records
-the resolved light-theme HSL values; use the semantic roles below in code.
-The intended balance is a soft tan undertone with lighter foundations that reduce
-the brown cast. Terracotta / Warm Cream / Garden Sage remain the descriptive
-palette names; their values come from Greda rather than the metaphor.
+Warm clay, cream, brown, and sage, applied through Greda's semantic roles.
 
 ### Primary
 
 - **Terracotta**: primary actions, action links, keyboard focus, the logo tile,
-  and today's card border. Its darker hover value belongs to primary controls.
-- **Clay Interaction**: hover and focus backgrounds on supporting controls.
+  selected language and current navigation destination, and today's card border.
+  Its darker hover value belongs to primary controls.
+- **Clay Interaction**: hover and focus fills on outline, ghost, and row controls.
 
 ### Secondary
 
-- **Warm Tan**: secondary surfaces, including lunch badges and neutral notices.
-- **Secondary Control**: secondary buttons; distinct from the secondary surface.
+- **Warm Tan**: secondary surfaces, lunch badges, and neutral notices.
+- **Secondary Control**: secondary button fills, distinct from the secondary surface.
 
 ### Tertiary
 
-- **Garden Sage**: breakfast badges, including those in the menu hero.
+- **Garden Sage**: breakfast badges and the pressed state of filter and day toggles.
 
 ### Neutral
 
-- **Warm Cream**: page background, inverse text on dinner badges and actions.
-- **Raised Cream**: menu heroes, cards, popovers, dialogs, search inputs, and receipt paper.
-- **Dark Brown**: main text and dinner badge backgrounds. Secondary and muted brown roles express hierarchy.
+- **Warm Cream**: page background, and text on dinner badges and primary actions.
+- **Raised Cream**: heroes, cards, rows, popovers, dialogs, search inputs, the
+  editing bar, and receipt paper.
+- **Dark Brown**: main text and dinner badge fills. Secondary and muted brown
+  carry supporting text.
 - **Field Border**: field outlines, card borders, and separators.
 - **Destructive**: validation errors and destructive actions.
 
 ### Dark Scheme
 
-Greda's dark Comal theme uses warm charcoal page and raised surfaces, lighter
-copper actions, and deep olive tertiary surfaces. Supporting controls and
-interaction fills remain warm and subdued. Primary hover becomes lighter copper
-rather than the darker Terracotta used in light mode. Text and border roles
-rebind with the scheme; keep supporting text and field boundaries readable on
-supporting surfaces in both schemes.
+Greda's Comal theme also defines a dark scheme, selected with
+`data-color-scheme="dark"` on the same element as `data-theme="comal"`: warm
+charcoal surfaces, lighter copper actions, and deep olive tertiary surfaces.
+Primary hover becomes a lighter copper instead of a darker terracotta. Text and
+border roles rebind with the scheme, so components must use scheme-aware
+utilities rather than the light values in the frontmatter.
 
-Greda exposes this palette through `data-theme="comal"` together with
-`data-color-scheme="dark"` on the same boundary. The application's current
-document selects `light`; this theme documentation does not imply an implemented
-dark-mode switch or verified dark-mode screens. Frontmatter component mappings
-describe light mode; implementation must continue to use scheme-aware tokens.
+**The Semantic Role Rule.** Background, text, and border roles are independent: Greda's primary background is Terracotta, while primary text and borders are neutral. Use the action text and border roles for Terracotta emphasis.
 
-**The Semantic Role Rule.** Background, text, and border roles are independent:
-Greda's primary background is Terracotta, while primary text and borders are
-neutral. Use action text/border roles for Terracotta emphasis.
-
-**The Labeled Category Rule.** Breakfast uses sage, lunch uses tan, and dinner
-uses dark brown with cream text; breakfast and lunch use secondary brown text.
-All retain visible labels. Dinner uses scheme-aware `bg-foreground` and
-`text-background` roles, reversing in dark mode. Category fills
-do not change on hover and do not substitute for selected-control styling.
+**The Labeled Category Rule.** Breakfast uses sage and lunch tan, both with secondary brown text; dinner reverses to a dark brown fill with cream text (`bg-foreground text-background`). Other meal types use the primary surface. Every badge keeps its text label. Category fills do not change on hover and do not stand in for selected-control styling.
 
 ## Typography
 
 **Display Font:** Fraunces, with serif fallback.
 **Body Font:** DM Sans, with sans-serif fallback.
-**Label/Mono Font:** DM Sans for labels; the system monospace stack for receipts.
+**Label/Mono Font:** DM Sans for labels; the system monospace stack for the receipt.
 
-The serif supplies identity to meal names, dates, and headings. Sans-serif text
-keeps instructions and controls direct. The app imports Fraunces weights 600/700
-and DM Sans weights 400/500/600/700; do not assume every Greda typography preset
-is used by the application.
+The serif gives identity to screen titles, dates, and day names; the sans keeps
+instructions, meal names, and controls direct. The app loads Fraunces 600 and 700
+and DM Sans 400, 500, 600, and 700.
 
 ### Hierarchy
 
-- **Display:** the fluid, tightly tracked heading in the empty menu hero.
-- **Headline:** section headings use the frontmatter headline role. Today's
-  overview uses 32px on mobile and 36px from the tablet breakpoint.
-- **Title:** day headings use the day-title role; meal-library and ingredient
-  names use an 18px serif. Dialog headings use 27px, weight 600, and -0.04em tracking.
-- **Body:** the base size is 16px; supporting descriptions commonly use 14px
-  and metadata 12px. Body leading is normal by default, with explicit relaxed
-  leading on supporting paragraphs.
-- **Label:** medium-weight control text; small controls use 12px. Eyebrows use
-  compact uppercase text and increased tracking. Meal-category badges use 9px
-  uppercase bold text; these are observations, not a minimum-size recommendation.
-- **Receipt:** monospace at 12px, increasing to 14px at tablet width. Amounts use
-  tabular numerals. This exception belongs to shopping lists, not general forms.
+- **Headline** (Fraunces 600, 32px, -0.04em): screen titles such as My Meals and
+  Saved Menus. Home's section titles use 28px, and Today's heading 28px rising
+  to 36px from tablet width. The wordmark uses Fraunces 700 at 24px, 27px from tablet.
+- **Title** (Fraunces 600): day names on weekly cards (23px).
+- **Body** (DM Sans 400, 16px): field values, meal names, and running text. Field
+  values stay at body size on every viewport.
+- **Label** (DM Sans 500, 14px): field and group labels, and control text.
+- **Caption** (DM Sans 400, 12px): hints, optional markers, validation messages,
+  metadata, and meal-time labels.
+- **Eyebrow** (DM Sans 700, 10px, uppercase, 0.13em): small kickers above dialog
+  and page titles.
+- **Receipt** (monospace, 14px, relaxed leading): the shopping receipt only.
+  Quantities use tabular numerals.
+
+**The Greda Type Rule.** Apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for supporting text, instead of composing sizes by hand.
 
 ## Layout
 
-The shell has a maximum width of 1240px with 15px horizontal padding on mobile
-and 24px from tablet width. Its minimum supported width is 320px. Reserve bottom
-space for floating navigation: 105px on mobile, 110px on tablet, and 50px on desktop.
-The header is 70px high on mobile and 86px from tablet width. Non-index pages
-share a 12px top inset.
+The app is mobile-first, supports a minimum width of 320px, and centers in a
+1240px shell with 16px side padding, 24px from tablet width. The header is 70px
+tall, 86px from tablet width; pages below Home start 12px under it.
 
-App breakpoints are tablet (641px), desktop (760px), and wide (901px). Collections
-start in one column, become two at tablet, and three at wide. Weekly cards have
-16px gaps, meal-library cards 14px, and ingredient cards 12px. My Meals and My
-Ingredients use a shared collection header with a 32px title, no eyebrow, and
-an Add action below the title on mobile and beside it from tablet width. The
-ingredient introduction remains beneath its title. Header-to-search spacing is
-24px. Search has its own full-width row and a minimum height of 44px, with 16px
-before the ingredient count or meal-type filters. Meal filters have 24px below them.
+Breakpoints are **tablet** (641px), **desktop** (760px), and **wide** (901px).
+Spacing uses Greda's named scale from `3xs` (2px) to `3xl` (64px): `gap-xs`
+(8px) inside compact groups, `gap-sm` (12px) between related controls, and
+`gap-md` (16px) or `gap-lg` (24px) between groups.
 
-The receipt uses CSS Columns: one below desktop, two from desktop, and three
-from 1100px. Complete categories stay together and flow down, then across.
-Greda's precompiled primitives may retain their own 768px typography breakpoint;
-do not silently equate that with the app's desktop breakpoint.
+- **Collections.** My Meals and My Ingredients are single-column lists under a
+  shared header: a 32px title with the Add action below it on phones and beside
+  it from tablet width, then a full-width search field and, for meals, the
+  meal-time filters.
+- **Home.** Today's hero stacks its meals below wide width and shows them in
+  three equal columns from 901px.
+- **Saved Menus.** Below desktop width, one column shows the selected week with a
+  Change week control; from desktop width, the week list sits in a 260px column
+  beside it.
+- **Editors.** Recipe and ingredient editors are full pages in the same centered
+  container, with no narrower width of their own.
+- **Touch.** Interactive targets are at least 44px tall. Translated labels and
+  long names wrap rather than truncate.
 
 ## Elevation & Depth
 
-The implementation combines tonal grouping with shadows. The raised cream hero groups
-content without a shadow; day cards have subtle elevation, meal-library cards
-explicitly remove shadows, and ingredients use bordered surfaces. Primary
-buttons, floating navigation, popovers, and the receipt use stronger elevation.
-Dialogs sit above a brown overlay at 40% opacity. This describes the code rather
-than a separately confirmed elevation philosophy.
+Depth comes mostly from tonal grouping: raised cream surfaces on a warm cream
+page. Shadows are reserved for elements that float or need to read as objects.
 
 ### Shadow Vocabulary
 
-- **Subtle:** `0 1px 2px hsl(var(--base-black) / 0.08)` for day cards and supporting controls.
-- **Raised:** `0 8px 24px hsl(var(--base-black) / 0.12)` for primary buttons,
-  floating navigation, and receipt paper.
-- **Dialog:** `0 24px 70px hsl(var(--base-black) / 0.24)` for modal panels.
+- **Subtle** (`0 1px 2px hsl(var(--base-black) / 0.08)`): day cards and supporting controls.
+- **Raised** (`0 8px 24px hsl(var(--base-black) / 0.12)`): primary buttons and receipt paper.
+- **Dialog** (`0 24px 70px hsl(var(--base-black) / 0.24)`): dialogs and drawers.
 
-**The Today Border Rule.** Today's day card uses the action-colored border while
-retaining the same raised cream fill and subtle shadow as other day cards.
-Other day cards have no border.
+**The Today Border Rule.** Today's day card uses the action-colored border and keeps the same raised cream fill and subtle shadow as the other day cards, which use the neutral border.
 
 ## Shapes
 
-Greda provides rounded controls and fields. The app's large-radius override is
-12px, matching its medium radius; do not substitute the theme's unmodified 24px
-large-radius value. The frontmatter records both aliases deliberately.
+Corners are generous and soft. Controls use Greda's medium radius (12px), and
+the app sets Greda's large radius to the same 12px; do not reintroduce the
+theme's default 24px large radius. Form fields use 10px corners.
 
-Meal-library cards use 17px corners, day cards 20px, heroes 30px, and floating
-navigation 19px. Filter buttons are pill forms; the Menu control uses the standard
-rounded outline button.
-Category badges use compact 5px corners. Mobile dialogs use asymmetric
-24px upper and 15px lower corners; desktop dialogs use uniform 24px corners.
+Day cards use 20px corners, heroes 30px, dialogs 24px, and meal-time badges a
+compact 5px. Filter and day toggles keep the standard button shape. Collection
+lists round only their outer corners (12px), with straight separators between rows.
 
-The flower sits on a 44px Terracotta tile rotated -6 degrees, with
-12px/12px/12px/4px corners; the flower counter-rotates to remain upright.
-Receipt paper is square with a decorative torn lower edge.
+The logo is a 44px Terracotta tile rotated -6°, with 12px corners except a 4px
+lower-left corner; the flower inside counter-rotates to stay upright. Receipt
+paper is square, with a torn lower edge.
 
 ## Components
 
 ### Buttons
 
-Tactile and confident, using Greda directly. Default controls have the shape and
-dimensions in frontmatter; small controls are 32px high with 12px horizontal
-padding, icon controls are 36px square, and large controls are 40px high.
-
-Primary buttons darken on hover in light mode and lighten to copper in Greda's
-dark scheme. Secondary buttons use the secondary-control
-fill; outline and ghost variants use the clay interaction fill on hover. Link
-buttons use action text and underline on hover. Focus retains Greda's ring;
-invalid and destructive states use the destructive role. Disabled controls
-retain the library's disabled behavior; app-wide button styling adds 65% opacity
-and a waiting cursor.
-
-Header navigation, language choices, recipe entry, and retry controls use a
-minimum 44px height for touch.
-
-Greda transitions normally use 150ms with cubic-bezier(0.4, 0, 0.2, 1).
-Eligible action buttons move down 1px when pressed; pressed-state toggles and
-popup triggers are excluded, and reduced-motion preferences suppress this move.
+Tactile and confident, using Greda's `Button` directly. Default buttons are 36px
+tall; touch-critical actions (navigation, toggles, retry, and form actions) use
+a 44px minimum. Primary buttons darken on hover; secondary buttons use the
+secondary-control fill; outline and ghost buttons take the clay interaction fill
+on hover; link buttons use action text and underline on hover. Focus keeps
+Greda's ring. Disabled buttons drop to 65% opacity with a waiting cursor.
 
 ### Chips
 
-Meal categories are noninteractive, labeled badges with the category mapping
-above. Meal filters are separate pill buttons: primary when selected, outline
-otherwise, with an accessible pressed state. Do not turn category badges into
-selection controls by color alone.
+Meal-time badges are noninteractive labels using the category colors above,
+shown on Today's hero rows and in recipe previews. Filters and preferred-day
+choices are separate outline toggles that take the sage tertiary fill when
+pressed, with `aria-pressed`. Do not turn badges into selection controls.
 
 ### Cards / Containers
 
-Day cards use the frontmatter shape and mobile padding, increasing padding to
-22px at tablet width. Meal-library cards use an asymmetric 23px left inset and
-18px right inset, with no shadow. Ingredient cards use 16px padding and 12px
-corners. Preserve headings and explicit actions within each card.
+- **Day cards:** raised cream, 20px corners, subtle shadow, neutral border
+  (action border for today), 8px by 12px padding growing to 12px by 16px from tablet width.
+- **Hero:** raised cream with 30px corners and no shadow or illustration.
+- **Collection lists:** raised cream rows divided by borders inside one rounded list.
+- **Notices:** muted fill, 10px corners, compact text.
 
 ### Inputs / Fields
 
-Fields use Greda's border and focus styles. Search fields have a raised cream
-fill; other inputs may be transparent on their containing surface. Native input
-height is 36px. Textareas start at 60px high. Invalid fields gain a destructive
-border; labels and validation text remain explicit. Combobox/select popovers
-inside a native dialog must portal into that dialog's top layer.
+Fields use Greda's border and focus ring, 10px corners, a 44px height, and
+body-size values. Search fields use the raised cream fill. Labels sit above
+fields; errors appear as caption text beside the field they describe, and
+invalid fields take the destructive border. Selects and comboboxes inside a
+dialog render in that dialog's layer.
 
 ### Navigation
 
-The floating bottom navigation uses a 95%-opaque raised cream surface, a border,
-15px backdrop blur, and raised shadow. It sits 18px above the bottom edge and
-is hidden from desktop width. Active links use secondary buttons; other links
-use ghost buttons, with visible 12px labels beneath 16px icons and a minimum 44px target height.
+The header holds the logo and wordmark, linking home, and a **Menu** button. Menu
+opens navigation, **Add a meal**, and the language choice: as a bottom drawer
+below 641px and as an anchored popover from 641px. The current destination and
+the selected language use primary buttons; the other choices are ghost buttons.
+Navigation items are links with active-page semantics; actions are buttons.
 
-The Menu / Menú popover remains available at every width. Its active destination and
-selected language use primary buttons; other choices use ghost buttons.
-The Comal wordmark and flower link home. Keep navigation as links with active-page
-semantics and action controls as buttons.
+### Meal Rows
 
-### Meal Rows and Menu Hero
+Meal rows are full-width ghost buttons on raised cream with the clay interaction
+fill on hover, a caption-size meal-time label above a wrapping body-size meal
+name, and a 16px chevron. Weekly rows are at least 57px tall, 67px from tablet
+width. On Today's hero, rows sit directly on the hero with a meal-time badge
+instead of the plain label, reaching 88px tall in the three-column layout.
 
-Meal rows are full-width ghost buttons with a raised cream resting surface,
-clay interaction hover, a meal-time label, a wrapping meal name, and a 16px
-chevron. Minimum height is 44px; weekly rows use 57px on mobile and 67px at
-tablet width. Hero rows sit directly on raised cream, with 11px category badges
-and Fraunces meal names at 20px on mobile and 23px on tablet. Their minimum
-height is 88px in the three-column layout from 901px. Badges use the same
-sage/tan/cream category mapping as the library. The hero uses aligned text
-insets, a 16px header-to-meals gap (24px from tablet), and centered chevrons.
-Meals stack below 901px with horizontal separators; three equal columns use
-vertical separators from 901px. The date stays below the heading. At 1100px,
-the heading and date sit in a left column beside the meals, removing the rule
-above the meals. It has no decorative illustration. The empty home hero provides a direct recipe
-creation action, with first-recipe wording only after confirming an empty library.
+In menu editing, each row gains a swap grip and a Replace control, and a fixed
+editing bar spans the bottom of the screen on raised cream above a top border.
+Selected and target rows are marked with an outline, not color alone.
 
-### Dialogs
+### Dialogs and Previews
 
-Native dialogs align near the bottom on mobile and center on desktop. Panels
-have a 520px maximum width, 25px padding, and a viewport-aware scrolling area.
-Keep title focus, focus restoration, Escape/backdrop dismissal, and page scroll
-locking in the shared host. Stacked recipe details preserve the parent workflow.
+Recipe and ingredient previews open in Greda's `Drawer` below 760px, with a
+drag handle, and in Greda's centered `Dialog` from 760px. One preview shows at a
+time; Back moves through previews and Close dismisses them all. Previews never
+stack, and full editing happens on editor pages, not in dialogs. An eyebrow can
+sit above a dialog title; the close control is a 44px round icon button.
 
 ### Shopping Receipt
 
-Use one continuous raised cream paper surface with one header, footer, shadow,
-and torn edge. Monospace type, dashed separators, dotted-style leaders, category
-headings, and right-aligned quantities evoke a supermarket receipt. Checkbox
-controls remain separate from ingredient links. Checked names and quantities
-are struck through; quantities stay visible. Do not split categories into cards.
+The receipt is the list's one paper surface: raised cream, monospace 14px text,
+a raised shadow, square corners, and a torn lower edge. Dashed rules separate
+the header, categories, and footer, and dotted-style leaders join each product
+to its right-aligned amount. Categories flow in one column, two from 760px, and
+three from 1100px, and each category stays in one piece.
+
+The header shows the week and the people count, with the people control behind
+an **Adjust** disclosure. Once shopping starts, checkboxes and a progress count
+appear, and the progress stays pinned at the top while scrolling. Each checkbox
+has a 44px-wide target. Checked rows stay in place, struck through with the
+amount still visible; a failed check shows its retry beside the row. Rows hold
+only the product, an optional amount, and the checkbox.
 
 ### Loading and Feedback
 
-Skeletons use the existing muted/background gradient with a 1.4s shimmer;
-preserve reduced-motion handling where implemented. Decorative placeholders
-are hidden from assistive technology and loading is announced once. Neutral
-notices use muted surfaces; form errors use destructive text. Keep explicit
-retry actions and preserve available content on refresh errors.
+Skeletons use the muted-to-background gradient with a 1.4s shimmer that stops
+under reduced motion; they are hidden from assistive technology and loading is
+announced once. Errors keep their retry action next to the affected content,
+and refresh errors keep the last loaded content visible.
 
 ## Do's and Don'ts
 
 ### Do:
 
 - **Do** import Greda primitives directly and use its Comal semantic roles.
+- **Do** apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for hints, optional markers, and validation messages.
 - **Do** preserve the mobile-first layout and allow translated labels and names to wrap.
 - **Do** retain labeled categories, visible keyboard focus, and explicit field errors.
 - **Do** use Fraunces for headings and DM Sans for general text and controls.
-- **Do** preserve readable supporting text and field boundaries in both color schemes.
+- **Do** keep supporting text and field boundaries readable in both color schemes.
 - **Do** keep the receipt's monospace and torn-paper treatment within shopping lists.
 
 ### Don't:
 
 - **Don't** copy this palette into a second application theme or add UI colors without discussion.
-- **Don't** confuse neutral primary text/borders with action-colored emphasis.
+- **Don't** confuse neutral primary text and borders with action-colored emphasis.
 - **Don't** change category badge fills on hover or rely on category color alone.
 - **Don't** add decorative textures to convey the cazuela reference; use color and typography.
-- **Don't** add a decorative illustration to the existing menu hero during refinement.
-- **Don't** replace Greda behavior with consumer overrides before investigating the library.
+- **Don't** add a decorative illustration to the menu hero.
+- **Don't** stack previews or put the main recipe and ingredient editors in dialogs.
+- **Don't** override Greda behavior in the app before investigating the library.
 
-Source record: `client/src/styles.css`, `client/src/theme.css`, the installed
-Greda 1.5.1 theme/tokens/components, and the client components described above.
-This extraction was reviewed against source only; rendered appearance, contrast,
-responsive behavior, and accessibility were not verified in this pass.
+Sources: `client/src/styles.css`, `client/src/theme.css`,
+`client/node_modules/@darthcharles/greda/dist/tokens.css`, and
+`client/node_modules/@darthcharles/greda/dist/themes/comal.css`.

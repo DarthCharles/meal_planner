@@ -8,8 +8,11 @@ All paths below are relative to the repository root.
 
 The backend agent owns `app/`, `config/`, `db/`, `lib/`, `test/`, Rails entry
 points and dependency files, and backend development and CI configuration.
-It also owns `docs/api.md`, `docs/database.md`, and backend sections of
-`docs/development.md` and `README.md`.
+It also owns `docs/api.md`, `docs/database.md`, `docs/postman.md` and the
+Postman collection in `docs/postman/`, and backend sections of
+`docs/development.md`. Feature guides under `docs/features/` and the
+documentation index in `README.md` are shared; update the guide for any
+backend behavior you change.
 
 The client agent owns `client/` and `docs/client.md`. Coordinate request and
 response changes with that agent, including errors, reference data, nested menu

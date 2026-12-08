@@ -1,6 +1,14 @@
-# Shared shopping list plan
+# Plan: Shared shopping list
 
-**Status** Proposed
+[Project documentation](../../README.md)
+
+**Status: first release implemented; deployment check pending.** BE1, FE1,
+BE2, and FE2 are on `main`, from `df095e6` (saved checklist) through `fc3fc51`
+(realtime sync). Integration 2, which includes confirming the deployed `/cable`
+WebSocket upgrade over mobile data, has not been recorded. The optional refresh
+follow-up (BE3, FE3) has not started. The [shopping list guide](../features/shopping-lists.md)
+and the [API reference](../api.md#shared-shopping-checklist) describe the current
+behavior. The rest of this plan records the design as it was proposed.
 
 Shoppers can open the same weekly menu on multiple phones, split up in the
 store, and see each other's checkmarks as they shop. There is no app-level
@@ -8,7 +16,7 @@ two-person limit. The current shopping list
 is calculated live, and its checks are stored in each browser. The shared list
 saves the items and checkmarks in SQLite. This release uses the app's existing
 shared access model. Family accounts and menu permissions are future work.
-[Current shopping list API](api.md#shopping-lists) · [Current client behavior](client.md#shopping-lists)
+[Current shopping list API](../api.md#shopping-lists) · [Current client behavior](../features/shopping-lists.md)
 
 ## Milestone tracker
 
@@ -20,7 +28,8 @@ Track integration separately after Rails and React are connected.
 - [x] **BE1** Save the checklist and expose the HTTP endpoints.
 - [x] **FE1** Build the start and check flow, including retries.
 - [x] **Integration 1** Verify the shared checklist against the running Rails API.
-- [ ] **BE2** Broadcast committed changes through Action Cable.
+- [x] **BE2** Broadcast committed changes through Action Cable. The deployed
+  WebSocket check is tracked with Integration 2.
 - [x] **FE2** Sync checkmarks and recover after disconnects or missed events.
 - [ ] **Integration 2** Pass the deployed three-client test, including mobile data.
 
@@ -52,8 +61,8 @@ changed purchases unchecked.
 
 ## Implementation milestones
 
-Read [repository instructions](../AGENTS.md), then the [Rails instructions](agents/backend.md)
-and [client instructions](../client/AGENTS.md) for your area. Assign and review
+Read [repository instructions](../../AGENTS.md), then the [Rails instructions](../agents/backend.md)
+and [client instructions](../../client/AGENTS.md) for your area. Assign and review
 each backend and frontend milestone independently. For each pair, agree on
 example payloads and errors first so frontend work can start against mocks.
 Connecting the frontend to Rails is a separate integration checkpoint.
@@ -62,7 +71,7 @@ Before implementing the realtime path, confirm that the intended host supports
 persistent storage, HTTPS, and WebSocket upgrades. Test the deployed `/cable`
 connection over mobile data after BE2 configures its adapter and routing. Use
 the deployment's private access boundary while the API is unauthenticated.
-[Local setup](development.md) · [Deployment configuration](../config/cable.yml)
+[Local setup](../development.md) · [Deployment configuration](../../config/cable.yml)
 
 ### Backend milestones
 
@@ -146,7 +155,7 @@ the deployment's private access boundary while the API is unauthenticated.
    after rollback and return `200`. Retry transient SQLite write contention
    at the transaction boundary with fresh reads and a bounded retry policy.
    Return `503` if contention persists, so the client can offer a retry.
-   [Existing write pattern](../app/services/menu_meal_assignment_service.rb) · [SQLite transaction isolation](https://www.sqlite.org/isolation.html)
+   [Existing write pattern](../../app/services/menu_meal_assignment_service.rb) · [SQLite transaction isolation](https://www.sqlite.org/isolation.html)
 4. Apply checks through a lookup scoped as `menu → shopping_list → items`.
    Parse `checked` as a JSON boolean. When the requested state differs, set
    `checked_at` to the server's current time or `nil` and save only that row.
@@ -220,7 +229,7 @@ Malformed JSON uses Rails' `400` response.
 
 ### JSON examples for the Rails and React handoff
 
-The [FE1 HTTP fixtures](fixtures/shared-shopping-list.json) cover start, replay,
+The [FE1 HTTP fixtures](../fixtures/shared-shopping-list.json) cover start, replay,
 check, uncheck, and the stable error responses.
 
 `GET /menus/42/shared_shopping_list` before start returns `200` with
@@ -296,7 +305,7 @@ saved item ID (`91`), which stays distinct from the ingredient ID (`8`).
   `{"type":"shopping_list_changed","menu_id":42}` after a committed start,
   check change, refresh, or removal. Use the captured menu ID for removal
   broadcasts because the record has already been deleted.
-  See the [FE2 subscription and event examples](api.md#shared-checklist-events).
+  See the [FE2 subscription and event examples](../api.md#checklist-events).
 - Route Cable notifications, subscription confirmation, reconnect, and
   foreground transitions through the same read coordinator as successful HTTP
   writes. When a signal arrives during a read, queue one follow-up GET after
@@ -316,7 +325,7 @@ saved item ID (`91`), which stays distinct from the ingredient ID (`8`).
   unless the deployment already provides Redis. Configure persistent storage,
   HTTPS, and the proxy's `/cable` WebSocket upgrade. Allow the deployed client
   origin for HTTP CORS and Action Cable separately. All phones must be able to
-  reach the same Rails deployment from the store. [Current Cable config](../config/cable.yml) · [Rails Action Cable guide](https://guides.rubyonrails.org/action_cable_overview.html#configuration) · [Solid Cable](https://github.com/rails/solid_cable)
+  reach the same Rails deployment from the store. [Current Cable config](../../config/cable.yml) · [Rails Action Cable guide](https://guides.rubyonrails.org/action_cable_overview.html#configuration) · [Solid Cable](https://github.com/rails/solid_cable)
 
 ## React implementation sequence
 
@@ -379,7 +388,7 @@ saved item ID (`91`), which stays distinct from the ingredient ID (`8`).
    and prompts a fresh preview. After
    a successful apply, refetch the saved list through its own query. Update
    English and Spanish strings for each new control, status, and error as it
-   lands. [Client instructions](../client/AGENTS.md) · [Design system](../DESIGN.md)
+   lands. [Client instructions](../../client/AGENTS.md) · [Design system](../../DESIGN.md)
 
 ## Backend and frontend work split
 
