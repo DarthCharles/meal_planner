@@ -112,7 +112,7 @@ class MealSaveService
     has_name = name.is_a?(String) && name.strip.present?
     invalid!(key, :ingredient_id_or_name) if has_id == has_name || !(name.nil? || name.is_a?(String))
     if has_id
-      return (Ingredient.find_by(id: id) if ApplicationRecord.uuid?(id)) || invalid!("#{key}.ingredient_id", :not_found)
+      return Ingredient.find_uuid(id) || invalid!("#{key}.ingredient_id", :not_found)
     end
 
     normalized = IngredientName.normalize(name)

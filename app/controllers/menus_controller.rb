@@ -72,8 +72,7 @@ class MenusController < ApplicationController
   end
 
   def find_menu(scope = Menu)
-    @menu = (scope.find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])) ||
-      raise(ApplicationError.not_found(:menu_not_found))
+    @menu = scope.find_uuid!(params[:id])
   end
 
   def menu_params

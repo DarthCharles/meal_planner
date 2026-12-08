@@ -10,12 +10,12 @@ class IngredientsController < ApplicationController
   end
 
   def update
-    save_ingredient(find_ingredient, :ok)
+    save_ingredient(Ingredient.find_uuid!(params[:id]), :ok)
   end
 
   # A recipe row in any meal, archived or not, keeps its ingredient.
   def destroy
-    ingredient = find_ingredient
+    ingredient = Ingredient.find_uuid!(params[:id])
     meal_ids = ingredient.meal_ingredients.distinct.order(:meal_id).pluck(:meal_id)
     raise ApplicationError.conflict(:ingredient_in_use, meal_ids: meal_ids) if meal_ids.any?
 
@@ -24,11 +24,6 @@ class IngredientsController < ApplicationController
   end
 
   private
-
-  def find_ingredient
-    (Ingredient.find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])) ||
-      raise(ApplicationError.not_found(:ingredient_not_found))
-  end
 
   def save_ingredient(ingredient, status)
     ingredient.update!(params.permit(*FIELDS))

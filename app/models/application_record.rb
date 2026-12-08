@@ -9,6 +9,19 @@ class ApplicationRecord < ActiveRecord::Base
 
   def self.uuid?(value) = value.is_a?(String) && value.match?(UUID_FORMAT)
 
+  # The one lookup of a client-supplied id; any value that is not a UUID finds
+  # nothing. Works on scopes and associations, as
+  # `menu.slots.find_uuid!(id, not_found: :assignment_not_found)`. Loads without
+  # LIMIT so an eager_load still reads the record and its children in one query.
+  def self.find_uuid(id)
+    where(id: id).to_a.first if uuid?(id)
+  end
+
+  # As find_uuid, but raises ApplicationError `<model>_not_found` (404).
+  def self.find_uuid!(id, not_found: "#{model_name.singular}_not_found")
+    find_uuid(id) || raise(ApplicationError.not_found(not_found))
+  end
+
   private
 
   def assign_id

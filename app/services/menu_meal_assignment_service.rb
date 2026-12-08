@@ -19,9 +19,8 @@ class MenuMealAssignmentService
 
   # Active meals tagged for the slot's type and absent from the menu, by name.
   def replacement_candidates(menu_id:, assignment_id:)
-    menu = find_menu!(menu_id)
-    slot = menu.slots.find_by(id: parse_assignment_id!(assignment_id))
-    raise ApplicationError.not_found(:assignment_not_found) unless slot
+    menu = Menu.find_uuid!(menu_id)
+    slot = menu.slots.find_uuid!(assignment_id, not_found: :assignment_not_found)
 
     Meal.active.tagged(slot.meal_type).where.not(id: menu.slots.select(:meal_id)).by_name
       .pluck(:id, :name).map { |id, name| { id: id, name: name } }
@@ -33,10 +32,10 @@ class MenuMealAssignmentService
         raise ApplicationError.invalid(:invalid_replacement_payload)
       end
 
-      slot = find_slots!(menu, [parse_assignment_id!(assignment_id)], [expected_meal_id]).sole
+      slot = find_slots!(menu, [assignment_id], [expected_meal_id]).sole
       raise ApplicationError.conflict(:meal_already_scheduled) if menu.slots.exists?(meal_id: meal_id)
 
-      meal = Meal.preload(:meal_meal_types).find_by(id: meal_id)
+      meal = Meal.preload(:meal_meal_types).find_uuid(meal_id)
       raise ApplicationError.invalid_field(:meal_id, :archived) if meal&.archived?
 
       validate_destination!(menu, slot, meal)
@@ -49,20 +48,10 @@ class MenuMealAssignmentService
   def update_schedule(menu_id)
     # The SQLite adapter starts this transaction in immediate mode before reading the schedule.
     Menu.transaction do
-      menu = find_menu!(menu_id)
+      menu = Menu.find_uuid!(menu_id)
       yield menu
       Menu.with_recipe_details.find(menu.id)
     end
-  end
-
-  def find_menu!(id)
-    (ApplicationRecord.uuid?(id) && Menu.find_by(id: id)) || raise(ApplicationError.not_found(:menu_not_found))
-  end
-
-  def parse_assignment_id!(id)
-    raise ApplicationError.not_found(:assignment_not_found) unless ApplicationRecord.uuid?(id)
-
-    id
   end
 
   def find_slots!(menu, assignment_ids, expected_meal_ids)

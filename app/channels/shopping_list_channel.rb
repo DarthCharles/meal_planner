@@ -1,9 +1,8 @@
 class ShoppingListChannel < ApplicationCable::Channel
   def subscribed
-    menu_id = params[:menu_id]
-    return reject unless ApplicationRecord.uuid?(menu_id) && Menu.exists?(menu_id)
-
-    stream_for menu_id
+    stream_for Menu.find_uuid!(params[:menu_id]).id
+  rescue ApplicationError
+    reject
   end
 
   def self.broadcast_change(menu_id)

@@ -28,8 +28,7 @@ class MealsController < ApplicationController
   private
 
   def find_meal
-    (Meal.preload(*Meal::RECIPE_DETAILS).find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])) ||
-      raise(ApplicationError.not_found(:meal_not_found))
+    Meal.preload(*Meal::RECIPE_DETAILS).find_uuid!(params[:id])
   end
 
   def meal_params

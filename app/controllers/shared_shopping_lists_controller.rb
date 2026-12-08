@@ -13,7 +13,7 @@ class SharedShoppingListsController < ApplicationController
     checked = params[:checked]
     raise ApplicationError.invalid_field(:checked, :inclusion) unless checked == true || checked == false
 
-    item = service.check(menu_id: menu_id, item_id: path_id!(:item_id, :shopping_list_item_not_found), checked: checked)
+    item = service.check(menu_id: menu_id, item_id: request.path_parameters.fetch(:item_id), checked: checked)
     render json: { data: item }
   end
 
@@ -23,14 +23,8 @@ class SharedShoppingListsController < ApplicationController
     SharedShoppingListService.new
   end
 
+  # Path values only: a `menu_id` in the query or body cannot redirect the request.
   def menu_id
-    path_id!(:menu_id, :menu_not_found)
-  end
-
-  def path_id!(key, error_code)
-    id = request.path_parameters.fetch(key)
-    raise ApplicationError.not_found(error_code) unless ApplicationRecord.uuid?(id)
-
-    id
+    request.path_parameters.fetch(:menu_id)
   end
 end

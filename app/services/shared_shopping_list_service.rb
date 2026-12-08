@@ -5,8 +5,7 @@ class SharedShoppingListService
 
   def read(menu_id:)
     # Load the menu, list, and items in one SELECT, including when the list is absent or empty.
-    menu = Menu.eager_load(shopping_list: :items).where(id: menu_id).to_a.first
-    raise ApplicationError.not_found(:menu_not_found) unless menu
+    menu = Menu.eager_load(shopping_list: :items).find_uuid!(menu_id)
 
     list_json(menu.shopping_list) if menu.shopping_list
   end
@@ -18,9 +17,9 @@ class SharedShoppingListService
   def check(menu_id:, item_id:, checked:)
     with_write_retry do
       ShoppingList.transaction(requires_new: true) do |transaction|
-        menu = find_menu!(menu_id)
+        menu = Menu.find_uuid!(menu_id)
         list = menu.shopping_list || raise(ApplicationError.not_found(:shopping_list_not_found))
-        item = list.items.find_by(id: item_id) || raise(ApplicationError.not_found(:shopping_list_item_not_found))
+        item = list.items.find_uuid!(item_id)
         if checked != item.checked?
           # Checking records what was bought: the amount to buy at that moment.
           item.update!(checked ? { checked_at: Time.current, checked_quantity: item.quantity, checked_unit: item.unit }
@@ -37,7 +36,7 @@ class SharedShoppingListService
 
   def start_transaction(menu_id)
     ShoppingList.transaction(requires_new: true) do |transaction|
-      menu = find_menu!(menu_id)
+      menu = Menu.find_uuid!(menu_id)
       list = menu.shopping_list
       if list
         [list_json(list), false]
@@ -55,10 +54,6 @@ class SharedShoppingListService
     raise unless winner
 
     [winner, false]
-  end
-
-  def find_menu!(id)
-    Menu.find_by(id: id) || raise(ApplicationError.not_found(:menu_not_found))
   end
 
   def with_write_retry
