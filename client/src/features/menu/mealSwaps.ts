@@ -16,10 +16,7 @@ export function findScheduledSlot(menu: Menu, assignmentId: number | undefined) 
   return { day, meal, type: meal.meal_type };
 }
 
-export function canReceiveMeal(
-  incoming: Meal,
-  slot: { day: Day; meal: ScheduledMeal; type: string },
-) {
+function canReceiveMeal(incoming: Meal, slot: { day: Day; meal: ScheduledMeal; type: string }) {
   return (
     Array.isArray(incoming.meal_types) &&
     incoming.meal_types.includes(slot.type) &&
@@ -54,35 +51,4 @@ export function mealSwapAssignments(
       meal_id: source.meal.id,
     },
   ];
-}
-
-export function swapPartners(menu: Menu) {
-  const ids = menu.days.flatMap((day) => day.meals.map((meal) => meal.assignment_id).filter(isId));
-  const partners = new Map<number, Set<number>>();
-  for (const [index, source] of ids.entries()) {
-    for (const destination of ids.slice(index + 1)) {
-      if (!mealSwapAssignments(menu, source, destination)) continue;
-      if (!partners.has(source)) partners.set(source, new Set());
-      if (!partners.has(destination)) partners.set(destination, new Set());
-      partners.get(source)?.add(destination);
-      partners.get(destination)?.add(source);
-    }
-  }
-  return partners;
-}
-
-export function swapSchedule(days: Day[]) {
-  return JSON.stringify(
-    days.map((day) => [
-      day.id,
-      day.weekday,
-      day.meals.map((meal) => [
-        meal.assignment_id,
-        meal.id,
-        meal.meal_type_id,
-        meal.meal_type,
-        meal.meal_types,
-      ]),
-    ]),
-  );
 }

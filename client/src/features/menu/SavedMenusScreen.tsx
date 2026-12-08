@@ -9,7 +9,7 @@ import { useI18n } from "../../i18n";
 import { useMealDialog } from "../meals/useMealDialog";
 import { formatCompactMenuDateRange, formatMenuDateRange, menuPeriod } from "./menuDates";
 import { MenuView } from "./MenuView";
-import { useMenu, useMenuSummaries, useSwapMenuMeals } from "./queries";
+import { useMenu, useMenuAssignmentStatus, useMenuSummaries } from "./queries";
 
 export function SavedMenusScreen() {
   const { t } = useI18n();
@@ -39,7 +39,9 @@ export function SavedMenusScreen() {
     isFetching: fetchingMenu,
     fetchStatus: menuFetchStatus,
   } = useMenu(selected?.id ?? 0);
-  const swap = useSwapMenuMeals(selected?.id);
+  const { isSaving, showMissingMenuNotice, setMissingMenuId } = useMenuAssignmentStatus(
+    selected?.id,
+  );
   const shoppingListLink = selected && (
     <Button asChild className="min-h-11">
       <Link to={`/menus/${selected.id}/shopping-list`} state={{ from: "/saved-menus" }}>
@@ -79,9 +81,9 @@ export function SavedMenusScreen() {
           {t("menu.saved.saved_intro")}
         </p>
       </header>
-      {swap.showMissingMenuNotice && (
+      {showMissingMenuNotice && (
         <div className="mb-md">
-          <Notice>{t("menu.swap.menu_not_found")}</Notice>
+          <Notice>{t("menu.edit.menu_not_found")}</Notice>
         </div>
       )}
       {error && (
@@ -191,7 +193,8 @@ export function SavedMenusScreen() {
                   header={shoppingListLink}
                   onOpenMeal={openMeal}
                   selectionEnabled={!showWeekPicker && !menuError && menuFetchStatus === "idle"}
-                  swap={swap}
+                  isSaving={isSaving}
+                  setMissingMenuId={setMissingMenuId}
                 >
                   {!!menu.generation_notices?.length && (
                     <div className="mb-md">

@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
-import {
-  useIsMutating,
-  useMutation,
-  useMutationState,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { compareDesc, parseISO } from "date-fns";
 
 import { api, ApiError } from "../../api";
@@ -16,7 +10,6 @@ import { queryKeys } from "../../queryKeys";
 import type {
   MealAssignmentChanges,
   MealAssignmentEntry,
-  MealSwapAssignments,
   Menu,
   MenuHome,
   MenuSummary,
@@ -379,11 +372,15 @@ async function refreshMenusAfterAssignment(client: QueryClient, menuId: number, 
   await Promise.all(filters.map((filter) => client.invalidateQueries(filter)));
 }
 
-export function useMealAssignmentSave(menuId: number, onMissingMenu?: (id: number) => void) {
+export function useMealAssignmentSave(
+  menuId: number,
+  setMissingMenuId?: (id: number | undefined) => void,
+) {
   const client = useQueryClient();
   const { mutationKey } = assignmentSaveFilter(menuId);
   const mutation = useMutation({
     mutationKey,
+    onMutate: () => setMissingMenuId?.(undefined),
     mutationFn: (variables: AssignmentVariables) => {
       const { menuId, locale } = variables;
       return "unusedMeal" in variables
@@ -409,73 +406,25 @@ export function useMealAssignmentSave(menuId: number, onMissingMenu?: (id: numbe
     },
     onError: async (error, { menuId }) => {
       if (!isAssignmentConflict(error)) return;
-      if (error.status === 404 && error.code === "menu_not_found") onMissingMenu?.(menuId);
+      if (error.status === 404 && error.code === "menu_not_found") setMissingMenuId?.(menuId);
       await refreshMenusAfterAssignment(client, menuId, error.status);
     },
   });
   return {
-    mutate: mutation.mutate,
     mutateAsync: mutation.mutateAsync,
     reset: mutation.reset,
-    isSuccess: mutation.isSuccess,
     isPending: mutation.isPending,
     error: mutation.error,
-    variables: mutation.variables,
     isLocked: () => client.isMutating(assignmentSaveFilter(menuId)) > 0,
   };
 }
 
-export function useSwapMenuMeals(menuId = 0) {
-  const { locale, t } = useI18n();
+export function useMenuAssignmentStatus(menuId = 0) {
   const [missingMenuId, setMissingMenuId] = useState<number>();
-  const pendingFilter = assignmentSaveFilter(menuId);
-  const isSaving = useIsMutating(pendingFilter) > 0;
-  const [pendingAssignments] = useMutationState({
-    filters: pendingFilter,
-    select: ({ state }) => {
-      const variables = state.variables as AssignmentVariables | undefined;
-      return variables && "assignments" in variables ? variables.assignments : undefined;
-    },
-  });
-  const { mutate, isSuccess, error, variables, reset, isLocked } = useMealAssignmentSave(
-    menuId,
-    setMissingMenuId,
-  );
-
-  function submitSwap(assignments: MealSwapAssignments) {
-    if (isLocked()) return;
-    setMissingMenuId(undefined);
-    mutate({ menuId, assignments, locale });
-    return true;
-  }
-
-  function failureMessage(error: Error) {
-    if (error instanceof ApiError) {
-      if (error.status === 409) return t("menu.swap.stale_assignment");
-      if (error.status === 404 && error.code === "menu_not_found") {
-        return t("menu.swap.menu_not_found");
-      }
-      if (error.status === 404 && error.code === "assignment_not_found") {
-        return t("menu.swap.assignment_not_found");
-      }
-    }
-    return error.message || t("menu.swap.failed");
-  }
-
-  const currentSwap =
-    variables && variables.menuId === menuId && "assignments" in variables ? variables : undefined;
-  const saveError = !isSaving && currentSwap && error ? failureMessage(error) : undefined;
   return {
-    submitSwap,
-    reset,
-    isSaving,
-    destinationId:
-      pendingAssignments?.[1]?.assignment_id ?? currentSwap?.assignments[1]?.assignment_id,
-    feedback: isSaving
-      ? t(pendingAssignments?.length === 2 ? "menu.swap.saving" : "menu.replace.saving")
-      : (saveError ?? (currentSwap && isSuccess ? t("menu.swap.saved") : undefined)),
-    hasSaveError: saveError !== undefined,
+    isSaving: useIsMutating(assignmentSaveFilter(menuId)) > 0,
     showMissingMenuNotice: missingMenuId !== undefined && missingMenuId !== menuId,
+    setMissingMenuId,
   };
 }
 

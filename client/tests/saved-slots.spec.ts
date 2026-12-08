@@ -32,11 +32,11 @@ test("renders configured and legacy saved slots in server order", async ({ page,
     await expect(section.getByText("Meal", { exact: true })).toHaveCount(2);
   }
   await page.getByRole("button", { name: "Edit menu", exact: true }).click();
-  await expect(wednesday.getByRole("button", { name: /^Replace / })).toHaveCount(2);
+  await expect(wednesday.getByRole("button", { name: /^Edit Wednesday / })).toHaveCount(2);
   await expect(
-    wednesday.getByRole("button", { name: "Replace Wednesday Afternoon tea" }),
+    wednesday.getByRole("button", { name: "Edit Wednesday Afternoon tea" }),
   ).toBeVisible();
-  await expect(wednesday.getByRole("button", { name: "Replace Wednesday lunch" })).toBeVisible();
+  await expect(wednesday.getByRole("button", { name: "Edit Wednesday lunch" })).toBeVisible();
   await wednesday.getByRole("button", { name: "View Meal: Older recipe" }).click();
   await expect(page.getByRole("dialog", { name: "Older recipe" })).toBeVisible();
 });

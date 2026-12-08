@@ -14,26 +14,13 @@ export function DayCard({
   date,
   featured,
   onOpenMeal,
-  getSwapControl,
-  getReplaceControl,
+  getEditControl,
 }: {
   day: Day;
   date: Date;
   featured: boolean;
   onOpenMeal: (meal: Meal) => void;
-  getReplaceControl: (meal: ScheduledMeal) => ComponentProps<typeof ScheduledMealRow>["replace"];
-  getSwapControl: (
-    meal: ScheduledMeal,
-  ) => Pick<
-    ComponentProps<typeof ScheduledMealRow>,
-    | "onSwap"
-    | "available"
-    | "selected"
-    | "isDestination"
-    | "dragDestination"
-    | "feedback"
-    | "showFeedback"
-  >;
+  getEditControl: (meal: ScheduledMeal) => ComponentProps<typeof ScheduledMealRow>["edit"];
 }) {
   const { t } = useI18n();
   return (
@@ -60,9 +47,7 @@ export function DayCard({
             key={meal.assignment_id ?? `${meal.id}-${index}`}
             meal={meal}
             onOpen={onOpenMeal}
-            weekday={day.weekday}
-            replace={getReplaceControl(meal)}
-            {...getSwapControl(meal)}
+            edit={getEditControl(meal)}
           />
         ))}
       </div>

@@ -73,29 +73,19 @@ Choose **Edit menu** on the weekly cards, on Home or in Saved Menus, including
 past weeks. Changes save as you make them; choose **Done** to stop editing.
 Editing changes recipes in slots and never adds or removes slots.
 
-A bar at the bottom of the screen shows the selected recipe, save progress, and
-**Cancel** and **Done**.
+Use the arrows beside a scheduled meal to search for a recipe by name. Search
+ignores accents. The picker shows unused recipes that fit the meal time and
+scheduled recipes that can swap with the selected slot. Each scheduled option
+shows its day. If a recipe is available to swap from more than one slot, choose
+the occurrence you want to move.
 
-### Swap two recipes
-
-Swap the recipes of two slots on different days:
-
-- Drag a recipe by its grip and release it on an outlined recipe on another day, or
-- select a recipe's grip, then choose **Swap here** beside a recipe on another day.
-
-Each recipe must be tagged for the other slot's meal time, and neither day can
-end up with the same recipe twice. Press Escape or choose **Cancel** to cancel
-a selection or a drag.
-
-### Replace a recipe
-
-Choose **Replace meal** beside a slot to pick a recipe that is not anywhere in
-this week's menu and is tagged for the slot's meal time. Preferred days do not
-limit the choice.
-
-- Search by name; the search ignores accents.
-- **I’m feeling lucky** selects a random eligible recipe.
-- **Replace meal** saves the selection; **Close** leaves the slot as it was.
+- Select a scheduled recipe, review the two meals and slots, then choose
+  **Swap meals** to exchange them. Both recipes must fit the other slot's meal
+  time. Swaps are between different days and keep each recipe unique within a day.
+- Select an unused recipe, then choose **Replace meal**. **I’m feeling lucky**
+  picks a random unused recipe for you to review. Preferred days do not limit
+  either choice.
+- Choose **Close** or press Escape before confirming to leave the menu as it was.
 
 ### When a save fails
 
