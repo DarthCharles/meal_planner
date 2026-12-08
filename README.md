@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/comal-icon.svg" alt="Comal" width="96" height="96">
+</p>
+
 # Meal Planner
 
 Meal Planner turns a personal recipe library into weekly menus and shopping lists.
@@ -27,8 +31,3 @@ and the [design system](DESIGN.md) records the client's visual decisions.
 - [Weekly menus](docs/features/menus.md) covers generation, Home, Saved Menus, swaps, and replacement.
 - [Recipes and ingredients](docs/features/recipes-and-ingredients.md) covers recipes, the ingredient catalog, and buying preferences.
 - [Shopping lists](docs/features/shopping-lists.md) covers the live list, starting shopping, checking items, and syncing devices.
-
-## Plans
-
-- [Edit scheduled meals in a saved menu](docs/plans/menu-meal-assignment.md): done; mobile edge-scrolling check pending.
-- [Shared shopping list](docs/plans/shared-shopping-list.md): first release implemented; deployment check pending.

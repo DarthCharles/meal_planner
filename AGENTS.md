@@ -141,7 +141,6 @@ The root `README.md` is the documentation index. It lists:
   (data model and ER diagram), and `docs/client.md` (client structure).
 - Feature guides in `docs/features/`: weekly menus, recipes and ingredients,
   and shopping lists.
-- Plans in `docs/plans/`, with their status.
 
 Run `/maintain-docs` to audit the documentation and the Postman collection
 against the code.

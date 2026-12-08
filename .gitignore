@@ -36,3 +36,6 @@
 
 # Client dependencies live in client/node_modules.
 /node_modules
+
+# Keep implementation plans local.
+/docs/plans/
