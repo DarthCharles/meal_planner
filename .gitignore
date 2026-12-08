@@ -30,3 +30,9 @@
 
 # Ignore master key for decrypting credentials and more.
 /config/master.key
+
+# Ignore macOS Finder metadata.
+.DS_Store
+
+# Client dependencies live in client/node_modules.
+/node_modules
