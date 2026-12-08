@@ -61,7 +61,7 @@ module RecipeBook
         verify_counts
       end
     rescue ActiveRecord::RecordInvalid => error
-      raise Error, "import failed: #{error.record.class.name} #{error.record.errors.full_messages.to_sentence}"
+      raise Error, "import failed: #{error.record.class.name} #{error.record.errors.map { |e| "#{e.attribute} #{e.type}" }.join(", ")}"
     rescue ActiveRecord::StatementInvalid => error
       raise Error, "import failed: #{error.message}"
     end

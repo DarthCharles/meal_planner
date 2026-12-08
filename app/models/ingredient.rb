@@ -53,7 +53,8 @@ class Ingredient < ApplicationRecord
 
     others = Ingredient.where(normalized_name: normalized_name)
     others = others.where.not(id: id) if persisted?
-    errors.add(:name, :taken) if others.exists?
+    taken_by = others.pick(:id)
+    errors.add(:name, :taken, ingredient_id: taken_by) if taken_by
   end
 
   def package_size_pair

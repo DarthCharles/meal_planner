@@ -14,10 +14,8 @@ class ApiContractTest < ActionDispatch::IntegrationTest
     assert_includes units, { "code" => "cup", "position" => 6, "dimension" => "volume", "base_unit" => "ml", "factor" => 240 }
     assert_includes units, { "code" => "package", "position" => 8, "dimension" => "package", "base_unit" => "package", "factor" => nil }
 
-    %w[en es].each do |locale|
-      get "/shopping_categories", headers: { "Accept-Language" => locale }, as: :json
-      assert_equal ShoppingCategory.catalog.as_json, response.parsed_body.fetch("data")
-    end
+    get "/shopping_categories", as: :json
+    assert_equal ShoppingCategory.catalog.as_json, response.parsed_body.fetch("data")
   end
 
   test "menu reads group slots into dated days and flag slots outside preferences or tags" do

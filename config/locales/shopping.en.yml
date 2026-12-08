@@ -1,8 +1,0 @@
-en:
-  api:
-    shared_shopping_lists:
-      shopping_menu_not_found: "This menu is no longer available."
-      shopping_list_not_found: "Shopping has not started for this menu."
-      shopping_item_not_found: "This item is no longer on the shopping list."
-      invalid_shopping_check: "Select checked or unchecked."
-      shopping_list_busy: "The shopping list is busy. Try again."

@@ -77,6 +77,7 @@ class Meal < ApplicationRecord
 
     others = Meal.active.where(normalized_name: normalized_name)
     others = others.where.not(id: id) if persisted?
-    errors.add(:name, :taken) if others.exists?
+    taken_by = others.pick(:id)
+    errors.add(:name, :taken, meal_id: taken_by) if taken_by
   end
 end

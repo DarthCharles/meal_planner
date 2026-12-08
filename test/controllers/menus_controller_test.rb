@@ -6,8 +6,8 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
   test "generate returns 422 when a meal type has no meals" do
     create_generation_pool(dinner: 0)
     post "/menus/generate", as: :json
+    assert_equal({ "error" => { "code" => "insufficient_meals" } }, response.parsed_body)
     assert_response :unprocessable_content
-    assert_equal I18n.t("menu.insufficient_meals"), response.parsed_body.fetch("errors")
   end
 
   test "menus expose only the routed collection and member actions" do
@@ -53,8 +53,8 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     menu = create_menu(people_count: 2)
     [0, -1, 101, 1.5, "2.5", "2people", nil, true, [], {}, 2**63].each do |invalid|
       patch "/menus/#{menu.id}", params: { people_count: invalid }, as: :json
-      assert_response :unprocessable_content
-      assert response.parsed_body.dig("errors", "people_count").present?, invalid.inspect
+      assert assert_error(:unprocessable_content, "validation_failed", invalid.inspect).dig("fields", "people_count").present?,
+        invalid.inspect
       assert_equal 2, menu.reload.people_count
     end
   end
@@ -68,8 +68,8 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
         assert_no_difference ["Menu.count", "MenuSlot.count"] do
           post "/menus/generate", params: { people_count: invalid }, as: :json
         end
-        assert_response :unprocessable_content
-        assert response.parsed_body.dig("errors", "people_count").present?, invalid.inspect
+        assert assert_error(:unprocessable_content, "validation_failed", invalid.inspect).dig("fields", "people_count").present?,
+          invalid.inspect
         assert MenuSlot.exists?(slot.id)
       end
     end
@@ -92,8 +92,10 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "home rejects invalid dates and reports an empty library and history" do
-    get "/menus/home", params: { date: "2026-02-30" }
-    assert_response :unprocessable_content
+    [{ date: "2026-02-30" }, { date: "22/11/2026" }, {}].each do |query|
+      get "/menus/home", params: query
+      assert_field_error("date", "invalid", query.inspect)
+    end
 
     create_meal("Archived", :dinner).archive!
     get "/menus/home", params: { date: "2026-11-22" }
@@ -166,15 +168,14 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["White rice", "pantry", "150"], response.parsed_body.dig("data", "items", 0).values_at("name", "shopping_category", "quantity")
   end
 
-  test "missing menus return localized errors for shopping previews and updates" do
+  test "missing menus return menu_not_found for shopping previews, updates, and reads" do
     [SecureRandom.uuid_v7, "0"].each do |id|
-      get "/menus/#{id}/shopping_list", headers: { "Accept-Language" => "es" }, as: :json
-      assert_response :not_found
-      assert_equal "No se encontró el menú con id #{id}", response.parsed_body["errors"]
+      get "/menus/#{id}/shopping_list", as: :json
+      assert_equal({ "error" => { "code" => "menu_not_found" } }, response.parsed_body)
       patch "/menus/#{id}", params: { people_count: 2 }, as: :json
-      assert_response :not_found
+      assert_error(:not_found, "menu_not_found")
       get "/menus/#{id}", as: :json
-      assert_response :not_found
+      assert_error(:not_found, "menu_not_found")
     end
   end
 

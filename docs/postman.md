@@ -5,8 +5,8 @@
 Import [meal-planner.postman_collection.json](postman/meal-planner.postman_collection.json)
 using Postman's **Import → Files**. The collection uses the v2.1 format, includes
 all configuration in collection variables, and requires no separate environment.
-Set `base_url` (default `http://127.0.0.1:3000`), `locale` (`es` or `en`), and
-`people_count`. Start the Rails server separately after `bin/rails db:prepare`.
+Set `base_url` (default `http://127.0.0.1:3000`) and `people_count`. Start the
+Rails server separately after `bin/rails db:prepare`.
 
 Run folders **01–04 in order**. Response scripts capture the ingredient,
 recipe, menu, and checklist item IDs. Folder 02 creates uniquely named

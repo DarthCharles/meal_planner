@@ -118,7 +118,8 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     existing = MenuGenerationService.new.call(week: WEEK)
     MealMealType.where(meal_type: "lunch").delete_all
     assert_no_difference ["Menu.count", "MenuSlot.count"] do
-      assert_raises(MenuGenerationService::InsufficientMealsError) { MenuGenerationService.new.call(week: WEEK) }
+      error = assert_raises(ApplicationError) { MenuGenerationService.new.call(week: WEEK) }
+      assert_equal "insufficient_meals", error.code
     end
     assert Menu.exists?(existing.id)
   end

@@ -28,10 +28,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/units",
@@ -61,10 +57,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/shopping_categories",
@@ -90,10 +82,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/meal_types",
@@ -128,10 +116,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               },
               {
                 "key": "Content-Type",
@@ -185,10 +169,6 @@
                 "value": "application/json"
               },
               {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -231,10 +211,6 @@
                 "value": "application/json"
               },
               {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -275,10 +251,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/ingredients",
@@ -304,10 +276,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               },
               {
                 "key": "Content-Type",
@@ -353,10 +321,6 @@
                 "value": "application/json"
               },
               {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -398,10 +362,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/meals/{{meal_id}}",
@@ -427,10 +387,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/meals",
@@ -456,10 +412,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/meals?archived=true",
@@ -485,10 +437,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               },
               {
                 "key": "Content-Type",
@@ -527,10 +475,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               },
               {
                 "key": "Content-Type",
@@ -574,10 +518,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/menus",
@@ -607,10 +547,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/menus/summaries",
@@ -636,10 +572,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/menus/home?date={{today}}",
@@ -674,10 +606,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}",
@@ -703,10 +631,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}/shopping_list",
@@ -745,10 +669,6 @@
                 "value": "application/json"
               },
               {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -785,10 +705,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               },
               {
                 "key": "Content-Type",
@@ -831,10 +747,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}/shopping_list",
@@ -871,10 +783,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}/shared_shopping_list",
@@ -900,10 +808,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}/shared_shopping_list",
@@ -930,10 +834,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               },
               {
                 "key": "Content-Type",
@@ -979,10 +879,6 @@
                 "value": "application/json"
               },
               {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
-              },
-              {
                 "key": "Content-Type",
                 "value": "application/json"
               }
@@ -1006,7 +902,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
-                  "pm.test(\"Error on servings\", function () { pm.expect(pm.response.json().errors).to.have.property(\"servings\"); });"
+                  "pm.test(\"Error on servings\", function () { const error = pm.response.json().error; pm.expect(error.code).to.eql(\"validation_failed\"); pm.expect(error.fields).to.have.property(\"servings\"); });"
                 ]
               }
             }
@@ -1020,10 +916,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               },
               {
                 "key": "Content-Type",
@@ -1049,7 +941,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
-                  "pm.test(\"Error on meal_types\", function () { pm.expect(pm.response.json().errors).to.have.property(\"meal_types\"); });"
+                  "pm.test(\"Error on meal_types\", function () { const error = pm.response.json().error; pm.expect(error.code).to.eql(\"validation_failed\"); pm.expect(error.fields).to.have.property(\"meal_types\"); });"
                 ]
               }
             }
@@ -1063,10 +955,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               },
               {
                 "key": "Content-Type",
@@ -1092,7 +980,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
-                  "pm.test(\"Error on ingredients\", function () { pm.expect(pm.response.json().errors).to.have.property(\"ingredients\"); });"
+                  "pm.test(\"Error on the row's unit\", function () { const error = pm.response.json().error; pm.expect(error.code).to.eql(\"validation_failed\"); pm.expect(error.fields).to.have.property(\"ingredients[0].unit\"); });"
                 ]
               }
             }
@@ -1106,10 +994,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               },
               {
                 "key": "Content-Type",
@@ -1135,7 +1019,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
-                  "pm.test(\"Error on package_name\", function () { pm.expect(pm.response.json().errors).to.have.property(\"package_name\"); });"
+                  "pm.test(\"Error on package_name\", function () { const error = pm.response.json().error; pm.expect(error.code).to.eql(\"validation_failed\"); pm.expect(error.fields).to.have.property(\"package_name\"); });"
                 ]
               }
             }
@@ -1154,10 +1038,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               },
               {
                 "key": "Content-Type",
@@ -1196,10 +1076,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/meals/{{meal_id}}",
@@ -1225,10 +1101,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/ingredients/{{mayonnaise_id}}",
@@ -1254,10 +1126,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/ingredients/{{onion_id}}",
@@ -1283,10 +1151,6 @@
               {
                 "key": "Accept",
                 "value": "application/json"
-              },
-              {
-                "key": "Accept-Language",
-                "value": "{{locale}}"
               }
             ],
             "url": "{{base_url}}/ingredients/{{tuna_id}}",
@@ -1311,10 +1175,6 @@
     {
       "key": "base_url",
       "value": "http://127.0.0.1:3000"
-    },
-    {
-      "key": "locale",
-      "value": "es"
     },
     {
       "key": "people_count",

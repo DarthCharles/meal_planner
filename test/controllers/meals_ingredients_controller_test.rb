@@ -28,26 +28,26 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
     egg = create_ingredient("Egg", buy_by: "piece")
     meal = create_meal("Breakfast", :breakfast, preferred_days: %i[monday])
     original = add_recipe_row(meal, egg, 2, :piece)
-    invalid_rows = [
-      { ingredient_id: SecureRandom.uuid_v7, quantity: 1, unit: "g" },
-      { ingredient_id: egg.id, name: "Egg", quantity: 1, unit: "g" },
-      { name: " ", quantity: 1, unit: "g" },
-      { ingredient_id: egg.id, quantity: 0, unit: "g" },
-      { ingredient_id: egg.id, quantity: "1/1001", unit: "g" },
-      { ingredient_id: egg.id, quantity: 1, unit: "can" },
-      { ingredient_id: egg.id, quantity: 1, unit: "package" },
-      { name: "New package", quantity: 1, unit: "package" },
-      { ingredient_id: egg.id, quantity: 1, unit: "g", note: 5 },
-      { name: "Shrimp", quantity: 1, unit: "g", shopping_category: "seafood" }
-    ]
-    invalid_rows.each do |row|
+    # Each invalid row is the third, so its errors are keyed `ingredients[2]`.
+    invalid_rows = {
+      { ingredient_id: SecureRandom.uuid_v7, quantity: 1, unit: "g" } => ["ingredients[2].ingredient_id", "not_found"],
+      { ingredient_id: egg.id, name: "Egg", quantity: 1, unit: "g" } => ["ingredients[2]", "ingredient_id_or_name"],
+      { name: " ", quantity: 1, unit: "g" } => ["ingredients[2]", "ingredient_id_or_name"],
+      { ingredient_id: egg.id, quantity: 0, unit: "g" } => ["ingredients[2].quantity", "invalid"],
+      { ingredient_id: egg.id, quantity: "1/1001", unit: "g" } => ["ingredients[2].quantity", "invalid"],
+      { ingredient_id: egg.id, quantity: 1, unit: "can" } => ["ingredients[2].unit", "inclusion"],
+      { ingredient_id: egg.id, quantity: 1, unit: "package" } => ["ingredients[2].unit", "package_size_unknown"],
+      { name: "New package", quantity: 1, unit: "package" } => ["ingredients[2].unit", "package_size_unknown"],
+      { ingredient_id: egg.id, quantity: 1, unit: "g", note: 5 } => ["ingredients[2].note", "invalid"],
+      { name: "Shrimp", quantity: 1, unit: "g", shopping_category: "seafood" } => ["ingredients[2].shopping_category", "inclusion"]
+    }
+    invalid_rows.each do |row, (key, code)|
       assert_no_difference ["Ingredient.count", "MealIngredient.count"] do
         put "/meals/#{meal.id}", params: { name: "Changed", preferred_days: ["friday"], meal_types: ["dinner"],
           ingredients: [{ name: "New draft", quantity: 1, unit: "g" }, { ingredient_id: egg.id, quantity: 1, unit: "g" }, row] },
           as: :json
       end
-      assert_response :unprocessable_content
-      assert response.parsed_body.dig("errors", "ingredients").present?, row.inspect
+      assert_field_error(key, code, row.inspect)
       assert_equal ["Breakfast", %w[monday], ["breakfast"]], [meal.reload.name, meal.preferred_days, meal.meal_types]
       assert_equal [original.id], meal.meal_ingredients.pluck(:id)
     end
@@ -67,8 +67,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
     add_recipe_row(meal, "Egg", 2, :piece)
     [nil, "Egg", { name: "Egg" }, ["Egg"]].each do |ingredients|
       put "/meals/#{meal.id}", params: { ingredients: ingredients }, as: :json
-      assert_response :unprocessable_content
-      assert response.parsed_body.dig("errors", "ingredients").present?, ingredients.inspect
+      assert_field_error("ingredients", "invalid", ingredients.inspect)
     end
     put "/meals/#{meal.id}", params: { ingredients: [] }, as: :json
     assert_response :ok

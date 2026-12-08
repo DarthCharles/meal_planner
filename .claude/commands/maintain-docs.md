@@ -45,7 +45,7 @@ For every factual claim, find the code that confirms or contradicts it. Read the
 - **Domain behavior**: menu generation, scheduled meal swaps and replacement, shopping list calculation, and the shared checklist match the services in `app/services/`, the models in `app/models/`, and their tests.
 - **Realtime**: the channel name, subscription identifier, and event payload match `app/channels/` and `config/cable.yml`.
 - **Storage**: tables, columns, constraints, and the ER diagram in `docs/database.md` match `db/schema.rb`.
-- **Localization**: supported locales and translated error behavior match `config/locales/` and the client catalogs in `client/src/i18n/`.
+- **Localization**: the API returns codes, never display text; every error code and field code in `docs/api.md` has a message in the client catalogs in `client/src/i18n/`.
 - **Client workflows**: the screens, routes, and behavior described in `docs/client.md` and `docs/features/` match `client/src/App.tsx`, `client/src/features/`, `client/src/api.ts`, and `client/src/types.ts`.
 - **Configuration**: environment variables, defaults, and ports match the code, `bin/dev`, `client/.env.example`, and `config/`.
 - **Fixtures**: `docs/fixtures/shared-shopping-list.json` matches the shared checklist responses and errors that the controller returns.
@@ -58,7 +58,7 @@ For every factual claim, find the code that confirms or contradicts it. Read the
 Read `docs/postman/meal-planner.postman_collection.json` and `config/routes.rb`. The collection is a numbered walkthrough: folders **01–06** build demonstration data in order, **07** holds validation examples, and **08** cleans up. Then check:
 
 - **Route coverage**: every route has at least one request in the folder that fits its place in the walkthrough. `PUT` and `PATCH` aliases for the same action need only one request. Report any request whose route no longer exists.
-- **Requests**: path parameters use collection variables such as `{{menu_id}}`. JSON bodies use the real field names, enum values, and required fields, and stay valid against the controller's parameter handling. Requests send `Accept-Language` from `{{locale}}`.
+- **Requests**: path parameters use collection variables such as `{{menu_id}}`. JSON bodies use the real field names, enum values, and required fields, and stay valid against the controller's parameter handling.
 - **Scripts and assertions**: test scripts assert status codes and fields the API returns today, and response scripts that capture IDs read the real response shape.
 - **Variables**: every `{{variable}}` a request uses is declared in the collection `variable` list, and no declared variable is unused. `base_url` defaults to `http://127.0.0.1:3000`, matching the Rails default.
 - **Privacy**: no local file paths, saved responses from a real database, or personal recipe data. Example bodies use synthetic demonstration values.

@@ -29,7 +29,7 @@ class MealIngredientTest < ActiveSupport::TestCase
   test "a package row needs the ingredient's package size" do
     row = @meal.meal_ingredients.build(ingredient: @carrot, unit: "package", position: 0, quantity: 1)
     assert_not row.valid?
-    assert_equal ["counts packages of an ingredient whose package size is not set"], row.errors[:unit]
+    assert row.errors.added?(:unit, :package_size_unknown)
 
     tuna = create_ingredient("Tuna", buy_by: "package", package_name: "can", package_size: 140, package_size_unit: "g")
     row = add_recipe_row(@meal, tuna, "1/2", :package)

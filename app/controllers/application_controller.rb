@@ -1,24 +1,29 @@
 class ApplicationController < ActionController::API
-  around_action :with_request_locale
+  rescue_from ActiveRecord::StatementInvalid, with: :render_database_error
+  rescue_from ActiveRecord::RecordNotFound, with: :render_record_not_found
+  rescue_from ActiveRecord::RecordInvalid, with: :render_record_invalid
+  rescue_from ApplicationError, with: :render_error
 
   private
 
-  def with_request_locale(&action)
-    locale = request_locale
-    response.set_header("Content-Language", locale.to_s)
-    response.set_header("Vary", [response.get_header("Vary"), "Accept-Language"].compact.join(", "))
-    I18n.with_locale(locale, &action)
+  def render_error(error)
+    render json: { error: error }, status: error.status
   end
 
-  def request_locale
-    # Respect quality weights and regional tags without accepting arbitrary locales.
-    preferences = request.headers["Accept-Language"].to_s.split(",").each_with_index.filter_map do |entry, index|
-      tag, *parameters = entry.strip.downcase.split(";")
-      quality = parameters.find { |parameter| parameter.strip.start_with?("q=") }
-      weight = quality ? Float(quality.strip.delete_prefix("q="), exception: false) : 1.0
-      code = tag.to_s.split("-").first
-      [code.to_sym, weight, index] if %w[en es].include?(code) && weight && weight.positive? && weight <= 1
-    end
-    preferences.min_by { |_, weight, index| [-weight, index] }&.first || I18n.default_locale
+  def render_record_invalid(error)
+    render_error(ApplicationError.from_errors(error.record.errors))
+  end
+
+  # `menu_not_found` for Menu, `shopping_list_item_not_found` for ShoppingListItem.
+  def render_record_not_found(error)
+    render_error(ApplicationError.not_found("#{error.model.to_s.underscore.presence || 'record'}_not_found"))
+  end
+
+  # SQLite reports a lock held past its busy timeout as StatementTimeout; other
+  # statement errors are bugs and propagate.
+  def render_database_error(error)
+    raise error unless error.is_a?(ActiveRecord::StatementTimeout) || error.cause.is_a?(SQLite3::BusyException)
+
+    render_error(ApplicationError.unavailable(:database_busy))
   end
 end

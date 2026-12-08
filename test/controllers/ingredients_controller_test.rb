@@ -13,19 +13,18 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
       "grams_per_ml" => nil, "omit_from_shopping_list" => false, "meals" => [] }, response.parsed_body["data"])
   end
 
-  test "rejects blank and duplicate names on create and update" do
-    create_ingredient("Catalog egg")
+  test "rejects blank and duplicate names on create and update, naming the ingredient that holds the name" do
+    egg = create_ingredient("Catalog egg")
     other = create_ingredient("Catalog onion")
-    ["", "  ", " CATÁLOG EGG "].each do |name|
+    { "" => [{ "code" => "blank" }], "  " => [{ "code" => "blank" }],
+      " CATÁLOG EGG " => [{ "code" => "taken", "ingredient_id" => egg.id }] }.each do |name, expected|
       assert_no_difference "Ingredient.count" do
         post "/ingredients", params: { name: name, buy_by: "piece" }, as: :json
       end
-      assert_response :unprocessable_content
-      assert response.parsed_body.dig("errors", "name").present?
+      assert_equal expected, assert_error(:unprocessable_content, "validation_failed").dig("fields", "name")
 
       put "/ingredients/#{other.id}", params: { name: name }, as: :json
-      assert_response :unprocessable_content
-      assert response.parsed_body.dig("errors", "name").present?
+      assert_equal expected, assert_error(:unprocessable_content, "validation_failed").dig("fields", "name")
       assert_equal "Catalog onion", other.reload.name
     end
   end
@@ -36,9 +35,11 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal ["1.03", true], response.parsed_body.fetch("data").values_at("grams_per_ml", "omit_from_shopping_list")
 
-    [{ buy_by: "litre" }, { buy_by: "package" }, { package_size: 1 }, { grams_per_piece: 0 }, { shopping_category: nil }].each do |invalid|
+    { { buy_by: "litre" } => ["buy_by", "inclusion"], { buy_by: "package" } => ["package_name", "blank"],
+      { package_size: 1 } => ["package_size_unit", "blank"], { grams_per_piece: 0 } => ["grams_per_piece", "greater_than"],
+      { shopping_category: nil } => ["shopping_category", "inclusion"] }.each do |invalid, (key, code)|
       patch "/ingredients/#{ingredient.id}", params: { name: "Unsaved", **invalid }, as: :json
-      assert_response :unprocessable_content
+      assert_field_error(key, code, invalid.inspect)
       assert_equal ["Milk", "volume", BigDecimal("1.03")], [ingredient.reload.name, ingredient.buy_by, ingredient.grams_per_ml], invalid.inspect
     end
   end
@@ -80,28 +81,24 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference ["Ingredient.count", "MealIngredient.count"] do
       delete "/ingredients/#{used.id}", as: :json
     end
-    assert_response :unprocessable_content
-    assert_equal I18n.t("api.ingredient_in_use"), response.parsed_body["errors"]
+    assert_equal({ "code" => "ingredient_in_use", "details" => { "meal_ids" => [meal.id] } }, assert_error(:conflict, "ingredient_in_use"))
     assert_equal used.id, row.reload.ingredient_id
   end
 
-  test "missing and malformed ids return a JSON error" do
+  test "missing and malformed ids return ingredient_not_found" do
     ["-1", SecureRandom.uuid_v7].each do |id|
       put "/ingredients/#{id}", params: { name: "Missing" }, as: :json
-      assert_response :not_found
+      assert_error(:not_found, "ingredient_not_found")
       delete "/ingredients/#{id}", as: :json
-      assert_response :not_found
-      assert_equal({ "errors" => "Ingredient not found" }, response.parsed_body)
+      assert_equal({ "error" => { "code" => "ingredient_not_found" } }, response.parsed_body)
     end
   end
 
-  test "category codes are validated with a localized message" do
+  test "category codes are validated" do
     ingredient = create_ingredient("Frozen broccoli", shopping_category: "frozen")
     ["seafood", "Congelados", ""].each do |invalid|
-      patch "/ingredients/#{ingredient.id}", params: { name: "Unsaved name", shopping_category: invalid },
-        headers: { "Accept-Language" => "es" }, as: :json
-      assert_response :unprocessable_content
-      assert_equal ["no es una categoría de compra válida"], response.parsed_body.dig("errors", "shopping_category")
+      patch "/ingredients/#{ingredient.id}", params: { name: "Unsaved name", shopping_category: invalid }, as: :json
+      assert_field_error("shopping_category", "inclusion", invalid.inspect)
       assert_equal ["Frozen broccoli", "frozen"], [ingredient.reload.name, ingredient.shopping_category]
     end
   end

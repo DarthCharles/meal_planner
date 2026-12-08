@@ -51,11 +51,10 @@ class MenuMealAssignmentServiceTest < ActiveSupport::TestCase
   end
 
   def assert_rejected(code, *assignments)
-    error = assert_raises(MenuMealAssignmentService::Error) do
+    error = assert_raises(ApplicationError) do
       MenuMealAssignmentService.new.call(menu_id: @menu.id, assignments: assignments)
     end
-    assert_equal code, error.code
-    assert_equal :unprocessable_content, error.status
+    assert_equal [code.to_s, :invalid], [error.code, error.kind]
   end
 
   def assert_original_meals

@@ -26,8 +26,7 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
 
   test "creation requires servings and meal types; omitted fields keep saved values on update" do
     post "/meals", params: { name: "Soup", meal_types: ["lunch"] }, as: :json
-    assert_response :unprocessable_content
-    assert response.parsed_body.dig("errors", "servings").present?
+    assert_error(:unprocessable_content, "validation_failed").fetch("fields").fetch("servings")
 
     post "/meals", params: { name: "Soup", servings: 1, meal_types: [" LUNCH ", "lunch"], instructions: "Warm" }, as: :json
     assert_response :ok
@@ -45,21 +44,21 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
     meal = create_meal("Soup", :lunch, servings: 2)
     [0, -1, 101, 1.5, "2.5", "2people", nil, true, [], {}, 2**63].each do |invalid|
       patch "/meals/#{meal.id}", params: { name: "Changed", servings: invalid }, as: :json
-      assert_response :unprocessable_content
-      assert response.parsed_body.dig("errors", "servings").present?, invalid.inspect
+      assert assert_error(:unprocessable_content, "validation_failed", invalid.inspect).dig("fields", "servings").present?,
+        invalid.inspect
       assert_equal ["Soup", 2], [meal.reload.name, meal.servings]
     end
   end
 
   test "a meal needs at least one known meal type" do
-    [nil, [], ["brunch"], [1], ["dinner", "brunch"]].each do |invalid|
+    { nil => "blank", [] => "blank", ["brunch"] => "inclusion", [1] => "inclusion",
+      ["dinner", "brunch"] => "inclusion" }.each do |invalid, code|
       params = { servings: 1, name: "Soup" }
       params[:meal_types] = invalid unless invalid.nil?
       assert_no_difference "Meal.count" do
         post "/meals", params: params, as: :json
       end
-      assert_response :unprocessable_content
-      assert response.parsed_body.dig("errors", "meal_types").present?, invalid.inspect
+      assert_field_error("meal_types", code, invalid.inspect)
     end
 
     meal = create_meal("Soup", :dinner)
@@ -92,17 +91,16 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
     meal = create_meal("Pizza", :dinner, preferred_days: %i[friday])
     [%w[funday], [1], "friday", nil, { friday: true }, [["friday"]]].each do |invalid|
       patch "/meals/#{meal.id}", params: { name: "Changed", preferred_days: invalid }, as: :json
-      assert_response :unprocessable_content
-      assert response.parsed_body.dig("errors", "preferred_days").present?, invalid.inspect
+      assert_field_error("preferred_days", "invalid", invalid.inspect)
       assert_equal ["Pizza", %w[friday]], [meal.reload.name, meal.preferred_days]
     end
   end
 
   test "names are unique among active meals, and blank text and URLs are stored as null" do
-    create_meal("Bean toast", :breakfast)
+    bean_toast = create_meal("Bean toast", :breakfast)
     post "/meals", params: { servings: 1, name: " bean toast ", meal_types: ["breakfast"] }, as: :json
-    assert_response :unprocessable_content
-    assert_equal ["has already been taken"], response.parsed_body.dig("errors", "name")
+    error = assert_field_error("name", "taken")
+    assert_equal [{ "code" => "taken", "meal_id" => bean_toast.id }], error.dig("fields", "name")
 
     other = create_meal("Other", :dinner)
     post "/meals", params: { id: other.id, servings: 1, name: "Soup", instructions: " ", recipe_url: " ", meal_types: ["lunch"] }, as: :json
@@ -112,8 +110,7 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [nil, nil], created.values_at("instructions", "recipe_url")
 
     patch "/meals/#{created["id"]}", params: { recipe_url: "javascript:alert(1)" }, as: :json
-    assert_response :unprocessable_content
-    assert response.parsed_body.dig("errors", "recipe_url").present?
+    assert_field_error("recipe_url", "invalid")
   end
 
   test "deleting a meal archives it: menus keep it and the library lists it separately" do
@@ -148,8 +145,8 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
     ["0", SecureRandom.uuid_v7].each do |id|
       %i[get patch delete].each do |verb|
         public_send(verb, "/meals/#{id}", as: :json)
+        assert_equal({ "error" => { "code" => "meal_not_found" } }, response.parsed_body)
         assert_response :not_found
-        assert_equal "Meal with id #{id} not found", response.parsed_body.fetch("errors")
       end
     end
   end

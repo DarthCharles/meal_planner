@@ -4,18 +4,11 @@ class MenusController < ApplicationController
   def generate
     menu = MenuGenerationService.new.call(week: MenuGenerationService.next_week, **menu_params)
     render json: { data: menu }, status: :created
-  rescue MenuGenerationService::InsufficientMealsError => e
-    render json: { errors: e.message }, status: :unprocessable_content
-  rescue ActiveRecord::RecordInvalid => e
-    render json: { errors: e.record.errors }, status: :unprocessable_content
   end
 
   def update
-    if @menu.update(menu_params)
-      render json: { data: Menu.with_recipe_details.find(@menu.id) }
-    else
-      render json: { errors: @menu.errors }, status: :unprocessable_content
-    end
+    @menu.update!(menu_params)
+    render json: { data: Menu.with_recipe_details.find(@menu.id) }
   end
 
   def shopping_list
@@ -25,8 +18,6 @@ class MenusController < ApplicationController
   def update_meal_assignments
     menu = MenuMealAssignmentService.new.call(menu_id: params[:id], assignments: assignment_payload)
     render json: { data: menu }
-  rescue MenuMealAssignmentService::Error => e
-    render_assignment_error(e)
   end
 
   def replacement_candidates
@@ -34,8 +25,6 @@ class MenusController < ApplicationController
       menu_id: params[:id], assignment_id: params[:assignment_id]
     )
     render json: { data: candidates }
-  rescue MenuMealAssignmentService::Error => e
-    render_assignment_error(e)
   end
 
   def replace_with_unused_meal
@@ -46,8 +35,6 @@ class MenusController < ApplicationController
       meal_id: params[:meal_id]
     )
     render json: { data: menu }
-  rescue MenuMealAssignmentService::Error => e
-    render_assignment_error(e)
   end
 
   def index
@@ -55,14 +42,7 @@ class MenusController < ApplicationController
   end
 
   def home
-    date = params[:date]
-    unless date.is_a?(String) && date.match?(/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/)
-      return render_invalid_home_date
-    end
-
-    render json: { data: MenuHomeQuery.new.call(date: Date.iso8601(date)) }
-  rescue Date::Error
-    render_invalid_home_date
+    render json: { data: MenuHomeQuery.new.call(date: home_date) }
   end
 
   def summaries
@@ -70,23 +50,10 @@ class MenusController < ApplicationController
   end
 
   def show
-    @menu = Menu.with_recipe_details.find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])
-
-    if @menu.present?
-      render json: { data: @menu }, status: :ok
-    else
-      render json: { errors: I18n.t("api.menu_not_found", id: params[:id]) }, status: 404
-    end
+    render json: { data: find_menu(Menu.with_recipe_details) }, status: :ok
   end
 
   private
-
-  def render_assignment_error(error)
-    render json: {
-      code: error.code,
-      errors: { assignments: [I18n.t("api.meal_assignments.#{error.code}")] }
-    }, status: error.status
-  end
 
   def assignment_payload
     assignments = params[:assignments]
@@ -95,13 +62,18 @@ class MenusController < ApplicationController
     assignments.map { |entry| entry.is_a?(ActionController::Parameters) ? entry.to_unsafe_h : entry }
   end
 
-  def render_invalid_home_date
-    render json: { errors: I18n.t("api.invalid_menu_date") }, status: :unprocessable_content
+  def home_date
+    date = params[:date]
+    raise ApplicationError.invalid_field(:date, :invalid) unless date.is_a?(String) && date.match?(/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/)
+
+    Date.iso8601(date)
+  rescue Date::Error
+    raise ApplicationError.invalid_field(:date, :invalid)
   end
 
-  def find_menu
-    @menu = Menu.find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])
-    render json: { errors: I18n.t("api.menu_not_found", id: params[:id]) }, status: :not_found unless @menu
+  def find_menu(scope = Menu)
+    @menu = (scope.find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])) ||
+      raise(ApplicationError.not_found(:menu_not_found))
   end
 
   def menu_params

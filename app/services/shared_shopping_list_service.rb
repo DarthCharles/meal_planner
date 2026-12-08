@@ -1,19 +1,12 @@
+# Raises ApplicationError for a missing menu, list, or item. A database still
+# locked after the retries raises the original ActiveRecord::StatementInvalid.
 class SharedShoppingListService
-  class Error < StandardError
-    attr_reader :code
-
-    def initialize(code)
-      @code = code
-      super(code.to_s)
-    end
-  end
-
   WRITE_RETRY_DELAYS = [0.01, 0.05].freeze
 
   def read(menu_id:)
     # Load the menu, list, and items in one SELECT, including when the list is absent or empty.
     menu = Menu.eager_load(shopping_list: :items).where(id: menu_id).to_a.first
-    raise Error.new(:shopping_menu_not_found) unless menu
+    raise ApplicationError.not_found(:menu_not_found) unless menu
 
     list_json(menu.shopping_list) if menu.shopping_list
   end
@@ -26,8 +19,8 @@ class SharedShoppingListService
     with_write_retry do
       ShoppingList.transaction(requires_new: true) do |transaction|
         menu = find_menu!(menu_id)
-        list = menu.shopping_list || raise(Error.new(:shopping_list_not_found))
-        item = list.items.find_by(id: item_id) || raise(Error.new(:shopping_item_not_found))
+        list = menu.shopping_list || raise(ApplicationError.not_found(:shopping_list_not_found))
+        item = list.items.find_by(id: item_id) || raise(ApplicationError.not_found(:shopping_list_item_not_found))
         if checked != item.checked?
           # Checking records what was bought: the amount to buy at that moment.
           item.update!(checked ? { checked_at: Time.current, checked_quantity: item.quantity, checked_unit: item.unit }
@@ -65,7 +58,7 @@ class SharedShoppingListService
   end
 
   def find_menu!(id)
-    Menu.find_by(id: id) || raise(Error.new(:shopping_menu_not_found))
+    Menu.find_by(id: id) || raise(ApplicationError.not_found(:menu_not_found))
   end
 
   def with_write_retry
@@ -76,7 +69,7 @@ class SharedShoppingListService
       ShoppingList.uncached { yield }
     rescue ActiveRecord::StatementInvalid => error
       raise unless error.cause.is_a?(SQLite3::BusyException)
-      raise Error.new(:shopping_list_busy) if attempt == WRITE_RETRY_DELAYS.length
+      raise if attempt == WRITE_RETRY_DELAYS.length
 
       sleep WRITE_RETRY_DELAYS.fetch(attempt)
       attempt += 1

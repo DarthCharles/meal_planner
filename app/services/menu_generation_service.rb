@@ -1,8 +1,6 @@
 # frozen_string_literal: true
 
 class MenuGenerationService
-  class InsufficientMealsError < StandardError; end
-
   NOT_GIVEN = Object.new.freeze
 
   # The week the server plans: the one after the current date.

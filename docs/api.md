@@ -21,29 +21,51 @@ authentication: every client reads and writes the same data.
 ### Envelope
 
 A successful response puts its payload under `data`. A failed response puts
-its messages under `errors`, and some failures also include a stable `code`.
+an `error` object in its place:
 
-| Error shape | Example | Used for |
-| --- | --- | --- |
-| Field errors | `{"errors":{"name":["can't be blank"]}}` | Validation failures (`422`) |
-| Message | `{"errors":"Menu with id … not found"}` | Missing records, generation failures, deletion conflicts |
-| Coded | `{"code":"stale_assignment","errors":{"assignments":["…"]}}` | Scheduled meal changes and the shared checklist; see [Error codes](#error-codes) |
+```json
+{
+  "error": {
+    "code": "validation_failed",
+    "fields": {
+      "name": [{ "code": "taken", "meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10" }],
+      "ingredients[2].unit": [{ "code": "inclusion" }]
+    }
+  }
+}
+```
 
-Messages are for display and change with the language. Clients branch on the
-HTTP status, the field key, or `code`.
+| Field | Description |
+| --- | --- |
+| `code` | One of the [error codes](#error-codes). It decides the HTTP status. |
+| `fields` | Only for `validation_failed`: each rejected field maps to a list of [field errors](#field-errors). A recipe row's field includes the row's index, as in `ingredients[2].unit`. |
+| `details` | Data that some codes carry, such as the `meal_ids` of `ingredient_in_use`. Absent otherwise. |
+
+Responses carry no display text. Clients word every message from the codes,
+and weekday names, meal types, units, and categories are codes too.
 
 A JSON body with invalid syntax returns Rails' standard `400 Bad Request`.
 
-### Language
+### Field errors
 
-Send `Accept-Language` to choose English (`en`) or Spanish (`es`). Regional
-tags such as `es-MX` and quality weights are honored. Any other language falls
-back to English. Every response includes `Content-Language` and
-`Vary: Accept-Language`.
+Each field error has a `code`, and some codes add data:
 
-The language affects error messages only. Codes, weekday names, meal types,
-unit codes, category codes, and user-entered text are the same in every
-language; clients translate their labels.
+| `code` | Data | Cause |
+| --- | --- | --- |
+| `blank` | — | Missing or blank |
+| `taken` | `meal_id` or `ingredient_id` | Another record has the same name |
+| `too_long` | `count` | Longer than `count` characters |
+| `inclusion` | — | Not one of the accepted codes or values |
+| `invalid` | — | Malformed value, such as a date, URL, quantity, or weekday list |
+| `not_a_number` | — | Not a number |
+| `not_an_integer` | — | A number with a fraction |
+| `in` | `count`: `{"min", "max"}` | An integer outside the range |
+| `greater_than` | `count` | Not greater than `count` |
+| `less_than_or_equal_to` | `count` | Greater than `count` |
+| `not_found` | — | The referenced record does not exist |
+| `archived` | — | The referenced meal is archived |
+| `ingredient_id_or_name` | — | A recipe row with both or neither of `ingredient_id` and `name` |
+| `package_size_unknown` | — | `package` for an ingredient without a package size |
 
 ### Values
 
@@ -184,7 +206,7 @@ A meal is a recipe.
 it, but leaves the meal list, generation, and replacement candidates. Archiving
 an archived meal changes nothing.
 
-An unknown meal returns `404` with `{"errors":"Meal with id … not found"}`.
+An unknown meal returns `404 meal_not_found`.
 
 ### Create and update a meal
 
@@ -231,25 +253,28 @@ volume units, and `piece` for `piece`. Several rows with the same new name
 create one ingredient. Saving a meal does not change an existing ingredient.
 
 The meal, its tags, preferred days, recipe rows, and new catalog ingredients
-save in one transaction. Any failure returns `422` and changes nothing.
+save in one transaction. Any failure returns `422 validation_failed` and
+changes nothing. The meal's own fields are checked together; the rows are
+checked only when those pass, and the first invalid row is reported.
 
-| Field key | Message (English) | Cause |
+| Field key | `code` | Cause |
 | --- | --- | --- |
-| `name` | `can't be blank` | Missing on create, or blank |
-| `name` | `is too long (maximum is 120 characters)` | Longer than 120 characters |
-| `name` | `has already been taken` | Another meal that is not archived has the same name |
-| `servings` | `must be an integer`, `is not included in the list`, or `is not a number` | Missing, outside 1 to 100, fractional, or not a number |
-| `recipe_url` | `is invalid` | Not an `http` or `https` URL with a host |
-| `meal_types` | `can't be blank` | Missing on create, or `[]` |
-| `meal_types` | `contains an unknown meal type` | A code that is not in `GET /meal_types` |
-| `preferred_days` | `must be an array of weekday names` | `null`, not an array, or an unknown name |
-| `ingredients` | `must be an array` | Not an array of objects |
-| `ingredients` | `must use either ingredient_id or name` | Both or neither |
-| `ingredients` | `contains an unknown ingredient` | `ingredient_id` not in the catalog |
-| `ingredients` | `contains an unknown unit` | Missing or unknown `unit` |
-| `ingredients` | `contains a quantity that is not a positive number up to 1000000` | Missing or invalid `quantity` |
-| `ingredients` | `counts packages of an ingredient whose package size is not set` | `package` for an ingredient without a package size, including a new one |
-| `ingredients` | A sentence naming the invalid value, such as `Shopping category is not a valid shopping category` | Another invalid row value |
+| `name` | `blank` | Missing on create, or blank |
+| `name` | `too_long` | Longer than 120 characters |
+| `name` | `taken`, with `meal_id` | Another meal that is not archived has the same name |
+| `servings` | `not_a_number`, `not_an_integer`, or `in` | Missing or not a number, fractional, or outside 1 to 100 |
+| `recipe_url` | `invalid` or `too_long` | Not an `http` or `https` URL with a host, or longer than 2048 characters |
+| `meal_types` | `blank` | Missing on create, or `[]` |
+| `meal_types` | `inclusion` | A code that is not in `GET /meal_types` |
+| `preferred_days` | `invalid` | `null`, not an array, or an unknown name |
+| `ingredients` | `invalid` | Not an array of objects |
+| `ingredients[i]` | `ingredient_id_or_name` | Both or neither |
+| `ingredients[i].ingredient_id` | `not_found` | Not in the catalog |
+| `ingredients[i].unit` | `inclusion` | Missing or unknown `unit` |
+| `ingredients[i].unit` | `package_size_unknown` | `package` for an ingredient without a package size, including a new one |
+| `ingredients[i].quantity` | `invalid` | Missing, not positive, or above `1000000` |
+| `ingredients[i].note` | `invalid` | Not a string |
+| `ingredients[i].<field>` | The ingredient's [field error](#field-errors) | An ingredient the row creates is invalid, such as `ingredients[i].shopping_category` with `inclusion` |
 
 ## Ingredients
 
@@ -309,14 +334,23 @@ An ingredient used by any recipe row cannot be deleted. Saved shopping
 checklists keep their items for a deleted ingredient, with `ingredient_id` set
 to `null`.
 
-| Status | Body | Cause |
+| Status | `code` | Cause |
 | --- | --- | --- |
-| `404` | `{"errors":"Ingredient not found"}` | Unknown ID on update or delete |
-| `422` | `{"errors":{"name":["can't be blank"]}}` | Blank name |
-| `422` | `{"errors":{"name":["has already been taken"]}}` | Duplicate name |
-| `422` | `{"errors":{"shopping_category":["is not a valid shopping category"]}}` | Unknown, blank, or `null` category |
-| `422` | `{"errors":{"buy_by":["is not included in the list"]}}` | Missing or unknown `buy_by`; other buying fields report under their own keys |
-| `422` | `{"errors":"Cannot delete an ingredient used by meals. Remove it from those meals first."}` | Deleting an ingredient that meals use |
+| `404` | `ingredient_not_found` | Unknown ID on update or delete |
+| `409` | `ingredient_in_use` | Deleting an ingredient that recipe rows use; `details.meal_ids` lists their meals, archived or not |
+| `422` | `validation_failed` | An invalid field; see below |
+
+| Field key | `code` | Cause |
+| --- | --- | --- |
+| `name` | `blank` | Blank name |
+| `name` | `taken`, with `ingredient_id` | Another ingredient has the same name |
+| `shopping_category` | `inclusion` | Unknown, blank, or `null` category |
+| `buy_by` | `inclusion` | Missing or unknown `buy_by` |
+| `package_name` | `inclusion` or `blank` | Unknown name, or none while `buy_by` is `package` |
+| `package_size`, `package_size_unit` | `blank` | Only one of the two is set |
+| `package_size_unit` | `inclusion` | Not `g`, `ml`, or `piece` |
+| `package_size`, `grams_per_piece`, `grams_per_ml` | `not_a_number`, `greater_than`, or `less_than_or_equal_to` | Not a positive number up to `1000000` |
+| `omit_from_shopping_list` | `inclusion` | Not a boolean |
 
 ## Menus
 
@@ -383,16 +417,16 @@ and preferences.
 | `POST` | `/menus/generate` | `201` with the [generated menu](#generate-a-menu) |
 | `PUT`, `PATCH` | `/menus/:id` | `200` with the updated menu |
 
-A missing menu returns `404` with `{"errors":"Menu with id … not found"}`.
+A missing menu returns `404 menu_not_found`.
 
 `PUT` and `PATCH` accept only `people_count`. A request without it returns the
-menu unchanged. An invalid value returns `422` with field errors under
-`people_count`.
+menu unchanged. An invalid value returns `422 validation_failed` with
+`fields.people_count`: `not_a_number`, `not_an_integer`, or `in` (1 to 100).
 
 ### Home snapshot
 
 `GET /menus/home` takes the client's local calendar date. A missing or
-malformed date returns `422` with `{"errors":"Enter a date in YYYY-MM-DD format."}`.
+malformed date returns `422 validation_failed` with `fields.date` `invalid`.
 
 ```json
 {
@@ -431,10 +465,10 @@ A week has at most one menu. Generating replaces the week's menu, including its
 shopping checklist, and returns a menu with a new ID. Generation is atomic: a
 failure leaves the previous menu in place.
 
-| Status | Body |
-| --- | --- |
-| `422` | `{"errors":"Cannot complete the menu. Each meal time on a day needs a different eligible recipe."}` |
-| `422` | `{"errors":{"people_count":["must be an integer"]}}`, or another message under `people_count` |
+| Status | `code` | Cause |
+| --- | --- | --- |
+| `422` | `insufficient_meals` | Some day cannot give each meal type a different eligible meal |
+| `422` | `validation_failed` | An invalid `people_count`, with the same field codes as a menu update |
 
 `bin/rake menu:generate` runs the same generation without a request body, but
 keeps a week that already has a menu instead of replacing it.
@@ -495,28 +529,21 @@ slot's meal type, and must not appear anywhere in the menu.
 
 ### Errors
 
-All three endpoints use the coded shape with messages under
-`errors.assignments`:
-
 ```json
-{
-  "code": "stale_assignment",
-  "errors": { "assignments": ["The scheduled meal has changed. Reload the menu and try again."] }
-}
+{ "error": { "code": "stale_assignment" } }
 ```
 
 | Status | `code` | Endpoints | Cause |
 | --- | --- | --- | --- |
 | `404` | `menu_not_found` | All | The menu does not exist |
-| `404` | `assignment_not_found` | All | A slot is not in this menu |
+| `404` | `assignment_not_found` | All | A slot is not in this menu, or the path's assignment ID is not a UUID |
 | `409` | `stale_assignment` | `PATCH`, `POST` | A slot's meal differs from `expected_meal_id` |
 | `409` | `meal_already_scheduled` | `POST` | The meal already appears in the menu |
 | `422` | `invalid_payload` | `PATCH` | Not exactly two entries with three UUIDs each |
 | `422` | `duplicate_assignment` | `PATCH` | The same slot appears twice |
 | `422` | `invalid_swap` | `PATCH` | Two entries that are not an exchange between different meals on different days |
-| `422` | `invalid_assignment_id` | `GET`, `POST` | The path's assignment ID is not a UUID |
 | `422` | `invalid_replacement_payload` | `POST` | `expected_meal_id` or `meal_id` is not a UUID |
-| `422` | `meal_not_found` | `POST` | The incoming meal does not exist or is archived |
+| `422` | `validation_failed` | `POST` | `fields.meal_id` is `not_found` when the incoming meal does not exist, or `archived` |
 | `422` | `incompatible_meal_type` | `PATCH`, `POST` | The meal is not tagged for the slot's meal type |
 | `422` | `duplicate_daily_meal` | `PATCH`, `POST` | The meal is already on the destination day |
 
@@ -582,7 +609,7 @@ share, see the [shared shopping checklist](#shared-shopping-checklist).
 | `items[].meal_ids` | The scheduled meals that use the ingredient |
 | `meals_without_ingredients` | Scheduled meals with no recipe rows, sorted by name |
 
-A missing menu returns `404` with `{"errors":"Menu with id … not found"}`.
+A missing menu returns `404 menu_not_found`.
 
 ### How quantities are calculated
 
@@ -668,20 +695,17 @@ unchecking sets all three to `null`. Sending the current state changes nothing
 and keeps the timestamp. Concurrent starts produce one list, and concurrent
 checks of different items all persist.
 
-Errors use the coded shape. `errors` is a string, except for
-`invalid_shopping_check`, which puts its message under `errors.checked`.
-
 ```json
-{ "code": "shopping_menu_not_found", "errors": "This menu is no longer available." }
+{ "error": { "code": "menu_not_found" } }
 ```
 
 | Status | `code` | Cause |
 | --- | --- | --- |
-| `404` | `shopping_menu_not_found` | The menu does not exist, including after regeneration, or the menu ID is not a UUID |
+| `404` | `menu_not_found` | The menu does not exist, including after regeneration, or the menu ID is not a UUID |
 | `404` | `shopping_list_not_found` | `PATCH` before shopping starts |
-| `404` | `shopping_item_not_found` | The item is not on this menu's list |
-| `422` | `invalid_shopping_check` | `checked` is missing or not a JSON boolean |
-| `503` | `shopping_list_busy` | The database stayed locked after retries; try again |
+| `404` | `shopping_list_item_not_found` | The item is not on this menu's list |
+| `422` | `validation_failed` | `fields.checked` is `inclusion`: `checked` is missing or not a JSON boolean |
+| `503` | `database_busy` | The database stayed locked after two retries; try again |
 
 [Request and response examples](fixtures/shared-shopping-list.json) for every
 case are kept as fixtures; the client's browser tests import them.
@@ -707,32 +731,31 @@ commits, the channel sends:
 
 The event carries no list data. On receipt, read
 `GET /menus/:menu_id/shared_shopping_list`; after a regeneration that read
-returns `404 shopping_menu_not_found`. Requests that change nothing send no
+returns `404 menu_not_found`. Requests that change nothing send no
 event.
 
 ## Error codes
 
-Coded errors from every endpoint:
-
-| `code` | Status | Area |
+| `code` | Status | Where |
 | --- | --- | --- |
-| `menu_not_found` | `404` | [Scheduled meal changes](#errors) |
-| `assignment_not_found` | `404` | Scheduled meal changes |
+| `validation_failed` | `422` | Any request with an invalid field; see [Field errors](#field-errors) |
+| `database_busy` | `503` | Any request while the database stays locked past its busy timeout; try again |
+| `meal_not_found` | `404` | [Meals](#meals) |
+| `ingredient_not_found` | `404` | [Ingredients](#ingredients) |
+| `ingredient_in_use` | `409` | Ingredients |
+| `menu_not_found` | `404` | [Menus](#menus), scheduled meal changes, shopping lists, and the shared checklist |
+| `insufficient_meals` | `422` | [Generate a menu](#generate-a-menu) |
+| `assignment_not_found` | `404` | [Scheduled meal changes](#errors) |
 | `stale_assignment` | `409` | Scheduled meal changes |
 | `meal_already_scheduled` | `409` | Scheduled meal changes |
 | `invalid_payload` | `422` | Scheduled meal changes |
 | `duplicate_assignment` | `422` | Scheduled meal changes |
 | `invalid_swap` | `422` | Scheduled meal changes |
-| `invalid_assignment_id` | `422` | Scheduled meal changes |
 | `invalid_replacement_payload` | `422` | Scheduled meal changes |
-| `meal_not_found` | `422` | Scheduled meal changes |
 | `incompatible_meal_type` | `422` | Scheduled meal changes |
 | `duplicate_daily_meal` | `422` | Scheduled meal changes |
-| `shopping_menu_not_found` | `404` | [Shared shopping checklist](#shared-shopping-checklist) |
-| `shopping_list_not_found` | `404` | Shared shopping checklist |
-| `shopping_item_not_found` | `404` | Shared shopping checklist |
-| `invalid_shopping_check` | `422` | Shared shopping checklist |
-| `shopping_list_busy` | `503` | Shared shopping checklist |
+| `shopping_list_not_found` | `404` | [Shared shopping checklist](#shared-shopping-checklist) |
+| `shopping_list_item_not_found` | `404` | Shared shopping checklist |
 
 ## Origins
 

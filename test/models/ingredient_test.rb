@@ -7,7 +7,7 @@ class IngredientTest < ActiveSupport::TestCase
 
     duplicate = Ingredient.new(name: " CHÉRRY tomato", buy_by: "piece")
     assert_not duplicate.valid?
-    assert_equal ["has already been taken"], duplicate.errors[:name]
+    assert_equal [{ error: :taken, ingredient_id: ingredient.id }], duplicate.errors.details[:name]
   end
 
   test "requires known codes and a buy_by" do

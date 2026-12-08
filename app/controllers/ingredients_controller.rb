@@ -10,37 +10,28 @@ class IngredientsController < ApplicationController
   end
 
   def update
-    ingredient = find_ingredient
-    return render_not_found unless ingredient
-
-    save_ingredient(ingredient, :ok)
+    save_ingredient(find_ingredient, :ok)
   end
 
+  # A recipe row in any meal, archived or not, keeps its ingredient.
   def destroy
     ingredient = find_ingredient
-    return render_not_found unless ingredient
+    meal_ids = ingredient.meal_ingredients.distinct.order(:meal_id).pluck(:meal_id)
+    raise ApplicationError.conflict(:ingredient_in_use, meal_ids: meal_ids) if meal_ids.any?
 
     ingredient.destroy!
     render json: { data: true }, status: :ok
-  rescue ActiveRecord::DeleteRestrictionError, ActiveRecord::InvalidForeignKey
-    render json: { errors: I18n.t("api.ingredient_in_use") }, status: :unprocessable_content
   end
 
   private
 
   def find_ingredient
-    Ingredient.find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])
-  end
-
-  def render_not_found
-    render json: { errors: I18n.t("api.ingredient_not_found") }, status: :not_found
+    (Ingredient.find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])) ||
+      raise(ApplicationError.not_found(:ingredient_not_found))
   end
 
   def save_ingredient(ingredient, status)
-    if ingredient.update(params.permit(*FIELDS))
-      render json: { data: ingredient.catalog_json }, status: status
-    else
-      render json: { errors: ingredient.errors }, status: :unprocessable_content
-    end
+    ingredient.update!(params.permit(*FIELDS))
+    render json: { data: ingredient.catalog_json }, status: status
   end
 end

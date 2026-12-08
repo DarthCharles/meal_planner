@@ -1,14 +1,5 @@
+# Raises ApplicationError for every rejected change; nothing is written then.
 class MenuMealAssignmentService
-  class Error < StandardError
-    attr_reader :code, :status
-
-    def initialize(code, status = :unprocessable_content)
-      @code = code
-      @status = status
-      super(code.to_s)
-    end
-  end
-
   ID_FIELDS = %w[assignment_id expected_meal_id meal_id].freeze
 
   # Swaps the meals of two slots on different days.
@@ -30,7 +21,7 @@ class MenuMealAssignmentService
   def replacement_candidates(menu_id:, assignment_id:)
     menu = find_menu!(menu_id)
     slot = menu.slots.find_by(id: parse_assignment_id!(assignment_id))
-    raise Error.new(:assignment_not_found, :not_found) unless slot
+    raise ApplicationError.not_found(:assignment_not_found) unless slot
 
     Meal.active.tagged(slot.meal_type).where.not(id: menu.slots.select(:meal_id)).by_name
       .pluck(:id, :name).map { |id, name| { id: id, name: name } }
@@ -38,12 +29,16 @@ class MenuMealAssignmentService
 
   def replace_with_unused_meal(menu_id:, assignment_id:, expected_meal_id:, meal_id:)
     update_schedule(menu_id) do |menu|
-      raise Error.new(:invalid_replacement_payload) unless ApplicationRecord.uuid?(expected_meal_id) && ApplicationRecord.uuid?(meal_id)
+      unless ApplicationRecord.uuid?(expected_meal_id) && ApplicationRecord.uuid?(meal_id)
+        raise ApplicationError.invalid(:invalid_replacement_payload)
+      end
 
       slot = find_slots!(menu, [parse_assignment_id!(assignment_id)], [expected_meal_id]).sole
-      raise Error.new(:meal_already_scheduled, :conflict) if menu.slots.exists?(meal_id: meal_id)
+      raise ApplicationError.conflict(:meal_already_scheduled) if menu.slots.exists?(meal_id: meal_id)
 
-      meal = Meal.active.preload(:meal_meal_types).find_by(id: meal_id)
+      meal = Meal.preload(:meal_meal_types).find_by(id: meal_id)
+      raise ApplicationError.invalid_field(:meal_id, :archived) if meal&.archived?
+
       validate_destination!(menu, slot, meal)
       slot.update!(meal: meal)
     end
@@ -61,53 +56,53 @@ class MenuMealAssignmentService
   end
 
   def find_menu!(id)
-    (ApplicationRecord.uuid?(id) && Menu.find_by(id: id)) || raise(Error.new(:menu_not_found, :not_found))
+    (ApplicationRecord.uuid?(id) && Menu.find_by(id: id)) || raise(ApplicationError.not_found(:menu_not_found))
   end
 
   def parse_assignment_id!(id)
-    raise Error.new(:invalid_assignment_id) unless ApplicationRecord.uuid?(id)
+    raise ApplicationError.not_found(:assignment_not_found) unless ApplicationRecord.uuid?(id)
 
     id
   end
 
   def find_slots!(menu, assignment_ids, expected_meal_ids)
     scheduled = menu.slots.where(id: assignment_ids).index_by(&:id)
-    raise Error.new(:assignment_not_found, :not_found) unless scheduled.size == assignment_ids.size
+    raise ApplicationError.not_found(:assignment_not_found) unless scheduled.size == assignment_ids.size
 
     slots = scheduled.values_at(*assignment_ids)
-    raise Error.new(:stale_assignment, :conflict) unless slots.map(&:meal_id) == expected_meal_ids
+    raise ApplicationError.conflict(:stale_assignment) unless slots.map(&:meal_id) == expected_meal_ids
 
     slots
   end
 
   def validate_payload!(assignments)
     # Replacements go through replace_with_unused_meal, which also keeps the meal out of the rest of the week.
-    raise Error.new(:invalid_payload) unless assignments.is_a?(Array) && assignments.size == 2
+    raise ApplicationError.invalid(:invalid_payload) unless assignments.is_a?(Array) && assignments.size == 2
 
     valid_entries = assignments.all? do |entry|
       entry.is_a?(Hash) && ID_FIELDS.all? { |key| ApplicationRecord.uuid?(entry[key]) }
     end
-    raise Error.new(:invalid_payload) unless valid_entries
+    raise ApplicationError.invalid(:invalid_payload) unless valid_entries
 
     ids = assignments.pluck("assignment_id")
-    raise Error.new(:duplicate_assignment) unless ids.uniq == ids
+    raise ApplicationError.invalid(:duplicate_assignment) unless ids.uniq == ids
   end
 
   def validate_swap!(slots, meal_ids)
     current_meal_ids = slots.map(&:meal_id)
     if slots.first.weekday == slots.last.weekday || current_meal_ids.first == current_meal_ids.last ||
         meal_ids != current_meal_ids.reverse
-      raise Error.new(:invalid_swap)
+      raise ApplicationError.invalid(:invalid_swap)
     end
   end
 
   def validate_destination!(menu, slot, meal)
-    raise Error.new(:meal_not_found) unless meal
-    raise Error.new(:incompatible_meal_type) unless meal.tagged?(slot.meal_type)
+    raise ApplicationError.invalid_field(:meal_id, :not_found) unless meal
+    raise ApplicationError.invalid(:incompatible_meal_type) unless meal.tagged?(slot.meal_type)
 
     # Each request changes at most one slot per day, so all other slots keep their meals.
     if menu.slots.where(weekday: slot.weekday, meal_id: meal.id).where.not(id: slot.id).exists?
-      raise Error.new(:duplicate_daily_meal)
+      raise ApplicationError.invalid(:duplicate_daily_meal)
     end
   end
 end

@@ -16,17 +16,15 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body.fetch("data")
 
     missing = SecureRandom.uuid_v7
-    get "/menus/#{missing}/shared_shopping_list", headers: { "Accept-Language" => "es" }
+    get "/menus/#{missing}/shared_shopping_list"
+    assert_equal({ "error" => { "code" => "menu_not_found" } }, response.parsed_body)
     assert_response :not_found
-    assert_equal({ "code" => "shopping_menu_not_found", "errors" => "Este menú ya no está disponible." }, response.parsed_body)
 
     post "/menus/#{missing}/shared_shopping_list"
-    assert_response :not_found
-    assert_equal "shopping_menu_not_found", response.parsed_body.fetch("code")
+    assert_error(:not_found, "menu_not_found")
 
     patch "#{@path}/items/#{SecureRandom.uuid_v7}", params: { checked: true }, as: :json
-    assert_response :not_found
-    assert_equal "shopping_list_not_found", response.parsed_body.fetch("code")
+    assert_error(:not_found, "shopping_list_not_found")
 
     saved = start_list
     assert_empty saved.fetch("items")
@@ -111,15 +109,14 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     assert_response :created
 
     patch "/menus/#{other_menu.id}/shared_shopping_list/items/#{item_id}", params: { checked: true }, as: :json
-    assert_response :not_found
-    assert_equal "shopping_item_not_found", response.parsed_body.fetch("code")
+    assert_error(:not_found, "shopping_list_item_not_found")
 
     item_path = "#{@path}/items/#{item_id}"
     [{}, { checked: "true" }, { checked: 1 }, { checked: nil }, { checked: [true] }].each do |body|
       patch "#{item_path}?checked=true", params: body, as: :json
+      assert_equal({ "error" => { "code" => "validation_failed", "fields" => { "checked" => [{ "code" => "inclusion" }] } } },
+        response.parsed_body, body.inspect)
       assert_response :unprocessable_content
-      assert_equal({ "code" => "invalid_shopping_check", "errors" => { "checked" => ["Select checked or unchecked."] } },
-        response.parsed_body)
     end
     assert_nil ShoppingListItem.find(item_id).checked_at
   end
@@ -134,8 +131,7 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
   test "path IDs must be whole UUIDs" do
     ["#{@menu.id}junk", "1", @menu.id.upcase + "0"].each do |id|
       get "/menus/#{id}/shared_shopping_list"
-      assert_response :not_found
-      assert_equal "shopping_menu_not_found", response.parsed_body.fetch("code")
+      assert_error(:not_found, "menu_not_found")
       post "/menus/#{id}/shared_shopping_list"
       assert_response :not_found
     end
@@ -144,8 +140,7 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     add_purchase
     item_id = start_list.fetch("items").sole.fetch("id")
     patch "#{@path}/items/#{item_id}junk", params: { checked: true }, as: :json
-    assert_response :not_found
-    assert_equal "shopping_item_not_found", response.parsed_body.fetch("code")
+    assert_error(:not_found, "shopping_list_item_not_found")
     assert_nil ShoppingListItem.find(item_id).checked_at
   end
 
@@ -158,8 +153,8 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
 
     ShoppingList.stub(:transaction, busy_transaction) { post @path }
 
+    assert_equal({ "error" => { "code" => "database_busy" } }, response.parsed_body)
     assert_response :service_unavailable
-    assert_equal({ "code" => "shopping_list_busy", "errors" => "The shopping list is busy. Try again." }, response.parsed_body)
     assert_equal 3, attempts
     assert_nil @menu.reload.shopping_list
   end

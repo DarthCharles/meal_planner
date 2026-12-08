@@ -19,8 +19,6 @@ module MealPlanner
     # Settings in config/environments/* take precedence over those specified here.
     config.api_only = true
     config.action_cable.mount_path = "/cable"
-    config.i18n.available_locales = %i[en es]
-    config.i18n.default_locale = :en
 
     # Controllers read JSON bodies through `params`: keep nulls in arrays and
     # do not nest a copy of the body under the controller's name.

@@ -62,7 +62,7 @@ class MealScheduleService
         end
         break unless changed
       end
-      raise MenuGenerationService::InsufficientMealsError, I18n.t("menu.insufficient_meals") unless previous[sink]
+      raise ApplicationError.invalid(:insufficient_meals) unless previous[sink]
 
       current = sink
       until current == source

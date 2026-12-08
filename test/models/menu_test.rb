@@ -7,7 +7,7 @@ class MenuTest < ActiveSupport::TestCase
 
     tuesday = Menu.new(week_start: Date.new(2026, 12, 1), people_count: 1)
     assert_not tuesday.valid?
-    assert_equal ["must be a Monday"], tuesday.errors[:week_start]
+    assert tuesday.errors.added?(:week_start, :not_monday)
     [0, 101, 1.5, "2people", nil].each do |invalid|
       assert_not Menu.new(week_start: Date.new(2026, 12, 7), people_count: invalid).valid?, invalid.inspect
     end

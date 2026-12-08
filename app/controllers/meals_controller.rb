@@ -8,12 +8,7 @@ class MealsController < ApplicationController
   end
 
   def show
-    meal = find_meal
-    if meal
-      render json: { data: meal }, status: :ok
-    else
-      render json: { errors: I18n.t("api.meal_not_found", id: params[:id]) }, status: :not_found
-    end
+    render json: { data: find_meal }, status: :ok
   end
 
   def create
@@ -21,25 +16,20 @@ class MealsController < ApplicationController
   end
 
   def update
-    meal = find_meal
-    return render json: { errors: I18n.t("api.meal_not_found", id: params[:id]) }, status: :not_found unless meal
-
-    save_meal(meal)
+    save_meal(find_meal)
   end
 
   # Archives the meal: menus keep it, the library and generation leave it out (D5).
   def destroy
-    meal = find_meal
-    return render json: { errors: I18n.t("api.meal_not_found", id: params[:id]) }, status: :not_found unless meal
-
-    meal.archive!
+    find_meal.archive!
     render json: { data: true }, status: :ok
   end
 
   private
 
   def find_meal
-    Meal.preload(*Meal::RECIPE_DETAILS).find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])
+    (Meal.preload(*Meal::RECIPE_DETAILS).find_by(id: params[:id]) if ApplicationRecord.uuid?(params[:id])) ||
+      raise(ApplicationError.not_found(:meal_not_found))
   end
 
   def meal_params
@@ -51,8 +41,9 @@ class MealsController < ApplicationController
     %i[meal_types preferred_days].each do |key|
       next unless params.key?(key)
 
+      # Arrays pass through; MealSaveService rejects entries that are not known codes.
       values = params[key]
-      permitted[key] = values.is_a?(Array) && values.all? { |value| value.is_a?(String) } ? values : nil
+      permitted[key] = values.is_a?(Array) ? values : nil
     end
     if params.key?(:ingredients)
       rows = params[:ingredients]
@@ -66,7 +57,5 @@ class MealsController < ApplicationController
   def save_meal(meal)
     MealSaveService.new(meal, meal_params).call
     render json: { data: Meal.preload(*Meal::RECIPE_DETAILS).find(meal.id) }, status: :ok
-  rescue ActiveRecord::RecordInvalid
-    render json: { errors: meal.errors }, status: :unprocessable_content
   end
 end
