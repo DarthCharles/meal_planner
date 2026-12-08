@@ -489,11 +489,14 @@ replanning it.
 
 These endpoints change which meal fills a slot of a saved menu. Each keeps the
 slot's `assignment_id` and meal type, saves in one transaction, and returns
-`200` with the full updated [menu](#menu-object).
+`200` with the full updated [menu](#menu-object). After it commits, the
+[checklist channel](#checklist-events) sends `menu_changed`.
 
-Every request names the meal the client last saw in the slot. If the slot now
-holds another meal, the request fails with `409 stale_assignment`; reload the
-menu before retrying. Preferred days do not restrict these changes.
+Every request names the meal the client last saw in each slot it changes. If a
+slot now holds another meal, the request fails with `409 stale_slot`, whose
+details name the slot and its current meal; reload the menu before retrying.
+The slots are found first, then checked for staleness, then against the rules
+below. Preferred days do not restrict these changes.
 
 ### Swap meals
 
@@ -502,30 +505,30 @@ menu before retrying. Preferred days do not restrict these changes.
 ```json
 {
   "assignments": [
-    { "assignment_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5c", "expected_meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10", "meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e11" },
-    { "assignment_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5d", "expected_meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e11", "meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10" }
+    { "assignment_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5c", "expected_meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10" },
+    { "assignment_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5d", "expected_meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e11" }
   ]
 }
 ```
 
-Send two entries to exchange the meals of two slots on different days of the
-same menu; each entry's `meal_id` must be the other slot's current meal. Every
-ID must be a [UUID](#values). Archived meals can move in a swap. To put another
-meal into one slot, [replace it with an unused meal](#replace-a-slot-with-an-unused-meal).
-
-Each incoming meal must be tagged for its new slot's meal type, and its
-destination day must not already contain it in another slot.
+Send two entries to exchange the meals of two slots of the same menu. An
+entry's `meal_id`, if present, is ignored: each slot receives the other's
+meal. The two slots must be different, on different days, and hold different
+meals. Each meal must be tagged for its new slot's meal type, and neither day
+may then hold the same meal twice. Archived meals can move in a swap. To put
+another meal into one slot, [replace it with an unused meal](#replace-a-slot-with-an-unused-meal).
 
 ### List unused meals for a slot
 
 `GET /menus/:menu_id/meal_assignments/:assignment_id/replacement_candidates`
 
-Returns the meals that are not archived, are tagged for the slot's meal type,
-and appear nowhere in the menu, sorted by name ignoring case and accents. An
-empty result is `{"data":[]}`.
+Returns the meals a [replacement](#replace-a-slot-with-an-unused-meal) accepts
+for the slot, sorted by name ignoring case and accents. `outside_preferred_days`
+is `true` when the meal has preferred days and the slot's day is not one of
+them. An empty result is `{"data":[]}`.
 
 ```json
-{ "data": [{ "id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e12", "name": "Lentil soup" }] }
+{ "data": [{ "id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e12", "name": "Lentil soup", "outside_preferred_days": false }] }
 ```
 
 ### Replace a slot with an unused meal
@@ -536,28 +539,26 @@ empty result is `{"data":[]}`.
 { "expected_meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10", "meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e12" }
 ```
 
-Both IDs must be UUIDs. The meal must not be archived, must be tagged for the
-slot's meal type, and must not appear anywhere in the menu.
+The meal must exist, must not be archived, must be tagged for the slot's meal
+type, and must not appear anywhere in the menu.
 
 ### Errors
 
 ```json
-{ "error": { "code": "stale_assignment" } }
+{ "error": { "code": "stale_slot", "details": { "slot_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5c", "meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e11" } } }
 ```
 
 | Status | `code` | Endpoints | Cause |
 | --- | --- | --- | --- |
 | `404` | `menu_not_found` | All | The menu does not exist |
-| `404` | `assignment_not_found` | All | A slot is not in this menu, or the path's assignment ID is not a UUID |
-| `409` | `stale_assignment` | `PATCH`, `POST` | A slot's meal differs from `expected_meal_id` |
-| `409` | `meal_already_scheduled` | `POST` | The meal already appears in the menu |
-| `422` | `invalid_payload` | `PATCH` | Not exactly two entries with three UUIDs each |
-| `422` | `duplicate_assignment` | `PATCH` | The same slot appears twice |
-| `422` | `invalid_swap` | `PATCH` | Two entries that are not an exchange between different meals on different days |
-| `422` | `invalid_replacement_payload` | `POST` | `expected_meal_id` or `meal_id` is not a UUID |
+| `404` | `slot_not_found` | All | A slot is not in this menu; `details.slot_id` is the ID sent |
+| `409` | `stale_slot` | `PATCH`, `POST` | A slot's meal differs from `expected_meal_id`; `details.slot_id` and `details.meal_id` give the slot and its current meal |
+| `409` | `meal_already_scheduled` | `POST` | The meal already appears in the menu; `details.slot_ids` lists its slots |
+| `422` | `invalid_payload` | `PATCH` | `assignments` is not two objects |
+| `422` | `invalid_swap` | `PATCH` | `details.reason` is `same_slot`, `same_day`, or `same_meal` |
 | `422` | `validation_failed` | `POST` | `fields.meal_id` is `not_found` when the incoming meal does not exist, or `archived` |
-| `422` | `incompatible_meal_type` | `PATCH`, `POST` | The meal is not tagged for the slot's meal type |
-| `422` | `duplicate_daily_meal` | `PATCH`, `POST` | The meal is already on the destination day |
+| `422` | `incompatible_meal_type` | `PATCH`, `POST` | A meal is not tagged for its new slot's meal type; `details` gives `slot_id`, `meal_id`, and `meal_type` |
+| `422` | `duplicate_daily_meal` | `PATCH` | A day would hold the same meal twice |
 
 ## Shopping lists
 
@@ -744,7 +745,7 @@ After a change commits, the channel sends an event with no list data:
 | `type` | Sent after | On receipt |
 | --- | --- | --- |
 | `shopping_list_changed` | Shopping starts, or a checkmark changes | Read `GET /menus/:menu_id/shared_shopping_list` |
-| `menu_changed` | Generation replans the menu | Read the menu again; the checklist itself is unchanged |
+| `menu_changed` | Generation replans the menu, or a scheduled meal change | Read the menu again; the checklist itself is unchanged |
 
 Requests that change nothing send no event.
 
@@ -759,13 +760,11 @@ Requests that change nothing send no event.
 | `ingredient_in_use` | `409` | Ingredients |
 | `menu_not_found` | `404` | [Menus](#menus), scheduled meal changes, shopping lists, and the shared checklist |
 | `insufficient_meals` | `422` | [Generate a menu](#generate-a-menu) |
-| `assignment_not_found` | `404` | [Scheduled meal changes](#errors) |
-| `stale_assignment` | `409` | Scheduled meal changes |
+| `slot_not_found` | `404` | [Scheduled meal changes](#errors) |
+| `stale_slot` | `409` | Scheduled meal changes |
 | `meal_already_scheduled` | `409` | Scheduled meal changes |
 | `invalid_payload` | `422` | Scheduled meal changes |
-| `duplicate_assignment` | `422` | Scheduled meal changes |
 | `invalid_swap` | `422` | Scheduled meal changes |
-| `invalid_replacement_payload` | `422` | Scheduled meal changes |
 | `incompatible_meal_type` | `422` | Scheduled meal changes |
 | `duplicate_daily_meal` | `422` | Scheduled meal changes |
 | `shopping_list_not_found` | `404` | [Shared shopping checklist](#shared-shopping-checklist) |

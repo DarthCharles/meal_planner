@@ -18,7 +18,7 @@ class ApplicationRecordTest < ActiveSupport::TestCase
     error = assert_raises(ApplicationError) { ShoppingListItem.find_uuid!(SecureRandom.uuid_v7) }
     assert_equal ["shopping_list_item_not_found", :not_found], [error.code, error.kind]
 
-    error = assert_raises(ApplicationError) { MenuSlot.find_uuid!("1", not_found: :assignment_not_found) }
-    assert_equal "assignment_not_found", error.code
+    error = assert_raises(ApplicationError) { MenuSlot.find_uuid!("1", not_found: :slot_not_found) }
+    assert_equal "slot_not_found", error.code
   end
 end

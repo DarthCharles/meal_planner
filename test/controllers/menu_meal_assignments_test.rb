@@ -40,8 +40,8 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
 
     get "#{path}/replacement_candidates"
     assert_response :ok
-    assert_equal [{ "id" => earlier.id, "name" => "Arancini" }, { "id" => unused.id, "name" => "Pasta" }],
-      response.parsed_body.fetch("data")
+    assert_equal [[earlier.id, "Arancini", false], [unused.id, "Pasta", false]],
+      response.parsed_body.fetch("data").map { |meal| meal.values_at("id", "name", "outside_preferred_days") }
 
     replacement = { expected_meal_id: @rice.id, meal_id: unused.id }
     post "#{path}/replace_with_unused_meal", params: replacement, as: :json
@@ -49,7 +49,8 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
     assert_equal unused.id, @slot.reload.meal_id
 
     post "#{path}/replace_with_unused_meal", params: replacement, as: :json
-    assert_error(:conflict, "stale_assignment")
+    error = assert_error(:conflict, "stale_slot")
+    assert_equal({ "slot_id" => @slot.id, "meal_id" => unused.id }, error.fetch("details"))
   end
 
   test "replacement rejects archived meals and meals scheduled elsewhere in the week" do
@@ -61,26 +62,27 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
       as: :json
     assert_field_error("meal_id", "not_found")
 
-    schedule_meal(@menu, @soup, weekday: :tuesday, meal_type: :lunch)
+    tuesday = schedule_meal(@menu, @soup, weekday: :tuesday, meal_type: :lunch)
     post "#{@path}/#{@slot.id}/replace_with_unused_meal", params: { expected_meal_id: @rice.id, meal_id: @soup.id }, as: :json
-    assert_equal({ "error" => { "code" => "meal_already_scheduled" } }, response.parsed_body)
+    assert_equal({ "error" => { "code" => "meal_already_scheduled", "details" => { "slot_ids" => [tuesday.id] } } },
+      response.parsed_body)
     assert_response :conflict
     assert_equal @rice.id, @slot.reload.meal_id
   end
 
-  test "replacement requires UUID meal IDs and an assignment in the requested menu" do
+  test "replacement needs the slot's current meal and a slot in the requested menu" do
     [1, "rice", nil].each do |invalid|
       post "#{@path}/#{@slot.id}/replace_with_unused_meal", params: { expected_meal_id: invalid, meal_id: @soup.id }, as: :json
-      assert_error(:unprocessable_content, "invalid_replacement_payload")
+      assert_error(:conflict, "stale_slot", invalid.inspect)
     end
 
     post "#{@path}/1/replace_with_unused_meal", params: { expected_meal_id: @rice.id, meal_id: @soup.id }, as: :json
-    assert_error(:not_found, "assignment_not_found")
+    assert_equal({ "slot_id" => "1" }, assert_error(:not_found, "slot_not_found").fetch("details"))
 
     other_menu = create_menu(Date.new(2026, 11, 23))
     path = "/menus/#{other_menu.id}/meal_assignments/#{@slot.id}"
     get "#{path}/replacement_candidates"
-    assert_error(:not_found, "assignment_not_found")
+    assert_error(:not_found, "slot_not_found")
     post "#{path}/replace_with_unused_meal", params: { expected_meal_id: @rice.id, meal_id: @soup.id }, as: :json
     assert_response :not_found
     assert_equal @rice.id, @slot.reload.meal_id
@@ -101,8 +103,8 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
     assert_equal original_preview, shopping_preview
 
     patch @path, params: swap, as: :json
-    assert_equal({ "error" => { "code" => "stale_assignment" } }, response.parsed_body)
-    assert_response :conflict
+    error = assert_error(:conflict, "stale_slot")
+    assert_equal({ "slot_id" => @slot.id, "meal_id" => @soup.id }, error.fetch("details"))
     assert_equal [@soup.id, @rice.id], [@slot.reload.meal_id, other_slot.reload.meal_id]
   end
 
@@ -119,7 +121,7 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
     stale = edit(other_slot, @rice).merge(expected_meal_id: @rice.id)
 
     patch @path, params: { assignments: [edit(@slot, @soup), stale] }, as: :json
-    assert_error(:conflict, "stale_assignment")
+    assert_error(:conflict, "stale_slot")
     assert_equal [@rice.id, @soup.id], [@slot.reload.meal_id, other_slot.reload.meal_id]
   end
 
@@ -127,30 +129,34 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
     other_slot = schedule_meal(create_menu(Date.new(2026, 11, 23)), @soup, weekday: :tuesday, meal_type: :breakfast)
 
     [SecureRandom.uuid_v7, "0"].each do |id|
-      patch "/menus/#{id}/meal_assignments", params: { assignments: [edit(@slot, @soup)] }, as: :json
+      patch "/menus/#{id}/meal_assignments", params: { assignments: [edit(@slot, @soup), edit(other_slot, @rice)] }, as: :json
       assert_error(:not_found, "menu_not_found")
     end
 
     patch @path, params: { assignments: [edit(@slot, @soup), edit(other_slot, @rice)] }, as: :json
-    assert_error(:not_found, "assignment_not_found")
+    assert_error(:not_found, "slot_not_found")
     assert_equal [@rice.id, @soup.id], [@slot.reload.meal_id, other_slot.reload.meal_id]
   end
 
-  test "invalid batches return 422 and leave occupied slots alone" do
+  test "a swap needs two entries naming two slots and reports rule failures with details" do
+    other_slot = schedule_meal(@menu, @soup, weekday: :tuesday, meal_type: :breakfast)
     patch @path
     assert_error(:unprocessable_content, "invalid_payload")
 
     valid = edit(@slot, @soup)
-    invalid = [nil, {}, [], [valid], [valid, nil], [valid, valid, valid], [valid.except(:meal_id)]]
-    invalid += [0, -1, true, "2", 2.0, @soup.id.upcase + "x"].map { |id| [valid, valid.merge(meal_id: id)] }
-    invalid.each do |assignments|
+    [nil, {}, [], [valid], [valid, nil], [valid, valid, valid], [valid, "x"]].each do |assignments|
       patch @path, params: { assignments: assignments }, as: :json
       assert_error(:unprocessable_content, "invalid_payload", assignments.inspect)
     end
 
     patch @path, params: { assignments: [valid, valid] }, as: :json
-    assert_error(:unprocessable_content, "duplicate_assignment")
-    assert_equal @rice.id, @slot.reload.meal_id
+    assert_equal({ "reason" => "same_slot" }, assert_error(:unprocessable_content, "invalid_swap").fetch("details"))
+
+    MealMealType.where(meal: @rice, meal_type: "breakfast").delete_all
+    patch @path, params: { assignments: [valid, edit(other_slot, @rice)] }, as: :json
+    assert_equal({ "slot_id" => other_slot.id, "meal_id" => @rice.id, "meal_type" => "breakfast" },
+      assert_error(:unprocessable_content, "incompatible_meal_type").fetch("details"))
+    assert_equal [@rice.id, @soup.id], [@slot.reload.meal_id, other_slot.reload.meal_id]
   end
 
   private

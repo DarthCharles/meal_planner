@@ -16,7 +16,7 @@ class ApplicationRecord < ActiveRecord::Base
 
   # The one lookup of a client-supplied id; any value that is not a UUID finds
   # nothing. Works on scopes and associations, as
-  # `menu.slots.find_uuid!(id, not_found: :assignment_not_found)`. Loads without
+  # `menu.slots.find_uuid!(id, not_found: :slot_not_found)`. Loads without
   # LIMIT so an eager_load still reads the record and its children in one query.
   def self.find_uuid(id)
     where(id: id).to_a.first if uuid?(id)

@@ -23,21 +23,19 @@ class MenusController < ApplicationController
   end
 
   def update_meal_assignments
-    menu = MenuMealAssignmentService.new.call(menu_id: params[:id], assignments: assignment_payload)
-    render json: { data: MenuSerializer.call(menu) }
+    a, b = swap_slots_param
+    render json: { data: MenuSerializer.call(MenuSlotEditService.new.swap(menu_id: params[:id], a: a, b: b)) }
   end
 
   def replacement_candidates
-    candidates = MenuMealAssignmentService.new.replacement_candidates(
-      menu_id: params[:id], assignment_id: params[:assignment_id]
-    )
-    render json: { data: candidates }
+    options = SlotOptionsQuery.new.call(menu_id: params[:id], slot_id: params[:assignment_id])
+    render json: { data: options.replacements.map { |replacement| SlotOptionsSerializer.replacement(replacement) } }
   end
 
   def replace_with_unused_meal
-    menu = MenuMealAssignmentService.new.replace_with_unused_meal(
+    menu = MenuSlotEditService.new.replace(
       menu_id: params[:id],
-      assignment_id: params[:assignment_id],
+      slot_id: params[:assignment_id],
       expected_meal_id: params[:expected_meal_id],
       meal_id: params[:meal_id]
     )
@@ -62,11 +60,13 @@ class MenusController < ApplicationController
 
   private
 
-  def assignment_payload
-    assignments = params[:assignments]
-    return assignments unless assignments.is_a?(Array)
+  # The two entries of `assignments` as swap slot references; an entry's
+  # `meal_id` is not read, since the server works out the exchange.
+  def swap_slots_param
+    entries = objects_param(:assignments, %w[assignment_id expected_meal_id])
+    raise ApplicationError.invalid(:invalid_payload) unless entries&.size == 2
 
-    assignments.map { |entry| entry.is_a?(ActionController::Parameters) ? entry.to_unsafe_h : entry }
+    entries.map { |entry| { id: entry["assignment_id"], expected_meal_id: entry["expected_meal_id"] } }
   end
 
   def find_menu(scope = Menu)

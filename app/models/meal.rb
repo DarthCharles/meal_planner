@@ -4,7 +4,8 @@ class Meal < ApplicationRecord
   NAME_LENGTH = 120
   URL_LENGTH = 2048
   SERVINGS = 1..100
-  RECIPE_DETAILS = [:meal_meal_types, :meal_preferred_weekdays, { meal_ingredients: :ingredient }].freeze
+  TAGS = %i[meal_meal_types meal_preferred_weekdays].freeze
+  RECIPE_DETAILS = [*TAGS, { meal_ingredients: :ingredient }].freeze
 
   # Rows, types, and preferred weekdays are deleted by the database with the meal.
   has_many :meal_meal_types
@@ -19,7 +20,7 @@ class Meal < ApplicationRecord
   # What MealSerializer reads.
   scope :with_recipe, -> { preload(*RECIPE_DETAILS) }
   # What planning and slot edits read: meal types and preferred weekdays.
-  scope :with_tags, -> { preload(:meal_meal_types, :meal_preferred_weekdays) }
+  scope :with_tags, -> { preload(*TAGS) }
 
   normalizes_optional_text :instructions, :recipe_url
 
