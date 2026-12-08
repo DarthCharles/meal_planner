@@ -22,6 +22,12 @@ class ApplicationRecord < ActiveRecord::Base
     find_uuid(id) || raise(ApplicationError.not_found(not_found))
   end
 
+  # Responses go through app/serializers; rendering a record directly would
+  # expose every column.
+  def as_json(_options = nil)
+    raise NotImplementedError, "serialize #{self.class.name} with its serializer in app/serializers"
+  end
+
   private
 
   def assign_id

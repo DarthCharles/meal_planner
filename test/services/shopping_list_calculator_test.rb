@@ -101,7 +101,7 @@ class ShoppingListCalculatorTest < ActiveSupport::TestCase
     add_recipe_row(meal, apples, 1)
     add_recipe_row(meal, acai, 1)
     plan(meal, :monday)
-    preview = ShoppingListCalculator.new(@menu).preview_json
+    preview = ShoppingListSerializer.preview(ShoppingListCalculator.new(@menu))
     assert_equal %w[Zucchini Açaí Apples], preview[:items].pluck(:name)
     assert_equal [[meal.id]], preview[:items].pluck(:meal_ids).uniq
     assert_equal ShoppingCategory.catalog, preview[:categories]

@@ -14,26 +14,6 @@ class Menu < ApplicationRecord
 
   def week = Week.starting(week_start)
 
-  def as_json(_options = nil)
-    slots_by_weekday = slots.group_by(&:weekday)
-    {
-      id: id,
-      week_start: week_start,
-      week_end: week.end_date,
-      people_count: people_count,
-      created_at: created_at&.utc,
-      days: Weekday::NUMBERS.map do |weekday|
-        {
-          weekday: Weekday.name_of(weekday),
-          date: week.date_for(weekday),
-          meals: slots_by_weekday.fetch(weekday, []).sort_by { |slot| MealType.position(slot.meal_type) }.map(&:as_json)
-        }
-      end
-    }
-  end
-
-  def summary_json = { id: id, week_start: week_start, week_end: week.end_date, people_count: people_count }
-
   private
 
   def week_starts_on_monday

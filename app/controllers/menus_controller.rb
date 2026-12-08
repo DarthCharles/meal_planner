@@ -3,21 +3,21 @@ class MenusController < ApplicationController
 
   def generate
     menu = MenuGenerationService.new.call(week: MenuGenerationService.next_week, **menu_params)
-    render json: { data: menu }, status: :created
+    render json: { data: MenuSerializer.call(menu) }, status: :created
   end
 
   def update
     @menu.update!(menu_params)
-    render json: { data: Menu.with_recipe_details.find(@menu.id) }
+    render json: { data: MenuSerializer.call(Menu.with_recipe_details.find(@menu.id)) }
   end
 
   def shopping_list
-    render json: { data: ShoppingListCalculator.new(@menu).preview_json }
+    render json: { data: ShoppingListSerializer.preview(ShoppingListCalculator.new(@menu)) }
   end
 
   def update_meal_assignments
     menu = MenuMealAssignmentService.new.call(menu_id: params[:id], assignments: assignment_payload)
-    render json: { data: menu }
+    render json: { data: MenuSerializer.call(menu) }
   end
 
   def replacement_candidates
@@ -34,23 +34,24 @@ class MenusController < ApplicationController
       expected_meal_id: params[:expected_meal_id],
       meal_id: params[:meal_id]
     )
-    render json: { data: menu }
+    render json: { data: MenuSerializer.call(menu) }
   end
 
   def index
-    render json: { data: Menu.newest_first.with_recipe_details }
+    render json: { data: Menu.newest_first.with_recipe_details.map { |menu| MenuSerializer.call(menu) } }
   end
 
   def home
-    render json: { data: MenuHomeQuery.new.call(date: date_param!(:date)) }
+    home = MenuHomeQuery.new.call(date: date_param!(:date))
+    render json: { data: home.merge(current_menu: home[:current_menu]&.then { |menu| MenuSerializer.call(menu) }) }
   end
 
   def summaries
-    render json: { data: Menu.newest_first.map(&:summary_json) }
+    render json: { data: Menu.newest_first.map { |menu| MenuSerializer.summary(menu) } }
   end
 
   def show
-    render json: { data: find_menu(Menu.with_recipe_details) }, status: :ok
+    render json: { data: MenuSerializer.call(find_menu(Menu.with_recipe_details)) }, status: :ok
   end
 
   private

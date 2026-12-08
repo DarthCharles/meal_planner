@@ -2,7 +2,7 @@ class IngredientsController < ApplicationController
   FIELDS = [:name, :shopping_category, *Ingredient::BUYING_FIELDS].freeze
 
   def index
-    render json: { data: Ingredient.includes(:meals).by_name.map(&:catalog_json) }
+    render json: { data: Ingredient.includes(:meals).by_name.map { |ingredient| IngredientSerializer.call(ingredient) } }
   end
 
   def create
@@ -27,6 +27,6 @@ class IngredientsController < ApplicationController
 
   def save_ingredient(ingredient, status)
     ingredient.update!(params.permit(*FIELDS))
-    render json: { data: ingredient.catalog_json }, status: status
+    render json: { data: IngredientSerializer.call(ingredient) }, status: status
   end
 end

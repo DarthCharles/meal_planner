@@ -40,6 +40,12 @@ Rails integration.
 
 - Keep domain logic in models or service objects; avoid putting business rules
   in controllers.
+- Controllers parse requests with the `RequestParams` readers, look records up
+  with `find_uuid!`, and render records through a serializer in
+  `app/serializers/`. Records raise if rendered directly.
+- Report failures by raising `ApplicationError` (or letting `RecordInvalid`
+  and `RecordNotFound` propagate); `ApplicationController` renders every
+  error. Responses carry codes, never display text.
 - Reuse `MenuGenerationService` for weekly menu generation rather than
   duplicating its logic in controllers or Rake tasks.
 - When changing the database schema, add a new migration. Do not edit an old

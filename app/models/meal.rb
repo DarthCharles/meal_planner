@@ -47,20 +47,6 @@ class Meal < ApplicationRecord
     update!(archived_at: Time.current) unless archived?
   end
 
-  def as_json(_options = nil)
-    {
-      id: id,
-      name: name,
-      instructions: instructions,
-      servings: servings,
-      recipe_url: recipe_url,
-      meal_types: meal_types,
-      preferred_days: preferred_days,
-      archived_at: archived_at&.utc,
-      ingredients: meal_ingredients.map(&:as_json)
-    }
-  end
-
   private
 
   def recipe_url_is_http

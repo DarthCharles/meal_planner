@@ -12,26 +12,4 @@ class ShoppingListItem < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
 
   def checked? = checked_at.present?
-
-  def as_json(_options = nil)
-    {
-      id: id,
-      ingredient_id: ingredient_id,
-      name: name,
-      shopping_category: shopping_category,
-      quantity: Quantity.decimal_text(quantity),
-      unit: unit,
-      package_name: package_name,
-      needed_quantity: Quantity.decimal_text(needed_quantity),
-      needed_unit: needed_unit,
-      leftovers: leftovers,
-      status: status,
-      missing_equivalence: missing_equivalence,
-      meal_ids: meal_ids,
-      in_menu: in_menu,
-      checked_at: checked_at&.utc,
-      checked_quantity: Quantity.decimal_text(checked_quantity),
-      checked_unit: checked_unit
-    }
-  end
 end

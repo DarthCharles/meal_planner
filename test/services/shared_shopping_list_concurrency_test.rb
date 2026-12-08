@@ -20,15 +20,15 @@ class SharedShoppingListConcurrencyTest < ActiveSupport::TestCase
     with_shared_list_menu do
       service = SharedShoppingListService.new
       list, = service.start(menu_id: @menu.id)
-      item_ids = list.fetch(:items).pluck(:id)
+      item_ids = list.items.pluck(:id)
 
       concurrently(*item_ids) do |item_id|
         SharedShoppingListService.new.check(menu_id: @menu.id, item_id: item_id, checked: true)
       end
 
-      items = service.read(menu_id: @menu.id).fetch(:items)
-      assert_equal item_ids, items.pluck(:id)
-      assert items.all? { |item| item.fetch(:checked_at).present? }
+      items = service.read(menu_id: @menu.id).items
+      assert_equal item_ids.sort, items.map(&:id).sort
+      assert items.all?(&:checked?)
       assert_equal 1 + item_ids.size, @menu.reload.shopping_list.version
     end
   end

@@ -30,22 +30,6 @@ class Ingredient < ApplicationRecord
   # The buy_by a new ingredient takes from the unit of its first recipe row.
   def self.buy_by_for_unit(code) = BUY_BY_OF_DIMENSION.fetch(Unit.fetch(code).dimension)
 
-  def catalog_json
-    {
-      id: id,
-      name: name,
-      shopping_category: shopping_category,
-      buy_by: buy_by,
-      package_name: package_name,
-      package_size: Quantity.decimal_text(package_size),
-      package_size_unit: package_size_unit,
-      grams_per_piece: Quantity.decimal_text(grams_per_piece),
-      grams_per_ml: Quantity.decimal_text(grams_per_ml),
-      omit_from_shopping_list: omit_from_shopping_list,
-      meals: meals.sort_by { |meal| [meal.normalized_name, meal.id] }.map { |meal| { id: meal.id, name: meal.name } }
-    }
-  end
-
   private
 
   def name_unique

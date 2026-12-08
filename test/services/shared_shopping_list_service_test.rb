@@ -20,7 +20,7 @@ class SharedShoppingListServiceTest < ActiveSupport::TestCase
     messages = capture_broadcasts(stream) do
       ShoppingList.transaction do
         list, = service.start(menu_id: @menu.id)
-        item_id = list.fetch(:items).first.fetch(:id)
+        item_id = list.items.first.id
         assert_no_broadcasts stream
       end
     end
@@ -52,7 +52,7 @@ class SharedShoppingListServiceTest < ActiveSupport::TestCase
     assert_nil service.read(menu_id: @menu.id)
 
     list, = service.start(menu_id: @menu.id)
-    item_id = list.fetch(:items).first.fetch(:id)
+    item_id = list.items.first.id
     assert_no_broadcasts(stream) do
       ShoppingList.transaction do
         service.check(menu_id: @menu.id, item_id: item_id, checked: true)
@@ -71,7 +71,7 @@ class SharedShoppingListServiceTest < ActiveSupport::TestCase
       Rails.logger.stub(:error, log) do
         list, created = SharedShoppingListService.new.start(menu_id: @menu.id)
         assert created
-        assert ShoppingList.exists?(list.fetch(:id))
+        assert ShoppingList.exists?(list.id)
       end
     end
     log.verify

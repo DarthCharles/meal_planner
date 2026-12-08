@@ -1,13 +1,12 @@
-# Raises ApplicationError for a missing menu, list, or item. A database still
-# locked after the retries raises the original ActiveRecord::StatementInvalid.
+# Returns records for the controller to serialize. Raises ApplicationError for a
+# missing menu, list, or item. A database still locked after the retries
+# raises the original ActiveRecord::StatementInvalid.
 class SharedShoppingListService
   WRITE_RETRY_DELAYS = [0.01, 0.05].freeze
 
   def read(menu_id:)
     # Load the menu, list, and items in one SELECT, including when the list is absent or empty.
-    menu = Menu.eager_load(shopping_list: :items).find_uuid!(menu_id)
-
-    list_json(menu.shopping_list) if menu.shopping_list
+    Menu.eager_load(shopping_list: :items).find_uuid!(menu_id).shopping_list
   end
 
   def start(menu_id:)
@@ -27,7 +26,7 @@ class SharedShoppingListService
           list.update!(version: list.version + 1)
           transaction.after_commit { ShoppingListChannel.broadcast_change(menu.id) }
         end
-        item.as_json
+        item
       end
     end
   end
@@ -39,14 +38,14 @@ class SharedShoppingListService
       menu = Menu.find_uuid!(menu_id)
       list = menu.shopping_list
       if list
-        [list_json(list), false]
+        [list, false]
       else
         calculator = ShoppingListCalculator.new(menu)
         list = menu.create_shopping_list!(people_count: menu.people_count, version: 1,
           meals_without_ingredients: calculator.meals_without_ingredients, source_digest: calculator.digest)
         list.items.create!(calculator.lines.map { |line| line.slice(*ShoppingListItem::LINE_FIELDS) })
         transaction.after_commit { ShoppingListChannel.broadcast_change(menu.id) }
-        [list_json(list), true]
+        [list, true]
       end
     end
   rescue ActiveRecord::RecordNotUnique
@@ -70,18 +69,5 @@ class SharedShoppingListService
       attempt += 1
       retry
     end
-  end
-
-  def list_json(list)
-    items = list.items.sort_by do |item|
-      ShoppingCategory.item_sort_key(item.shopping_category, item.name, item.ingredient_id)
-    end
-    meals = Meal.where(id: list.meals_without_ingredients).pluck(:id, :name).to_h
-    {
-      id: list.id, menu_id: list.menu_id, week_start: list.menu.week_start, week_end: list.menu.week.end_date,
-      people_count: list.people_count, version: list.version,
-      categories: ShoppingCategory.catalog, items: items.map(&:as_json),
-      meals_without_ingredients: list.meals_without_ingredients.filter_map { |id| meals[id] && { id: id, name: meals[id] } }
-    }
   end
 end

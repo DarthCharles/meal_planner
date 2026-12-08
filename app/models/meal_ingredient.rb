@@ -19,19 +19,6 @@ class MealIngredient < ApplicationRecord
     self.quantity_denominator = value&.denominator
   end
 
-  def as_json(_options = nil)
-    {
-      id: id,
-      ingredient_id: ingredient_id,
-      name: ingredient.name,
-      quantity: Quantity.format(quantity),
-      unit: unit,
-      package_name: unit == "package" ? ingredient.package_name : nil,
-      note: note,
-      position: position
-    }
-  end
-
   private
 
   def quantity_within_bounds

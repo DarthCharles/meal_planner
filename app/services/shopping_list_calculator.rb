@@ -30,20 +30,6 @@ class ShoppingListCalculator
     Digest::SHA256.hexdigest(JSON.generate([@menu.people_count, lines.sort_by { |line| line[:ingredient_id] }]))
   end
 
-  def preview_json
-    meals = @menu.slots.map(&:meal).index_by(&:id)
-    {
-      menu_id: @menu.id,
-      week_start: @menu.week_start,
-      week_end: @menu.week.end_date,
-      people_count: @menu.people_count,
-      categories: ShoppingCategory.catalog,
-      items: lines.sort_by { |line| ShoppingCategory.item_sort_key(*line.values_at(:shopping_category, :name, :ingredient_id)) }
-        .map { |line| line.merge(quantity: text(line[:quantity]), needed_quantity: text(line[:needed_quantity])) },
-      meals_without_ingredients: meals_without_ingredients.map { |id| { id: id, name: meals.fetch(id).name } }
-    }
-  end
-
   private
 
   def entries
@@ -117,6 +103,4 @@ class ShoppingListCalculator
   end
 
   def display(amount) = [Quantity.decimal(amount, DISPLAY_PLACES), MINIMUM_DISPLAY].max
-
-  def text(value) = Quantity.decimal_text(value)
 end

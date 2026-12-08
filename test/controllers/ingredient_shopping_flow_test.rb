@@ -31,7 +31,7 @@ class IngredientShoppingFlowTest < ActionDispatch::IntegrationTest
 
     patch "/ingredients/#{mayo.id}", params: { grams_per_ml: "0.866667" }, as: :json
     assert_equal ["1", "approximate"], preview(menu)[mayo.id].values_at("quantity", "status")
-    assert_equal ["0.5", "piece"], meal.reload.meal_ingredients.last.as_json.values_at(:quantity, :unit)
+    assert_equal ["0.5", "piece"], MealSerializer.row(meal.reload.meal_ingredients.last).values_at(:quantity, :unit)
   end
 
   private
