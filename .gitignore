@@ -39,3 +39,6 @@
 
 # Keep implementation plans local.
 /docs/plans/
+
+# Local backups and exports of the development database.
+/db/backups/
