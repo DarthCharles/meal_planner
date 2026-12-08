@@ -37,6 +37,11 @@ class Unit < ApplicationRecord
       canonical_unit: package? ? nil : canonical_code, factor: factor }
   end
 
+  # Codes are matched trimmed and case-insensitively wherever the API accepts them.
+  def self.find_by_code(code)
+    find_by(code: code.strip.downcase) if code.is_a?(String)
+  end
+
   def self.for_select
     order(:code).map(&:selection_json)
   end

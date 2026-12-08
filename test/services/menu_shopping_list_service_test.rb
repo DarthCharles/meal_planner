@@ -41,6 +41,14 @@ class MenuShoppingListServiceTest < ActiveSupport::TestCase
     assert_equal ["piece", "3", "2.4"], result[:items].sole.values_at(:unit, :quantity, :required_quantity)
   end
 
+  test "piece counts ignore the remainder of stored six-decimal fractions" do
+    onion = ingredient("Onion", mode: "piece", shopping_unit: "piece")
+    meal = recipe(onion, [["0.666667", "piece"]])
+    wednesday = @menu.days.create!(weekday: Weekday.find_or_create_by!(name: "wednesday"))
+    [@monday, @tuesday, wednesday].each { |day| day.daily_meals.create!(meal: meal) }
+    assert_equal ["piece", "2", "2.0"], result[:items].sole.values_at(:unit, :quantity, :required_quantity)
+  end
+
   test "scales compatible weights by servings and sums occurrences before display rounding" do
     chicken = ingredient("Chicken", mode: "bulk", shopping_unit: "kg")
     meal = recipe(chicken, [[0.5, "kg"], [300, "g"]], servings: 4)

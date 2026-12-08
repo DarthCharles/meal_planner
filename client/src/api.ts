@@ -6,9 +6,9 @@ import type {
   IngredientShoppingProfile,
   IngredientShoppingProfilePayload,
   Meal,
-  MealAssignmentChanges,
   MealAssignmentEntry,
   MealPayload,
+  MealSwapAssignments,
   MealTypeOption,
   MeasurementReference,
   Menu,
@@ -113,7 +113,7 @@ function sharedShoppingPath(menuId: number) {
 }
 
 export const api = {
-  updateMealAssignments: (id: number, assignments: MealAssignmentChanges, locale: Locale) =>
+  updateMealAssignments: (id: number, assignments: MealSwapAssignments, locale: Locale) =>
     request<Menu>(`/menus/${id}/meal_assignments`, {
       method: "PATCH",
       headers: { "Accept-Language": locale },

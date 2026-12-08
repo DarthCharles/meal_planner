@@ -16,6 +16,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     menu = MenuGenerationService.new.call(week_start: week_start)
 
     assert menu.persisted?
+    assert menu.association(:days).loaded?
     assert_equal Time.utc(2025, 3, 3), menu.from
     assert_equal Time.utc(2025, 3, 9, 23, 59, 59), menu.to
     assert_equal 7, menu.days.count
@@ -46,7 +47,8 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
       assert_equal [extra.id, dinner.id, lunch.id], day.as_json.fetch(:meals).pluck(:meal_type_id).drop(1)
     end
     assert_equal lunch.id, previous_lunch.reload.meal_type_id
-    assert_equal [dinner.id, lunch.id], previous_day.as_json.fetch(:meals).pluck(:meal_type_id).drop(1)
+    # The generate result preloads meal types, so read the saved day again to see the new slot order.
+    assert_equal [dinner.id, lunch.id], Day.find(previous_day.id).as_json.fetch(:meals).pluck(:meal_type_id).drop(1)
   end
 
   test "replaces existing menu for same week" do
@@ -76,6 +78,20 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
       SharedShoppingListService.new.check(menu_id: existing.id, item_id: item.id, checked: false)
     end
     assert_equal :shopping_menu_not_found, error.code
+  end
+
+  test "keeps an already planned week when replacement is not requested" do
+    week_start = Date.new(2025, 3, 3)
+    existing = MenuGenerationService.new.call(week_start: week_start, people_count: 2)
+
+    assert_no_difference ["Menu.count", "DailyMeal.count"] do
+      assert_nil MenuGenerationService.new.call(week_start: week_start, replace: false)
+    end
+    assert Menu.exists?(existing.id)
+    assert_equal 2, existing.reload.people_count
+
+    upcoming = MenuGenerationService.new.call(week_start: week_start + 7.days, replace: false)
+    assert_equal Time.utc(2025, 3, 10), upcoming.from
   end
 
   test "people default to one for new weeks and explicit values override an existing week" do

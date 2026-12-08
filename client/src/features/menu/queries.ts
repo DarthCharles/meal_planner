@@ -8,8 +8,8 @@ import { api, ApiError } from "../../api";
 import { type Locale, t, useI18n } from "../../i18n";
 import { queryKeys } from "../../queryKeys";
 import type {
-  MealAssignmentChanges,
   MealAssignmentEntry,
+  MealSwapAssignments,
   Menu,
   MenuHome,
   MenuSummary,
@@ -339,7 +339,7 @@ export async function updateCachedMenus(
 }
 
 type AssignmentVariables = { menuId: number; locale: Locale } & (
-  { assignments: MealAssignmentChanges } | { unusedMeal: MealAssignmentEntry }
+  { assignments: MealSwapAssignments } | { unusedMeal: MealAssignmentEntry }
 );
 
 function assignmentSaveFilter(menuId: number) {
@@ -397,7 +397,7 @@ export function useMealAssignmentSave(
         queryKey: queryKeys.replacementCandidates(menu.id),
         refetchType: "none",
       });
-      if ("unusedMeal" in variables || variables.assignments.length === 1) {
+      if ("unusedMeal" in variables) {
         const receipt = { queryKey: [...queryKeys.shoppingLists, menu.id] };
         await client.cancelQueries(receipt);
         // The assignment is confirmed. Let the receipt refresh without holding the editor open.

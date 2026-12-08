@@ -8,7 +8,7 @@ export type Meal = {
   name: string;
   description: string;
   servings: number;
-  recipe_url?: string;
+  recipe_url?: string | null;
   meal_types: string[];
   preferred_days: Weekday[];
   ingredients: Ingredient[];
@@ -27,7 +27,6 @@ export type MealAssignmentEntry = {
 };
 
 export type MealSwapAssignments = [MealAssignmentEntry, MealAssignmentEntry];
-export type MealAssignmentChanges = [MealAssignmentEntry] | MealSwapAssignments;
 export type ReplacementCandidate = Pick<Meal, "id" | "name">;
 
 export type Ingredient = {

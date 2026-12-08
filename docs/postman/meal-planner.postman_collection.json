@@ -69,6 +69,18 @@
       "type": "string"
     }
   ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Requests that name records with run_id must not create unsuffixed records when run alone.",
+          "if (!pm.collectionVariables.get(\"run_id\")) pm.collectionVariables.set(\"run_id\", Date.now().toString());"
+        ]
+      }
+    }
+  ],
   "item": [
     {
       "name": "01 - Reference data",
@@ -1081,7 +1093,7 @@
                   "    pm.expect(data.items).to.be.an(\"array\");",
                   "    pm.expect(data.conversion_warnings).to.be.an(\"array\");",
                   "    for (const item of data.items) {",
-                  "      pm.expect(item.status).to.be.oneOf([\"calculated\", \"approximate\", \"incomplete\"]);",
+                  "      pm.expect(item.status).to.be.oneOf([\"calculated\", \"approximate\", \"unquantified\"]);",
                   "      pm.expect(item).to.have.property(\"required_quantity\");",
                   "      pm.expect(item).to.have.property(\"required_unit\");",
                   "    }",
@@ -1164,7 +1176,7 @@
                   "    pm.expect(data.items).to.be.an(\"array\");",
                   "    pm.expect(data.conversion_warnings).to.be.an(\"array\");",
                   "    for (const item of data.items) {",
-                  "      pm.expect(item.status).to.be.oneOf([\"calculated\", \"approximate\", \"incomplete\"]);",
+                  "      pm.expect(item.status).to.be.oneOf([\"calculated\", \"approximate\", \"unquantified\"]);",
                   "      pm.expect(item).to.have.property(\"required_quantity\");",
                   "      pm.expect(item).to.have.property(\"required_unit\");",
                   "    }",
@@ -1250,7 +1262,7 @@
                   "    pm.expect(data.items).to.be.an(\"array\");",
                   "    pm.expect(data.conversion_warnings).to.be.an(\"array\");",
                   "    for (const item of data.items) {",
-                  "      pm.expect(item.status).to.be.oneOf([\"calculated\", \"approximate\", \"incomplete\"]);",
+                  "      pm.expect(item.status).to.be.oneOf([\"calculated\", \"approximate\", \"unquantified\"]);",
                   "      pm.expect(item).to.have.property(\"required_quantity\");",
                   "      pm.expect(item).to.have.property(\"required_unit\");",
                   "    }",
@@ -1289,7 +1301,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Invalid container\",\n  \"description\": \"Invalid buying contents\",\n  \"servings\": 1,\n  \"ingredients\": [\n    {\n      \"name\": \"New Postman ingredient {{run_id}}\",\n      \"quantity\": 1,\n      \"unit\": \"can\",\n      \"ingredient_package\": { \"quantity\": \"140\" }\n    }\n  ]\n}",
+              "raw": "{\n  \"name\": \"Invalid container\",\n  \"description\": \"Invalid buying contents\",\n  \"servings\": 1,\n  \"meal_type_ids\": [\n    {{dinner_id}}\n  ],\n  \"ingredients\": [\n    {\n      \"name\": \"New Postman ingredient {{run_id}}\",\n      \"quantity\": 1,\n      \"unit\": \"can\",\n      \"ingredient_package\": { \"quantity\": \"140\" }\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1331,7 +1343,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Invalid servings\",\n  \"description\": \"Servings are required\"\n}",
+              "raw": "{\n  \"name\": \"Invalid servings\",\n  \"description\": \"Servings are required\",\n  \"meal_type_ids\": [\n    {{dinner_id}}\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

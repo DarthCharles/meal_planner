@@ -45,7 +45,7 @@ class IngredientShoppingProfileSaveService
     reference.assign_attributes(
       quantity: quantity, reference_quantity: basis, approximate: true,
       source: "User-provided buying weight",
-      description: "Weight of #{basis} pieces entered in buying setup"
+      description: "Weight of #{basis&.to_s("F")&.delete_suffix(".0")} pieces entered in buying setup"
     )
     unless reference.valid?
       profile.errors.add(:piece_weight, reference.errors.full_messages.to_sentence)
@@ -55,6 +55,6 @@ class IngredientShoppingProfileSaveService
   end
 
   def unit_for(code)
-    Unit.find_by(code: code) if code.is_a?(String)
+    Unit.find_by_code(code)
   end
 end

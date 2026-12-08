@@ -1,7 +1,7 @@
 Rails.application.routes.draw do
   post "menus/generate", to: "menus#generate"
   resources :meals
-  resources :menus do
+  resources :menus, only: %i[index show update] do
     get :home, on: :collection
     get :summaries, on: :collection
     get :shopping_list, on: :member

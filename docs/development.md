@@ -182,9 +182,9 @@ The container sizes are examples, not standard product sizes.
 bin/rake menu:generate
 ```
 
-The task generates next week's menu exactly like `POST /menus/generate` without
-a body: a new week gets a people count of 1, and an existing week keeps its
-count. See [Generate a menu](api.md#generate-a-menu). The repository does not
+The task generates next week's menu like `POST /menus/generate` without a
+body, with a people count of 1. If next week already has a menu, the task keeps
+it and prints that it exists. See [Generate a menu](api.md#generate-a-menu). The repository does not
 schedule the task; run it from the host's scheduler, for example every Sunday
 at 06:00 UTC.
 

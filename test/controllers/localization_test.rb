@@ -34,7 +34,7 @@ class LocalizationTest < ActionDispatch::IntegrationTest
     unit = Unit.find_or_create_by!(code: "piece") { |record| record.name = "pieces" }
     ingredient = Ingredient.create!(name: "Localized test ingredient")
     assert_no_difference ["Meal.count", "MealIngredient.count"] do
-      post "/meals", params: { servings: 1,
+      post "/meals", params: { servings: 1, meal_type_ids: meal_type_ids,
         name: "Sopa", description: "Caliente", ingredients: [
           { ingredient_id: ingredient.id, quantity: 0, unit: unit.code }
         ]

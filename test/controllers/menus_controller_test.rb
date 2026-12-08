@@ -4,11 +4,18 @@ require "test_helper"
 
 class MenusControllerTest < ActionDispatch::IntegrationTest
   test "generate returns 422 when insufficient meals" do
-    Meal.destroy_all
+    create_meal_pool_for_generate
+    Meal.joins(:meal_types).where(meal_types: { description: "dinner" }).destroy_all
     post "/menus/generate", as: :json
     assert_response :unprocessable_entity
-    json = response.parsed_body
-    assert_match(/Cannot complete the menu/, json["errors"].to_s)
+    assert_equal I18n.t("menu.insufficient_meals"), response.parsed_body.fetch("errors")
+  end
+
+  test "menus expose only the routed collection and member actions" do
+    menu = Menu.create!(from: Time.utc(2026, 11, 16), to: Time.utc(2026, 11, 22))
+    assert_raises(ActionController::RoutingError) { post "/menus", as: :json }
+    assert_raises(ActionController::RoutingError) { delete "/menus/#{menu.id}", as: :json }
+    assert Menu.exists?(menu.id)
   end
 
   test "generation returns the weekly menu and keeps it first on later reads" do

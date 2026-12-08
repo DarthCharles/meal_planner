@@ -18,7 +18,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
   test "selects existing ingredients by id and creates new names in the same save" do
     egg = Ingredient.create!(name: "Egg")
     assert_difference "Ingredient.count", 1 do
-      post "/meals", params: { servings: 1,
+      post "/meals", params: { servings: 1, meal_type_ids: meal_type_ids,
         name: "Breakfast", description: "Egg and potato",
         ingredients: [{ ingredient_id: egg.id, quantity: 2, unit: "piece" }, { name: "Potato", quantity: 1, unit: "g" }]
       }, as: :json
@@ -30,7 +30,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
   test "reuses existing ingredients for case and whitespace variants" do
     egg = Ingredient.create!(name: "Egg")
     assert_no_difference "Ingredient.count" do
-      post "/meals", params: { servings: 1,
+      post "/meals", params: { servings: 1, meal_type_ids: meal_type_ids,
         name: "Breakfast", description: "Egg",
         ingredients: [{ name: "  eGG  ", quantity: 2, unit: "piece" }]
       }, as: :json
@@ -77,7 +77,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
 
   test "failed creation leaves neither a meal nor draft ingredients" do
     assert_no_difference ["Meal.count", "Ingredient.count"] do
-      post "/meals", params: { servings: 1,
+      post "/meals", params: { servings: 1, meal_type_ids: meal_type_ids,
         name: "Breakfast", description: "Invalid recipe",
         ingredients: [{ name: "New draft", quantity: 1, unit: "g" }, { name: "Invalid", quantity: -1, unit: "g" }]
       }, as: :json
@@ -87,6 +87,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
 
   test "an empty ingredient array clears the recipe" do
     meal = Meal.create!(servings: 1, name: "Breakfast", description: "Egg")
+    meal.meal_type_ids = meal_type_ids
     meal.meal_ingredients.create!(ingredient: Ingredient.create!(name: "Egg"), quantity: 2, unit: Unit.find_by!(code: "piece"))
     put "/meals/#{meal.id}", params: { ingredients: [] }, as: :json
     assert_response :ok
@@ -95,7 +96,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
 
   test "rejects non-array ingredients" do
     [nil, "Egg", { name: "Egg" }, ["Egg"]].each do |ingredients|
-      post "/meals", params: { servings: 1, name: "Breakfast", description: "Egg", ingredients: ingredients }, as: :json
+      post "/meals", params: { servings: 1, name: "Breakfast", description: "Egg", meal_type_ids: meal_type_ids, ingredients: ingredients }, as: :json
       assert_response :unprocessable_entity
       assert response.parsed_body.dig("errors", "ingredients").present?
     end

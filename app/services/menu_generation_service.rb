@@ -10,10 +10,14 @@ class MenuGenerationService
     from.utc.to_date.next_occurring(:monday)
   end
 
-  def call(week_start:, people_count: PRESERVE_PEOPLE_COUNT)
-    schedule = MealScheduleService.new.call
+  # Returns the new menu preloaded for rendering, or nil when replace is false and the week already has a menu.
+  def call(week_start:, people_count: PRESERVE_PEOPLE_COUNT, replace: true)
     Menu.transaction do |transaction|
-      menu = replace_or_create_menu(week_start, people_count, transaction)
+      existing = week_menus(week_start)
+      next if !replace && existing.exists?
+
+      schedule = MealScheduleService.new.call
+      menu = replace_or_create_menu(existing, week_start, people_count, transaction)
       days = menu.days.includes(:weekday).index_by { |day| day.weekday.name }
       schedule.each do |assignment|
         DailyMeal.create!(day: days.fetch(assignment[:weekday]), meal: assignment[:meal],
@@ -24,16 +28,20 @@ class MenuGenerationService
         { "meal_name" => meal.name, "weekday" => assignment[:weekday], "preferred_days" => meal.preferred_days }
       end
       menu.update!(generation_notices: notices)
-      menu
+      Menu.with_recipe_details.find(menu.id)
     end
   end
 
   private
 
-  def replace_or_create_menu(week_start, people_count, transaction)
+  def week_menus(week_start)
+    from_begin = week_start.to_date.in_time_zone("UTC")
+    Menu.where(from: from_begin...from_begin.advance(weeks: 1))
+  end
+
+  def replace_or_create_menu(existing, week_start, people_count, transaction)
     from_begin = week_start.to_date.in_time_zone("UTC")
     from_end = from_begin.advance(weeks: 1)
-    existing = Menu.where(from: from_begin...from_end)
     if people_count.equal?(PRESERVE_PEOPLE_COUNT)
       people_count = existing.order(from: :desc, id: :desc).first&.people_count || 1
     end
@@ -53,6 +61,6 @@ class MenuGenerationService
       weekday = Weekday.find_by!(name: name)
       Day.create!(menu: menu, weekday: weekday)
     end
-    menu.reload
+    menu
   end
 end

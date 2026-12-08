@@ -12,7 +12,7 @@ class IngredientShoppingProfilesControllerTest < ActionDispatch::IntegrationTest
       source: "Test reference", description: "Synthetic piece weight")
     get @path, as: :json
     assert_nil response.parsed_body["data"]
-    put @path, params: { mode: "piece", shopping_unit: "piece" }, as: :json
+    put @path, params: { mode: "piece", shopping_unit: " Piece " }, as: :json
     assert_response :ok
     assert_equal "piece", response.parsed_body.dig("data", "mode")
     put @path, params: { mode: "package", shopping_unit: "bag", package_quantity: "1/2", package_unit: "kg" }, as: :json
@@ -65,6 +65,7 @@ class IngredientShoppingProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ "quantity" => "272.0", "reference_quantity" => "1.0" }, response.parsed_body.dig("data", "piece_weight"))
     weight = @ingredient.measurement_references.find_by!(kind: "piece_weight")
     assert weight.approximate
+    assert_equal "Weight of 1 pieces entered in buying setup", weight.description
     assert_equal density_attributes, density.reload.attributes
     get @path, as: :json
     assert_equal "272.0", response.parsed_body.dig("data", "piece_weight", "quantity")

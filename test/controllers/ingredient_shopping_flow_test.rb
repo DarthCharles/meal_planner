@@ -12,7 +12,7 @@ class IngredientShoppingFlowTest < ActionDispatch::IntegrationTest
       put "/ingredients/#{ingredient.id}/shopping_profile", params: attributes, as: :json
       assert_response :ok
     end
-    post "/meals", params: { name: "Tuna salad", description: "Recipe", servings: 2, ingredients: [
+    post "/meals", params: { name: "Tuna salad", description: "Recipe", servings: 2, meal_type_ids: meal_type_ids, ingredients: [
       { ingredient_id: mayo.id, quantity: "½", unit: "cup" },
       { ingredient_id: mayo.id, quantity: 2, unit: "tablespoon" },
       { ingredient_id: tuna.id, quantity: 1, unit: "can" },
@@ -47,7 +47,7 @@ class IngredientShoppingFlowTest < ActionDispatch::IntegrationTest
 
   test "new ingredient package setup is atomic and cannot replace an existing preference" do
     Unit::DEFAULTS.each { |code, name| Unit.find_or_create_by!(code: code, name: name) }
-    meal = { name: "Packaged tuna", description: "Recipe", servings: 2 }
+    meal = { name: "Packaged tuna", description: "Recipe", servings: 2, meal_type_ids: meal_type_ids }
     tuna_row = { name: "New tuna", quantity: 1, unit: "can", ingredient_package: { quantity: "140", unit: "g" } }
     post "/meals", params: meal.merge(ingredients: [tuna_row, { name: "Bad row", quantity: 0, unit: "g" }]), as: :json
     assert_response :unprocessable_entity

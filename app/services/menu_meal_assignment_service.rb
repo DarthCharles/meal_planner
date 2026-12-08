@@ -16,7 +16,7 @@ class MenuMealAssignmentService
       validate_payload!(assignments)
       slots = find_slots!(schedule, assignments.pluck("assignment_id"), assignments.pluck("expected_meal_id"))
       meal_ids = assignments.pluck("meal_id")
-      validate_swap!(slots, slots.map(&:meal_id), meal_ids) if slots.size == 2
+      validate_swap!(slots, slots.map(&:meal_id), meal_ids)
       meals = Meal.includes(:meal_types).where(id: meal_ids).index_by(&:id)
       changes = slots.zip(meals.values_at(*meal_ids))
       changes.each { |slot, meal| validate_destination!(slot, meal) }
@@ -94,7 +94,8 @@ class MenuMealAssignmentService
   end
 
   def validate_payload!(assignments)
-    raise Error.new(:invalid_payload) unless assignments.is_a?(Array) && assignments.size.in?(1..2)
+    # Replacements go through replace_with_unused_meal, which also keeps the meal out of the rest of the week.
+    raise Error.new(:invalid_payload) unless assignments.is_a?(Array) && assignments.size == 2
 
     valid_entries = assignments.all? do |entry|
       entry.is_a?(Hash) && ID_FIELDS.all? { |key| positive_integer?(entry[key]) }

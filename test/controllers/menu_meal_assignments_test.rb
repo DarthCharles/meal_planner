@@ -28,7 +28,7 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
     original = response.parsed_body.fetch("data")
     assert_equal [[@rice.id, @slot.id, @lunch_type.id]], scheduled_meal_slots(original, @monday)
 
-    patch @path, params: { assignments: [edit(@slot, @soup)] }, as: :json
+    post "#{@path}/#{@slot.id}/replace_with_unused_meal", params: edit(@slot, @soup).except(:assignment_id), as: :json
     assert_response :ok
     updated = response.parsed_body.fetch("data")
     assert_equal @menu.id, updated.fetch("id")
@@ -58,16 +58,16 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
   test "a lunch created through the days API can be replaced in its saved slot" do
     wednesday = Weekday.find_or_create_by!(name: "wednesday")
     lunch = create_meal("Pasta", "lunch")
-    post "/days", params: { menu_id: @menu.id, weekday_id: wednesday.id, meal_ids: [lunch.id] }, as: :json
+    post "/days", params: { id: @monday.id, menu_id: @menu.id, weekday_id: wednesday.id, meal_ids: [lunch.id] }, as: :json
     assert_response :ok
     day = response.parsed_body.fetch("data")
+    assert_not_equal @monday.id, day.fetch("id")
     assignment = day.fetch("meals").sole
     assert_equal lunch.id, assignment.fetch("id")
     assert_equal [@lunch_type.id, "lunch"], assignment.values_at("meal_type_id", "meal_type")
 
-    patch @path, params: { assignments: [{
-      assignment_id: assignment.fetch("assignment_id"), expected_meal_id: lunch.id, meal_id: @soup.id
-    }] }, as: :json
+    post "#{@path}/#{assignment.fetch("assignment_id")}/replace_with_unused_meal",
+      params: { expected_meal_id: lunch.id, meal_id: @soup.id }, as: :json
     assert_response :ok
     updated_day = response.parsed_body.dig("data", "days").find { |entry| entry.fetch("id") == day.fetch("id") }
     assert_equal [[@soup.id, assignment.fetch("assignment_id"), @lunch_type.id]],
@@ -199,7 +199,7 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_payload", response.parsed_body.fetch("code")
 
     valid = edit(@slot, @soup)
-    invalid = [nil, {}, [], [valid, nil], [valid, valid, valid], [valid.except(:meal_id)]]
+    invalid = [nil, {}, [], [valid], [valid, nil], [valid, valid, valid], [valid.except(:meal_id)]]
     invalid += [0, -1, true, "2", 2.0].map { |id| [valid.merge(meal_id: id)] }
 
     invalid.each do |assignments|
@@ -211,10 +211,6 @@ class MenuMealAssignmentsTest < ActionDispatch::IntegrationTest
     patch @path, params: { assignments: [valid, valid] }, as: :json
     assert_response :unprocessable_entity
     assert_equal "duplicate_assignment", response.parsed_body.fetch("code")
-
-    patch @path, params: { assignments: [valid.merge(meal_id: 2**31 - 1)] }, as: :json
-    assert_response :unprocessable_entity
-    assert_equal "meal_not_found", response.parsed_body.fetch("code")
     assert_equal @rice.id, @slot.reload.meal_id
   end
 

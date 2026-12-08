@@ -6,9 +6,14 @@ class MealSaveService
 
   def call
     Meal.transaction do
-      @meal.update!(@attributes.except(:meal_type_ids, :ingredients))
-      ids = Array(@attributes[:meal_type_ids]).reject(&:blank?)
-      @meal.meal_type_ids = ids if ids.any?
+      @meal.assign_attributes(@attributes.except(:meal_type_ids, :ingredients))
+      @meal.recipe_url = @meal.recipe_url.presence if @meal.recipe_url.is_a?(String)
+      @meal.validate
+      meal_types = requested_meal_types
+      raise ActiveRecord::RecordInvalid.new(@meal) if @meal.errors.any?
+
+      @meal.save!
+      @meal.meal_types = meal_types if meal_types
       replace_ingredients if @attributes.key?(:ingredients)
     end
     @meal
@@ -20,6 +25,28 @@ class MealSaveService
   end
 
   private
+
+  # A meal keeps at least one meal type; omitting the field keeps the saved ones.
+  # Adds an error and returns nil when the request or the saved meal has none.
+  def requested_meal_types
+    unless @attributes.key?(:meal_type_ids)
+      @meal.errors.add(:meal_type_ids, :blank) if @meal.new_record? || @meal.meal_types.none?
+      return
+    end
+
+    ids = @attributes[:meal_type_ids]
+    unless ids.is_a?(Array) && ids.any?
+      @meal.errors.add(:meal_type_ids, :blank)
+      return
+    end
+
+    ids = ids.map { |id| id.is_a?(String) && id.match?(/\A\d+\z/) ? id.to_i : id }.uniq
+    meal_types = MealType.where(id: ids).to_a if ids.all?(Integer)
+    return meal_types if meal_types&.size == ids.size
+
+    @meal.errors.add(:meal_type_ids, :unknown_meal_type)
+    nil
+  end
 
   def replace_ingredients
     rows = @attributes[:ingredients]
@@ -48,7 +75,7 @@ class MealSaveService
       end
       invalid_ingredient(:legacy_package_contents) unless row[:package_quantity].nil? && row[:package_unit].nil?
 
-      unit = Unit.find_by(code: row[:unit].strip.downcase)
+      unit = Unit.find_by_code(row[:unit])
       invalid_ingredient(:unknown_unit) unless unit
       if row.key?(:ingredient_package)
         invalid_ingredient(:invalid_package_contents) unless has_id || created_ingredients.key?(ingredient.id)
@@ -59,7 +86,7 @@ class MealSaveService
         ingredient: ingredient,
         unit: unit,
         quantity: MeasurementQuantity.parse(row[:quantity]),
-        preparation_note: row[:preparation_note], position: row[:position].presence || index
+        preparation_note: row[:preparation_note].presence, position: row[:position].presence || index
       )
     end
   end

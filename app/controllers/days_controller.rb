@@ -1,6 +1,6 @@
 class DaysController < ApplicationController
   def create
-    permitted = params.permit(:id, :weekday_id, :menu_id, meal_ids: [])
+    permitted = params.permit(:weekday_id, :menu_id, meal_ids: [])
     meal_ids = Array(permitted[:meal_ids]).reject(&:blank?)
 
     @day = Day.new(permitted.except(:meal_ids))

@@ -1,6 +1,6 @@
 class MealsController < ApplicationController
   def index
-    @meals = Meal.preload(*Meal::RECIPE_DETAILS)
+    @meals = Meal.preload(*Meal::RECIPE_DETAILS).order(Arel.sql("LOWER(meals.name)"), :id)
     render json: { data: @meals }, status: :ok
   end
 
@@ -28,18 +28,14 @@ class MealsController < ApplicationController
   def destroy
     @meal = Meal.find(params[:id])
 
-    if @meal.destroy!
-      render json: { data: true }, status: :ok
-    else
-      render json: { errors: @meal.errors }, status: :unprocessable_entity
-    end
+    @meal.destroy!
+    render json: { data: true }, status: :ok
   end
 
   private
 
   def meal_params
     permitted = params.permit(
-      :id,
       :name,
       :recipe_url,
       :description,

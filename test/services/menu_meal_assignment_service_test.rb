@@ -45,10 +45,21 @@ class MenuMealAssignmentServiceTest < ActiveSupport::TestCase
     assert_rejected :invalid_swap, edit(@lunch, @rice), edit(@breakfast, @rice)
   end
 
+  test "rejects a single-entry replacement that bypasses the unused-meal rule" do
+    assert_rejected :invalid_payload, edit(@lunch, @soup)
+    assert_original_meals
+  end
+
   test "an assignment without a saved type does not allow a replacement" do
     @lunch.update!(meal_type: nil)
+    pasta = create_meal("Pasta", "lunch")
 
-    assert_rejected :unassigned_slot, edit(@lunch, @soup)
+    error = assert_raises(MenuMealAssignmentService::Error) do
+      MenuMealAssignmentService.new.replace_with_unused_meal(
+        menu_id: @menu.id, assignment_id: @lunch.id, expected_meal_id: @rice.id, meal_id: pasta.id
+      )
+    end
+    assert_equal :unassigned_slot, error.code
     assert_original_meals
   end
 

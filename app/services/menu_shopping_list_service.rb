@@ -64,7 +64,8 @@ class MenuShoppingListService
       approximate ||= result.last
     end
 
-    quantity = target == "piece" ? total.ceil.to_s : quantity_string(total)
+    # Stored quantities carry 6 decimals, so round to display precision before counting whole pieces.
+    quantity = target == "piece" ? total.round(3).ceil.to_s : quantity_string(total)
     item(ingredient, quantity, target, required_quantity: quantity_string(total), approximate: approximate)
   end
 

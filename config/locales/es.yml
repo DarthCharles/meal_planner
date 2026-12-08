@@ -9,7 +9,7 @@ es:
       menu_not_found: "No se encontró el menú."
       assignment_not_found: "No se encontró una de las comidas programadas en este menú."
       stale_assignment: "La comida programada ha cambiado. Vuelve a cargar el menú e inténtalo de nuevo."
-      invalid_payload: "Envía una o dos asignaciones con IDs que sean números enteros positivos."
+      invalid_payload: "Envía dos asignaciones con IDs que sean números enteros positivos."
       invalid_assignment_id: "Envía un ID de asignación positivo en la ruta."
       invalid_replacement_payload: "Envía números enteros positivos para expected_meal_id y meal_id en el cuerpo JSON."
       duplicate_assignment: "Cada asignación puede aparecer una sola vez por solicitud."
@@ -79,6 +79,8 @@ es:
           attributes:
             preferred_days:
               invalid_weekdays: "debe ser una lista de nombres de días de la semana"
+            meal_type_ids:
+              unknown_meal_type: "contiene un tipo de comida desconocido"
             ingredients:
               invalid_array: "debe ser una lista"
               invalid_identity: "debe usar ingredient_id o name, pero no ambos"

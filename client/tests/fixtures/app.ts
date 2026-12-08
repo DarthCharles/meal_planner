@@ -26,9 +26,9 @@ import type {
   IngredientShoppingProfile,
   IngredientShoppingProfilePayload,
   Meal,
-  MealAssignmentChanges,
   MealAssignmentEntry,
   MealPayload,
+  MealSwapAssignments,
   MeasurementReference,
   Menu,
   MenuHome,
@@ -82,7 +82,7 @@ type MockApi = {
   mealAssignmentSaves: {
     id: number;
     language: string | undefined;
-    body: { assignments: MealAssignmentChanges };
+    body: { assignments: MealSwapAssignments };
   }[];
   unusedMealReplacements: {
     id: number;
@@ -467,14 +467,14 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
           (/^\/menus\/\d+\/meal_assignments$/.test(path) && request.method() === "PATCH")
         ) {
           const id = Number(path.split("/")[2]);
-          let assignments: MealAssignmentChanges;
+          let assignments: MealAssignmentEntry[];
           if (unusedMealPath) {
             const assignmentId = Number(unusedMealPath[1]);
             const body = request.postDataJSON() as Omit<MealAssignmentEntry, "assignment_id">;
             api.unusedMealReplacements.push({ id, assignmentId, language, body });
             assignments = [{ assignment_id: assignmentId, ...body }];
           } else {
-            const body = request.postDataJSON() as { assignments: MealAssignmentChanges };
+            const body = request.postDataJSON() as { assignments: MealSwapAssignments };
             api.mealAssignmentSaves.push({ id, language, body });
             assignments = body.assignments;
           }

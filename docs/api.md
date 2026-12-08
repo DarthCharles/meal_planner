@@ -57,8 +57,8 @@ text are the same in every language; clients translate their labels.
 | Weekdays | Lowercase English names, `monday` through `sunday` |
 
 Quantity inputs accept positive decimals as numbers or strings, fractions
-(`1/2`), mixed numbers (`1 1/2`), and the fraction characters `¼ ½ ¾ ⅓ ⅔`
-(`1½`). They are stored with six decimal places, must stay positive after
+(`1/2`), mixed numbers (`1 1/2`), and the fraction characters
+`¼ ½ ¾ ⅓ ⅔ ⅕ ⅖ ⅗ ⅘ ⅙ ⅚ ⅛ ⅜ ⅝ ⅞`, alone or after a whole number (`1½`, `2 ⅛`). They are stored with six decimal places, must stay positive after
 rounding, and must not exceed `1000000000`. Scientific notation is rejected.
 
 ## Reference data
@@ -170,7 +170,7 @@ A meal is a recipe.
 
 | Method | Path | Success |
 | --- | --- | --- |
-| `GET` | `/meals` | `200` with every meal |
+| `GET` | `/meals` | `200` with every meal, sorted by case-insensitive name and then ID |
 | `GET` | `/meals/:id` | `200` with one meal |
 | `POST` | `/meals` | `200` with the created meal |
 | `PUT`, `PATCH` | `/meals/:id` | `200` with the updated meal |
@@ -205,8 +205,8 @@ its assignments in every menu. Catalog ingredients remain.
 | `name` | Required | Optional | Nonblank |
 | `description` | Required | Optional | Nonblank |
 | `servings` | Required | Optional | Positive integer |
-| `recipe_url` | Optional | Optional | Any string or `null` |
-| `meal_type_ids` | Optional | Optional | Meal type IDs. Omitting the field or sending `[]` keeps the current tags. |
+| `recipe_url` | Optional | Optional | Any string or `null`. A blank string is stored as `null`. |
+| `meal_type_ids` | Required | Optional | Nonempty array of meal type IDs from `GET /meal_types`; replaces the tags. Omitting the field on update keeps the current tags. |
 | `preferred_days` | Optional, defaults to `[]` | Optional | Array of weekday names. Duplicates are ignored. `[]` means any day. |
 | `ingredients` | Optional | Optional | Replaces every recipe row. Omitting the field keeps the rows; `[]` removes them. |
 
@@ -217,7 +217,7 @@ Each `ingredients` row:
 | `ingredient_id` or `name` | Exactly one. `ingredient_id` selects a catalog ingredient. `name` is trimmed and matched case-insensitively; an unmatched name creates a catalog ingredient. |
 | `quantity` | Required [quantity](#values) |
 | `unit` | Required unit code from `GET /units` |
-| `preparation_note` | Optional string |
+| `preparation_note` | Optional string. A blank string is stored as `null`. |
 | `position` | Optional non-negative integer. Defaults to the row's index. |
 | `ingredient_package` | Optional `{ "quantity": "140", "unit": "g" }`. See below. |
 
@@ -239,6 +239,8 @@ returns `422` and changes nothing.
 | --- | --- | --- |
 | `name`, `description` | `can't be blank` | Missing on create, or blank |
 | `servings` | `must be a positive whole number` | Missing on create, zero, negative, fractional, or not a number |
+| `meal_type_ids` | `can't be blank` | Missing on create, `[]`, or omitted on update of a meal without tags |
+| `meal_type_ids` | `contains an unknown meal type` | An ID that is not in `GET /meal_types` |
 | `preferred_days` | `must be an array of weekday names` | `null`, not an array, or an unknown name |
 | `ingredients` | `must be an array` | Not an array |
 | `ingredients` | `must use either ingredient_id or name` | Both or neither, or a malformed ID or name |
@@ -493,7 +495,8 @@ Generation is atomic: a failure leaves the previous menu in place.
 | `422` | `{"errors":"Cannot complete the menu. No meal times are configured."}` |
 | `422` | `{"errors":{"people_count":["must be a positive whole number"]}}` |
 
-`bin/rake menu:generate` runs the same generation without a request body.
+`bin/rake menu:generate` runs the same generation without a request body, but
+keeps a week that already has a menu instead of replacing it.
 
 ## Scheduled meal changes
 
@@ -506,7 +509,7 @@ holds another meal, the request fails with `409 stale_assignment`; reload the
 menu before retrying. Preferred days do not restrict these changes, and
 generation notices stay as generated.
 
-### Swap or replace meals
+### Swap meals
 
 `PATCH /menus/:menu_id/meal_assignments`
 
@@ -519,13 +522,13 @@ generation notices stay as generated.
 }
 ```
 
-Send one entry to put any meal into a slot. Send two entries to exchange the
-meals of two slots on different days of the same menu; each entry's `meal_id`
-must be the other slot's current meal. All three IDs must be positive JSON
-integers.
+Send two entries to exchange the meals of two slots on different days of the
+same menu; each entry's `meal_id` must be the other slot's current meal. All
+three IDs must be positive JSON integers. To put another meal into one slot,
+[replace it with an unused meal](#replace-a-slot-with-an-unused-meal).
 
-The incoming meal must be tagged for the slot's meal type, and its destination
-day must not already contain it in another slot.
+Each incoming meal must be tagged for its new slot's meal type, and its
+destination day must not already contain it in another slot.
 
 ### List unused meals for a slot
 
@@ -567,12 +570,12 @@ All three endpoints use the coded shape with messages under
 | `404` | `assignment_not_found` | All | A slot is not in this menu |
 | `409` | `stale_assignment` | `PATCH`, `POST` | A slot's meal differs from `expected_meal_id` |
 | `409` | `meal_already_scheduled` | `POST` | The meal already appears in the menu |
-| `422` | `invalid_payload` | `PATCH` | Not one or two entries with three positive integer IDs |
+| `422` | `invalid_payload` | `PATCH` | Not exactly two entries with three positive integer IDs |
 | `422` | `duplicate_assignment` | `PATCH` | The same slot appears twice |
 | `422` | `invalid_swap` | `PATCH` | Two entries that are not an exchange between different meals on different days |
 | `422` | `invalid_assignment_id` | `GET`, `POST` | The path's assignment ID is not a positive integer |
 | `422` | `invalid_replacement_payload` | `POST` | `expected_meal_id` or `meal_id` is not a positive integer |
-| `422` | `meal_not_found` | `PATCH`, `POST` | The incoming meal does not exist |
+| `422` | `meal_not_found` | `POST` | The incoming meal does not exist |
 | `422` | `unassigned_slot` | All | The slot has no meal type |
 | `422` | `incompatible_meal_type` | `PATCH`, `POST` | The meal is not tagged for the slot's meal type |
 | `422` | `duplicate_daily_meal` | `PATCH`, `POST` | The meal is already on the destination day |
@@ -662,7 +665,8 @@ density for millilitres and grams, piece weight for pieces and grams. When any
 part of the total cannot be converted, the item is unquantified: it lists the
 ingredient by name with no amount.
 
-Pieces round up to a whole number. Grams and millilitres show three decimal
+Pieces round to three decimal places and then up to a whole number, so three
+servings of a stored `0.666667` piece need 2 pieces. Grams and millilitres show three decimal
 places, rounding halves up, and never less than `0.001`.
 
 ## Shared shopping checklist

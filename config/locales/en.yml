@@ -12,7 +12,7 @@ en:
       menu_not_found: "The menu could not be found."
       assignment_not_found: "A scheduled meal could not be found in this menu."
       stale_assignment: "The scheduled meal has changed. Reload the menu and try again."
-      invalid_payload: "Send one or two assignments with positive whole number IDs."
+      invalid_payload: "Send two assignments with positive whole number IDs."
       invalid_assignment_id: "Send a positive assignment ID in the path."
       invalid_replacement_payload: "Send positive integers for expected_meal_id and meal_id in the JSON body."
       duplicate_assignment: "Each assignment can appear only once in a request."
@@ -45,6 +45,8 @@ en:
           attributes:
             preferred_days:
               invalid_weekdays: "must be an array of weekday names"
+            meal_type_ids:
+              unknown_meal_type: "contains an unknown meal type"
             ingredients:
               invalid_array: "must be an array"
               invalid_identity: "must use either ingredient_id or name"
