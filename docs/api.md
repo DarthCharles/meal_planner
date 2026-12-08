@@ -458,8 +458,11 @@ the household's default people count, which starts at `1`.
 The generator fills every slot with a meal tagged for the slot's meal type,
 choosing among meals that are not archived. A meal appears at most once per day
 and can repeat on other days. Among the complete schedules, it chooses one that
-first schedules the fewest meals outside their preferred days and then repeats
-meals the fewest times. Ties are broken at random.
+first schedules the fewest meals outside their preferred days, then repeats
+meals the fewest times, and then uses the fewest meals from nearby weeks. A
+meal planned in another menu one, two, or three weeks away costs 3, 2, or 1 per
+use; when generation replaces a week, the meals of the menu it replaces cost 4.
+Ties are broken at random.
 
 A week has at most one menu. Generating replaces the week's menu, including its
 shopping checklist, and returns a menu with a new ID. Generation is atomic: a
@@ -467,7 +470,7 @@ failure leaves the previous menu in place.
 
 | Status | `code` | Cause |
 | --- | --- | --- |
-| `422` | `insufficient_meals` | Some day cannot give each meal type a different eligible meal |
+| `422` | `insufficient_meals` | Some day cannot give each meal type a different eligible meal. `details.meal_types` is the first set of meal types, by size and then catalog order, with fewer eligible meals than types; `details.available` is how many it has. |
 | `422` | `validation_failed` | An invalid `people_count`, with the same field codes as a menu update |
 
 `bin/rake menu:generate` runs the same generation without a request body, but

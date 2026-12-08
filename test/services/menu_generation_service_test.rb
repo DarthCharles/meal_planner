@@ -119,9 +119,26 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     MealMealType.where(meal_type: "lunch").delete_all
     assert_no_difference ["Menu.count", "MenuSlot.count"] do
       error = assert_raises(ApplicationError) { MenuGenerationService.new.call(week: WEEK) }
-      assert_equal "insufficient_meals", error.code
+      assert_equal ["insufficient_meals", { meal_types: ["lunch"], available: 0 }], [error.code, error.details]
     end
     assert Menu.exists?(existing.id)
+  end
+
+  test "meals of nearby weeks give way to meals the library has not planned recently" do
+    7.times { |index| create_meal("Extra lunch #{index}", :lunch) }
+    lunch_ids = ->(menu) { menu.slots.select { |slot| slot.meal_type == "lunch" }.map(&:meal_id).sort }
+    last_week = lunch_ids.call(MenuGenerationService.new(random: Random.new(1)).call(week: WEEK.preceding))
+    this_week = lunch_ids.call(MenuGenerationService.new(random: Random.new(1)).call(week: WEEK))
+    assert_equal 7, this_week.uniq.size
+    assert_empty this_week & last_week
+  end
+
+  test "replacing a week counts its own meals as used, so the new plan differs where it can" do
+    7.times { |index| create_meal("Extra lunch #{index}", :lunch) }
+    lunch_ids = ->(menu) { menu.slots.select { |slot| slot.meal_type == "lunch" }.map(&:meal_id) }
+    first = lunch_ids.call(MenuGenerationService.new(random: Random.new(1)).call(week: WEEK))
+    second = lunch_ids.call(MenuGenerationService.new(random: Random.new(1)).call(week: WEEK))
+    assert_empty first & second
   end
 
   test "persistence errors roll back a replacement" do

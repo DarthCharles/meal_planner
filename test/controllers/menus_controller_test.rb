@@ -6,7 +6,8 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
   test "generate returns 422 when a meal type has no meals" do
     create_generation_pool(dinner: 0)
     post "/menus/generate", as: :json
-    assert_equal({ "error" => { "code" => "insufficient_meals" } }, response.parsed_body)
+    assert_equal({ "error" => { "code" => "insufficient_meals", "details" => { "meal_types" => ["dinner"], "available" => 0 } } },
+      response.parsed_body)
     assert_response :unprocessable_content
   end
 
