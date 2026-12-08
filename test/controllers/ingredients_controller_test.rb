@@ -102,4 +102,15 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
       assert_equal ["Frozen broccoli", "frozen"], [ingredient.reload.name, ingredient.shopping_category]
     end
   end
+
+  test "the catalog runs the same queries for one ingredient as for many" do
+    add_recipe_row(create_meal("Soup", :lunch), create_ingredient("Carrot"), 100)
+    one = count_selects { get "/ingredients", as: :json }
+
+    meal = create_meal("Stew", :dinner)
+    4.times { |index| add_recipe_row(meal, create_ingredient("Onion #{index}"), 1) }
+    create_ingredient("Unused")
+    assert_equal one, count_selects { get "/ingredients", as: :json }
+    assert_equal 6, response.parsed_body.fetch("data").size
+  end
 end

@@ -1,5 +1,5 @@
 # A meal with its tags, preferred days, and recipe rows in position order.
-# Expects Meal::RECIPE_DETAILS preloaded.
+# Expects Meal.with_recipe preloaded.
 class MealSerializer
   def self.call(meal)
     {

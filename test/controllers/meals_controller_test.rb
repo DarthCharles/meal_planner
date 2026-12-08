@@ -150,4 +150,18 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
       end
     end
   end
+
+  test "the meal list runs the same queries for one meal as for many" do
+    carrot = create_ingredient("Carrot")
+    add_recipe_row(create_meal("Soup", :lunch, preferred_days: %i[monday]), carrot, 100)
+    one = count_selects { get "/meals", as: :json }
+
+    4.times do |index|
+      meal = create_meal("Stew #{index}", :dinner, :lunch, preferred_days: %i[friday])
+      add_recipe_row(meal, "Onion #{index}", 1, :piece)
+      add_recipe_row(meal, carrot, 50)
+    end
+    assert_equal one, count_selects { get "/meals", as: :json }
+    assert_equal 5, response.parsed_body.fetch("data").size
+  end
 end

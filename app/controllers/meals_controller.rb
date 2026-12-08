@@ -4,7 +4,7 @@ class MealsController < ApplicationController
   # Active meals by name; `?archived=true` lists archived ones.
   def index
     meals = flag_param(:archived) ? Meal.archived : Meal.active
-    render json: { data: meals.preload(*Meal::RECIPE_DETAILS).by_name.map { |meal| MealSerializer.call(meal) } }, status: :ok
+    render json: { data: meals.with_recipe.by_name.map { |meal| MealSerializer.call(meal) } }, status: :ok
   end
 
   def show
@@ -28,7 +28,7 @@ class MealsController < ApplicationController
   private
 
   def find_meal
-    Meal.preload(*Meal::RECIPE_DETAILS).find_uuid!(params[:id])
+    Meal.with_recipe.find_uuid!(params[:id])
   end
 
   # Only the fields the request sends: an omitted field keeps its saved value.
@@ -44,6 +44,6 @@ class MealsController < ApplicationController
 
   def save_meal(meal)
     MealSaveService.new(meal, meal_params).call
-    render json: { data: MealSerializer.call(Meal.preload(*Meal::RECIPE_DETAILS).find(meal.id)) }, status: :ok
+    render json: { data: MealSerializer.call(Meal.with_recipe.find(meal.id)) }, status: :ok
   end
 end

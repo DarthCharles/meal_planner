@@ -2,7 +2,7 @@ class MealIngredient < ApplicationRecord
   belongs_to :meal
   belongs_to :ingredient
 
-  normalizes :note, with: ->(note) { note.is_a?(String) ? note.strip.presence : note }
+  normalizes_optional_text :note
 
   validates :unit, inclusion: { in: Unit::CODES }
   validates :position, numericality: { only_integer: true, greater_than_or_equal_to: 0 }

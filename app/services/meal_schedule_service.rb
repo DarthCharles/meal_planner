@@ -14,7 +14,7 @@ class MealScheduleService
     @graph = []
     source = node
     sink = node
-    meals = Meal.active.preload(:meal_meal_types, :meal_preferred_weekdays).to_a
+    meals = Meal.active.with_tags.to_a
       .select { |meal| meal.meal_meal_types.any? }.shuffle
     meal_nodes = meals.to_h { |meal| [meal.id, node] }
     meals.each do |meal|

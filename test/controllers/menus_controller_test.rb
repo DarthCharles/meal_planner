@@ -115,7 +115,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     ], response.parsed_body.fetch("data")
   end
 
-  test "home and the menu index batch recipe queries as history grows" do
+  test "home, the menu index, and summaries batch their queries as history grows" do
     travel_to Time.utc(2026, 11, 16, 12)
     current = create_menu(Date.new(2026, 11, 16))
     first = create_meal("Breakfast", :breakfast, preferred_days: %i[monday])
@@ -134,6 +134,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["monday"], day_meals.first.fetch("preferred_days")
     assert_equal "Rice", day_meals.first.dig("ingredients", 0, "name")
     index_before = count_selects { get "/menus" }
+    summaries_before = count_selects { get "/menus/summaries" }
 
     12.times do |index|
       past = create_menu(current.week_start - (index + 1).weeks)
@@ -143,6 +144,8 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert_equal home_before, count_selects { get home_path }
     assert_equal home, response.parsed_body.fetch("data")
     assert_equal index_before, count_selects { get "/menus" }
+    assert_equal 13, response.parsed_body.fetch("data").size
+    assert_equal summaries_before, count_selects { get "/menus/summaries" }
     assert_equal 13, response.parsed_body.fetch("data").size
   end
 
@@ -177,16 +180,5 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
       get "/menus/#{id}", as: :json
       assert_error(:not_found, "menu_not_found")
     end
-  end
-
-  private
-
-  def count_selects
-    queries = 0
-    subscriber = ->(_name, _started, _finished, _id, payload) do
-      queries += 1 if payload[:name] != "SCHEMA" && payload[:sql].match?(/\ASELECT\b/i)
-    end
-    ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") { yield }
-    queries
   end
 end

@@ -1,4 +1,6 @@
 class Meal < ApplicationRecord
+  include NormalizedName
+
   NAME_LENGTH = 120
   URL_LENGTH = 2048
   SERVINGS = 1..100
@@ -14,17 +16,17 @@ class Meal < ApplicationRecord
   scope :active, -> { where(archived_at: nil) }
   scope :archived, -> { where.not(archived_at: nil) }
   scope :tagged, ->(meal_type) { where(id: MealMealType.where(meal_type: meal_type).select(:meal_id)) }
-  scope :by_name, -> { order(:normalized_name, :id) }
+  # What MealSerializer reads.
+  scope :with_recipe, -> { preload(*RECIPE_DETAILS) }
+  # What planning and slot edits read: meal types and preferred weekdays.
+  scope :with_tags, -> { preload(:meal_meal_types, :meal_preferred_weekdays) }
 
-  normalizes :name, with: ->(name) { IngredientName.clean(name) }
-  normalizes :instructions, :recipe_url, with: ->(text) { text.is_a?(String) ? text.strip.presence : text }
-  before_validation { self.normalized_name = IngredientName.normalize(name) }
+  normalizes_optional_text :instructions, :recipe_url
 
-  validates :name, presence: true, length: { maximum: NAME_LENGTH }
+  validates :name, length: { maximum: NAME_LENGTH }
   validates :servings, numericality: { only_integer: true, in: SERVINGS }
   validates :recipe_url, length: { maximum: URL_LENGTH }, allow_nil: true
   validate :recipe_url_is_http
-  validate :name_unique_among_active
 
   def meal_types = MealType.sort(meal_meal_types.map(&:meal_type))
 
@@ -58,12 +60,6 @@ class Meal < ApplicationRecord
     errors.add(:recipe_url, :invalid)
   end
 
-  def name_unique_among_active
-    return if archived? || normalized_name.blank?
-
-    others = Meal.active.where(normalized_name: normalized_name)
-    others = others.where.not(id: id) if persisted?
-    taken_by = others.pick(:id)
-    errors.add(:name, :taken, meal_id: taken_by) if taken_by
-  end
+  # Names are unique among active meals; an archived meal may share one (D37).
+  def name_rivals = archived? ? Meal.none : Meal.active
 end

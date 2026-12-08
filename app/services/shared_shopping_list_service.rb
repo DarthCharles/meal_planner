@@ -5,8 +5,7 @@ class SharedShoppingListService
   WRITE_RETRY_DELAYS = [0.01, 0.05].freeze
 
   def read(menu_id:)
-    # Load the menu, list, and items in one SELECT, including when the list is absent or empty.
-    Menu.eager_load(shopping_list: :items).find_uuid!(menu_id).shopping_list
+    Menu.with_shopping_list.find_uuid!(menu_id).shopping_list
   end
 
   def start(menu_id:)

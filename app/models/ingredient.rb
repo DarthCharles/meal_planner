@@ -1,4 +1,6 @@
 class Ingredient < ApplicationRecord
+  include NormalizedName
+
   BUY_BY = %w[piece weight volume package].freeze
   PACKAGE_NAMES = %w[jar can bag bottle box package].freeze
   PACKAGE_SIZE_UNITS = %w[g ml piece].freeze
@@ -9,12 +11,8 @@ class Ingredient < ApplicationRecord
   has_many :meal_ingredients, dependent: :restrict_with_exception
   has_many :meals, -> { distinct }, through: :meal_ingredients
 
-  normalizes :name, with: ->(name) { IngredientName.clean(name) }
   normalizes :package_name, :package_size_unit, with: ->(code) { code.is_a?(String) ? code.strip.downcase.presence : code }
-  before_validation { self.normalized_name = IngredientName.normalize(name) }
 
-  validates :name, presence: true
-  validate :name_unique
   validates :shopping_category, inclusion: { in: ShoppingCategory::CODES }
   validates :buy_by, inclusion: { in: BUY_BY }
   validates :package_name, inclusion: { in: PACKAGE_NAMES }, allow_nil: true
@@ -25,21 +23,13 @@ class Ingredient < ApplicationRecord
   validate :package_size_pair
   validates :omit_from_shopping_list, inclusion: { in: [true, false] }
 
-  scope :by_name, -> { order(:normalized_name, :id) }
+  # What IngredientSerializer reads.
+  scope :with_meals, -> { preload(:meals) }
 
   # The buy_by a new ingredient takes from the unit of its first recipe row.
   def self.buy_by_for_unit(code) = BUY_BY_OF_DIMENSION.fetch(Unit.fetch(code).dimension)
 
   private
-
-  def name_unique
-    return if normalized_name.blank?
-
-    others = Ingredient.where(normalized_name: normalized_name)
-    others = others.where.not(id: id) if persisted?
-    taken_by = others.pick(:id)
-    errors.add(:name, :taken, ingredient_id: taken_by) if taken_by
-  end
 
   def package_size_pair
     return if package_size.nil? == package_size_unit.nil?

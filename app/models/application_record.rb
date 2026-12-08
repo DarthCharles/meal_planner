@@ -9,6 +9,11 @@ class ApplicationRecord < ActiveRecord::Base
 
   def self.uuid?(value) = value.is_a?(String) && value.match?(UUID_FORMAT)
 
+  # Optional text: surrounding spaces removed, and blank stored as null.
+  def self.normalizes_optional_text(*attributes)
+    normalizes(*attributes, with: ->(text) { text.is_a?(String) ? text.strip.presence : text })
+  end
+
   # The one lookup of a client-supplied id; any value that is not a UUID finds
   # nothing. Works on scopes and associations, as
   # `menu.slots.find_uuid!(id, not_found: :assignment_not_found)`. Loads without

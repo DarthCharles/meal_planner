@@ -10,7 +10,7 @@ class MenuMealAssignmentService
       meal_ids = assignments.pluck("meal_id")
       validate_swap!(slots, meal_ids)
       # Archived meals already in the menu may move between its slots.
-      meals = Meal.preload(:meal_meal_types).where(id: meal_ids).index_by(&:id)
+      meals = Meal.with_tags.where(id: meal_ids).index_by(&:id)
       changes = slots.zip(meals.values_at(*meal_ids))
       changes.each { |slot, meal| validate_destination!(menu, slot, meal) }
       changes.each { |slot, meal| slot.update!(meal: meal) }
@@ -35,7 +35,7 @@ class MenuMealAssignmentService
       slot = find_slots!(menu, [assignment_id], [expected_meal_id]).sole
       raise ApplicationError.conflict(:meal_already_scheduled) if menu.slots.exists?(meal_id: meal_id)
 
-      meal = Meal.preload(:meal_meal_types).find_uuid(meal_id)
+      meal = Meal.with_tags.find_uuid(meal_id)
       raise ApplicationError.invalid_field(:meal_id, :archived) if meal&.archived?
 
       validate_destination!(menu, slot, meal)

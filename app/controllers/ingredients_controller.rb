@@ -2,7 +2,7 @@ class IngredientsController < ApplicationController
   FIELDS = [:name, :shopping_category, *Ingredient::BUYING_FIELDS].freeze
 
   def index
-    render json: { data: Ingredient.includes(:meals).by_name.map { |ingredient| IngredientSerializer.call(ingredient) } }
+    render json: { data: Ingredient.with_meals.by_name.map { |ingredient| IngredientSerializer.call(ingredient) } }
   end
 
   def create

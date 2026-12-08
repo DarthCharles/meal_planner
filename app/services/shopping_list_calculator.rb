@@ -11,7 +11,7 @@ class ShoppingListCalculator
   attr_reader :menu
 
   def initialize(menu)
-    @menu = Menu.preload(slots: { meal: { meal_ingredients: :ingredient } }).find(menu.id)
+    @menu = Menu.with_shopping_rows.find(menu.id)
   end
 
   # One line per ingredient, in no particular order.

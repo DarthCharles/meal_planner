@@ -1,5 +1,5 @@
 # A catalog ingredient with its buying fields and the meals that use it, by
-# name. Expects `meals` preloaded.
+# name. Expects Ingredient.with_meals preloaded.
 class IngredientSerializer
   def self.call(ingredient)
     {
