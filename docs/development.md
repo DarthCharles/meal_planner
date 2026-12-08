@@ -195,11 +195,13 @@ GitHub Actions runs two independent workflows on every push and pull request:
 bin/rake menu:generate
 ```
 
-The task generates next week's menu like `POST /menus/generate` without a
-body, with a people count of 1. If next week already has a menu, the task keeps
-it and prints that it exists. See [Generate a menu](api.md#generate-a-menu). The repository does not
-schedule the task; run it from the host's scheduler, for example every Sunday
-at 06:00 UTC.
+The task creates the menu for the week after today, with the household's
+default people count. "Today" is the server's date in `APP_TIME_ZONE`, a time
+zone name such as `America/Mexico_City` (default `UTC`). If that week already
+has a menu, the task keeps it and prints that it exists. See
+[Generate a menu](api.md#generate-a-menu). The repository does not schedule
+the task; run it from the host's scheduler, for example every Sunday
+morning.
 
 ## Deploy
 

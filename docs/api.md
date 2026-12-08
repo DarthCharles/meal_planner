@@ -425,16 +425,18 @@ menu unchanged. An invalid value returns `422 validation_failed` with
 
 ### Home snapshot
 
-`GET /menus/home` takes the client's local calendar date. A missing or
-malformed date returns `422 validation_failed` with `fields.date` `invalid`.
+`GET /menus/home` takes the client's local calendar date. Both weeks come
+from that date, not from the server's clock. A missing or malformed date
+returns `422 validation_failed` with `fields.date` `invalid`.
 
 ```json
 {
   "data": {
+    "current_week": { "week_start": "2026-12-07", "week_end": "2026-12-13" },
     "current_menu": { "id": "0193a1f3-1b2c-7a8d-9e0f-1a2b3c4d5e6f", "week_start": "2026-12-07", "days": [] },
     "next_week": { "week_start": "2026-12-14", "week_end": "2026-12-20" },
     "next_week_menu_id": null,
-    "has_saved_menus": true,
+    "has_menus": true,
     "has_meals": true
   }
 }
@@ -442,18 +444,20 @@ malformed date returns `422 validation_failed` with `fields.date` `invalid`.
 
 | Field | Description |
 | --- | --- |
-| `current_menu` | The full menu of the week that contains `date`, or `null` |
-| `next_week` | The week the next generation will plan |
+| `current_week` | The Monday–Sunday week that contains `date` |
+| `current_menu` | The full menu of `current_week`, or `null` |
+| `next_week` | The week after `current_week` |
 | `next_week_menu_id` | ID of the menu for `next_week`, or `null` |
-| `has_saved_menus` | Whether any menu exists |
+| `has_menus` | Whether any menu exists |
 | `has_meals` | Whether any meal that is not archived exists |
 
 ### Generate a menu
 
-`POST /menus/generate` plans the week after the one containing the current UTC
-date. The body is optional: `{"people_count":4}` sets the people count. Without
-it, a week that already has a menu keeps that menu's count, and a new week uses
-the household's default people count, which starts at `1`.
+`POST /menus/generate` plans the week after the one containing the server's
+current date in `APP_TIME_ZONE` (default UTC). The body is optional:
+`{"people_count":4}` sets the people count. Without it, a week that already has
+a menu keeps that menu's count, and a new week uses the household's default
+people count, which starts at `1`.
 
 The generator fills every slot with a meal tagged for the slot's meal type,
 choosing among meals that are not archived. A meal appears at most once per day
@@ -461,21 +465,25 @@ and can repeat on other days. Among the complete schedules, it chooses one that
 first schedules the fewest meals outside their preferred days, then repeats
 meals the fewest times, and then uses the fewest meals from nearby weeks. A
 meal planned in another menu one, two, or three weeks away costs 3, 2, or 1 per
-use; when generation replaces a week, the meals of the menu it replaces cost 4.
+use; when generation replans a week, the meals the menu held before cost 4.
 Ties are broken at random. [Menu generation](menu-generation.md) explains how
 the planner finds this schedule.
 
-A week has at most one menu. Generating replaces the week's menu, including its
-shopping checklist, and returns a menu with a new ID. Generation is atomic: a
-failure leaves the previous menu in place.
+A week has at most one menu. For a week without one, generation creates it and
+returns `201`. For a week that has one, it replans every slot of that menu in
+place and returns `200`: the menu keeps its ID, and its shared checklist keeps
+its items and checkmarks without updating, and the
+[checklist channel](#checklist-events) sends `menu_changed`. Generation is
+atomic: a failure leaves the menu as it was.
 
 | Status | `code` | Cause |
 | --- | --- | --- |
 | `422` | `insufficient_meals` | Some day cannot give each meal type a different eligible meal. `details.meal_types` is the first set of meal types, by size and then catalog order, with fewer eligible meals than types; `details.available` is how many it has. |
 | `422` | `validation_failed` | An invalid `people_count`, with the same field codes as a menu update |
 
-`bin/rake menu:generate` runs the same generation without a request body, but
-keeps a week that already has a menu instead of replacing it.
+`bin/rake menu:generate` creates the same week's menu with the household's
+default people count, and keeps a week that already has a menu instead of
+replanning it.
 
 ## Scheduled meal changes
 
@@ -641,7 +649,8 @@ Grams and millilitres switch to `kg` and `l` from 1000.
 
 Starting shopping saves a snapshot of the menu's calculated list. Every device
 reads the same snapshot and its checkmarks. The snapshot does not change when
-the menu, meals, or ingredients change later. Regenerating the menu deletes it.
+the menu, meals, or ingredients change later, including when generation
+replans the menu.
 
 | Method | Path | Success |
 | --- | --- | --- |
@@ -705,7 +714,7 @@ checks of different items all persist.
 
 | Status | `code` | Cause |
 | --- | --- | --- |
-| `404` | `menu_not_found` | The menu does not exist, including after regeneration, or the menu ID is not a UUID |
+| `404` | `menu_not_found` | The menu does not exist, or the menu ID is not a UUID |
 | `404` | `shopping_list_not_found` | `PATCH` before shopping starts |
 | `404` | `shopping_list_item_not_found` | The item is not on this menu's list |
 | `422` | `validation_failed` | `fields.checked` is `inclusion`: `checked` is missing or not a JSON boolean |
@@ -726,17 +735,18 @@ origin. Subscribe with:
 `menu_id` must be the UUID of an existing menu; otherwise the subscription is
 rejected. A menu accepts subscriptions before shopping starts.
 
-After a start, a change of checkmark, or a regeneration that deletes the list
-commits, the channel sends:
+After a change commits, the channel sends an event with no list data:
 
 ```json
 { "type": "shopping_list_changed", "menu_id": "0193a1f3-1b2c-7a8d-9e0f-1a2b3c4d5e6f" }
 ```
 
-The event carries no list data. On receipt, read
-`GET /menus/:menu_id/shared_shopping_list`; after a regeneration that read
-returns `404 menu_not_found`. Requests that change nothing send no
-event.
+| `type` | Sent after | On receipt |
+| --- | --- | --- |
+| `shopping_list_changed` | Shopping starts, or a checkmark changes | Read `GET /menus/:menu_id/shared_shopping_list` |
+| `menu_changed` | Generation replans the menu | Read the menu again; the checklist itself is unchanged |
+
+Requests that change nothing send no event.
 
 ## Error codes
 

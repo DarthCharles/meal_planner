@@ -19,7 +19,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert Menu.exists?(menu.id)
   end
 
-  test "generation plans the following week with the household's people count" do
+  test "generation plans the following week with the household's people count, then replans it in place" do
     create_generation_pool
     HouseholdSetting.current.update!(default_people_count: 3)
     create_menu(Date.new(2025, 3, 3))
@@ -39,6 +39,12 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
       menus = response.parsed_body.fetch("data")
       assert_equal generated, menus.first
       assert_equal %w[2026-11-16 2026-11-02 2025-03-03], menus.pluck("week_start")
+
+      assert_no_difference "Menu.count" do
+        post "/menus/generate", as: :json
+      end
+      assert_response :ok
+      assert_equal [generated["id"], 3], response.parsed_body.fetch("data").values_at("id", "people_count")
     end
   end
 
@@ -76,19 +82,20 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "home reads the week of the client date and the week the server plans next" do
+  test "home reads the week of the client date and the week after it, whatever the server clock says" do
     travel_to Time.utc(2026, 11, 23, 0, 30) do # Monday in UTC, still Sunday west of UTC
       current = create_menu(Date.new(2026, 11, 16))
-      upcoming = create_menu(Date.new(2026, 11, 30))
+      upcoming = create_menu(Date.new(2026, 11, 23))
       create_meal("Rice", :dinner)
 
       get "/menus/home", params: { date: "2026-11-22" }
       assert_response :ok
       home = response.parsed_body.fetch("data")
+      assert_equal({ "week_start" => "2026-11-16", "week_end" => "2026-11-22" }, home.fetch("current_week"))
       assert_equal current.id, home.dig("current_menu", "id")
-      assert_equal({ "week_start" => "2026-11-30", "week_end" => "2026-12-06" }, home.fetch("next_week"))
+      assert_equal({ "week_start" => "2026-11-23", "week_end" => "2026-11-29" }, home.fetch("next_week"))
       assert_equal upcoming.id, home.fetch("next_week_menu_id")
-      assert_equal [true, true], home.values_at("has_saved_menus", "has_meals")
+      assert_equal [true, true], home.values_at("has_menus", "has_meals")
     end
   end
 
@@ -102,7 +109,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     get "/menus/home", params: { date: "2026-11-22" }
     assert_response :ok
     home = response.parsed_body.fetch("data")
-    assert_equal [nil, nil, false, false], home.values_at("current_menu", "next_week_menu_id", "has_saved_menus", "has_meals")
+    assert_equal [nil, nil, false, false], home.values_at("current_menu", "next_week_menu_id", "has_menus", "has_meals")
   end
 
   test "summaries list weeks newest first" do

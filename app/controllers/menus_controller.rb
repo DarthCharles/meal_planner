@@ -1,9 +1,16 @@
 class MenusController < ApplicationController
   before_action :find_menu, only: %i[update shopping_list]
 
+  # Plans the week after today, replanning its menu in place when it has one.
   def generate
-    menu = MenuGenerationService.new.call(week: MenuGenerationService.next_week, **menu_params)
-    render json: { data: MenuSerializer.call(menu) }, status: :created
+    service = MenuGenerationService.new
+    week = MenuGenerationService.next_week
+    menu_id = Menu.where(week_start: week.start).pick(:id)
+    if menu_id
+      render json: { data: MenuSerializer.call(service.regenerate(menu_id: menu_id, date: Date.current, **menu_params)) }
+    else
+      render json: { data: MenuSerializer.call(service.create(week_start: week.start, **menu_params)) }, status: :created
+    end
   end
 
   def update
@@ -42,8 +49,7 @@ class MenusController < ApplicationController
   end
 
   def home
-    home = MenuHomeQuery.new.call(date: date_param!(:date))
-    render json: { data: home.merge(current_menu: home[:current_menu]&.then { |menu| MenuSerializer.call(menu) }) }
+    render json: { data: HomeSerializer.call(HomeQuery.new.call(date: date_param!(:date))) }
   end
 
   def summaries

@@ -12,7 +12,8 @@ Run folders **01–04 in order**. Response scripts capture the ingredient,
 recipe, menu, and checklist item IDs. Folder 02 creates uniquely named
 demonstration ingredients with synthetic buying fields, and folder 03 a recipe
 that uses them. Folder 04 updates the newest menu, generates the next weekly
-menu, which replaces any menu for that week, and starts its shared checklist.
+menu, which replans that week's menu in place when it already has one, and
+starts its shared checklist.
 The generator may choose other recipes, so shopping amounts depend on the
 actual schedule. Folder 05 contains expected validation errors; folder 06
 removes the demonstration recipe's rows, archives it, and deletes the

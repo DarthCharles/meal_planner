@@ -18,6 +18,9 @@ module MealPlanner
 
     # Settings in config/environments/* take precedence over those specified here.
     config.api_only = true
+    # The server's calendar: the scheduled task's "next week" and the earliest
+    # week a client may plan. Client requests carry their own local dates.
+    config.time_zone = ENV.fetch("APP_TIME_ZONE", "UTC")
     config.action_cable.mount_path = "/cable"
 
     # Controllers read JSON bodies through `params`: keep nulls in arrays and
