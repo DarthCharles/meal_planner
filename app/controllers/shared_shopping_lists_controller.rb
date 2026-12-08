@@ -10,9 +10,7 @@ class SharedShoppingListsController < ApplicationController
   end
 
   def update_item
-    checked = params[:checked]
-    raise ApplicationError.invalid_field(:checked, :inclusion) unless checked == true || checked == false
-
+    checked = boolean_param!(:checked)
     item = service.check(menu_id: menu_id, item_id: request.path_parameters.fetch(:item_id), checked: checked)
     render json: { data: item }
   end

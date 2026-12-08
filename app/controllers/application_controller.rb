@@ -1,4 +1,6 @@
 class ApplicationController < ActionController::API
+  include RequestParams
+
   rescue_from ActiveRecord::StatementInvalid, with: :render_database_error
   rescue_from ActiveRecord::RecordNotFound, with: :render_record_not_found
   rescue_from ActiveRecord::RecordInvalid, with: :render_record_invalid

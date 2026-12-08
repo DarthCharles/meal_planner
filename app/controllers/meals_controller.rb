@@ -3,7 +3,7 @@ class MealsController < ApplicationController
 
   # Active meals by name; `?archived=true` lists archived ones.
   def index
-    meals = params[:archived] == "true" ? Meal.archived : Meal.active
+    meals = flag_param(:archived) ? Meal.archived : Meal.active
     render json: { data: meals.preload(*Meal::RECIPE_DETAILS).by_name }, status: :ok
   end
 
@@ -31,25 +31,14 @@ class MealsController < ApplicationController
     Meal.preload(*Meal::RECIPE_DETAILS).find_uuid!(params[:id])
   end
 
+  # Only the fields the request sends: an omitted field keeps its saved value.
+  # MealSaveService rejects meal type and weekday entries that are not known codes.
   def meal_params
-    permitted = params.permit(:name, :recipe_url, :instructions, :servings).to_h
-    if params.key?(:servings)
-      value = params[:servings]
-      permitted[:servings] = value.is_a?(Integer) || value.is_a?(String) ? value : nil
-    end
-    %i[meal_types preferred_days].each do |key|
-      next unless params.key?(key)
-
-      # Arrays pass through; MealSaveService rejects entries that are not known codes.
-      values = params[key]
-      permitted[key] = values.is_a?(Array) ? values : nil
-    end
-    if params.key?(:ingredients)
-      rows = params[:ingredients]
-      permitted[:ingredients] = if rows.is_a?(Array) && rows.all? { |row| row.is_a?(ActionController::Parameters) }
-        rows.map { |row| ROW_FIELDS.each_with_object({}) { |key, values| values[key] = row[key] if row.key?(key) } }
-      end
-    end
+    permitted = params.permit(:name, :recipe_url, :instructions).to_h
+    permitted[:servings] = integer_param(:servings) if params.key?(:servings)
+    permitted[:meal_types] = array_param(:meal_types) if params.key?(:meal_types)
+    permitted[:preferred_days] = array_param(:preferred_days) if params.key?(:preferred_days)
+    permitted[:ingredients] = objects_param(:ingredients, ROW_FIELDS) if params.key?(:ingredients)
     permitted
   end
 

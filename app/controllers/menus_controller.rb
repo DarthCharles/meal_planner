@@ -42,7 +42,7 @@ class MenusController < ApplicationController
   end
 
   def home
-    render json: { data: MenuHomeQuery.new.call(date: home_date) }
+    render json: { data: MenuHomeQuery.new.call(date: date_param!(:date)) }
   end
 
   def summaries
@@ -62,23 +62,11 @@ class MenusController < ApplicationController
     assignments.map { |entry| entry.is_a?(ActionController::Parameters) ? entry.to_unsafe_h : entry }
   end
 
-  def home_date
-    date = params[:date]
-    raise ApplicationError.invalid_field(:date, :invalid) unless date.is_a?(String) && date.match?(/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/)
-
-    Date.iso8601(date)
-  rescue Date::Error
-    raise ApplicationError.invalid_field(:date, :invalid)
-  end
-
   def find_menu(scope = Menu)
     @menu = scope.find_uuid!(params[:id])
   end
 
   def menu_params
-    return {} unless params.key?(:people_count)
-
-    value = params[:people_count]
-    { people_count: value.is_a?(Integer) || value.is_a?(String) ? value : nil }
+    params.key?(:people_count) ? { people_count: integer_param(:people_count) } : {}
   end
 end
