@@ -22,6 +22,7 @@ npm install
 npx playwright install chromium
 npm run dev
 npm run build
+npm run test:unit
 npm run test:browser
 ```
 
@@ -35,8 +36,13 @@ The client uses `VITE_API_URL` when set, and otherwise targets
   setup, routes, or client structure change, and the matching feature guide
   when a workflow is added or changed. Routine styling tweaks and behavior-preserving refactors
   require no update to the guide.
-- Keep API-facing TypeScript types in `client/src/types.ts` and HTTP calls in
-  `client/src/api.ts`.
+- Import response types from `@api/types`. They are generated from the API's
+  serializers into `src/api/types/`; regenerate them, never edit them. Keep
+  request payloads, form values, and response shapes the generator does not
+  cover in `client/src/types.ts`, and HTTP calls in `client/src/api.ts`.
+- Responses carry codes, not text. Word every error code, field error, and
+  warning in `src/i18n/apiMessages.ts` and both catalogs; leave rules the API
+  owns, such as week boundaries and which meals can fill a slot, to the API.
 - Manage client server state with React Query hooks in feature `queries.ts`
   files, using the shared query client and keys. Keep query data and request
   status out of local `useState`; reserve local state for UI interactions and
@@ -84,6 +90,9 @@ The client uses `VITE_API_URL` when set, and otherwise targets
 
 ## Testing practices
 
+- Test pure logic, such as parsing, formatting, sync rules, payload building,
+  and message wording, with Vitest in `src/**/*.test.ts` next to the code. Every
+  API code the client words needs a unit test for its message.
 - Use the committed Playwright suite in `client/tests/` for client behavior
   checks. Extend its tests and fixtures instead of rebuilding temporary browser
   scripts each session.
@@ -91,18 +100,21 @@ The client uses `VITE_API_URL` when set, and otherwise targets
   search/filtering, meal forms, ingredients, validation, loading, and error states.
   Test observable outcomes and submitted API payloads rather than implementation
   details or exact Tailwind class strings.
-- Reuse `client/tests/fixtures/app.ts` and `data.ts`. Keep tests independent,
-  fix dates/timezones where relevant, and mock API responses deterministically.
-  Browser tests must not depend on a running Rails server, external fonts, or
-  modify the development database.
+- Reuse `client/tests/fixtures/app.ts` and `data.ts`: a stateful mock of the API
+  seeded from `docs/fixtures/`, with `calls`, `override`, `hold`, and
+  `cable.send` helpers. Change the mock with the contract rather than
+  special-casing a test. Keep tests independent. Browser tests must not depend
+  on a running Rails server, external fonts, or modify the development database.
 - Prefer accessible role, label, and visible-text selectors. Use Playwright's
   waiting assertions and controlled responses for pending states; avoid arbitrary
   sleeps and fragile CSS selectors.
 - Run functional behavior coverage once in the desktop Chromium project. Add
-  `tag: "@responsive"` only for tests with viewport-dependent layout, navigation,
-  or overlay assertions; these also run at mobile (320px) and tablet (800px).
-  Keep those responsive checks across all three widths without repeating date,
-  validation, API-error, or cache scenarios at each width.
+  `tag: "@responsive"` only to tests that assert layout, such as positions and
+  sizes that depend on the viewport; these also run at mobile (320px) and
+  tablet (800px). Behavior that merely happens on a phone stays untagged.
+- Keep the full suite under two minutes. Write a flow test only for a workflow
+  that is not already covered; screens a redesign will replace keep a single
+  smoke test until the redesign writes theirs.
 - Before adding a test, identify the distinct failure it catches. Extend a
   related flow when setup and behavior overlap; avoid testing Greda internals
   or exact theme values in this consumer suite.
@@ -128,17 +140,19 @@ test with `--workers=1 --project=desktop-chromium`. Run commands sequentially;
 do not start background or watch runs. Other viewports and the full suite require
 an explicit request for that scope, except for mandatory pre-commit verification.
 
-Before committing client changes, or when the user explicitly requests full
-verification, run from `client/`. A commit request authorizes these required
-checks; they must pass before committing:
+Before committing client changes, run from `client/`. A commit request
+authorizes these required checks; they must pass before committing:
 
 ```bash
 npm run build
-npm run test:browser -- --workers=1
+npm run test:unit
+npx playwright test <spec files for the changed areas> --project=desktop-chromium --workers=1
 ```
 
-When browser tests or their configuration changed, include
-`npx tsc -p tsconfig.tests.json` in pre-commit or explicitly requested full verification.
+Add the `mobile-chromium` and `tablet-chromium` projects when layout changed,
+and `npx tsc -p tsconfig.tests.json` when browser tests or their configuration
+changed. The full suite, `npm run test:browser -- --workers=1`, runs in CI and
+when the user explicitly requests full verification.
 Focused test requests do not authorize additional builds or type checks.
 Do not repeat successful checks without a relevant new change, and do not treat
 the end of an agent turn as final verification.

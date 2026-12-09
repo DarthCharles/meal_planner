@@ -28,6 +28,7 @@ Run from `client/` after `npm install`:
 | `npm run preview` | Serve the built `dist/` |
 | `npm run lint`, `npm run lint:fix` | ESLint, failing on warnings |
 | `npm run format:check`, `npm run format` | Prettier |
+| `npm run test:unit` | Vitest unit tests |
 | `npm run test:browser` | Playwright browser tests |
 | `npm run test:browser:ui` | Playwright's interactive runner |
 | `npx tsc -p tsconfig.tests.json` | Type-check the browser tests |
@@ -47,8 +48,11 @@ Set it in `client/.env`; `client/.env.example` shows the format.
 | `/meals/new`, `/meals/:id/edit` | Recipe editor |
 | `/ingredients` | My Ingredients |
 | `/ingredients/new`, `/ingredients/:id/edit` | Ingredient editor |
+| `/settings` | Household settings |
 
-Any other path shows **Page not found** with a link to Home.
+Any other path shows **Page not found** with a link to Home. Record IDs in
+paths and preview parameters are UUIDs; an editor path with any other ID shows
+the editor's missing-record message without requesting it.
 
 ## Navigation, previews, and editors
 
@@ -83,16 +87,18 @@ With unsaved changes, leaving the editor or the page asks for confirmation.
 | --- | --- |
 | `src/main.tsx` | Providers and service worker registration |
 | `src/App.tsx` | Shell and routes |
-| `src/api.ts` | Every HTTP request to the API |
-| `src/types.ts` | API request and response types |
+| `src/api.ts` | Every HTTP request to the API, and the `ApiError` and `NetworkError` it throws |
+| `src/api/types/` | Response types generated from the API's serializers, imported as `@api/types`; see [Generated client types](development.md#generated-client-types) |
+| `src/types.ts` | Request payloads, form values, and the warning and checklist event shapes the generator does not cover |
 | `src/queryClient.ts`, `src/queryKeys.ts` | React Query client and cache keys |
 | `src/features/menu/` | Home, Saved Menus, menu editing, and shopping lists |
 | `src/features/meals/` | My Meals, recipe previews, and the recipe form |
-| `src/features/ingredients/` | My Ingredients, the ingredient form, and buying preferences |
+| `src/features/ingredients/` | My Ingredients, the ingredient form with its buying fields, and merging |
 | `src/features/navigation/` | Previews, editor pages, and unsaved-change prompts |
+| `src/features/settings/` | Household settings |
 | `src/hooks/` | Shared React hooks, such as `useMediaQuery` |
 | `src/components/` | Shared components, including the dialog system in `components/dialog/` |
-| `src/i18n/` | Translations and locale helpers |
+| `src/i18n/` | Translations, locale helpers, and `apiMessages.ts`, which words API error codes, field errors, and warnings |
 | `src/demoData.ts` | Example data shown when the API cannot be reached |
 | `src/styles.css`, `src/theme.css` | Tailwind and Greda setup |
 | `public/` | Web app manifests, icons, and the service worker |
@@ -105,7 +111,15 @@ show; display components receive data through props. After a save, mutations
 update every cached copy of the changed data, such as a recipe inside cached
 menus, and invalidate the shopping lists the change affects.
 
-React Hook Form holds form values and validation.
+React Hook Form holds form values and validation. When a save returns
+`validation_failed`, each entry of `error.fields` is shown beside its field;
+row errors such as `ingredients[2].unit` go to the recipe row they came from.
+
+Responses carry codes, never display text. `src/i18n/apiMessages.ts` words each
+error code, field error code, and warning in the current language, and falls
+back to a generic message for a code it does not know. A save that returns
+warnings keeps the editor open on the saved record and lists them; see
+[Recipes and ingredients](features/recipes-and-ingredients.md).
 
 When My Meals or the recipe form's reference data cannot be loaded, the screen
 shows labeled example data from `demoData.ts`.
@@ -121,11 +135,20 @@ cannot close a dialog opened after it.
 ### Shared shopping list
 
 The shopping list page reads the saved list and subscribes to
-`ShoppingListChannel` over Action Cable at `/cable` on the API's origin. An
-event, a connection or reconnection, a rejected subscription, and returning to
-the foreground each trigger a read; a 30-second timer reads while the page is
-visible. `features/menu/useShoppingListSync.ts` manages the subscription and
-timer, and `features/menu/queries.ts` the reads and check writes.
+`ShoppingListChannel` over Action Cable at `/cable` on the API's origin. A
+connection or reconnection, a rejected subscription, and returning to the
+foreground each trigger a read, and a 60-second timer reads while the page is
+visible. A read sends the cached list's `ETag` in `If-None-Match`, so an
+unchanged list costs a `304`.
+
+The cached list keeps its `version`. An `item_changed` event one version ahead
+is applied in place; any other newer event, or a gap, triggers a read; an event
+at or below the cached version is ignored. `menu_changed` reads the list and
+reloads the menu and its preview. The response to this device's own check is
+applied without a read, and a read never replaces the cached list with an older
+version. `features/menu/shoppingSync.ts` holds these rules,
+`features/menu/useShoppingListSync.ts` the subscription and timer, and
+`features/menu/queries.ts` the reads and writes.
 
 ## Languages
 
@@ -137,15 +160,15 @@ Text lives in `src/i18n/en.ts` and `src/i18n/es.ts`, which have the same keys.
 Use `useI18n()` and `t()`, with `%{name}` placeholders and `one`/`other`
 plural forms. Dates and numbers are formatted for `en-US` or `es-MX`.
 
-Every request sends `Accept-Language`, and menu cache keys include the
-language, because the API translates generation notices. API codes and
-user-entered text are never translated.
+The API returns codes, not text, so requests carry no language and cached data
+is shared across languages. User-entered text is never translated.
 
 ### Dates
 
-Menu dates use date-fns with `@date-fns/utc`, so a menu's dates keep the
-calendar day the API sends. Today, and the Upcoming, Current, and Past labels,
-use the device's local date.
+The API's dates are calendar dates (`YYYY-MM-DD`), shown as local dates. Home
+sends the device's local date to `GET /home`, and the API decides which weeks
+are current and next. Today, and the Upcoming, Current, and Past labels, compare
+those calendar dates with the device's local date.
 
 ## Styling
 
@@ -169,6 +192,13 @@ in each language.
 The icons in `public/` come from `comal-icon.svg`. After changing it, regenerate
 `apple-touch-icon.png` (180 px), `comal-icon-192.png`, and `comal-icon-512.png`.
 
+## Unit tests
+
+Vitest runs `src/**/*.test.ts` in Node, without a browser: quantity parsing and
+formatting, dates, shopping list grouping and sync rules, recipe and buying
+field payloads, and the message catalogs, including a message in both languages
+for every API error, field error, and warning code.
+
 ## Browser tests
 
 The Playwright tests in `client/tests/` run against a Vite server that
@@ -183,6 +213,22 @@ other than Chromium. Install the browser once with `npx playwright install chrom
 | `tablet-chromium` | 800 × 900 | Tests tagged `@responsive` |
 | `mobile-chromium` | 320 × 900 | Tests tagged `@responsive` |
 
-Tests run in UTC with the `en-US` locale. Shared mocks and test data are in
-`tests/fixtures/app.ts` and `tests/fixtures/data.ts`; the shared checklist
-cases come from [`docs/fixtures/shared-shopping-list.json`](fixtures/shared-shopping-list.json).
+Tests run in UTC with the `en-US` locale and a clock fixed at noon on
+2026-12-09, the Wednesday of the fixture menu's week.
+
+`tests/fixtures/app.ts` answers the API as a small in-memory backend that
+follows [the API reference](api.md), seeded by `tests/fixtures/data.ts` from
+[`docs/fixtures/`](fixtures/). Its `api` fixture exposes that state and these
+helpers:
+
+| Helper | Use |
+| --- | --- |
+| `calls(method, path)` | The requests a test made, with their bodies and headers |
+| `override(method, path, reply, times?)` | Answers matching requests with a fixed reply or an aborted request, until `stop()` or `times` replies |
+| `hold(method, path)` | Holds matching requests until `release()`, to observe pending states |
+| `cable.send(event)` | Sends a checklist event to the page's subscriptions |
+
+The shopping list, recipe editor, ingredient editor, and household settings
+have flow tests in their own spec files, and `tests/dialog.spec.ts` covers the
+dialog system. Home, My Meals, My Ingredients, Saved Menus, and the slot picker
+have one test each in `tests/smoke.spec.ts`.

@@ -222,8 +222,9 @@ FIXTURES=write bundle exec rails test test/integration/api_fixtures_test.rb
 
 ### Client
 
-The client's build, type checks, and Playwright browser tests are described in
-the [client guide](client.md#browser-tests). Browser tests replace the API with
+The client's build, type checks, [unit tests](client.md#unit-tests), and
+Playwright browser tests are described in the
+[client guide](client.md#browser-tests). Browser tests replace the API with
 mocked responses, so they do not exercise Rails.
 
 ### Continuous integration
@@ -233,7 +234,7 @@ GitHub Actions runs two independent workflows on every push and pull request:
 | Workflow | Steps |
 | --- | --- |
 | `.github/workflows/rails-tests.yml` | Load the schema into a new test database, run `rails test`, run `zeitwerk:check`, regenerate the [client types](#generated-client-types) and fail if they differ from the committed files |
-| `.github/workflows/client-tests.yml` | From `client/`: `npm ci`, install Chromium, `npm run build`, `npx tsc -p tsconfig.tests.json`, `npm run test:browser` |
+| `.github/workflows/client-tests.yml` | From `client/`: `npm ci`, install Chromium, `npm run build`, `npm run test:unit`, `npx tsc -p tsconfig.tests.json`, `npm run test:browser` |
 
 ## Scheduled generation
 

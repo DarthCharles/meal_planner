@@ -13,8 +13,7 @@ Menus are shared by everyone using the same API.
 | Slot | One meal time on one day, such as Tuesday lunch. A slot keeps its meal time when its recipe changes. |
 | Meal time | A meal type, such as lunch. A recipe can fill a slot only if it is tagged with that meal time. |
 | Preferred days | Days a recipe should be planned on. Recipes without preferred days suit any day. |
-| Generation notice | A note on a menu naming a recipe that was planned outside its preferred days, and when. |
-| People count | How many people the menu feeds. The shopping list scales recipes to it. |
+| People count | How many people the menu feeds. The shopping list scales recipes to it. A new menu starts with the [household](#household) count. |
 
 ## Plan next week
 
@@ -23,23 +22,20 @@ Home shows a **Next week** card with the dates of the coming Monday–Sunday.
 - **Plan next week** creates that week's menu.
 - When the week already has a menu, **View next week’s menu** opens it in Saved
   Menus, and **Regenerate menu** replaces it. Regenerating asks for
-  confirmation, because it replaces the planned meals and deletes the week's
-  saved shopping list and its checkmarks.
+  confirmation, because it replaces the planned meals. A shopping list already
+  started keeps its checkmarks and offers to
+  [update](shopping-lists.md#update-a-list-after-the-menu-changes).
 
 The planner fills every slot with a recipe tagged for its meal time and never
 repeats a recipe within a day. It plans as few recipes outside their preferred
 days as it can, then repeats recipes as little as it can, then uses as few
 recipes from nearby weeks as it can, and picks at random among equally good
-menus. Archived recipes are left out. Planning fails with a message when the library cannot
-fill every slot with a different recipe each day.
+menus. Archived recipes are left out. Planning fails with a message naming the
+meal times that lack enough recipes when the library cannot fill every slot
+with a different recipe each day.
 
-When a recipe had to go outside its preferred days, the menu shows **Some day
-preferences needed a fallback** with one generation notice per case. Notices
-describe the recipe as it was when the menu was planned.
-
-The week is based on UTC: the next week starts on the first Monday after the
-current UTC date. If that week changes while the confirmation is open, the
-planner asks you to check the new dates.
+Home sends the device's local date, and the API answers which week is current
+and which is next: next week starts on the Monday after the current week.
 
 [Generation rules](../api.md#generate-a-menu) · [Scheduled generation](../development.md#scheduled-generation)
 
@@ -48,7 +44,7 @@ planner asks you to check the new dates.
 Home shows the menu that covers the device's local date:
 
 - **Today’s menu** lists today's recipes. When today has none, Home says
-  **Nothing planned for today** and names the next day with planned meals.
+  **Nothing planned for today**.
 - **This week** shows a card for each day, with today's card marked.
 - **Shopping list** opens the week's [shopping list](shopping-lists.md).
 
@@ -95,8 +91,18 @@ the menu first, the app reloads it and explains that the menu changed; make the
 change again on the updated menu. If the menu or slot no longer exists, the app
 says so. Other failures leave the menu as it was so you can try again.
 
-A swap keeps the shopping list's quantities and checks. A replacement updates
-the live shopping list; a list that shopping has already started on keeps its
-saved items.
+Both changes update the live shopping list. A list that shopping has already
+started on keeps its saved items and offers to
+[update](shopping-lists.md#update-a-list-after-the-menu-changes) when the
+change affects them.
 
 [Scheduled meal changes API](../api.md#scheduled-meal-changes)
+
+## Household
+
+**Household** in the header's **Menu** sets **People in a new menu**, a whole
+number from 1 to 100. Each new menu, and so its shopping list, starts with this
+count; a menu's own count changes with **Adjust** on its
+[shopping list](shopping-lists.md).
+
+[Settings API](../api.md#settings)
