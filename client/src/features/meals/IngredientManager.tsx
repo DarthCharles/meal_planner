@@ -20,17 +20,18 @@ import { ChevronDown, ChevronRight, Plus } from "@darthcharles/greda/icons";
 import { Controller, useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { Link } from "react-router";
 
-import { unitLabel, useI18n } from "../../i18n";
-import type { IngredientForm, MealForm, UnitOption } from "../../types";
-import { isEmptyIngredient } from "./ingredientDraft";
-import { formatRecipeQuantity, parseQuantity, validQuantity } from "./quantity";
-import { useIngredients } from "./queries";
-import { RecipePackageFields } from "./RecipePackageFields";
+import type { Ingredient, UnitCatalog } from "@api/types";
 
-const editableFields = ["name", "quantity", "unit", "package_quantity", "package_unit"] as const;
+import { unitLabel, useI18n } from "../../i18n";
+import type { IngredientRowValues, MealFormValues } from "../../types";
+import { isEmptyIngredient, rowIngredient } from "./ingredientDraft";
+import { formatAmount, formatRecipeAmount, validQuantity } from "./quantity";
+import { useIngredients } from "./queries";
+
+const editableFields = ["name", "quantity", "unit", "note"] as const;
 type IngredientField = (typeof editableFields)[number];
 
-export function IngredientManager({ units }: { units: UnitOption[] }) {
+export function IngredientManager({ units }: { units: UnitCatalog[] }) {
   const { t } = useI18n();
   const {
     control,
@@ -41,20 +42,21 @@ export function IngredientManager({ units }: { units: UnitOption[] }) {
     clearErrors,
     trigger,
     formState: { errors, submitCount },
-  } = useFormContext<MealForm>();
+  } = useFormContext<MealFormValues>();
   const { data: ingredients, isPending: loading, error, refetch } = useIngredients();
   const { fields, append, insert, remove } = useFieldArray({ control, name: "ingredients" });
-  const options = (ingredients ?? []).map(({ id, name }) => ({ value: String(id), label: name }));
+  const options = (ingredients ?? []).map(({ id, name }) => ({ value: id, label: name }));
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [focusRequest, setFocusRequest] = useState<{
     index: number;
     field: IngredientField;
   } | null>(null);
-  const [removed, setRemoved] = useState<{ index: number; ingredient: IngredientForm } | null>(
-    null,
-  );
+  const [removed, setRemoved] = useState<{
+    index: number;
+    ingredient: IngredientRowValues;
+  } | null>(null);
   const [listFocus, setListFocus] = useState<number | null>(null);
-  const [original, setOriginal] = useState<IngredientForm | null>(null);
+  const [original, setOriginal] = useState<IngredientRowValues | null>(null);
   const pendingValidation = useRef<symbol | null>(null);
   const lastSubmit = useRef(0);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -68,7 +70,7 @@ export function IngredientManager({ units }: { units: UnitOption[] }) {
   useEffect(() => {
     if (lastSubmit.current === submitCount) return;
     lastSubmit.current = submitCount;
-    if (errors.name || errors.servings || errors.description || errors.meal_type_ids) return;
+    if (errors.name || errors.servings || errors.recipe_url || errors.meal_types) return;
     const index = errors.ingredients?.findIndex?.((row) => !!row) ?? -1;
     const row = errors.ingredients?.[index];
     const field = editableFields.find((key) => row?.[key]);
@@ -93,17 +95,7 @@ export function IngredientManager({ units }: { units: UnitOption[] }) {
 
   function addIngredient() {
     setOriginal(null);
-    append(
-      {
-        name: "",
-        quantity: "",
-        unit: "",
-        preparation_note: "",
-        package_quantity: "",
-        package_unit: "",
-      },
-      { shouldFocus: false },
-    );
+    append({ name: "", quantity: "", unit: "", note: "" }, { shouldFocus: false });
     openRow(fields.length, "name");
   }
 
@@ -209,8 +201,13 @@ export function IngredientManager({ units }: { units: UnitOption[] }) {
               index={index}
               units={units}
               options={options}
+              catalog={ingredients}
               loading={loading}
-              catalogError={ingredients ? undefined : error?.message}
+              catalogError={
+                ingredients || !error
+                  ? undefined
+                  : t("meals.ingredient_manager.load_ingredients_error")
+              }
               active={activeIndex === index}
               adding={activeIndex === index && original === null}
               onToggle={() => toggleRow(index)}
@@ -270,6 +267,7 @@ function IngredientRow({
   index,
   units,
   options,
+  catalog,
   loading,
   catalogError,
   active,
@@ -281,8 +279,9 @@ function IngredientRow({
   summaryRef,
 }: {
   index: number;
-  units: UnitOption[];
+  units: UnitCatalog[];
   options: { value: string; label: string }[];
+  catalog: Ingredient[] | undefined;
   loading: boolean;
   catalogError?: string;
   active: boolean;
@@ -301,32 +300,25 @@ function IngredientRow({
     setValue,
     clearErrors,
     formState: { errors },
-  } = useFormContext<MealForm>();
+  } = useFormContext<MealFormValues>();
   const path = `ingredients.${index}` as const;
   useWatch({ control, name: path });
   const row = getValues(path);
-  const { name, ingredient_id: ingredientId, quantity, unit, preparation_note: note } = row;
+  const { name, ingredient_id: ingredientId, quantity, unit, note } = row;
   const rowErrors = errors.ingredients?.[index];
+  const ingredient = rowIngredient(row, catalog);
+  const packageName = ingredient?.package_name ?? null;
   const amount =
     quantity && unit && validQuantity(quantity)
-      ? `${formatRecipeQuantity(quantity, unit)} ${unitLabel(unit, parseQuantity(quantity))}`
+      ? formatRecipeAmount(quantity, unit, packageName)
       : "";
-  const selectedPackage = units.find((option) => option.code === unit)?.dimension === "package";
-  const packageSize =
-    row.package_quantity && row.package_unit && validQuantity(row.package_quantity)
-      ? `${t("recipe.of")} ${formatRecipeQuantity(row.package_quantity, row.package_unit)} ${unitLabel(row.package_unit, parseQuantity(row.package_quantity))}`
-      : "";
-  const clearContents = () => {
-    setValue(`ingredients.${index}.package_quantity`, "", { shouldDirty: true });
-    setValue(`ingredients.${index}.package_unit`, "", { shouldDirty: true });
-    clearErrors([`ingredients.${index}.package_quantity`, `ingredients.${index}.package_unit`]);
-  };
+  const clearServerErrors = () => clearErrors(path);
   const fieldId = useId();
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const isPickerOpen = active && pickerOpen;
-  const detailsOpen = detailsExpanded || !!(rowErrors?.package_quantity || rowErrors?.package_unit);
+  const detailsOpen = detailsExpanded || !!rowErrors?.note;
   const RowChevron = active ? ChevronDown : ChevronRight;
   return (
     <li className="min-w-0">
@@ -358,7 +350,7 @@ function IngredientRow({
             <span id={`${fieldId}-summary`} className="contents">
               {amount && (
                 <span className="wrap-anywhere text-label text-right tabular-nums text-muted-foreground">
-                  {amount} {packageSize}
+                  {amount}
                 </span>
               )}
               {note && (
@@ -422,13 +414,8 @@ function IngredientRow({
                   onCreate={(label) => ({ value: `new:${label.toLowerCase()}`, label })}
                   onValueChange={(option) => {
                     const selectedId =
-                      option && !option.value.startsWith("new:") ? Number(option.value) : undefined;
-                    if (
-                      (option?.label ?? "").trim().toLowerCase() !== name.trim().toLowerCase() ||
-                      selectedId !== ingredientId
-                    ) {
-                      clearContents();
-                    }
+                      option && !option.value.startsWith("new:") ? option.value : undefined;
+                    clearServerErrors();
                     setValue(`ingredients.${index}.ingredient_id`, selectedId, {
                       shouldDirty: true,
                     });
@@ -445,10 +432,8 @@ function IngredientRow({
                       const match = options.find(
                         (option) => option.label.toLowerCase() === normalized,
                       );
-                      const nextId = match ? Number(match.value) : undefined;
-                      if (normalized !== name.trim().toLowerCase() || nextId !== ingredientId) {
-                        clearContents();
-                      }
+                      const nextId = match?.value;
+                      if (normalized !== name.trim().toLowerCase()) clearServerErrors();
                       setValue(`ingredients.${index}.ingredient_id`, nextId, { shouldDirty: true });
                       field.onChange(value);
                     }}
@@ -491,7 +476,7 @@ function IngredientRow({
                 role="alert"
                 className="m-0 text-caption text-destructive"
               >
-                {t("meals.ingredient_manager.empty_name")}
+                {rowErrors.name.message || t("meals.ingredient_manager.empty_name")}
               </p>
             )}
           </div>
@@ -527,7 +512,8 @@ function IngredientRow({
                 role="alert"
                 className="m-0 text-caption wrap-anywhere text-pretty text-destructive"
               >
-                {t("meals.ingredient_manager.enter_quantity", { name })}
+                {rowErrors.quantity.message ||
+                  t("meals.ingredient_manager.enter_quantity", { name })}
               </p>
             )}
           </div>
@@ -539,22 +525,24 @@ function IngredientRow({
               control={control}
               name={`ingredients.${index}.unit`}
               rules={{
-                validate: (value, values) =>
-                  !values.ingredients[index]?.name.trim() || !!value.trim(),
+                validate: (value, values) => {
+                  const draft = values.ingredients[index];
+                  if (!draft?.name.trim()) return true;
+                  if (!value) return false;
+                  // The API measures in `package` only an ingredient with a package size.
+                  return (
+                    value !== "package" ||
+                    !!rowIngredient(draft, catalog)?.package_size ||
+                    t("field_errors.package_size_unknown")
+                  );
+                },
               }}
               render={({ field }) => (
                 <Select
                   value={field.value}
                   onValueChange={(value) => {
-                    if (value !== field.value) clearContents();
                     field.onChange(value);
-                    if (
-                      units.some(
-                        (option) => option.code === value && option.dimension === "package",
-                      )
-                    ) {
-                      setDetailsExpanded(true);
-                    }
+                    if (value === "package") setDetailsExpanded(true);
                   }}
                 >
                   <SelectTrigger
@@ -569,11 +557,13 @@ function IngredientRow({
                     <SelectValue placeholder={t("meals.ingredient_manager.unit_placeholder")} />
                   </SelectTrigger>
                   <SelectContent container={container}>
-                    {units.map((unit) => (
-                      <SelectItem key={unit.code} value={unit.code}>
-                        {unitLabel(unit.code)}
-                      </SelectItem>
-                    ))}
+                    {[...units]
+                      .sort((left, right) => left.position - right.position)
+                      .map((option) => (
+                        <SelectItem key={option.code} value={option.code}>
+                          {unitLabel(option.code, undefined, packageName)}
+                        </SelectItem>
+                      ))}
                   </SelectContent>
                 </Select>
               )}
@@ -584,10 +574,15 @@ function IngredientRow({
                 role="alert"
                 className="m-0 text-caption wrap-anywhere text-pretty text-destructive"
               >
-                {t("meals.ingredient_manager.choose_unit", { name })}
+                {rowErrors.unit.message || t("meals.ingredient_manager.choose_unit", { name })}
               </p>
             )}
           </div>
+          {unit === "package" && (
+            <div className="col-span-full min-w-0">
+              <PackageSize ingredient={ingredient} name={name} />
+            </div>
+          )}
           <Collapsible
             open={detailsOpen}
             onOpenChange={setDetailsExpanded}
@@ -604,38 +599,41 @@ function IngredientRow({
               forceMount
               className="grid min-w-0 gap-sm pb-xs data-[state=closed]:hidden"
             >
-              <Label className="text-label grid min-w-0 gap-xs">
-                {t("meals.ingredient_manager.preparation_note")}
-                <Input
-                  className="text-body h-11 md:text-body"
-                  {...register(`ingredients.${index}.preparation_note`)}
-                  placeholder={t("meals.ingredient_manager.note_optional")}
-                />
-              </Label>
-              {(selectedPackage || (active && !!ingredientId)) && (
-                <div className="flex min-w-0 flex-row flex-wrap items-center justify-between gap-x-sm gap-y-xs">
-                  {selectedPackage && (
-                    <RecipePackageFields
-                      key={`${ingredientId ?? name}:${unit}`}
-                      index={index}
-                      ingredientId={ingredientId}
-                      units={units}
-                      visible={active && detailsOpen}
-                      packageUnit={unit}
-                    />
-                  )}
-                  {active && ingredientId && (
-                    <Button asChild variant="link" className="text-label min-h-11 px-0">
-                      <Link to={`/ingredients/${ingredientId}/edit`} target="_blank" rel="noopener">
-                        {t("ingredients.form.edit_ingredient")}
-                        <span className="sr-only">
-                          {" "}
-                          {t("meals.ingredient_manager.opens_in_new_tab")}
-                        </span>
-                      </Link>
-                    </Button>
-                  )}
-                </div>
+              <div className="grid min-w-0 gap-xs">
+                <Label className="text-label grid min-w-0 gap-xs">
+                  {t("meals.ingredient_manager.preparation_note")}
+                  <Input
+                    className="text-body h-11 md:text-body"
+                    {...register(`ingredients.${index}.note`)}
+                    aria-invalid={!!rowErrors?.note}
+                    aria-describedby={rowErrors?.note ? `${fieldId}-note-error` : undefined}
+                    placeholder={t("meals.ingredient_manager.note_optional")}
+                  />
+                </Label>
+                {rowErrors?.note && (
+                  <span
+                    id={`${fieldId}-note-error`}
+                    role="alert"
+                    className="text-caption text-destructive"
+                  >
+                    {rowErrors.note.message}
+                  </span>
+                )}
+              </div>
+              {active && ingredientId && (
+                <Button
+                  asChild
+                  variant="link"
+                  className="text-label min-h-11 justify-self-start px-0"
+                >
+                  <Link to={`/ingredients/${ingredientId}/edit`} target="_blank" rel="noopener">
+                    {t("ingredients.form.edit_ingredient")}
+                    <span className="sr-only">
+                      {" "}
+                      {t("meals.ingredient_manager.opens_in_new_tab")}
+                    </span>
+                  </Link>
+                </Button>
               )}
             </CollapsibleContent>
           </Collapsible>
@@ -674,5 +672,23 @@ function IngredientRow({
         </div>
       </div>
     </li>
+  );
+}
+
+/** What one package of the row's ingredient holds, from the ingredient's buying fields. */
+function PackageSize({ ingredient, name }: { ingredient?: Ingredient; name: string }) {
+  const { t } = useI18n();
+  const { package_name, package_size, package_size_unit } = ingredient ?? {};
+  return (
+    <p className="m-0 text-caption text-muted-foreground">
+      {package_size && package_size_unit
+        ? t("recipe.package_size", {
+            package: unitLabel("package", 1, package_name),
+            size: formatAmount(package_size, package_size_unit),
+          })
+        : ingredient
+          ? t("recipe.no_package_size", { name: ingredient.name || name })
+          : t("recipe.new_package")}
+    </p>
   );
 }

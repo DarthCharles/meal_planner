@@ -2,12 +2,12 @@ import { Button } from "@darthcharles/greda";
 import { Controller, useFormContext } from "react-hook-form";
 
 import { useI18n } from "../../i18n";
-import type { MealForm } from "../../types";
+import type { MealFormValues } from "../../types";
 import { dayLabel, weekdays } from "./preferredDays";
 
 export function PreferredDaysField() {
   const { t } = useI18n();
-  const { control } = useFormContext<MealForm>();
+  const { control } = useFormContext<MealFormValues>();
   return (
     <Controller
       name="preferred_days"

@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 
+import type { Meal } from "@api/types";
+
 import { queryKeys } from "../../queryKeys";
-import type { Meal } from "../../types";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 
 export function useMealDialog() {
@@ -14,6 +15,6 @@ export function useMealDialog() {
       remember(meal);
       preview({ meal: meal.id, name: meal.name });
     },
-    openMealById: (id: number, name: string) => preview({ meal: id, name }),
+    openMealById: (id: string, name: string) => preview({ meal: id, name }),
   };
 }

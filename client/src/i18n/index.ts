@@ -29,6 +29,7 @@ const storageKey = "comal.locale";
 const listeners = new Set<() => void>();
 
 function initialLocale(): Locale {
+  if (typeof navigator === "undefined") return "en";
   try {
     const saved = localStorage.getItem(storageKey);
     if (saved === "en" || saved === "es") return saved;
@@ -69,16 +70,22 @@ export const t: Translate = (key, values = {}) => {
   });
 };
 
-export function unitLabel(code: string, count?: number) {
-  if (count === 1) {
-    const singularKey = `reference.single_units.${code}`;
-    if (lookup(catalogs.en, singularKey)) return t(singularKey as TranslationKey);
-  }
-  const key = `reference.units.${code}`;
-  return lookup(catalogs.en, key) ? t(key as TranslationKey) : code;
+/** A unit's name; `package` takes the ingredient's package name, such as cans, when known. */
+export function unitLabel(code: string, count?: number, packageName?: string | null) {
+  const [plural, single] =
+    code === "package" && packageName
+      ? [`reference.package_names.${packageName}`, `reference.single_package_names.${packageName}`]
+      : [`reference.units.${code}`, `reference.single_units.${code}`];
+  if (count === 1 && lookup(catalogs.en, single)) return t(single as TranslationKey);
+  return lookup(catalogs.en, plural) ? t(plural as TranslationKey) : code;
+}
+
+export function formatList(items: string[]) {
+  return new Intl.ListFormat(formatLocale(), { type: "conjunction" }).format(items);
 }
 
 function updateDocument() {
+  if (typeof document === "undefined") return;
   document.documentElement.lang = locale;
   document.title = t("app.title");
   document
@@ -115,11 +122,14 @@ export function useI18n() {
   return { locale: currentLocale, setLocale, t };
 }
 
-window.addEventListener("storage", (event) => {
-  if (event.key !== storageKey || event.storageArea !== localStorage) return;
-  // Read the latest preference: a background tab may receive older queued events.
-  // Applying a remote change must never persist it and echo it back to other tabs.
-  const saved = localStorage.getItem(storageKey);
-  if (saved === "en" || saved === "es") applyLocale(saved);
-});
+// Unit tests load this module without a browser.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== storageKey || event.storageArea !== localStorage) return;
+    // Read the latest preference: a background tab may receive older queued events.
+    // Applying a remote change must never persist it and echo it back to other tabs.
+    const saved = localStorage.getItem(storageKey);
+    if (saved === "en" || saved === "es") applyLocale(saved);
+  });
+}
 updateDocument();

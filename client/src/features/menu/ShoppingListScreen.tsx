@@ -9,12 +9,11 @@ export function ShoppingListScreen() {
   const { menuId } = useParams();
   const location = useLocation();
   const returnTo = location.state?.from === "/" ? "/" : "/saved-menus";
-  const id = Number(menuId);
   const { t } = useI18n();
   return (
     <section aria-labelledby="shopping-list-title" className="pb-xl">
       <Button asChild variant="link" className="mb-sm min-h-11 px-0">
-        <Link to={returnTo} state={{ selectedMenuId: Number(menuId) }}>
+        <Link to={returnTo} state={{ selectedMenuId: menuId }}>
           <ArrowLeft aria-hidden="true" className="mr-xs size-4" />
           {t("shopping_list.back")}
         </Link>
@@ -22,11 +21,7 @@ export function ShoppingListScreen() {
       <h2 id="shopping-list-title" className="mb-md font-display text-[32px] font-semibold">
         {t("shopping_list.title")}
       </h2>
-      {Number.isSafeInteger(id) && id > 0 ? (
-        <ShoppingListContent key={id} menuId={id} />
-      ) : (
-        <p role="alert">{t("shopping_list.invalid")}</p>
-      )}
+      {menuId && <ShoppingListContent key={menuId} menuId={menuId} />}
     </section>
   );
 }

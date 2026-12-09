@@ -1,23 +1,14 @@
+import type { WeekdayName } from "@api/types";
+
 import { t } from "../../i18n";
-import type { Weekday } from "../../types";
+import { dayLabel, weekdayNames } from "../../i18n/labels";
 
-export const weekdays = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-] as const;
+export { dayLabel };
+export const weekdays = weekdayNames;
+export const workweek: WeekdayName[] = weekdays.slice(0, 4);
+export const weekend: WeekdayName[] = weekdays.slice(4);
 
-export const workweek: Weekday[] = weekdays.slice(0, 4);
-export const weekend: Weekday[] = weekdays.slice(4);
-export const dayLabel = (day: string) => {
-  const name = day.toLowerCase() as Weekday;
-  return weekdays.includes(name) ? t(`reference.weekdays.${name}`) : day;
-};
-export function preferredDaysLabel(days: Weekday[]) {
+export function preferredDaysLabel(days: WeekdayName[]) {
   if (!days.length || days.length === 7) return t("meals.preferred_days.any_day");
   if (sameDays(days, workweek)) return t("meals.preferred_days.workweek");
   if (sameDays(days, weekend)) return t("meals.preferred_days.weekend");
@@ -26,6 +17,7 @@ export function preferredDaysLabel(days: Weekday[]) {
     .map(dayLabel)
     .join(", ");
 }
-export function sameDays(left: Weekday[], right: Weekday[]) {
+
+export function sameDays(left: WeekdayName[], right: WeekdayName[]) {
   return left.length === right.length && left.every((day) => right.includes(day));
 }

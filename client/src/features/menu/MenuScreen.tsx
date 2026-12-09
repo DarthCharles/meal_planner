@@ -4,15 +4,17 @@ import { Link } from "react-router";
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
 import { useMealDialog } from "../meals/useMealDialog";
+import { localDateKey } from "./menuDates";
 import { MenuHero } from "./MenuHero";
 import { MenuView } from "./MenuView";
 import { NextWeekPlan } from "./NextWeekPlan";
-import { useGenerateMenu, useMenuAssignmentStatus, useMenuHome } from "./queries";
+import { useHome, useMenuEditStatus, usePlanWeek } from "./queries";
 
 export function MenuScreen() {
   const { t } = useI18n();
   const { openMeal, openCreateMeal } = useMealDialog();
   const now = new Date();
+  const today = localDateKey(now);
   const {
     data: home,
     isPending: loading,
@@ -20,12 +22,10 @@ export function MenuScreen() {
     isFetching,
     fetchStatus,
     refetch,
-  } = useMenuHome(now);
-  const { mutate: generateMenu, isPending: generating, error: generationError } = useGenerateMenu();
+  } = useHome(today);
+  const { mutate: planWeek, isPending: generating, error: generationError } = usePlanWeek();
   const currentMenu = home?.current_menu;
-  const { isSaving, showMissingMenuNotice, setMissingMenuId } = useMenuAssignmentStatus(
-    currentMenu?.id,
-  );
+  const { isSaving, showMissingMenuNotice, setMissingMenuId } = useMenuEditStatus(currentMenu?.id);
   const canAddRecipe = !!home && !currentMenu && home.next_week_menu_id === null;
   const firstRecipe = canAddRecipe && home?.has_meals === false;
 
@@ -57,12 +57,7 @@ export function MenuScreen() {
       )}
       {home && currentMenu && (
         <>
-          <MenuHero
-            menu={currentMenu}
-            nextMealDate={home.next_meal_date}
-            now={now}
-            onOpenMeal={openMeal}
-          />
+          <MenuHero menu={currentMenu} now={now} onOpenMeal={openMeal} />
           <section aria-labelledby="current-week-title">
             <MenuView
               menu={currentMenu}
@@ -79,23 +74,8 @@ export function MenuScreen() {
               selectionEnabled={!isError && fetchStatus === "idle"}
               isSaving={isSaving}
               setMissingMenuId={setMissingMenuId}
-              homeDate={now}
-            >
-              {!!currentMenu.generation_notices?.length && (
-                <div className="mb-md">
-                  <Notice>
-                    <div className="min-w-0">
-                      <p className="m-0 font-semibold">{t("menu.notices.preference_fallback")}</p>
-                      <ul className="mt-xs mb-0 pl-lg">
-                        {currentMenu.generation_notices.map((notice, index) => (
-                          <li key={index}>{notice}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </Notice>
-                </div>
-              )}
-            </MenuView>
+              homeDate={today}
+            />
           </section>
         </>
       )}
@@ -109,7 +89,7 @@ export function MenuScreen() {
               {t("menu.hero.recipe_help")}
             </p>
           )}
-          {(canAddRecipe || home.has_saved_menus) && (
+          {(canAddRecipe || home.has_menus) && (
             <div className="mt-md flex flex-wrap gap-xs">
               {canAddRecipe && (
                 <Button
@@ -120,7 +100,7 @@ export function MenuScreen() {
                   {t(firstRecipe ? "menu.hero.add_first_recipe" : "menu.hero.add_recipe")}
                 </Button>
               )}
-              {home.has_saved_menus && (
+              {home.has_menus && (
                 <Button asChild variant="outline" className="min-h-11">
                   <Link to="/saved-menus">{t("menu.screen.browse_saved")}</Link>
                 </Button>
@@ -134,7 +114,10 @@ export function MenuScreen() {
           week={home.next_week}
           savedMenuId={home.next_week_menu_id}
           disabled={isFetching || isError}
-          generateMenu={generateMenu}
+          generateMenu={() => {
+            const menuId = home.next_week_menu_id;
+            planWeek(menuId ? { menuId, today } : { weekStart: home.next_week.week_start });
+          }}
           generating={generating}
           error={generationError}
         />

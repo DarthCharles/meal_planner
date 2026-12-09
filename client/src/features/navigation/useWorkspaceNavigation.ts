@@ -3,8 +3,21 @@ import { useCallback } from "react";
 import type { Location } from "react-router";
 import { useLocation, useNavigate } from "react-router";
 
+const uuid = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+const editorPath = new RegExp(`^/(meals|ingredients)/(new|${uuid}/edit)$`);
+const shoppingPath = new RegExp(`^/menus/(${uuid})/shopping-list$`);
+
+/** An API ID (a UUID) read from a URL, or `undefined`. */
+export function routeId(value: string | null | undefined) {
+  return value && new RegExp(`^${uuid}$`).test(value) ? value : undefined;
+}
+
+export function shoppingListMenuId(pathname: string) {
+  return pathname.match(shoppingPath)?.[1];
+}
+
 export function isEditorPath(pathname: string) {
-  return /^\/(meals|ingredients)\/(new|[1-9]\d*\/edit)$/.test(pathname);
+  return editorPath.test(pathname);
 }
 
 export function editorBackground(location: Location): Location | undefined {
@@ -41,14 +54,14 @@ export function useWorkspaceNavigation() {
       });
   }, [location, navigate]);
   const preview = useCallback(
-    (values: { ingredient?: number; meal?: number; name?: string }) => {
+    (values: { ingredient?: string; meal?: string; name?: string }) => {
       const params = new URLSearchParams(location.search);
       for (const key of ["ingredient", "meal", "previewName"]) params.delete(key);
       if (!values.ingredient) params.delete("ingredientName");
-      if (values.ingredient) params.set("ingredient", String(values.ingredient));
+      if (values.ingredient) params.set("ingredient", values.ingredient);
       if (values.ingredient && !values.meal && values.name)
         params.set("ingredientName", values.name);
-      if (values.meal) params.set("meal", String(values.meal));
+      if (values.meal) params.set("meal", values.meal);
       if (values.name) params.set("previewName", values.name);
       navigate(
         { pathname: location.pathname, search: params.toString() },

@@ -3,27 +3,24 @@ import { ShoppingBasket } from "@darthcharles/greda/icons";
 import { intlFormat } from "date-fns";
 import { Link } from "react-router";
 
+import type { Meal, Menu } from "@api/types";
+
 import { formatLocale, useI18n } from "../../i18n";
-import type { Meal, Menu } from "../../types";
 import { MealRow } from "../meals/MealRow";
-import { calendarDate, formatMenuDateRange, localDateKey, localWeekday } from "./menuDates";
+import { formatMenuDateRange, localDateKey } from "./menuDates";
 
 export function MenuHero({
   menu,
-  nextMealDate,
   now,
   onOpenMeal,
 }: {
   menu: Menu;
-  nextMealDate: string | null;
   now: Date;
   onOpenMeal: (meal: Meal) => void;
 }) {
   const { t } = useI18n();
   const todayDate = localDateKey(now);
-  const today = menu.days.find((day) => day.weekday.toLowerCase() === localWeekday(now));
-  const meals = today?.meals ?? [];
-  const nextDay = !meals.length && nextMealDate ? calendarDate(nextMealDate) : null;
+  const slots = menu.days.find((day) => day.date === todayDate)?.slots ?? [];
   const dateFormat: Intl.DateTimeFormatOptions = {
     weekday: "long",
     month: "short",
@@ -40,34 +37,25 @@ export function MenuHero({
           id="menu-hero-title"
           className="m-0 font-display text-[28px] leading-tight font-semibold tracking-[-.03em] text-balance tablet:text-[36px]"
         >
-          {t(meals.length ? "menu.hero.today" : "menu.hero.no_today")}
+          {t(slots.length ? "menu.hero.today" : "menu.hero.no_today")}
         </h2>
         <time dateTime={todayDate} className="mt-2xs block text-caption text-muted-foreground">
           {intlFormat(now, dateFormat, { locale: formatLocale() })}
         </time>
       </div>
-      {meals.length > 0 && (
+      {slots.length > 0 && (
         <ul className="m-0 grid min-w-0 list-none divide-y divide-border/30 p-0 tablet:col-span-2 tablet:row-start-2 wide:grid-cols-3 wide:divide-x wide:divide-y-0">
-          {meals.map((meal, index) => (
-            <li
-              key={meal.assignment_id ?? `${meal.id}-${index}`}
-              className="flex min-w-0 wide:px-sm wide:first:pl-0 wide:last:pr-0"
-            >
-              <MealRow meal={meal} onOpen={onOpenMeal} variant="hero" />
+          {slots.map((slot) => (
+            <li key={slot.id} className="flex min-w-0 wide:px-sm wide:first:pl-0 wide:last:pr-0">
+              <MealRow
+                meal={slot.meal}
+                mealType={slot.meal_type}
+                onOpen={onOpenMeal}
+                variant="hero"
+              />
             </li>
           ))}
         </ul>
-      )}
-      {nextDay && (
-        <p className="m-0 text-body text-secondary tablet:col-span-2 tablet:row-start-2">
-          {t("menu.hero.next_day", {
-            day: intlFormat(
-              nextDay,
-              { ...dateFormat, timeZone: "UTC" },
-              { locale: formatLocale() },
-            ),
-          })}
-        </p>
       )}
       <div className="grid min-w-0 justify-items-stretch gap-2xs text-center tablet:col-start-2 tablet:row-start-1 tablet:justify-self-end">
         <Button asChild variant="outline" className="h-auto min-h-11 whitespace-normal">

@@ -1,0 +1,150 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import { ApiError, NetworkError } from "../api";
+import { setLocale, t, type TranslationKey, unitLabel } from ".";
+import {
+  errorCodes,
+  errorMessage,
+  fieldErrorCodes,
+  fieldErrorMessage,
+  fieldErrorMessages,
+  mergeWarningMessage,
+  recipeWarningCodes,
+  recipeWarningMessage,
+} from "./apiMessages";
+import { en } from "./en";
+import { es } from "./es";
+
+afterEach(() => setLocale("en"));
+
+type Tree = { [key: string]: string | Tree };
+function leaves(tree: Tree, prefix = ""): [string, string][] {
+  return Object.entries(tree).flatMap(([key, value]) =>
+    typeof value === "string" ? [[`${prefix}${key}`, value]] : leaves(value, `${prefix}${key}.`),
+  );
+}
+
+describe("catalogs", () => {
+  it("give every English message a Spanish one with the same placeholders", () => {
+    const spanish = new Map(leaves(es as Tree));
+    const placeholders = (text: string) =>
+      [...text.matchAll(/%\{(\w+)\}/g)].map((m) => m[1]).sort();
+    for (const [key, text] of leaves(en as Tree)) {
+      expect(spanish.has(key), key).toBe(true);
+      expect(placeholders(spanish.get(key)!), key).toEqual(placeholders(text));
+    }
+  });
+
+  it.each(["en", "es"] as const)(
+    "word every error, field error, and warning code in %s",
+    (locale) => {
+      setLocale(locale);
+      for (const code of errorCodes) {
+        expect(t(`errors.${code}`, { count: 2 })).not.toMatch(/translation missing/);
+      }
+      for (const code of fieldErrorCodes) {
+        const count = code === "in" ? { min: 1, max: 100 } : 2;
+        expect(fieldErrorMessage({ code, count })).not.toMatch(/translation missing|%\{/);
+      }
+      for (const code of recipeWarningCodes) {
+        expect(t(`warnings.${code}` as TranslationKey)).not.toMatch(/translation missing/);
+      }
+    },
+  );
+
+  it("picks plural forms by language", () => {
+    expect(t("shopping_list.people", { count: 1 })).toBe("For 1 person");
+    expect(t("shopping_list.people", { count: 2 })).toBe("For 2 people");
+    setLocale("es");
+    expect(t("shopping_list.people", { count: 1 })).toBe("Para 1 persona");
+    expect(t("shopping_list.people", { count: 0 })).toBe("Para 0 personas");
+  });
+
+  it("names units in singular and plural", () => {
+    expect(unitLabel("teaspoon", 1)).toBe("teaspoon");
+    expect(unitLabel("teaspoon", 3)).toBe("teaspoons");
+    expect(unitLabel("package", 2, "box")).toBe("boxes");
+    setLocale("es");
+    expect(unitLabel("piece", 1)).toBe("pieza");
+    expect(unitLabel("package", 2, "bag")).toBe("bolsas");
+  });
+});
+
+describe("API messages", () => {
+  it("words a coded error, a network failure, and anything else", () => {
+    expect(errorMessage(new ApiError(404, "menu_not_found", {}, {}))).toBe(
+      "This menu no longer exists.",
+    );
+    expect(errorMessage(new NetworkError())).toBe("Could not connect. Please try again.");
+    expect(errorMessage(new Error("boom"))).toBe("Something went wrong. Please try again.");
+    expect(errorMessage(new ApiError(500, "something_new", {}, {}))).toBe(
+      "Something went wrong. Please try again.",
+    );
+  });
+
+  it("words insufficient_meals from its details", () => {
+    const error = new ApiError(
+      422,
+      "insufficient_meals",
+      {},
+      {
+        meal_types: ["breakfast", "dinner"],
+        available: 1,
+      },
+    );
+    expect(errorMessage(error)).toBe(
+      "Not enough recipes to plan the week: each day needs 2 different recipes for Breakfast and Dinner, and only 1 fit. Add more.",
+    );
+    const single = new ApiError(
+      422,
+      "insufficient_meals",
+      {},
+      {
+        meal_types: ["breakfast"],
+        available: 0,
+      },
+    );
+    expect(errorMessage(single)).toBe(
+      "Not enough recipes to plan the week. Add a recipe for Breakfast.",
+    );
+  });
+
+  it("words invalid_swap by its reason", () => {
+    const error = new ApiError(422, "invalid_swap", {}, { reason: "same_day" });
+    expect(errorMessage(error)).toBe("Swaps must be between different days.");
+  });
+
+  it("maps validation errors to fields", () => {
+    const error = new ApiError(
+      422,
+      "validation_failed",
+      { name: [{ code: "taken" }], servings: [{ code: "in", count: { min: 1, max: 100 } }] },
+      {},
+    );
+    expect(fieldErrorMessages(error)).toEqual({
+      name: "That name is already in use.",
+      servings: "Enter a whole number from 1 to 100.",
+    });
+    expect(fieldErrorMessages(new NetworkError())).toEqual({});
+  });
+
+  it("names the rows a recipe warning points at", () => {
+    const rowName = (row: number) => ["Onion", "Rice"][row];
+    const ingredientName = (id: string) => ({ a: "Onions", b: "Red onion" })[id];
+    expect(
+      recipeWarningMessage(
+        { code: "similar_ingredient_created", row: 0, ingredient_ids: ["a", "b"] },
+        rowName,
+        ingredientName,
+      ),
+    ).toBe(
+      "Onion was added as a new ingredient, but it looks like Onions and Red onion. If they are the same, merge them.",
+    );
+    expect(recipeWarningMessage({ code: "unlikely_amount", row: 1 }, rowName, ingredientName)).toBe(
+      "Check the amount of Rice; it is unusually large or small.",
+    );
+    expect(mergeWarningMessage({ code: "cannot_convert", meal_id: "m", row: 2 }, "Tacos")).toBe(
+      "Tacos, ingredient 3: shopping lists can’t count it in the unit you buy it in yet.",
+    );
+  });
+});

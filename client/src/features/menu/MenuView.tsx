@@ -3,14 +3,14 @@ import { type ReactNode, useRef, useState } from "react";
 import { Button } from "@darthcharles/greda";
 import { ArrowLeftRight } from "@darthcharles/greda/icons";
 
+import type { Meal, Menu, MenuDay, MenuSlot } from "@api/types";
+
 import { useDialog } from "../../components/dialog/useDialog";
 import { useI18n } from "../../i18n";
-import type { Meal, Menu, ScheduledMeal } from "../../types";
-import { weekdays } from "../meals/preferredDays";
 import { DayCard } from "./DayCard";
 import { EditMealPicker, editMealTitle, editSlotLabel } from "./EditMealPicker";
-import { findScheduledSlot } from "./mealSwaps";
-import { isCurrentMenu, localWeekday, menuDayDate } from "./menuDates";
+import { localDateKey } from "./menuDates";
+import { findSlot, type ScheduledSlot } from "./slots";
 
 export function MenuView({
   menu,
@@ -30,8 +30,8 @@ export function MenuView({
   onOpenMeal: (meal: Meal) => void;
   selectionEnabled?: boolean;
   isSaving?: boolean;
-  setMissingMenuId?: (menuId: number | undefined) => void;
-  homeDate?: Date;
+  setMissingMenuId?: (menuId: string | undefined) => void;
+  homeDate?: string;
 }) {
   if (loading)
     return (
@@ -74,27 +74,25 @@ function WeeklyMenu({
   onOpenMeal: (meal: Meal) => void;
   selectionEnabled: boolean;
   isSaving: boolean;
-  setMissingMenuId?: (menuId: number | undefined) => void;
-  homeDate?: Date;
+  setMissingMenuId?: (menuId: string | undefined) => void;
+  homeDate?: string;
 }) {
   const { t } = useI18n();
   const { openDialog } = useDialog();
   const [editing, setEditing] = useState(false);
-  const [savedEdit, setSavedEdit] = useState<{
-    swapped: boolean;
-    slot?: NonNullable<ReturnType<typeof findScheduledSlot>>;
-  }>();
+  const [savedEdit, setSavedEdit] = useState<{ swapped: boolean; slot?: ScheduledSlot }>();
   const editButton = useRef<HTMLButtonElement>(null);
   const canEdit = selectionEnabled && !isSaving;
-  const hasEditableSlot = menu.days.some((day) =>
-    day.meals.some((meal) => !!findScheduledSlot(menu, meal.assignment_id)),
-  );
+  const hasEditableSlot = menu.days.some((day) => day.slots.length > 0);
   const saveStatus = savedEdit?.swapped
     ? t("menu.swap.saved")
     : savedEdit?.slot
       ? t("menu.replace.saved_slot", {
-          ...editSlotLabel(savedEdit.slot),
-          name: savedEdit.slot.meal.name,
+          ...editSlotLabel({
+            weekday: savedEdit.slot.day.weekday,
+            meal_type: savedEdit.slot.slot.meal_type,
+          }),
+          name: savedEdit.slot.slot.meal.name,
         })
       : savedEdit && t("menu.replace.saved");
 
@@ -103,11 +101,9 @@ function WeeklyMenu({
     setEditing(false);
   }
 
-  function getEditControl(meal: ScheduledMeal) {
-    const assignmentId = meal.assignment_id;
-    if (!editing || assignmentId === undefined) return;
-    const slot = findScheduledSlot(menu, assignmentId);
-    if (!slot) return;
+  function getEditControl(day: MenuDay, menuSlot: MenuSlot) {
+    if (!editing) return;
+    const slot: ScheduledSlot = { day, slot: menuSlot };
     return {
       label: editMealTitle(slot),
       disabled: !canEdit,
@@ -122,14 +118,14 @@ function WeeklyMenu({
           content: ({ close, blockDismissal }) => (
             <EditMealPicker
               menuId={menu.id}
-              assignmentId={assignmentId}
+              slotId={menuSlot.id}
               initialSlot={slot}
-              homeDate={homeDate}
+              today={homeDate}
               close={close}
               blockDismissal={blockDismissal}
               setMissingMenuId={setMissingMenuId}
               onSaved={(confirmed, swapped) =>
-                setSavedEdit({ swapped, slot: findScheduledSlot(confirmed, assignmentId) })
+                setSavedEdit({ swapped, slot: findSlot(confirmed, menuSlot.id) })
               }
             />
           ),
@@ -138,11 +134,7 @@ function WeeklyMenu({
     };
   }
 
-  const now = new Date();
-  const today = isCurrentMenu(menu, now) ? localWeekday(now) : undefined;
-  const orderedDays = [...menu.days].sort(
-    (left, right) => weekdayIndex(left) - weekdayIndex(right),
-  );
+  const today = localDateKey(new Date());
   return (
     <>
       <div className="mb-sm flex items-center justify-between gap-xs">
@@ -169,14 +161,13 @@ function WeeklyMenu({
       <div
         className={`grid grid-cols-1 gap-md tablet:grid-cols-2 wide:grid-cols-3 ${editing ? "pb-[calc(8rem+env(safe-area-inset-bottom))] [&_button]:scroll-mb-[calc(8rem+env(safe-area-inset-bottom))]" : ""}`}
       >
-        {orderedDays.map((day) => (
+        {menu.days.map((day) => (
           <DayCard
             day={day}
-            date={menuDayDate(menu, day.weekday)}
             onOpenMeal={onOpenMeal}
-            getEditControl={getEditControl}
-            featured={day.weekday.toLowerCase() === today}
-            key={day.id}
+            getEditControl={(slot) => getEditControl(day, slot)}
+            featured={day.date === today}
+            key={day.date}
           />
         ))}
       </div>
@@ -216,8 +207,4 @@ function WeeklyMenu({
       )}
     </>
   );
-}
-
-function weekdayIndex(day: Menu["days"][number]) {
-  return weekdays.findIndex((weekday) => weekday === day.weekday.toLowerCase());
 }

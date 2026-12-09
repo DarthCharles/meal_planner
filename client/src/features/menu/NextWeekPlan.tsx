@@ -1,10 +1,12 @@
 import { Button } from "@darthcharles/greda";
 import { Link } from "react-router";
 
+import type { Week } from "@api/types";
+
 import { useDialog } from "../../components/dialog/useDialog";
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
-import type { Menu } from "../../types";
+import { errorMessage } from "../../i18n/apiMessages";
 import { formatMenuDateRange } from "./menuDates";
 
 export function NextWeekPlan({
@@ -15,10 +17,10 @@ export function NextWeekPlan({
   generating,
   error,
 }: {
-  week: Pick<Menu, "from" | "to">;
-  savedMenuId: number | null;
+  week: Week;
+  savedMenuId: string | null;
   disabled: boolean;
-  generateMenu: (weekStart: string) => void;
+  generateMenu: () => void;
   generating: boolean;
   error: Error | null;
 }) {
@@ -41,7 +43,7 @@ export function NextWeekPlan({
             className="min-h-11"
             onClick={() => {
               close();
-              generateMenu(week.from);
+              generateMenu();
             }}
           >
             {t("menu.next_week.replace")}
@@ -79,7 +81,7 @@ export function NextWeekPlan({
           disabled={disabled || generating}
           onClick={(event) => {
             if (hasSavedMenu) confirmReplacement(event.currentTarget);
-            else generateMenu(week.from);
+            else generateMenu();
           }}
         >
           {t(generating ? "menu.next_week.planning" : planLabel)}
@@ -87,7 +89,7 @@ export function NextWeekPlan({
       </div>
       {error && (
         <div className="tablet:col-span-2">
-          <Notice>{error.message}</Notice>
+          <Notice>{errorMessage(error)}</Notice>
         </div>
       )}
     </section>

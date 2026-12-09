@@ -10,12 +10,12 @@ import { IngredientUsage } from "../ingredients/IngredientUsage";
 import { MealDetailsContent } from "../meals/MealDetailsContent";
 import { useIngredients, useMeal } from "../meals/queries";
 import { IngredientMenuMeals } from "../menu/IngredientMenuMeals";
-import { isEditorPath, useWorkspaceNavigation } from "./useWorkspaceNavigation";
-
-function positiveId(value: string | null) {
-  const id = Number(value);
-  return Number.isSafeInteger(id) && id > 0 ? id : undefined;
-}
+import {
+  isEditorPath,
+  routeId,
+  shoppingListMenuId,
+  useWorkspaceNavigation,
+} from "./useWorkspaceNavigation";
 
 export function PreviewController() {
   const location = useLocation();
@@ -24,15 +24,13 @@ export function PreviewController() {
   const { openDialog, closeDialog } = useDialog();
   const { openEditor } = useWorkspaceNavigation();
   const opener = useRef<HTMLElement | null>(null);
-  const previousMeal = useRef<number>();
+  const previousMeal = useRef<string>();
   const params = new URLSearchParams(location.search);
-  const mealId = positiveId(params.get("meal"));
-  const ingredientId = positiveId(params.get("ingredient"));
-  const menuId = positiveId(
-    location.pathname.match(/^\/menus\/(\d+)\/shopping-list$/)?.[1] ?? null,
-  );
+  const mealId = routeId(params.get("meal"));
+  const ingredientId = routeId(params.get("ingredient"));
+  const menuId = shoppingListMenuId(location.pathname);
   const editing = isEditorPath(location.pathname);
-  const { data: meal } = useMeal(mealId ?? 0, { enabled: !!mealId && !editing });
+  const { data: meal } = useMeal(mealId ?? "", { enabled: !!mealId && !editing });
   const { data: ingredients } = useIngredients({ enabled: false });
   const ingredient = ingredients?.find((entry) => entry.id === ingredientId);
   const catalogItemRemoved =

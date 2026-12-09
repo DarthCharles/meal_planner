@@ -1,221 +1,182 @@
-import type { Locale } from "./i18n";
-import { getLocale, t } from "./i18n";
 import type {
-  IngredientCatalogEntry,
-  IngredientPayload,
-  IngredientShoppingProfile,
-  IngredientShoppingProfilePayload,
+  ApplicationError,
+  Home,
+  Ingredient,
   Meal,
-  MealAssignmentEntry,
-  MealPayload,
-  MealSwapAssignments,
-  MealTypeOption,
-  MeasurementReference,
+  MealTypeCatalog,
   Menu,
-  MenuHome,
   MenuSummary,
-  ReplacementCandidate,
-  SharedShoppingList,
-  ShoppingCategory,
-  ShoppingCheckPayload,
+  Settings,
+  ShoppingCategoryCatalog,
   ShoppingList,
-  UnitOption,
-} from "./types";
+  ShoppingListItemCheck,
+  ShoppingListPreview,
+  SlotOptions,
+  UnitCatalog,
+} from "@api/types";
 
-function errorFieldLabel(field: string) {
-  if (field.startsWith("references")) return t("measurements.title");
-  switch (field) {
-    case "mode":
-    case "shopping_unit":
-      return t("ingredients.shopping.title");
-    case "piece_weight":
-      return t("ingredients.shopping.piece_weight");
-    case "package_quantity":
-      return t("recipe.contents");
-    case "package_unit":
-      return t("recipe.contents_unit");
-    case "reference_quantity":
-    case "kind":
-    case "source":
-    case "approximate":
-      return t("measurements.title");
-    case "servings":
-      return t("recipe.servings");
-    case "people_count":
-      return t("shopping_list.people_label");
-    case "shopping_category":
-      return t("ingredients.form.shopping_category");
-    case "name":
-      return t("api.field_name");
-    case "description":
-      return t("api.field_description");
-    case "ingredients":
-      return t("api.field_ingredients");
-    case "preferred_days":
-      return t("api.field_preferred_days");
-    case "quantity":
-      return t("api.field_quantity");
-    case "unit":
-      return t("api.field_unit");
-    default:
-      return field;
-  }
-}
+import type {
+  IngredientPayload,
+  MealPayload,
+  MergeWarning,
+  RecipeWarning,
+  ReplacePayload,
+  SettingsPayload,
+  SwapPayload,
+} from "./types";
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:3000";
 
+export type FieldErrors = NonNullable<ApplicationError["fields"]>;
+export type FieldError = FieldErrors[string][number];
+
+/** A response with an `error` body, or a status without one (`code` is then `unknown`). */
 export class ApiError extends Error {
   constructor(
-    message: string,
     readonly status: number,
-    readonly code?: string,
+    readonly code: string,
+    readonly fields: FieldErrors = {},
+    readonly details: Record<string, unknown> = {},
   ) {
-    super(message);
+    super(code);
     this.name = "ApiError";
   }
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
+/** The request never reached the API or its response never arrived. */
+export class NetworkError extends Error {
+  constructor() {
+    super("network_error");
+    this.name = "NetworkError";
+  }
+}
+
+export function isApiError(error: unknown, ...codes: string[]): error is ApiError {
+  return error instanceof ApiError && (!codes.length || codes.includes(error.code));
+}
+
+type Envelope<T> = { data: T };
+export type Saved<T, W> = { data: T; warnings: W[] };
+
+async function send(path: string, options?: RequestInit) {
+  return fetch(`${API_URL}${path}`, {
     ...options,
-    headers: {
-      "Content-Type": "application/json",
-      "Accept-Language": getLocale(),
-      ...options?.headers,
-    },
+    headers: { "Content-Type": "application/json", ...options?.headers },
   }).catch((error: unknown) => {
     if (options?.signal?.aborted) throw error;
-    throw new Error(t("api.network_error"));
+    throw new NetworkError();
   });
+}
 
-  const body = await response.json().catch(() => ({}));
+async function parse<T>(response: Response): Promise<T> {
+  if (response.status === 204) return undefined as T;
+  const body = await response.json().catch(() => undefined);
   if (!response.ok) {
+    const error: Partial<ApplicationError> | undefined = body?.error;
     throw new ApiError(
-      typeof body?.errors === "string"
-        ? body.errors
-        : body?.errors && typeof body.errors === "object"
-          ? Object.entries(body.errors)
-              .map(
-                ([field, messages]) =>
-                  `${errorFieldLabel(field)}: ${Array.isArray(messages) ? messages.join(", ") : messages}`,
-              )
-              .join(". ")
-          : t("api.generic_error"),
       response.status,
-      typeof body?.code === "string" ? body.code : undefined,
+      typeof error?.code === "string" ? error.code : "unknown",
+      error?.fields ?? {},
+      error?.details ?? {},
     );
   }
+  return body as T;
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const body = await parse<Envelope<T> | undefined>(await send(path, options));
   return body?.data as T;
 }
 
-function sharedShoppingPath(menuId: number) {
-  return `/menus/${menuId}/shared_shopping_list`;
+async function requestWithWarnings<T, W>(path: string, options: RequestInit) {
+  const body = await parse<Saved<T, W>>(await send(path, options));
+  return { data: body.data, warnings: body.warnings ?? [] };
 }
 
+const json = (method: string, body?: unknown): RequestInit => ({
+  method,
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+export type ShoppingListRead =
+  { notModified: true } | { notModified: false; list: ShoppingList | null };
+
+/** The list's `ETag`: its version, marked when the list is stale. */
+export function shoppingListEtag(list: Pick<ShoppingList, "version" | "stale">) {
+  return `"${list.version}${list.stale ? "-stale" : ""}"`;
+}
+
+const shoppingListPath = (menuId: string) => `/menus/${menuId}/shopping_list`;
+
 export const api = {
-  updateMealAssignments: (id: number, assignments: MealSwapAssignments, locale: Locale) =>
-    request<Menu>(`/menus/${id}/meal_assignments`, {
-      method: "PATCH",
-      headers: { "Accept-Language": locale },
-      body: JSON.stringify({ assignments }),
-    }),
-  getReplacementCandidates: (
-    id: number,
-    assignmentId: number,
-    locale: Locale,
-    signal: AbortSignal,
-  ) =>
-    request<ReplacementCandidate[]>(
-      `/menus/${id}/meal_assignments/${assignmentId}/replacement_candidates`,
-      { headers: { "Accept-Language": locale }, signal },
-    ),
-  replaceWithUnusedMeal: (
-    id: number,
-    { assignment_id, expected_meal_id, meal_id }: MealAssignmentEntry,
-    locale: Locale,
-  ) =>
-    request<Menu>(`/menus/${id}/meal_assignments/${assignment_id}/replace_with_unused_meal`, {
-      method: "POST",
-      headers: { "Accept-Language": locale },
-      body: JSON.stringify({ expected_meal_id, meal_id }),
-    }),
-  updateMenuPeople: (id: number, people_count: number) =>
-    request<Menu>(`/menus/${id}`, { method: "PATCH", body: JSON.stringify({ people_count }) }),
+  getUnits: (signal?: AbortSignal) => request<UnitCatalog[]>("/units", { signal }),
+  getMealTypes: (signal?: AbortSignal) => request<MealTypeCatalog[]>("/meal_types", { signal }),
   getShoppingCategories: (signal?: AbortSignal) =>
-    request<ShoppingCategory[]>("/shopping_categories", { signal }),
-  getShoppingList: (id: number, signal?: AbortSignal) =>
-    request<ShoppingList>(`/menus/${id}/shopping_list`, { signal }),
-  async getSharedShoppingList(menuId: number, signal: AbortSignal) {
-    const list = await request<SharedShoppingList | null | undefined>(sharedShoppingPath(menuId), {
+    request<ShoppingCategoryCatalog[]>("/shopping_categories", { signal }),
+
+  getMeals: (signal?: AbortSignal) => request<Meal[]>("/meals", { signal }),
+  getMeal: (id: string, signal?: AbortSignal) => request<Meal>(`/meals/${id}`, { signal }),
+  createMeal: (meal: MealPayload) =>
+    requestWithWarnings<Meal, RecipeWarning>("/meals", json("POST", meal)),
+  updateMeal: (id: string, meal: MealPayload) =>
+    requestWithWarnings<Meal, RecipeWarning>(`/meals/${id}`, json("PUT", meal)),
+
+  getIngredients: (signal?: AbortSignal) => request<Ingredient[]>("/ingredients", { signal }),
+  createIngredient: (ingredient: IngredientPayload) =>
+    request<Ingredient>("/ingredients", json("POST", ingredient)),
+  updateIngredient: (id: string, ingredient: IngredientPayload) =>
+    request<Ingredient>(`/ingredients/${id}`, json("PATCH", ingredient)),
+  deleteIngredient: (id: string) => request<void>(`/ingredients/${id}`, json("DELETE")),
+  mergeIngredient: (id: string, intoId: string) =>
+    requestWithWarnings<Ingredient, MergeWarning>(
+      `/ingredients/${id}/merge`,
+      json("POST", { into_id: intoId }),
+    ),
+
+  getSettings: (signal?: AbortSignal) => request<Settings>("/settings", { signal }),
+  updateSettings: (settings: SettingsPayload) =>
+    request<Settings>("/settings", json("PATCH", settings)),
+
+  getHome: (date: string, signal?: AbortSignal) =>
+    request<Home>(`/home?date=${encodeURIComponent(date)}`, { signal }),
+  getMenus: (signal?: AbortSignal) => request<MenuSummary[]>("/menus", { signal }),
+  getMenu: (id: string, signal?: AbortSignal) => request<Menu>(`/menus/${id}`, { signal }),
+  createMenu: (weekStart: string) =>
+    request<Menu>("/menus", json("POST", { week_start: weekStart })),
+  regenerateMenu: (id: string, date: string) =>
+    request<Menu>(`/menus/${id}/regenerate`, json("POST", { date })),
+  updateMenuPeople: (id: string, peopleCount: number) =>
+    request<Menu>(`/menus/${id}`, json("PATCH", { people_count: peopleCount })),
+
+  getSlotOptions: (menuId: string, slotId: string, signal?: AbortSignal) =>
+    request<SlotOptions>(`/menus/${menuId}/slots/${slotId}/options`, { signal }),
+  replaceSlotMeal: (menuId: string, slotId: string, payload: ReplacePayload) =>
+    request<Menu>(`/menus/${menuId}/slots/${slotId}`, json("PATCH", payload)),
+  swapSlots: (menuId: string, payload: SwapPayload) =>
+    request<Menu>(`/menus/${menuId}/swaps`, json("POST", payload)),
+
+  getShoppingPreview: (menuId: string, signal?: AbortSignal) =>
+    request<ShoppingListPreview>(`/menus/${menuId}/shopping_preview`, { signal }),
+  async getShoppingList(
+    menuId: string,
+    cached: ShoppingList | null | undefined,
+    signal?: AbortSignal,
+  ): Promise<ShoppingListRead> {
+    const response = await send(shoppingListPath(menuId), {
       signal,
       cache: "no-store",
+      headers: cached ? { "If-None-Match": shoppingListEtag(cached) } : {},
     });
-    if (list === null || list?.menu_id === menuId) return list;
-    throw new Error(t("shopping_list.invalid_response"));
+    if (response.status === 304) return { notModified: true };
+    const body = await parse<Envelope<ShoppingList | null>>(response);
+    return { notModified: false, list: body.data };
   },
-  async startShopping(menuId: number) {
-    await request<unknown>(sharedShoppingPath(menuId), { method: "POST" });
-  },
-  async updateShoppingCheck(menuId: number, itemId: number, payload: ShoppingCheckPayload) {
-    await request<unknown>(`${sharedShoppingPath(menuId)}/items/${itemId}`, {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    });
-  },
-  getMenuHome: (date: string, locale: Locale, signal: AbortSignal) =>
-    request<MenuHome>(`/menus/home?date=${encodeURIComponent(date)}`, {
-      signal,
-      headers: { "Accept-Language": locale },
-    }),
-  getMenuSummaries: (signal: AbortSignal) => request<MenuSummary[]>("/menus/summaries", { signal }),
-  getMenu: (id: number, locale: Locale, signal: AbortSignal) =>
-    request<Menu>(`/menus/${id}`, { signal, headers: { "Accept-Language": locale } }),
-  getMeals: (signal?: AbortSignal) => request<Meal[]>("/meals", { signal }),
-  getMeal: (id: number, signal?: AbortSignal) => request<Meal>(`/meals/${id}`, { signal }),
-  getMealTypes: (signal?: AbortSignal) => request<MealTypeOption[]>("/meal_types", { signal }),
-  getUnits: (signal?: AbortSignal) => request<UnitOption[]>("/units", { signal }),
-  getIngredients: (signal?: AbortSignal) =>
-    request<IngredientCatalogEntry[]>("/ingredients", { signal }),
-  getIngredientShoppingProfile: (id: number, signal?: AbortSignal, locale: Locale = getLocale()) =>
-    request<IngredientShoppingProfile | null>(`/ingredients/${id}/shopping_profile`, {
-      signal,
-      headers: { "Accept-Language": locale },
-    }),
-  saveIngredientShoppingProfile: (id: number, profile: IngredientShoppingProfilePayload) =>
-    request<IngredientShoppingProfile>(`/ingredients/${id}/shopping_profile`, {
-      method: "PUT",
-      body: JSON.stringify(profile),
-    }),
-  clearIngredientShoppingProfile: (id: number) =>
-    request<boolean>(`/ingredients/${id}/shopping_profile`, { method: "DELETE" }),
-  getIngredientMeasurementReferences: (id: number, signal?: AbortSignal) =>
-    request<MeasurementReference[]>(`/ingredients/${id}/measurement_references`, { signal }),
-  saveIngredientMeasurementReferences: (id: number, references: MeasurementReference[]) =>
-    request<MeasurementReference[]>(`/ingredients/${id}/measurement_references`, {
-      method: "PUT",
-      body: JSON.stringify({ references }),
-    }),
-  createIngredient: (ingredient: IngredientPayload) =>
-    request<IngredientCatalogEntry>("/ingredients", {
-      method: "POST",
-      body: JSON.stringify(ingredient),
-    }),
-  updateIngredient: (id: number, ingredient: IngredientPayload) =>
-    request<IngredientCatalogEntry>(`/ingredients/${id}`, {
-      method: "PUT",
-      body: JSON.stringify(ingredient),
-    }),
-  deleteIngredient: (id: number) => request<boolean>(`/ingredients/${id}`, { method: "DELETE" }),
-  generateMenu: () =>
-    request<Menu>("/menus/generate", {
-      method: "POST",
-      body: JSON.stringify({}),
-    }),
-  createMeal: (meal: MealPayload) =>
-    request<Meal>("/meals", { method: "POST", body: JSON.stringify(meal) }),
-  updateMeal: (id: number, meal: MealPayload) =>
-    request<Meal>(`/meals/${id}`, {
-      method: "PUT",
-      body: JSON.stringify(meal),
-    }),
+  startShopping: (menuId: string) => request<ShoppingList>(shoppingListPath(menuId), json("POST")),
+  refreshShoppingList: (menuId: string) =>
+    request<ShoppingList>(`${shoppingListPath(menuId)}/refresh`, json("POST")),
+  checkShoppingItem: (menuId: string, itemId: string, checked: boolean) =>
+    request<ShoppingListItemCheck>(
+      `${shoppingListPath(menuId)}/items/${itemId}`,
+      json("PATCH", { checked }),
+    ),
 };

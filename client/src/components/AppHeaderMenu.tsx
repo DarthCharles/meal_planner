@@ -19,6 +19,7 @@ import {
   CookingPot,
   Menu as MenuIcon,
   Plus,
+  Users,
 } from "@darthcharles/greda/icons";
 import { NavLink, useLocation, useNavigate } from "react-router";
 
@@ -86,6 +87,7 @@ export function AppHeaderMenu() {
             ["/meals", t("navigation.my_meals"), CookingPot],
             ["/ingredients", t("navigation.my_ingredients"), Carrot],
             ["/saved-menus", t("navigation.saved_menus"), Archive],
+            ["/settings", t("navigation.settings"), Users],
           ] as const
         ).map(([destination, label, Icon]) => (
           <Fragment key={destination}>

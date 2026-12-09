@@ -3,46 +3,38 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button, Input, Label, RadioGroup, RadioGroupItem } from "@darthcharles/greda";
 import { Dices, X } from "@darthcharles/greda/icons";
 
-import { ApiError } from "../../api";
+import type { Menu, SlotSwap } from "@api/types";
+
+import { isApiError } from "../../api";
 import { Notice } from "../../components/Notice";
 import { getLocale, t, useI18n } from "../../i18n";
-import type { MealSwapAssignments, Menu } from "../../types";
-import { mealTypeLabel, mealTypeOrder } from "../meals/mealTypes";
+import { errorMessage } from "../../i18n/apiMessages";
+import { mealTypeLabel } from "../meals/mealTypes";
 import { dayLabel } from "../meals/preferredDays";
-import { findScheduledSlot, mealSwapAssignments } from "./mealSwaps";
-import {
-  isAssignmentConflict,
-  useMealAssignmentSave,
-  useReplacementCandidates,
-  useReplacementMenu,
-} from "./queries";
+import { slotConflictCodes, useEditedMenu, useSlotChange, useSlotOptions } from "./queries";
+import { findSlot, type ScheduledSlot } from "./slots";
 
-type ScheduledSlot = NonNullable<ReturnType<typeof findScheduledSlot>>;
-type MealOption = {
-  key: string;
-  mealId: number;
-  name: string;
-  swap?: { slot: ScheduledSlot; assignments: MealSwapAssignments };
-};
+type MealOption = { key: string; mealId: string; name: string; swap?: SlotSwap };
 
 type MealChoice = {
   key: string;
-  expectedMealId: number;
-  expectedPartnerMealId?: number;
+  expectedMealId: string;
+  expectedPartnerMealId?: string;
 };
 
-export function editSlotLabel({ day, type }: ScheduledSlot) {
-  const weekday = dayLabel(day.weekday);
+export function editSlotLabel({ weekday, meal_type }: { weekday: string; meal_type: string }) {
+  const day = dayLabel(weekday);
   return {
-    day: getLocale() === "es" ? weekday.toLowerCase() : weekday,
-    type: mealTypeOrder.some((standardType) => standardType === type)
-      ? mealTypeLabel(type).toLowerCase()
-      : type,
+    day: getLocale() === "es" ? day.toLowerCase() : day,
+    type: mealTypeLabel(meal_type).toLowerCase(),
   };
 }
 
-export function editMealTitle(slot: ScheduledSlot) {
-  return t("menu.edit.meal_title", editSlotLabel(slot));
+export function editMealTitle({ day, slot }: ScheduledSlot) {
+  return t(
+    "menu.edit.meal_title",
+    editSlotLabel({ weekday: day.weekday, meal_type: slot.meal_type }),
+  );
 }
 
 function searchKey(value: string, locale: string) {
@@ -54,21 +46,21 @@ function searchKey(value: string, locale: string) {
 
 export function EditMealPicker({
   menuId,
-  assignmentId,
+  slotId,
   initialSlot,
-  homeDate,
+  today,
   close,
   blockDismissal,
   setMissingMenuId,
   onSaved,
 }: {
-  menuId: number;
-  assignmentId: number;
+  menuId: string;
+  slotId: string;
   initialSlot: ScheduledSlot;
-  homeDate?: Date;
+  today?: string;
   close: () => void;
   blockDismissal: (blocked: boolean) => void;
-  setMissingMenuId?: (menuId: number | undefined) => void;
+  setMissingMenuId?: (menuId: string | undefined) => void;
   onSaved: (menu: Menu, swapped: boolean) => void;
 }) {
   const { locale, t } = useI18n();
@@ -83,86 +75,68 @@ export function EditMealPicker({
     isFetching: fetchingMenu,
     fetchStatus,
     refetch: reloadMenu,
-  } = useReplacementMenu(menuId, homeDate);
+  } = useEditedMenu(menuId, today);
   const {
     mutateAsync,
     isPending: saving,
     error: saveError,
     reset,
     isLocked,
-  } = useMealAssignmentSave(menuId, setMissingMenuId);
+  } = useSlotChange(menuId, setMissingMenuId);
   const [search, setSearch] = useState("");
   const [choice, setChoice] = useState<MealChoice>();
   const [choiceChanged, setChoiceChanged] = useState(false);
-  const slot = menu && findScheduledSlot(menu, assignmentId);
-  const current =
-    slot &&
-    slot.day.id === initialSlot.day.id &&
-    slot.meal.meal_type_id === initialSlot.meal.meal_type_id
-      ? slot
-      : undefined;
+  const found = menu ? findSlot(menu, slotId) : undefined;
+  const current = found && found.day.weekday === initialSlot.day.weekday ? found : undefined;
   const ready = !!current && !menuFailed && fetchStatus === "idle";
   const {
-    data: candidates,
-    isPending: loadingCandidates,
-    isFetching: checkingCandidates,
-    isError: candidatesFailed,
-    error: candidateError,
-    refetch: reloadCandidates,
-  } = useReplacementCandidates(menuId, assignmentId, ready);
+    data: slotOptions,
+    isPending: loadingOptions,
+    isFetching: checkingOptions,
+    isError: optionsFailed,
+    error: optionsError,
+    refetch: reloadOptions,
+  } = useSlotOptions(menuId, slotId, ready);
   const missingMenu =
     menu === null ||
-    (menuError instanceof ApiError && menuError.status === 404) ||
-    (saveError instanceof ApiError && saveError.code === "menu_not_found") ||
-    (candidateError instanceof ApiError && candidateError.code === "menu_not_found");
+    isApiError(menuError, "menu_not_found") ||
+    isApiError(saveError, "menu_not_found") ||
+    isApiError(optionsError, "menu_not_found");
   const missingSlot =
     (!!menu && !menuFailed && !current) ||
-    (candidateError instanceof ApiError && candidateError.code === "assignment_not_found");
-  const scheduledMeals = menu?.days.flatMap((day) => day.meals) ?? [];
-  const scheduledIds = new Set(scheduledMeals.map((meal) => meal.id));
-  const swaps: MealOption[] = [];
-  if (menu && current) {
-    for (const meal of scheduledMeals) {
-      const partner = findScheduledSlot(menu, meal.assignment_id);
-      if (!partner || meal.assignment_id === undefined) continue;
-      const assignments = mealSwapAssignments(menu, assignmentId, meal.assignment_id);
-      if (assignments) {
-        swaps.push({
-          key: `swap-${meal.assignment_id}`,
-          mealId: meal.id,
-          name: meal.name,
-          swap: { slot: partner, assignments },
-        });
-      }
-    }
-  }
-  const unused: MealOption[] = candidatesFailed
-    ? []
-    : (candidates ?? [])
-        .filter((recipe) => !scheduledIds.has(recipe.id))
-        .map((recipe) => ({ key: `recipe-${recipe.id}`, mealId: recipe.id, name: recipe.name }));
+    isApiError(optionsError, "slot_not_found") ||
+    isApiError(saveError, "slot_not_found");
+  const usable = !optionsFailed && !checkingOptions && slotOptions?.slot_id === slotId;
+  const unused: MealOption[] = usable
+    ? slotOptions.replacements.map((meal) => ({
+        key: `meal-${meal.id}`,
+        mealId: meal.id,
+        name: meal.name,
+      }))
+    : [];
+  const swaps: MealOption[] = usable
+    ? slotOptions.swaps.map((swap) => ({
+        key: `swap-${swap.slot_id}`,
+        mealId: swap.meal.id,
+        name: swap.meal.name,
+        swap,
+      }))
+    : [];
   const options = [...unused, ...swaps];
   const searchTerm = searchKey(search.trim(), locale);
   const matches = options.filter((option) => searchKey(option.name, locale).includes(searchTerm));
-  const canPick = ready && !missingMenu && !missingSlot && !saving;
-  const canReplace = canPick && !candidatesFailed && !loadingCandidates && !checkingCandidates;
-  const firstAvailable = matches.find((option) => option.swap || canReplace);
+  const canPick = ready && !missingMenu && !missingSlot && !saving && usable;
+  const firstAvailable = canPick ? matches[0] : undefined;
   const showSearch = !missingMenu && !missingSlot && !menuFailed && options.length > 0;
   const selected =
-    choice && choice.expectedMealId === current?.meal.id
+    choice && choice.expectedMealId === current?.slot.meal.id
       ? options.find(
           (option) =>
-            option.key === choice.key &&
-            option.swap?.assignments[1].expected_meal_id === choice.expectedPartnerMealId,
+            option.key === choice.key && option.swap?.meal.id === choice.expectedPartnerMealId,
         )
       : undefined;
-  const canConfirm = !!selected && (selected.swap ? canPick : canReplace);
-  if (
-    choice &&
-    canPick &&
-    !selected &&
-    (choice.expectedPartnerMealId !== undefined || canReplace)
-  ) {
+  const canConfirm = !!selected && canPick;
+  if (choice && canPick && !selected) {
     setChoice(undefined);
     setChoiceChanged(true);
   }
@@ -174,18 +148,18 @@ export function EditMealPicker({
   }, [choice, searchId]);
 
   function choose(option: MealOption) {
-    if (!current || !(option.swap ? canPick : canReplace)) return;
+    if (!current || !canPick) return;
     setChoice({
       key: option.key,
-      expectedMealId: current.meal.id,
-      expectedPartnerMealId: option.swap?.assignments[1].expected_meal_id,
+      expectedMealId: current.slot.meal.id,
+      expectedPartnerMealId: option.swap?.meal.id,
     });
     setChoiceChanged(false);
     reset();
   }
 
   function rollMeal() {
-    if (!current || !canReplace || isLocked()) return;
+    if (!current || !canPick || isLocked()) return;
     const pool =
       unused.length > 1 ? unused.filter((option) => option.key !== selected?.key) : unused;
     const option = pool[Math.floor(Math.random() * pool.length)];
@@ -197,42 +171,39 @@ export function EditMealPicker({
 
   async function saveMeal() {
     if (!choice || !selected || !canConfirm || isLocked()) return;
-    const variables = selected.swap
-      ? { menuId, locale, assignments: selected.swap.assignments }
-      : {
-          menuId,
-          locale,
-          unusedMeal: {
-            assignment_id: assignmentId,
-            expected_meal_id: choice.expectedMealId,
-            meal_id: selected.mealId,
+    const change = selected.swap
+      ? {
+          kind: "swap" as const,
+          payload: {
+            a: { slot_id: slotId, expected_meal_id: choice.expectedMealId },
+            b: { slot_id: selected.swap.slot_id, expected_meal_id: selected.swap.meal.id },
           },
+        }
+      : {
+          kind: "replace" as const,
+          slotId,
+          payload: { expected_meal_id: choice.expectedMealId, meal_id: selected.mealId },
         };
     blockDismissal(true);
     try {
-      const confirmed = await mutateAsync(variables);
+      const confirmed = await mutateAsync(change);
       onSaved(confirmed, !!selected.swap);
       close();
     } catch (error) {
-      if (isAssignmentConflict(error)) setChoice(undefined);
+      if (isApiError(error, ...slotConflictCodes)) setChoice(undefined);
     } finally {
       blockDismissal(false);
     }
   }
 
-  const saveErrorMessage =
-    saveError instanceof ApiError && saveError.code === "meal_already_scheduled"
-      ? t("menu.replace.meal_already_scheduled")
-      : isAssignmentConflict(saveError)
-        ? t("menu.replace.schedule_changed")
-        : saveError?.message || t(selected?.swap ? "menu.swap.failed" : "menu.replace.failed");
-  const swapSlot = selected?.swap?.slot;
+  const saveErrorMessage = errorMessage(saveError);
+  const swapSlot = selected?.swap;
   const choosingSwap = choice?.expectedPartnerMealId !== undefined;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-xs">
       <p className="m-0 shrink-0 text-caption text-muted-foreground wrap-anywhere">
-        {t("menu.replace.current", { name: (current ?? initialSlot).meal.name })}
+        {t("menu.replace.current", { name: (current ?? initialSlot).slot.meal.name })}
       </p>
       {showSearch && (
         <div className="flex shrink-0 items-center gap-xs">
@@ -278,7 +249,7 @@ export function EditMealPicker({
               type="button"
               variant="outline"
               className="h-11 w-11 shrink-0 px-0 desktop:w-auto desktop:px-sm"
-              disabled={!canReplace && !saving}
+              disabled={!canPick && !saving}
               aria-disabled={saving || undefined}
               aria-label={t("menu.replace.lucky")}
               aria-description={t("menu.replace.lucky_description")}
@@ -314,20 +285,20 @@ export function EditMealPicker({
           </p>
         ) : (
           <>
-            {candidatesFailed && (
+            {optionsFailed && (
               <div className="mb-xs space-y-xs">
-                <Notice>{t("menu.replace.candidates_failed")}</Notice>
+                <Notice>{errorMessage(optionsError)}</Notice>
                 <Button
                   variant="outline"
                   className="min-h-11"
-                  disabled={checkingCandidates || saving}
-                  onClick={() => void reloadCandidates()}
+                  disabled={checkingOptions || saving}
+                  onClick={() => void reloadOptions()}
                 >
-                  {t(checkingCandidates ? "menu.screen.retrying" : "common.try_again")}
+                  {t(checkingOptions ? "menu.screen.retrying" : "common.try_again")}
                 </Button>
               </div>
             )}
-            {loadingCandidates && (
+            {loadingOptions && !optionsFailed && (
               <p className="m-0 text-caption text-muted-foreground" role="status">
                 {t("menu.replace.loading")}
               </p>
@@ -357,7 +328,7 @@ export function EditMealPicker({
                         {option.name}
                         {option.swap && (
                           <span className="block text-caption text-muted-foreground">
-                            {t("menu.swap.scheduled", editSlotLabel(option.swap.slot))}
+                            {t("menu.swap.scheduled", editSlotLabel(option.swap))}
                           </span>
                         )}
                       </span>
@@ -365,14 +336,14 @@ export function EditMealPicker({
                         ref={option === firstAvailable ? firstMatch : undefined}
                         id={id}
                         value={option.key}
-                        disabled={!option.swap && !canReplace}
+                        disabled={!canPick}
                         className="shrink-0"
                       />
                     </Label>
                   );
                 })}
               </RadioGroup>
-            ) : options.length > 0 && !loadingCandidates ? (
+            ) : options.length > 0 ? (
               <p
                 ref={noMatch}
                 tabIndex={-1}
@@ -381,7 +352,7 @@ export function EditMealPicker({
               >
                 {t("menu.replace.no_match")}
               </p>
-            ) : !loadingCandidates && !candidatesFailed ? (
+            ) : usable ? (
               <p className="m-0 text-body text-muted-foreground" role="status">
                 {t("menu.edit.no_options")}
               </p>
@@ -405,8 +376,14 @@ export function EditMealPicker({
                 ? t("menu.swap.prompt", {
                     name: selected.name,
                     from: t("menu.swap.slot", editSlotLabel(swapSlot)),
-                    current: current.meal.name,
-                    to: t("menu.swap.slot", editSlotLabel(current)),
+                    current: current.slot.meal.name,
+                    to: t(
+                      "menu.swap.slot",
+                      editSlotLabel({
+                        weekday: current.day.weekday,
+                        meal_type: current.slot.meal_type,
+                      }),
+                    ),
                   })
                 : t("menu.replace.selected", { name: selected.name })}
             </p>

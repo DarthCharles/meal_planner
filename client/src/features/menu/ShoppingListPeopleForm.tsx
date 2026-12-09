@@ -6,6 +6,7 @@ import { RefreshCw } from "@darthcharles/greda/icons";
 import { useForm } from "react-hook-form";
 
 import { useI18n } from "../../i18n";
+import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
 import { useUpdateMenuPeople } from "./queries";
 
 export function ShoppingListPeopleForm({
@@ -15,7 +16,7 @@ export function ShoppingListPeopleForm({
   refreshing,
   children,
 }: {
-  menuId: number;
+  menuId: string;
   initialPeople: number;
   currentPeople?: number;
   refreshing: boolean;
@@ -60,13 +61,13 @@ export function ShoppingListPeopleForm({
             id={inputId}
             type="number"
             min="1"
-            max={Number.MAX_SAFE_INTEGER}
+            max="100"
             step="1"
             className="w-28 text-center"
             disabled={isPending || refreshing}
             {...register("people", {
               valueAsNumber: true,
-              validate: (value) => Number.isSafeInteger(value) && value > 0,
+              validate: (value) => Number.isInteger(value) && value >= 1 && value <= 100,
               onChange: resetMutation,
             })}
             aria-invalid={!!errors.people || !!error}
@@ -76,7 +77,9 @@ export function ShoppingListPeopleForm({
       </div>
       {(errors.people || error) && (
         <p id={errorId} role="alert" className="mt-xs text-sm text-destructive">
-          {errors.people ? t("shopping_list.people_invalid") : error?.message}
+          {errors.people
+            ? t("shopping_list.people_invalid")
+            : (fieldErrorMessages(error).people_count ?? errorMessage(error))}
         </p>
       )}
       {isSuccess && (

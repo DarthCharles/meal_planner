@@ -12,6 +12,7 @@ import { ShoppingListScreen } from "./features/menu/ShoppingListScreen";
 import { EditorScreen } from "./features/navigation/EditorScreen";
 import { PreviewController } from "./features/navigation/PreviewController";
 import { editorBackground } from "./features/navigation/useWorkspaceNavigation";
+import { SettingsScreen } from "./features/settings/SettingsScreen";
 import { useI18n } from "./i18n";
 
 function PageLayout() {
@@ -61,6 +62,7 @@ function App() {
               <Route path="/ingredients" element={<IngredientsScreen />} />
               <Route path="/menus/:menuId/shopping-list" element={<ShoppingListScreen />} />
               <Route path="/saved-menus" element={<SavedMenusScreen />} />
+              <Route path="/settings" element={<SettingsScreen />} />
               <Route
                 path="/meals/new"
                 element={<EditorScreen key="new-meal" kind="meal" create />}

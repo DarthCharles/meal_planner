@@ -4,13 +4,25 @@ import { Button } from "@darthcharles/greda";
 import { ArrowLeft } from "@darthcharles/greda/icons";
 import { useBlocker, useLocation, useNavigate, useParams } from "react-router";
 
+import type { Ingredient, Meal } from "@api/types";
+
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
+import { errorMessage } from "../../i18n/apiMessages";
+import type { MergeWarning, RecipeWarning } from "../../types";
 import { IngredientForm } from "../ingredients/IngredientForm";
+import { MergeWarnings } from "../ingredients/MergeWarnings";
 import { MealDialogContent } from "../meals/MealDialogContent";
 import { useIngredients, useMeal } from "../meals/queries";
+import { RecipeWarnings } from "../meals/RecipeWarnings";
 import { EditorDraftContext } from "./EditorDraftContext";
-import { useWorkspaceNavigation } from "./useWorkspaceNavigation";
+import { routeId, useWorkspaceNavigation } from "./useWorkspaceNavigation";
+
+/** What a save leaves for the editor to show after it reopens on the saved record. */
+type SaveResult =
+  | { kind: "recipe"; warnings: RecipeWarning[] }
+  | { kind: "merge"; source: string; warnings: MergeWarning[] };
+type SaveNotice = SaveResult & { key: number };
 
 export function EditorScreen({
   kind,
@@ -57,21 +69,36 @@ export function EditorScreen({
     drafts.current.clear();
     finishEditor();
   };
-  const numericId = Number(id);
-  const valid = create || (Number.isSafeInteger(numericId) && numericId > 0);
+  const notice = location.state?.saveNotice as SaveNotice | undefined;
+  /** Reopens the editor on a saved record, showing what its save reported. */
+  const reopen = (path: string, saveNotice: SaveResult) => {
+    drafts.current.clear();
+    navigate(path, {
+      replace: true,
+      state: { ...location.state, saveNotice: { ...saveNotice, key: Date.now() } },
+    });
+  };
+  const savedMeal = (savedRecord: Meal, warnings: RecipeWarning[]) => {
+    if (!warnings.length) saved();
+    else reopen(`/meals/${savedRecord.id}/edit`, { kind: "recipe", warnings });
+  };
+  const merged = (target: Ingredient, source: string, warnings: MergeWarning[]) =>
+    reopen(`/ingredients/${target.id}/edit`, { kind: "merge", source, warnings });
+  const recordId = routeId(id) ?? "";
+  const valid = create || !!recordId;
   const {
     data: meal,
     isPending: loadingMeal,
     error: mealError,
     refetch: retryMeal,
-  } = useMeal(numericId, { enabled: valid && !create && kind === "meal" });
+  } = useMeal(recordId, { enabled: valid && !create && kind === "meal" });
   const {
     data: ingredients,
     isPending: loadingIngredients,
     error: ingredientsError,
     refetch: retryIngredients,
   } = useIngredients({ enabled: valid && !create && kind === "ingredient" });
-  const ingredient = ingredients?.find((entry) => entry.id === numericId);
+  const ingredient = ingredients?.find((entry) => entry.id === recordId);
   const loading = valid && !create && (kind === "meal" ? loadingMeal : loadingIngredients);
   const error = create ? null : kind === "meal" ? mealError : ingredientsError;
   const blockingError = !!error && !(kind === "meal" ? meal : ingredient);
@@ -122,7 +149,7 @@ export function EditorScreen({
       )}
       {error && (
         <div className="mb-md space-y-sm">
-          <Notice>{error.message}</Notice>
+          <Notice>{errorMessage(error)}</Notice>
           <Button
             variant="outline"
             onClick={() => void (kind === "meal" ? retryMeal() : retryIngredients())}
@@ -132,19 +159,32 @@ export function EditorScreen({
         </div>
       )}
       {missing && <Notice>{t("editor.missing")}</Notice>}
+      {!loading && !missing && notice?.kind === "recipe" && meal && (
+        <RecipeWarnings meal={meal} warnings={notice.warnings} onDone={saved} />
+      )}
+      {!loading && !missing && notice?.kind === "merge" && ingredient && (
+        <MergeWarnings
+          ingredient={ingredient}
+          source={notice.source}
+          warnings={notice.warnings}
+          onDone={saved}
+        />
+      )}
       <EditorDraftContext.Provider value={registerDraft}>
         {!loading &&
           !blockingError &&
           !missing &&
           (kind === "meal" ? (
             <MealDialogContent
+              key={notice?.key}
               initialMeal={create ? null : meal!}
               onClose={finishEditor}
-              onSaved={saved}
+              onSaved={savedMeal}
             />
           ) : (
             <IngredientForm
-              key={ingredient?.id ?? "new"}
+              key={`${ingredient?.id ?? "new"}:${notice?.key ?? ""}`}
+              onMerged={merged}
               onCreated={(entry) => {
                 drafts.current.clear();
                 navigate(`/ingredients/${entry.id}/edit`, { replace: true, state: location.state });

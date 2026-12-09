@@ -4,6 +4,7 @@ import { CollectionHeader } from "../../components/CollectionHeader";
 import { Notice } from "../../components/Notice";
 import { demoMeals } from "../../demoData";
 import { useI18n } from "../../i18n";
+import { errorMessage } from "../../i18n/apiMessages";
 import { MealsSkeleton } from "./MealsSkeleton";
 import { MealsView } from "./MealsView";
 import { useMeals } from "./queries";
@@ -20,7 +21,7 @@ export function MealsScreen() {
     isFetching,
     refetch,
   } = useMeals();
-  const error = isError && !meals ? t("common.demo_mode") : mealsError?.message;
+  const error = isError && !meals ? t("common.demo_mode") : mealsError && errorMessage(mealsError);
   return (
     <>
       {error && (

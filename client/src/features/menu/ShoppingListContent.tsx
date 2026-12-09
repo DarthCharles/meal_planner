@@ -1,15 +1,16 @@
-import { useEffect } from "react";
-
 import { Button } from "@darthcharles/greda";
 
-import { ApiError } from "../../api";
+import type { MealReference } from "@api/types";
+
+import { isApiError } from "../../api";
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
-import { useSharedShoppingFlow, useShoppingList } from "./queries";
+import { errorMessage } from "../../i18n/apiMessages";
+import { useSharedShoppingFlow, useShoppingPreview } from "./queries";
 import { ShoppingListPeopleForm } from "./ShoppingListPeopleForm";
 import { ShoppingReceipt } from "./ShoppingReceipt";
 
-export function ShoppingListContent({ menuId }: { menuId: number }) {
+export function ShoppingListContent({ menuId }: { menuId: string }) {
   const { t } = useI18n();
   const {
     list,
@@ -20,6 +21,9 @@ export function ShoppingListContent({ menuId }: { menuId: number }) {
     start,
     startError,
     isStarting,
+    refresh,
+    refreshError,
+    isRefreshing,
     checks,
     changeCheck,
     purchaseChanged,
@@ -30,10 +34,10 @@ export function ShoppingListContent({ menuId }: { menuId: number }) {
 
   return (
     <div className="min-w-0">
-      {isPending && <p role="status">{t("shopping_list.loading")}</p>}
+      {isPending && !readError && <p role="status">{t("shopping_list.loading")}</p>}
       {(list || readError) && (
         <div className="mb-md flex flex-col items-start gap-xs">
-          {readError && <p role="alert">{readError.message}</p>}
+          {readError && <p role="alert">{errorMessage(readError)}</p>}
           {list && readError && (
             <p className="text-caption text-muted-foreground">{t("shopping_list.stale_checks")}</p>
           )}
@@ -59,11 +63,24 @@ export function ShoppingListContent({ menuId }: { menuId: number }) {
           startError={startError}
           isStarting={isStarting}
           startDisabled={isFetching || !!readError}
-          checkMenu={read}
         />
       )}
       {list && (
         <>
+          {list.stale && (
+            <div className="mb-md grid justify-items-start gap-xs">
+              <Notice>
+                <div className="min-w-0">
+                  <p className="m-0 font-semibold">{t("shopping_list.stale")}</p>
+                  <p className="mt-2xs mb-0">{t("shopping_list.refresh_help")}</p>
+                </div>
+              </Notice>
+              {refreshError && <p role="alert">{errorMessage(refreshError)}</p>}
+              <Button className="min-h-11" disabled={isRefreshing} onClick={() => refresh()}>
+                {t(isRefreshing ? "shopping_list.refreshing" : "shopping_list.refresh")}
+              </Button>
+            </div>
+          )}
           <ShoppingReceipt list={list} checklist={{ intents: checks, onCheck: changeCheck }} />
           <MissingRecipes meals={list.meals_without_ingredients} />
         </>
@@ -78,28 +95,24 @@ function ShoppingListPreview({
   startError,
   isStarting,
   startDisabled,
-  checkMenu,
 }: {
-  menuId: number;
+  menuId: string;
   start: () => void;
-  startError: Error | null;
+  startError: unknown;
   isStarting: boolean;
   startDisabled: boolean;
-  checkMenu: () => void;
 }) {
   const { t } = useI18n();
-  const { data: list, isPending, error, refetch, isFetching } = useShoppingList(menuId);
-  const menuNotFound = error instanceof ApiError && error.status === 404;
-  useEffect(() => {
-    if (menuNotFound) checkMenu();
-  }, [menuNotFound, checkMenu]);
+  const { data: list, isPending, error, refetch, isFetching } = useShoppingPreview(menuId, true);
+  if (isApiError(error, "menu_not_found"))
+    return <p role="alert">{t("shopping_list.menu_missing")}</p>;
 
   return (
     <>
-      {isPending && <p role="status">{t("shopping_list.loading")}</p>}
+      {isPending && !error && <p role="status">{t("shopping_list.loading")}</p>}
       {error && (
         <div className="mb-md">
-          <p role="alert">{error.message}</p>
+          <p role="alert">{errorMessage(error)}</p>
           <Button disabled={isFetching} onClick={() => void refetch()}>
             {t("common.try_again")}
           </Button>
@@ -131,7 +144,7 @@ function ShoppingListPreview({
                   <>
                     {startError && (
                       <p role="alert" className="mb-xs">
-                        {startError.message}
+                        {errorMessage(startError)}
                       </p>
                     )}
                     <Button
@@ -153,7 +166,7 @@ function ShoppingListPreview({
   );
 }
 
-function MissingRecipes({ meals }: { meals: { id: number; name: string }[] }) {
+function MissingRecipes({ meals }: { meals: MealReference[] }) {
   const { t } = useI18n();
   if (!meals.length) return null;
   return (

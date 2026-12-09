@@ -6,6 +6,7 @@ import { CollectionHeader } from "../../components/CollectionHeader";
 import { CollectionRow } from "../../components/CollectionRow";
 import { Notice } from "../../components/Notice";
 import { formatLocale, useI18n } from "../../i18n";
+import { errorMessage } from "../../i18n/apiMessages";
 import { useIngredients } from "../meals/queries";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 import { IngredientsSkeleton } from "./IngredientsSkeleton";
@@ -43,7 +44,7 @@ export function IngredientsScreen() {
       {error && (
         <div className="mb-lg space-y-sm">
           <Notice>
-            {t("ingredients.screen.load_error")} {error.message}
+            {t("ingredients.screen.load_error")} {errorMessage(error)}
           </Notice>
           <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
             {t("ingredients.screen.retry")}

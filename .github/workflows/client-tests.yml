@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
+      - run: npm run test:unit
       - run: npx tsc -p tsconfig.tests.json
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4

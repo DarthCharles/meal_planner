@@ -5,19 +5,17 @@ import { cancelEditor, editorScreen, expect, openEditorFromIndex, test } from ".
 async function openMealPreview(page: Page) {
   await page.goto("/");
   const trigger = page
-    .getByRole("button", { name: "View Breakfast: Huevos a la mexicana", exact: true })
+    .getByRole("button", { name: "View Breakfast: Oatmeal", exact: true })
     .first();
   await trigger.click();
-  const dialog = page.getByRole("dialog", { name: "Huevos a la mexicana", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Oatmeal", exact: true });
   await expect(dialog).toBeVisible();
   return { dialog, trigger };
 }
 
 test("contains preview focus and restores the meal trigger after Escape", async ({ page }) => {
   const { dialog, trigger } = await openMealPreview(page);
-  await expect(
-    dialog.getByRole("heading", { name: "Huevos a la mexicana", exact: true }),
-  ).toBeFocused();
+  await expect(dialog.getByRole("heading", { name: "Oatmeal", exact: true })).toBeFocused();
   const first = dialog.getByRole("button", { name: "Close", exact: true });
   const last = dialog.getByRole("button", { name: "Edit meal", exact: true });
   await first.focus();
@@ -75,15 +73,13 @@ test(
     }
     await expect(dialog).toHaveCount(0);
     await expect(page).toHaveURL("/");
-    await expect(
-      page.getByRole("button", { name: /Ver .*: Huevos a la mexicana/ }).first(),
-    ).toBeFocused();
+    await expect(page.getByRole("button", { name: /Ver .*: Oatmeal/ }).first()).toBeFocused();
   },
 );
 
 test("only dismisses a preview when the pointer starts on its backdrop", async ({ page }) => {
   const { dialog, trigger } = await openMealPreview(page);
-  const title = dialog.getByRole("heading", { name: "Huevos a la mexicana", exact: true });
+  const title = dialog.getByRole("heading", { name: "Oatmeal", exact: true });
   const box = (await title.boundingBox())!;
   await page.mouse.move(box.x + 3, box.y + 3);
   await page.mouse.down();
@@ -99,10 +95,7 @@ test("opens creation as a page and allows cancel while reference data loads", as
   page,
   api,
 }) => {
-  let release!: () => void;
-  api.readBarriers["/units"] = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const { release } = api.hold("GET", "/units");
   await page.goto("/meals");
   const trigger = page.getByRole("button", { name: "+ Add meal", exact: true });
   await trigger.click();
@@ -115,7 +108,7 @@ test("opens creation as a page and allows cancel while reference data loads", as
   await cancelEditor(page);
   await expect(trigger).toBeFocused();
   release();
-  expect(api.saves).toEqual([]);
+  expect(api.calls("POST", "/meals")).toEqual([]);
 });
 
 test("protects an unsaved editor on browser Back and allows keeping the draft", async ({
@@ -135,12 +128,9 @@ test("protects an unsaved editor on browser Back and allows keeping the draft", 
 });
 
 test("an old save cannot leave a subsequently opened editor", async ({ page, api }) => {
-  let release!: () => void;
-  api.saveBarrier = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const { release } = api.hold("PUT", /^\/meals\//);
   await page.goto("/meals");
-  await openEditorFromIndex(page, "Huevos a la mexicana", "Edit meal");
+  await openEditorFromIndex(page, "Oatmeal", "Edit meal");
   await editorScreen(page).getByLabel("Meal name", { exact: true }).fill("First draft");
   await editorScreen(page).getByRole("button", { name: "Update meal", exact: true }).click();
   await expect(
@@ -186,28 +176,24 @@ test("keeps a draft on resize and ignores its close callback after replacing the
   await expect(trigger).toBeFocused();
 });
 
-test(
-  "keeps menu dismissal and opens its creation action as a page",
-  { tag: "@responsive" },
-  async ({ page }) => {
-    await page.goto("/");
-    const trigger = page.getByRole("button", { name: "Menu", exact: true });
-    await trigger.focus();
-    await page.keyboard.press("Enter");
-    const menu = page.getByRole("dialog", { name: "Navigation menu", exact: true });
-    const homeLink = menu.getByRole("link", { name: "My Menu", exact: true });
-    await expect(homeLink).toBeFocused();
-    await expect(menu.getByRole("link")).toHaveCount(4);
-    await expect(menu.getByRole("button", { name: "Close", exact: true })).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(menu).toHaveCount(0);
-    await expect(trigger).toBeFocused();
-    await trigger.click();
-    await menu.getByRole("button", { name: "Add a meal", exact: true }).click();
-    await expect(page).toHaveURL("/meals/new");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(editorScreen(page)).toBeVisible();
-    await cancelEditor(page);
-    await expect(trigger).toBeFocused();
-  },
-);
+test("keeps menu dismissal and opens its creation action as a page", async ({ page }) => {
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Menu", exact: true });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const menu = page.getByRole("dialog", { name: "Navigation menu", exact: true });
+  const homeLink = menu.getByRole("link", { name: "My Menu", exact: true });
+  await expect(homeLink).toBeFocused();
+  await expect(menu.getByRole("link")).toHaveCount(5);
+  await expect(menu.getByRole("button", { name: "Close", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await menu.getByRole("button", { name: "Add a meal", exact: true }).click();
+  await expect(page).toHaveURL("/meals/new");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(editorScreen(page)).toBeVisible();
+  await cancelEditor(page);
+  await expect(trigger).toBeFocused();
+});

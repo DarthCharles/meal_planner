@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import {
   Button,
+  Checkbox,
   Input,
   Label,
   Select,
@@ -10,44 +12,126 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@darthcharles/greda";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 
-import { useI18n } from "../../i18n";
-import type { IngredientCatalogEntry, IngredientPayload, ShoppingCategory } from "../../types";
+import type { Ingredient, ShoppingCategoryCatalog } from "@api/types";
+
+import { isApiError } from "../../api";
+import { unitLabel, useI18n } from "../../i18n";
+import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
+import type { IngredientFormValues, MergeWarning } from "../../types";
 import { useEditorDraft } from "../navigation/EditorDraftContext";
-import { IngredientShoppingEditor } from "./IngredientShoppingEditor";
+import {
+  buyByCodes,
+  ingredientFields,
+  ingredientFormValues,
+  ingredientPayload,
+  packageNames,
+  packageSizeUnits,
+  validBuyingNumber,
+} from "./buyingFields";
+import { IngredientMerge } from "./IngredientMerge";
 import { useDeleteIngredient, useSaveIngredient, useShoppingCategories } from "./queries";
 
+// Radix Select items cannot hold an empty value.
+const NONE = "none";
+
 export function IngredientForm(props: {
-  ingredient?: IngredientCatalogEntry;
+  ingredient?: Ingredient;
   close: () => void;
   onSaved?: () => void;
-  onCreated?: (ingredient: IngredientCatalogEntry) => void;
+  onCreated?: (ingredient: Ingredient) => void;
+  onMerged?: (target: Ingredient, source: string, warnings: MergeWarning[]) => void;
 }) {
   const { t } = useI18n();
   const { data: categories, isPending, error, refetch, isFetching } = useShoppingCategories();
-  if (isPending) return <p role="status">{t("shopping_list.loading_categories")}</p>;
+  if (isPending && !error) return <p role="status">{t("shopping_list.loading_categories")}</p>;
   if (!categories)
     return (
       <div>
-        <p role="alert">{error?.message}</p>
+        <p role="alert">{errorMessage(error)}</p>
         <Button disabled={isFetching} onClick={() => void refetch()}>
           {t("common.try_again")}
         </Button>
       </div>
     );
+  return <IngredientFormContent {...props} categories={categories} />;
+}
+
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  disabled,
+  error,
+  inputRef,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+  disabled: boolean;
+  error?: string;
+  inputRef?: (instance: HTMLButtonElement | null) => void;
+}) {
+  const id = useId();
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
   return (
-    <>
-      {error && (
-        <div>
-          <p role="alert">{error.message}</p>
-          <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
-            {t("common.try_again")}
-          </Button>
-        </div>
-      )}
-      <IngredientFormContent {...props} categories={categories} />
-    </>
+    <div ref={setContainer} className="grid min-w-0 content-start gap-xs">
+      <Label htmlFor={id} className="text-label">
+        {label}
+      </Label>
+      <Select value={value} onValueChange={onChange} disabled={disabled}>
+        <SelectTrigger
+          id={id}
+          ref={inputRef}
+          type="button"
+          className="h-auto min-h-11 w-full min-w-0 whitespace-normal text-left text-body"
+          aria-invalid={!!error}
+          aria-describedby={error ? `${id}-error` : undefined}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent container={container}>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldError id={`${id}-error`} message={error} />
+    </div>
+  );
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return message ? (
+    <p id={id} role="alert" className="m-0 text-caption text-destructive">
+      {message}
+    </p>
+  ) : null;
+}
+
+function TextField({
+  label,
+  error,
+  children,
+}: {
+  label: ReactNode;
+  error?: string;
+  children: (describedBy: string | undefined) => ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="grid min-w-0 content-start gap-xs">
+      <Label className="text-label grid min-w-0 gap-xs">
+        {label}
+        {children(error ? id : undefined)}
+      </Label>
+      <FieldError id={id} message={error} />
+    </div>
   );
 }
 
@@ -57,12 +141,14 @@ function IngredientFormContent({
   onSaved = close,
   categories,
   onCreated,
+  onMerged,
 }: {
-  ingredient?: IngredientCatalogEntry;
+  ingredient?: Ingredient;
   close: () => void;
   onSaved?: () => void;
-  categories: ShoppingCategory[];
-  onCreated?: (ingredient: IngredientCatalogEntry) => void;
+  categories: ShoppingCategoryCatalog[];
+  onCreated?: (ingredient: Ingredient) => void;
+  onMerged?: (target: Ingredient, source: string, warnings: MergeWarning[]) => void;
 }) {
   const { t } = useI18n();
   const formId = useId();
@@ -73,23 +159,17 @@ function IngredientFormContent({
       mounted.current = false;
     };
   }, []);
-  const categoryId = useId();
-  const [categoryContainer, setCategoryContainer] = useState<HTMLDivElement | null>(null);
   const [saved, setSaved] = useState(false);
-  const [savingShopping, setSavingShopping] = useState(false);
   const {
     register,
     control,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isDirty },
-  } = useForm<IngredientPayload>({
-    defaultValues: {
-      name: ingredient?.name ?? "",
-      shopping_category: ingredient?.shopping_category ?? "uncategorized",
-    },
-  });
+  } = useForm<IngredientFormValues>({ defaultValues: ingredientFormValues(ingredient) });
   useEditorDraft(isDirty);
+  const buyBy = useWatch({ control, name: "buy_by" });
   const {
     mutate: saveIngredient,
     isPending: saving,
@@ -105,134 +185,295 @@ function IngredientFormContent({
     if (mounted.current) onSaved();
   });
   const busy = saving || deleting;
-  const fieldError = errors.name?.message ?? saveError?.message;
+  const formError =
+    saveError && !isApiError(saveError, "validation_failed") ? errorMessage(saveError) : undefined;
+  const numberRules = {
+    validate: (value: string) =>
+      !value.trim() || validBuyingNumber(value) || t("ingredients.buying.number_error"),
+  };
+
+  const submit = (values: IngredientFormValues) => {
+    if (busy) return;
+    resetDelete();
+    saveIngredient(
+      { id: ingredient?.id, values: ingredientPayload(values) },
+      {
+        onSuccess: (savedIngredient) => {
+          reset(ingredientFormValues(savedIngredient));
+          setSaved(true);
+          if (!ingredient) onCreated?.(savedIngredient);
+        },
+        onError: (failure) => {
+          for (const [key, message] of Object.entries(fieldErrorMessages(failure))) {
+            const field = ingredientFields.find((name) => name === key);
+            if (field) setError(field, { type: "server", message }, { shouldFocus: true });
+          }
+        },
+      },
+    );
+  };
+
   return (
-    <div>
+    <div className="grid min-w-0 gap-lg">
       <form
         id={formId}
         noValidate
-        onSubmit={handleSubmit(
-          (values) => {
-            if (busy || savingShopping) return;
-            resetDelete();
-            saveIngredient(
-              {
-                id: ingredient?.id,
-                values: { name: values.name.trim(), shopping_category: values.shopping_category },
-              },
-              {
-                onSuccess: (savedIngredient) => {
-                  reset({
-                    name: savedIngredient.name,
-                    shopping_category: savedIngredient.shopping_category,
-                  });
-                  setSaved(true);
-                  if (!ingredient) onCreated?.(savedIngredient);
-                },
-              },
-            );
-          },
-          () => {
-            resetSave();
-            resetDelete();
-          },
-        )}
+        className="grid min-w-0 gap-md"
+        onSubmit={handleSubmit(submit, () => {
+          resetSave();
+          resetDelete();
+        })}
       >
-        <Label className="text-label mb-md grid gap-xs">
-          {t("ingredients.form.name")}
-          <Input
-            className="text-body md:text-body"
-            {...register("name", {
-              validate: (value) => !!value.trim() || t("ingredients.form.ingredient_required"),
-            })}
-            disabled={busy}
-            aria-invalid={!!fieldError}
-            aria-describedby={fieldError ? "ingredient-form-error" : undefined}
-            placeholder={t("ingredients.form.ingredient_example")}
-          />
-        </Label>
-        <div ref={setCategoryContainer} className="mb-md grid gap-xs">
-          <Label htmlFor={categoryId}>{t("ingredients.form.shopping_category")}</Label>
-          <Controller
-            name="shopping_category"
-            control={control}
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange} disabled={busy}>
-                <SelectTrigger
-                  type="button"
-                  id={categoryId}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  className="w-full"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent container={categoryContainer}>
-                  {[...categories]
-                    .sort((a, b) => a.position - b.position)
-                    .map(({ code }) => (
-                      <SelectItem key={code} value={code}>
-                        {t(`reference.shopping_categories.${code}`)}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </div>
+        <TextField label={t("ingredients.form.name")} error={errors.name?.message}>
+          {(describedBy) => (
+            <Input
+              className="text-body h-11 md:text-body"
+              {...register("name", {
+                validate: (value) => !!value.trim() || t("ingredients.form.ingredient_required"),
+              })}
+              disabled={busy}
+              aria-invalid={!!errors.name}
+              aria-describedby={describedBy}
+              placeholder={t("ingredients.form.ingredient_example")}
+            />
+          )}
+        </TextField>
+        <Controller
+          name="shopping_category"
+          control={control}
+          render={({ field, fieldState }) => (
+            <SelectField
+              label={t("ingredients.form.shopping_category")}
+              value={field.value}
+              onChange={field.onChange}
+              inputRef={field.ref}
+              disabled={busy}
+              error={fieldState.error?.message}
+              options={[...categories]
+                .sort((left, right) => left.position - right.position)
+                .map(({ code }) => ({
+                  value: code,
+                  label: t(`reference.shopping_categories.${code}`),
+                }))}
+            />
+          )}
+        />
         {ingredient && (
-          <p className="mb-md text-sm text-muted-foreground">
+          <p className="m-0 text-caption text-muted-foreground">
             {t("ingredients.form.rename_ingredient_help")}
           </p>
         )}
-        {fieldError && (
-          <p id="ingredient-form-error" role="alert" className="mb-md text-sm text-destructive">
-            {fieldError}
+
+        <fieldset className="grid min-w-0 gap-md rounded-lg border border-border bg-muted/50 p-md tablet:p-lg">
+          <legend className="px-2xs font-display text-xl font-semibold">
+            {t("ingredients.buying.title")}
+          </legend>
+          <Controller
+            name="buy_by"
+            control={control}
+            render={({ field, fieldState }) => (
+              <SelectField
+                label={t("ingredients.buying.buy_by")}
+                value={field.value}
+                onChange={field.onChange}
+                inputRef={field.ref}
+                disabled={busy}
+                error={fieldState.error?.message}
+                options={buyByCodes.map((code) => ({
+                  value: code,
+                  label: t(`reference.buy_by.${code}`),
+                }))}
+              />
+            )}
+          />
+          <Controller
+            name="package_name"
+            control={control}
+            rules={{
+              validate: (value, values) =>
+                values.buy_by !== "package" ||
+                !!value ||
+                t("ingredients.buying.package_name_required"),
+              deps: ["buy_by"],
+            }}
+            render={({ field, fieldState }) => (
+              <SelectField
+                label={t(
+                  buyBy === "package"
+                    ? "ingredients.buying.package_name"
+                    : "ingredients.buying.package_name_optional",
+                )}
+                value={field.value || NONE}
+                onChange={(value) => field.onChange(value === NONE ? "" : value)}
+                inputRef={field.ref}
+                disabled={busy}
+                error={fieldState.error?.message}
+                options={[
+                  { value: NONE, label: t("ingredients.buying.no_package") },
+                  ...packageNames.map((name) => ({
+                    value: name,
+                    label: unitLabel("package", 1, name),
+                  })),
+                ]}
+              />
+            )}
+          />
+          <div className="grid min-w-0 gap-sm tablet:grid-cols-2">
+            <TextField
+              label={t("ingredients.buying.package_size")}
+              error={errors.package_size?.message}
+            >
+              {(describedBy) => (
+                <Input
+                  className="text-body h-11 tabular-nums md:text-body"
+                  inputMode="decimal"
+                  disabled={busy}
+                  {...register("package_size", {
+                    validate: (value, values) =>
+                      value.trim()
+                        ? numberRules.validate(value)
+                        : !values.package_size_unit || t("ingredients.buying.size_and_unit"),
+                    deps: ["package_size_unit"],
+                  })}
+                  aria-invalid={!!errors.package_size}
+                  aria-describedby={describedBy}
+                />
+              )}
+            </TextField>
+            <Controller
+              name="package_size_unit"
+              control={control}
+              rules={{
+                validate: (value, values) =>
+                  !values.package_size.trim() || !!value || t("ingredients.buying.size_and_unit"),
+              }}
+              render={({ field, fieldState }) => (
+                <SelectField
+                  label={t("ingredients.buying.package_size_unit")}
+                  value={field.value || NONE}
+                  onChange={(value) => field.onChange(value === NONE ? "" : value)}
+                  inputRef={field.ref}
+                  disabled={busy}
+                  error={fieldState.error?.message}
+                  options={[
+                    { value: NONE, label: t("ingredients.buying.no_unit") },
+                    ...packageSizeUnits.map((unit) => ({ value: unit, label: unitLabel(unit) })),
+                  ]}
+                />
+              )}
+            />
+          </div>
+          <p className="m-0 text-caption text-muted-foreground">
+            {t("ingredients.buying.package_help")}
+          </p>
+          <div className="grid min-w-0 gap-sm tablet:grid-cols-2">
+            <TextField
+              label={t("ingredients.buying.grams_per_piece")}
+              error={errors.grams_per_piece?.message}
+            >
+              {(describedBy) => (
+                <Input
+                  className="text-body h-11 tabular-nums md:text-body"
+                  inputMode="decimal"
+                  disabled={busy}
+                  {...register("grams_per_piece", numberRules)}
+                  aria-invalid={!!errors.grams_per_piece}
+                  aria-describedby={describedBy}
+                />
+              )}
+            </TextField>
+            <TextField
+              label={t("ingredients.buying.grams_per_ml")}
+              error={errors.grams_per_ml?.message}
+            >
+              {(describedBy) => (
+                <Input
+                  className="text-body h-11 tabular-nums md:text-body"
+                  inputMode="decimal"
+                  disabled={busy}
+                  {...register("grams_per_ml", numberRules)}
+                  aria-invalid={!!errors.grams_per_ml}
+                  aria-describedby={describedBy}
+                />
+              )}
+            </TextField>
+          </div>
+          <p className="m-0 text-caption text-muted-foreground">
+            {t("ingredients.buying.conversion_help")}
+          </p>
+          <Controller
+            name="omit_from_shopping_list"
+            control={control}
+            render={({ field, fieldState }) => (
+              <div className="grid gap-xs">
+                <Label className="flex min-h-11 items-center gap-sm text-body">
+                  <Checkbox
+                    ref={field.ref}
+                    checked={field.value}
+                    disabled={busy}
+                    onCheckedChange={(checked) => field.onChange(checked === true)}
+                  />
+                  {t("ingredients.buying.omit")}
+                </Label>
+                <FieldError id={`${formId}-omit-error`} message={fieldState.error?.message} />
+              </div>
+            )}
+          />
+        </fieldset>
+
+        {formError && (
+          <p role="alert" className="m-0 text-sm text-destructive">
+            {formError}
           </p>
         )}
-        {saved && !isDirty && <p role="status">{t("configuration.name_saved")}</p>}
-        <div className="mb-lg flex flex-wrap justify-end gap-xs">
-          <Button type="submit" disabled={busy || savingShopping}>
+        <div className="flex flex-wrap items-center justify-end gap-xs">
+          {saved && !isDirty && (
+            <p role="status" className="m-0 mr-auto text-sm">
+              {t("ingredients.form.saved")}
+            </p>
+          )}
+          {!ingredient && (
+            <Button type="button" variant="ghost" className="min-h-11" onClick={close}>
+              {t("common.cancel")}
+            </Button>
+          )}
+          <Button type="submit" className="min-h-11" disabled={busy}>
             {saving ? t("common.saving") : t("ingredients.form.save_ingredient")}
           </Button>
         </div>
       </form>
-      {!ingredient && (
-        <p className="mb-md text-sm text-muted-foreground">{t("configuration.create_help")}</p>
-      )}
+
       {ingredient && (
-        <IngredientShoppingEditor
-          ingredientId={ingredient.id}
-          disabled={busy}
-          onSavingChange={setSavingShopping}
-        />
+        <IngredientMerge ingredient={ingredient} disabled={busy || isDirty} onMerged={onMerged} />
       )}
-      {deleteError && (
-        <p role="alert" className="mb-md text-sm text-destructive">
-          {deleteError.message}
-        </p>
+
+      {ingredient && (
+        <div className="grid justify-items-start gap-xs border-t border-border pt-md">
+          {deleteError && (
+            <p role="alert" className="m-0 text-sm text-destructive">
+              {errorMessage(deleteError)}
+            </p>
+          )}
+          {ingredient.meals.length === 0 ? (
+            <Button
+              variant="ghost"
+              className="min-h-11 text-destructive"
+              disabled={busy}
+              onClick={() => {
+                if (busy) return;
+                resetSave();
+                deleteIngredient(ingredient.id);
+              }}
+            >
+              {deleting ? t("ingredients.form.deleting") : t("ingredients.form.delete_ingredient")}
+            </Button>
+          ) : (
+            <p className="m-0 text-caption text-muted-foreground">
+              {t("ingredients.form.delete_in_use")}
+            </p>
+          )}
+        </div>
       )}
-      <div className="flex flex-wrap justify-end gap-xs">
-        {ingredient && ingredient.meals.length === 0 && (
-          <Button
-            variant="ghost"
-            className="mr-auto text-destructive"
-            disabled={busy || savingShopping}
-            onClick={() => {
-              if (busy || savingShopping) return;
-              resetSave();
-              deleteIngredient(ingredient.id);
-            }}
-          >
-            {deleting ? t("ingredients.form.deleting") : t("ingredients.form.delete_ingredient")}
-          </Button>
-        )}
-        {!ingredient && (
-          <Button variant="ghost" onClick={close}>
-            {t("common.cancel")}
-          </Button>
-        )}
-      </div>
     </div>
   );
 }

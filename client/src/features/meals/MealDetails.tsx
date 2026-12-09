@@ -1,10 +1,11 @@
 import { Badge, Button } from "@darthcharles/greda";
 
-import { unitLabel, useI18n } from "../../i18n";
-import type { Meal } from "../../types";
+import type { Meal } from "@api/types";
+
+import { useI18n } from "../../i18n";
 import { mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 import { preferredDaysLabel } from "./preferredDays";
-import { formatRecipeQuantity, parseQuantity } from "./quantity";
+import { formatRecipeAmount } from "./quantity";
 
 export function MealDetails({ meal, onEdit }: { meal: Meal; onEdit: () => void }) {
   const { t } = useI18n();
@@ -22,43 +23,39 @@ export function MealDetails({ meal, onEdit }: { meal: Meal; onEdit: () => void }
             </Badge>
           ))}
         </div>
-        <p className="m-0 text-sm leading-relaxed text-muted-foreground">{meal.description}</p>
+        {meal.archived_at && (
+          <p className="m-0 text-sm font-semibold">{t("meals.details.archived")}</p>
+        )}
+        {meal.instructions && (
+          <p className="m-0 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+            {meal.instructions}
+          </p>
+        )}
         <p className="m-0 text-sm">{t("recipe.serves", { count: meal.servings })}</p>
         <p className="m-0 text-sm text-muted-foreground">
           <span className="font-semibold">{t("meals.details.preferred_days_prefix")}</span>
-          {preferredDaysLabel(meal.preferred_days ?? [])}
+          {preferredDaysLabel(meal.preferred_days)}
         </p>
       </div>
       <section aria-label={t("common.ingredients")}>
         <h3 className="mb-sm font-display text-xl font-semibold">{t("common.ingredients")}</h3>
         {meal.ingredients.length ? (
           <ul className="m-0 grid list-none gap-sm p-0">
-            {meal.ingredients.map((ingredient, index) => (
+            {meal.ingredients.map((ingredient) => (
               <li
-                key={ingredient.id ?? index}
+                key={ingredient.id}
                 className="border-t border-border pt-sm text-sm leading-relaxed"
               >
                 <span className="font-semibold">
-                  {formatRecipeQuantity(ingredient.quantity, ingredient.unit)}{" "}
-                  {unitLabel(ingredient.unit, parseQuantity(String(ingredient.quantity)))}
-                  {ingredient.package_quantity && (
-                    <>
-                      {" "}
-                      {t("recipe.of")}{" "}
-                      {formatRecipeQuantity(
-                        ingredient.package_quantity,
-                        ingredient.package_unit ?? "",
-                      )}{" "}
-                      {unitLabel(
-                        ingredient.package_unit ?? "",
-                        parseQuantity(ingredient.package_quantity),
-                      )}
-                    </>
+                  {formatRecipeAmount(
+                    ingredient.quantity,
+                    ingredient.unit,
+                    ingredient.package_name,
                   )}{" "}
                   · {ingredient.name}
                 </span>
-                {ingredient.preparation_note && (
-                  <p className="mt-2xs mb-0 text-muted-foreground">{ingredient.preparation_note}</p>
+                {ingredient.note && (
+                  <p className="mt-2xs mb-0 text-muted-foreground">{ingredient.note}</p>
                 )}
               </li>
             ))}

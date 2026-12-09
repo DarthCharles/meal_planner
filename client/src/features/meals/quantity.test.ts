@@ -1,0 +1,92 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import { setLocale } from "../../i18n";
+import {
+  formatAmount,
+  formatRecipeAmount,
+  formatRecipeQuantity,
+  parseQuantity,
+  recipeQuantityDraft,
+  validQuantity,
+} from "./quantity";
+
+afterEach(() => setLocale("en"));
+
+describe("parseQuantity", () => {
+  it.each([
+    ["2", 2],
+    ["0.125", 0.125],
+    [".5", 0.5],
+    ["1/3", 1 / 3],
+    ["1 1/2", 1.5],
+    ["½", 0.5],
+    ["1½", 1.5],
+    ["2 ¾", 2.75],
+    [" 3 ", 3],
+  ])("reads %j", (text, value) => expect(parseQuantity(text)).toBeCloseTo(value, 9));
+
+  it.each(["", "abc", "1/0", "1/1001", "1.1234567", "-1", "1,5", "½½", "1e3"])(
+    "rejects %j",
+    (text) => expect(parseQuantity(text)).toBeNaN(),
+  );
+});
+
+describe("validQuantity", () => {
+  it("accepts amounts above 0 and up to 1000000", () => {
+    expect(validQuantity("0.000001")).toBe(true);
+    expect(validQuantity("1000000")).toBe(true);
+  });
+
+  it("rejects zero, larger amounts, and text", () => {
+    expect(validQuantity("0")).toBe(false);
+    expect(validQuantity("1000000.5")).toBe(false);
+    expect(validQuantity("some")).toBe(false);
+  });
+});
+
+describe("recipe quantities", () => {
+  it("shows fractions as characters for kitchen units", () => {
+    expect(formatRecipeQuantity("0.5", "cup")).toBe("½");
+    expect(formatRecipeQuantity("1.25", "tablespoon")).toBe("1¼");
+    expect(formatRecipeQuantity("1/3", "g")).toBe("⅓");
+  });
+
+  it("keeps decimals for metric units and fractions without a character", () => {
+    expect(formatRecipeQuantity("0.125", "kg")).toBe("0.125");
+    expect(formatRecipeQuantity("1500", "g")).toBe("1,500");
+    expect(formatRecipeQuantity("2/7", "cup")).toBe("2/7");
+  });
+
+  it("starts the form with the kitchen form or the saved text", () => {
+    expect(recipeQuantityDraft("0.5", "piece")).toBe("½");
+    expect(recipeQuantityDraft("0.3", "piece")).toBe("0.3");
+    expect(recipeQuantityDraft("250", "g")).toBe("250");
+  });
+
+  it("names the unit by amount and package name", () => {
+    expect(formatRecipeAmount("1", "cup")).toBe("1 cup");
+    expect(formatRecipeAmount("2", "package", "can")).toBe("2 cans");
+    expect(formatRecipeAmount("1", "package", null)).toBe("1 package");
+    expect(formatRecipeAmount("1/3", "cup")).toBe("⅓ cup");
+    expect(formatRecipeAmount("1.5", "cup")).toBe("1½ cups");
+  });
+
+  it("formats in the selected language", () => {
+    setLocale("es");
+    expect(formatRecipeAmount("2", "tablespoon")).toBe("2 cucharadas");
+    expect(formatRecipeAmount("1", "package", "jar")).toBe("1 frasco");
+  });
+});
+
+describe("formatAmount", () => {
+  it("rounds shopping amounts to three decimals", () => {
+    expect(formatAmount("5.04", "l")).toBe("5.04 l");
+    expect(formatAmount("0.3333", "kg")).toBe("0.333 kg");
+    expect(formatAmount("11", "package", "can")).toBe("11 cans");
+  });
+
+  it("uses the decimal separator of the language", () => {
+    setLocale("es");
+    expect(formatAmount("1.5", "piece")).toBe("1.5 piezas");
+  });
+});

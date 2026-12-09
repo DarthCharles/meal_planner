@@ -1,26 +1,25 @@
 import type { ComponentProps } from "react";
 
 import { Card } from "@darthcharles/greda";
-import { utc } from "@date-fns/utc";
-import { formatISO, intlFormat } from "date-fns";
+import { intlFormat } from "date-fns";
+
+import type { Meal, MenuDay, MenuSlot } from "@api/types";
 
 import { formatLocale, useI18n } from "../../i18n";
-import type { Day, Meal, ScheduledMeal } from "../../types";
 import { dayLabel } from "../meals/preferredDays";
+import { calendarDate } from "./menuDates";
 import { ScheduledMealRow } from "./ScheduledMealRow";
 
 export function DayCard({
   day,
-  date,
   featured,
   onOpenMeal,
   getEditControl,
 }: {
-  day: Day;
-  date: Date;
+  day: MenuDay;
   featured: boolean;
   onOpenMeal: (meal: Meal) => void;
-  getEditControl: (meal: ScheduledMeal) => ComponentProps<typeof ScheduledMealRow>["edit"];
+  getEditControl: (slot: MenuSlot) => ComponentProps<typeof ScheduledMealRow>["edit"];
 }) {
   const { t } = useI18n();
   return (
@@ -32,22 +31,22 @@ export function DayCard({
         <h4 className="m-0 font-display text-[23px] font-semibold">{dayLabel(day.weekday)}</h4>
         <div className="flex flex-wrap items-baseline gap-x-xs text-caption text-muted-foreground">
           {featured && <span className="font-medium">{t("menu.day_card.today")}</span>}
-          <time dateTime={formatISO(date, { representation: "date", in: utc })}>
+          <time dateTime={day.date}>
             {intlFormat(
-              date,
-              { month: "short", day: "numeric", timeZone: "UTC" },
+              calendarDate(day.date),
+              { month: "short", day: "numeric" },
               { locale: formatLocale() },
             )}
           </time>
         </div>
       </div>
       <div className="grid gap-3xs">
-        {day.meals.map((meal, index) => (
+        {day.slots.map((slot) => (
           <ScheduledMealRow
-            key={meal.assignment_id ?? `${meal.id}-${index}`}
-            meal={meal}
+            key={slot.id}
+            slot={slot}
             onOpen={onOpenMeal}
-            edit={getEditControl(meal)}
+            edit={getEditControl(slot)}
           />
         ))}
       </div>

@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@darthcharles/greda";
 
 import { formatLocale, useI18n } from "../../i18n";
+import { errorMessage } from "../../i18n/apiMessages";
 import { dayLabel } from "../meals/preferredDays";
 import { useIngredients } from "../meals/queries";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
@@ -14,9 +15,9 @@ export function IngredientMenuMeals({
   focusMealId,
   onEdit,
 }: {
-  menuId: number;
-  ingredientId: number;
-  focusMealId?: number;
+  menuId: string;
+  ingredientId: string;
+  focusMealId?: string;
   onEdit: () => void;
 }) {
   const { t } = useI18n();
@@ -25,7 +26,7 @@ export function IngredientMenuMeals({
   const list = useRef<HTMLUListElement>(null);
   const matches =
     menu?.days
-      .flatMap((day) => day.meals)
+      .flatMap((day) => day.slots.map((slot) => slot.meal))
       .filter((meal) => meal.ingredients.some((row) => row.ingredient_id === ingredientId)) ?? [];
   const {
     data: ingredients,
@@ -45,7 +46,7 @@ export function IngredientMenuMeals({
   if (error)
     return (
       <div>
-        <p role="alert">{error.message}</p>
+        <p role="alert">{errorMessage(error)}</p>
         <Button disabled={isFetching} onClick={() => void refetch()}>
           {t("common.try_again")}
         </Button>
@@ -74,7 +75,7 @@ export function IngredientMenuMeals({
                 {meal.name}
                 <span className="block text-xs text-muted-foreground">
                   {menu.days
-                    .filter((day) => day.meals.some((entry) => entry.id === meal.id))
+                    .filter((day) => day.slots.some((slot) => slot.meal.id === meal.id))
                     .map((day) => dayLabel(day.weekday))
                     .join(", ")}
                 </span>
@@ -88,7 +89,7 @@ export function IngredientMenuMeals({
           {ingredientExists === false && <p>{t("shopping_list.ingredient_removed")}</p>}
           {ingredientsError && (
             <>
-              <p role="alert">{ingredientsError.message}</p>
+              <p role="alert">{errorMessage(ingredientsError)}</p>
               <Button disabled={isCheckingIngredient} onClick={() => void retryIngredients()}>
                 {t("common.try_again")}
               </Button>

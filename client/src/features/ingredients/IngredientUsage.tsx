@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@darthcharles/greda";
 
 import { useI18n } from "../../i18n";
+import { errorMessage } from "../../i18n/apiMessages";
 import { useIngredients } from "../meals/queries";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 
@@ -11,8 +12,8 @@ export function IngredientUsage({
   focusMealId,
   onEdit,
 }: {
-  ingredientId: number;
-  focusMealId?: number;
+  ingredientId: string;
+  focusMealId?: string;
   onEdit: () => void;
 }) {
   const { t } = useI18n();
@@ -29,7 +30,7 @@ export function IngredientUsage({
   if (error && !ingredients)
     return (
       <div className="space-y-sm">
-        <p role="alert">{error.message}</p>
+        <p role="alert">{errorMessage(error)}</p>
         <Button disabled={isFetching} onClick={() => void refetch()}>
           {t("common.try_again")}
         </Button>

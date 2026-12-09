@@ -1,147 +1,60 @@
 import type {
-  Day,
+  Ingredient,
   Meal,
-  MealTypeOption,
+  MealTypeCatalog,
   Menu,
-  ShoppingCategory,
+  Settings,
+  ShoppingCategoryCatalog,
   ShoppingList,
-  UnitOption,
-} from "../../src/types";
+  UnitCatalog,
+} from "@api/types";
 
-export const meals: Meal[] = [
-  {
-    id: 1,
-    name: "Huevos a la mexicana",
-    description: "Eggs with tomato, onion, and chile.",
-    recipe_url: "https://example.com/huevos",
-    servings: 1,
-    preferred_days: [],
-    meal_types: ["breakfast"],
-    ingredients: [
-      { ingredient_id: 1, name: "Egg", quantity: 2, unit: "piece", preparation_note: "beaten" },
-    ],
-  },
-  {
-    id: 2,
-    name: "Calabacitas con queso",
-    description: "Tender squash with corn and queso fresco.",
-    recipe_url: "",
-    servings: 1,
-    preferred_days: [],
-    meal_types: ["lunch", "dinner"],
-    ingredients: [],
-  },
-  {
-    id: 3,
-    name: "Avena cocida",
-    description: "Warm oats with cinnamon.",
-    recipe_url: "",
-    servings: 1,
-    preferred_days: [],
-    meal_types: ["breakfast", "dinner"],
-    ingredients: [],
-  },
-];
+import ingredientContract from "../../../docs/fixtures/ingredients.json" with { type: "json" };
+import mealContract from "../../../docs/fixtures/meals.json" with { type: "json" };
+import menuContract from "../../../docs/fixtures/menus.json" with { type: "json" };
+import referenceContract from "../../../docs/fixtures/reference-data.json" with { type: "json" };
+import settingsContract from "../../../docs/fixtures/settings.json" with { type: "json" };
+import shoppingContract from "../../../docs/fixtures/shared-shopping-list.json" with { type: "json" };
+import slotContract from "../../../docs/fixtures/slots.json" with { type: "json" };
 
-export const mealTypes: MealTypeOption[] = [
-  ["breakfast", 1],
-  ["lunch", 2],
-  ["dinner", 3],
-];
+// The shared API fixtures are the data the mocked API starts from.
+export const contracts = {
+  ingredients: ingredientContract,
+  meals: mealContract,
+  menus: menuContract,
+  reference: referenceContract,
+  settings: settingsContract,
+  shopping: shoppingContract,
+  slots: slotContract,
+};
 
-export function copyScheduledDay(day: Day, menuId: number): Day {
-  const copy = structuredClone(day);
-  return {
-    ...copy,
-    meals: copy.meals.map((meal, index) => ({
-      ...meal,
-      assignment_id: menuId * 1_000_000 + day.id * 1_000 + index + 1,
-    })),
-  };
+const data = <T>(fixture: { response: { body: unknown } }) =>
+  structuredClone((fixture.response.body as { data: T }).data);
+
+export const units = data<UnitCatalog[]>(referenceContract.units);
+export const mealTypes = data<MealTypeCatalog[]>(referenceContract.mealTypes);
+export const shoppingCategories = data<ShoppingCategoryCatalog[]>(
+  referenceContract.shoppingCategories,
+);
+export const meals = () => data<Meal[]>(mealContract.list);
+export const ingredients = () => data<Ingredient[]>(ingredientContract.list);
+export const menu = () => data<Menu>(menuContract.show);
+export const settings = () => data<Settings>(settingsContract.read);
+/** The fixture checklist: partial, approximate, and package lines, nothing checked. */
+export const startedList = () => data<ShoppingList>(shoppingContract.start);
+
+/** The browser's fixed clock: Wednesday of the fixture menu's week. */
+export const today = "2026-12-09";
+export const menuId = menu().id;
+
+export function mealNamed(name: string) {
+  const meal = meals().find((entry) => entry.name === name);
+  if (!meal) throw new Error(`No fixture meal named ${name}`);
+  return meal;
 }
 
-export const units: UnitOption[] = [
-  { code: "g", name: "grams", dimension: "mass", canonical_unit: "g", factor: "1" },
-  { code: "kg", name: "kilograms", dimension: "mass", canonical_unit: "g", factor: "1000" },
-  { code: "l", name: "liters", dimension: "volume", canonical_unit: "ml", factor: "1000" },
-  { code: "piece", name: "pieces", dimension: "count", canonical_unit: "piece", factor: "1" },
-  { code: "ml", name: "milliliters", dimension: "volume", canonical_unit: "ml", factor: "1" },
-  { code: "jar", name: "jars", dimension: "package", canonical_unit: null, factor: null },
-  { code: "bag", name: "bags", dimension: "package", canonical_unit: null, factor: null },
-  { code: "can", name: "cans", dimension: "package", canonical_unit: null, factor: null },
-  { code: "bottle", name: "bottles", dimension: "package", canonical_unit: null, factor: null },
-  { code: "package", name: "packages", dimension: "package", canonical_unit: null, factor: null },
-  { code: "cup", name: "cups", dimension: "volume", canonical_unit: "ml", factor: "240" },
-  {
-    code: "tablespoon",
-    name: "tablespoons",
-    dimension: "volume",
-    canonical_unit: "ml",
-    factor: "15",
-  },
-  { code: "teaspoon", name: "teaspoons", dimension: "volume", canonical_unit: "ml", factor: "5" },
-];
-export const menu: Menu = {
-  id: 1,
-  people_count: 4,
-  generation_notices: [],
-  from: "2026-10-19T12:00:00Z",
-  to: "2026-10-25T12:00:00Z",
-  days: ["Monday", "Tuesday", "Wednesday"].map((weekday, index) =>
-    copyScheduledDay(
-      {
-        id: index + 1,
-        weekday,
-        meals: mealTypes.map(([meal_type, meal_type_id], slot) => ({
-          ...meals[slot],
-          meal_type_id,
-          meal_type,
-        })),
-      },
-      1,
-    ),
-  ),
-};
-
-export const shoppingCategories: ShoppingCategory[] = [
-  "produce",
-  "meat",
-  "deli",
-  "dairy_eggs",
-  "bakery_tortillas",
-  "pantry",
-  "frozen",
-  "uncategorized",
-].map((code, position) => ({ code: code as ShoppingCategory["code"], position }));
-
-export const shoppingList: ShoppingList = {
-  menu_id: menu.id,
-  from: menu.from,
-  to: menu.to,
-  people_count: 4,
-  categories: shoppingCategories,
-  items: [
-    {
-      ingredient_id: 1,
-      name: "Egg",
-      shopping_category: "dairy_eggs",
-      quantity: "12.0",
-      status: "calculated",
-      required_quantity: "12",
-      required_unit: "piece",
-      unit: "piece",
-    },
-    {
-      ingredient_id: 2,
-      name: "Tomato",
-      shopping_category: "produce",
-      quantity: "300.0",
-      status: "calculated",
-      required_quantity: "300",
-      required_unit: "g",
-      unit: "g",
-    },
-  ],
-  meals_without_ingredients: [],
-  conversion_warnings: [],
-};
+export function ingredientNamed(name: string) {
+  const ingredient = ingredients().find((entry) => entry.name === name);
+  if (!ingredient) throw new Error(`No fixture ingredient named ${name}`);
+  return ingredient;
+}

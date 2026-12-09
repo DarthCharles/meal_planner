@@ -10,11 +10,18 @@ import {
 } from "@darthcharles/greda";
 import { ChevronRight } from "@darthcharles/greda/icons";
 
-import { formatLocale, unitLabel, useI18n } from "../../i18n";
-import type { SharedShoppingList, SharedShoppingListItem, ShoppingList } from "../../types";
+import type { ShoppingLine, ShoppingList, ShoppingListItem, ShoppingListPreview } from "@api/types";
+
+import { formatList, formatLocale, useI18n } from "../../i18n";
+import { formatAmount } from "../meals/quantity";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 import { formatMenuDateRange } from "./menuDates";
 import type { CheckIntent } from "./queries";
+import { groupShoppingLines } from "./shoppingGroups";
+
+function isSaved(item: ShoppingLine | ShoppingListItem): item is ShoppingListItem {
+  return "id" in item;
+}
 
 export function ShoppingReceipt({
   list,
@@ -22,38 +29,23 @@ export function ShoppingReceipt({
   startAction,
   checklist,
 }: {
-  list: ShoppingList | SharedShoppingList;
+  list: ShoppingListPreview | ShoppingList;
   adjust?: { controls: ReactNode; updateAction: ReactNode };
   startAction?: ReactNode;
   checklist?: {
-    intents: ReadonlyMap<number, CheckIntent>;
-    onCheck: (item: SharedShoppingListItem, checked: boolean) => void;
+    intents: ReadonlyMap<string, CheckIntent>;
+    onCheck: (item: ShoppingListItem, checked: boolean) => void;
   };
 }) {
   const { t } = useI18n();
   const { preview } = useWorkspaceNavigation();
-  const collator = new Intl.Collator(formatLocale(), { sensitivity: "base" });
-  const number = new Intl.NumberFormat(formatLocale(), { maximumFractionDigits: 3 });
-  function isChecked(item: SharedShoppingListItem) {
+  const items: (ShoppingLine | ShoppingListItem)[] = list.items;
+  function isChecked(item: ShoppingListItem) {
     const intent = checklist?.intents.get(item.id);
     return intent?.phase === "pending" ? intent.checked : item.checked_at !== null;
   }
-  const checkedCount = "id" in list ? list.items.filter(isChecked).length : 0;
-
-  const groups = [...list.categories]
-    .sort((a, b) => a.position - b.position)
-    .map(({ code }) => {
-      const items = list.items
-        .filter((item) => item.shopping_category === code)
-        .sort(
-          (a, b) =>
-            collator.compare(a.name, b.name) ||
-            a.ingredient_id - b.ingredient_id ||
-            collator.compare(a.unit ?? "", b.unit ?? ""),
-        );
-      return { code, items };
-    })
-    .filter(({ items }) => items.length > 0);
+  const checkedCount = items.filter((item) => isSaved(item) && isChecked(item)).length;
+  const groups = groupShoppingLines(list.categories, items, formatLocale());
 
   return (
     <ReceiptPaper label={t("shopping_list.receipt")}>
@@ -78,14 +70,14 @@ export function ShoppingReceipt({
         )}
         {startAction && <div className="mt-sm font-sans">{startAction}</div>}
       </header>
-      {checklist && !!list.items.length && (
+      {checklist && !!items.length && (
         <div className="sticky top-0 z-[1] border-b border-dashed border-border bg-card py-sm">
           <p role="status" className="m-0 text-center font-bold tabular-nums">
-            {t("shopping_list.checked", { checked: checkedCount, count: list.items.length })}
+            {t("shopping_list.checked", { checked: checkedCount, count: items.length })}
           </p>
         </div>
       )}
-      {!list.items.length && (
+      {!items.length && (
         <p className="my-lg text-center text-muted-foreground">{t("shopping_list.empty")}</p>
       )}
       <div className="mt-lg columns-1 gap-xl desktop:columns-2 min-[1100px]:columns-3">
@@ -106,21 +98,21 @@ export function ShoppingReceipt({
               className="mt-sm flex justify-between gap-sm text-[10px] uppercase tracking-widest text-muted-foreground"
             >
               <span>{t("shopping_list.ingredient")}</span>
-              {items.some((item) => item.quantity !== null && item.unit !== null) && (
+              {items.some((item) => item.quantity !== null) && (
                 <span>{t("shopping_list.amount")}</span>
               )}
             </div>
             <ul className="m-0 list-none p-0">
               {items.map((item) => {
-                const saved = "id" in item ? item : undefined;
+                const saved = isSaved(item) ? item : undefined;
                 const intent = saved && checklist?.intents.get(saved.id);
                 const checked = saved ? isChecked(saved) : false;
                 const quantity =
                   item.quantity !== null && item.unit !== null
-                    ? `${number.format(Number(item.quantity))} ${unitLabel(item.unit, Number(item.quantity))}`
+                    ? formatAmount(item.quantity, item.unit, item.package_name)
                     : null;
                 return (
-                  <li key={saved?.id ?? item.ingredient_id}>
+                  <li key={saved?.id ?? item.ingredient_id ?? item.name}>
                     <div className="flex min-h-14 min-w-0 items-start gap-2xs">
                       {saved && checklist && (
                         <label
@@ -141,16 +133,24 @@ export function ShoppingReceipt({
                         className={`min-w-0 flex-1 py-md ${checked ? "text-muted-foreground" : ""}`}
                       >
                         <span className="flex min-w-0 items-baseline gap-xs">
-                          <Button
-                            type="button"
-                            variant="link"
-                            className={`h-auto min-w-0 whitespace-normal break-words px-0 py-0 text-left font-mono text-sm font-normal text-inherit ${checked ? "line-through" : ""}`}
-                            onClick={() =>
-                              preview({ ingredient: item.ingredient_id, name: item.name })
-                            }
-                          >
-                            {item.name}
-                          </Button>
+                          {item.ingredient_id ? (
+                            <Button
+                              type="button"
+                              variant="link"
+                              className={`h-auto min-w-0 whitespace-normal break-words px-0 py-0 text-left font-mono text-sm font-normal text-inherit ${checked ? "line-through" : ""}`}
+                              onClick={() =>
+                                preview({ ingredient: item.ingredient_id!, name: item.name })
+                              }
+                            >
+                              {item.name}
+                            </Button>
+                          ) : (
+                            <span
+                              className={`min-w-0 break-words ${checked ? "line-through" : ""}`}
+                            >
+                              {item.name}
+                            </span>
+                          )}
                           <span
                             aria-hidden="true"
                             className="min-w-2 flex-1 border-b border-dashed border-border"
@@ -159,10 +159,19 @@ export function ShoppingReceipt({
                             <span
                               className={`max-w-[45%] shrink-0 break-words text-right tabular-nums ${checked ? "line-through" : ""}`}
                             >
+                              {item.status === "approximate" && (
+                                <abbr
+                                  title={t("shopping_list.approximate")}
+                                  className="no-underline"
+                                >
+                                  ≈{" "}
+                                </abbr>
+                              )}
                               {quantity}
                             </span>
                           )}
                         </span>
+                        <LineNotes item={item} checked={checked} />
                         {saved && checklist && intent?.phase === "failed" && (
                           <span className="mt-xs flex flex-wrap items-baseline gap-x-xs font-sans">
                             <span role="alert" className="text-caption text-destructive">
@@ -194,6 +203,38 @@ export function ShoppingReceipt({
         </p>
       </footer>
     </ReceiptPaper>
+  );
+}
+
+/** Notes under a line: what could not be converted, and what a saved item remembers. */
+function LineNotes({ item, checked }: { item: ShoppingLine | ShoppingListItem; checked: boolean }) {
+  const { t } = useI18n();
+  const notes: string[] = [];
+  if (item.leftovers.length) {
+    notes.push(
+      t("shopping_list.leftovers", {
+        amounts: formatList(item.leftovers.map((left) => formatAmount(left.quantity, left.unit))),
+      }),
+    );
+    if (item.missing_equivalence)
+      notes.push(t(`reference.missing_equivalence.${item.missing_equivalence}`));
+  }
+  if (isSaved(item)) {
+    if (!item.in_menu) notes.push(t("shopping_list.not_in_menu"));
+    if (!checked && item.checked_quantity !== null && item.checked_unit !== null)
+      notes.push(
+        t("shopping_list.bought", {
+          amount: formatAmount(item.checked_quantity, item.checked_unit, item.package_name),
+        }),
+      );
+  }
+  if (!notes.length) return null;
+  return (
+    <span className="mt-2xs grid gap-3xs font-sans text-caption text-muted-foreground">
+      {notes.map((note) => (
+        <span key={note}>{note}</span>
+      ))}
+    </span>
   );
 }
 

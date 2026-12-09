@@ -1,18 +1,21 @@
 import { Button } from "@darthcharles/greda";
 import { ChevronRight } from "@darthcharles/greda/icons";
 
+import type { Meal } from "@api/types";
+
 import { useI18n } from "../../i18n";
-import type { Meal, ScheduledMeal } from "../../types";
 import { mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 
 export function MealRow({
   meal,
+  mealType = "",
   onOpen,
   showChevron = true,
   className = "",
   variant = "default",
 }: {
-  meal: ScheduledMeal;
+  meal: Meal;
+  mealType?: string;
   onOpen: (meal: Meal) => void;
   showChevron?: boolean;
   className?: string;
@@ -20,7 +23,6 @@ export function MealRow({
 }) {
   const { t } = useI18n();
   const hero = variant === "hero";
-  const mealType = typeof meal.meal_type === "string" ? meal.meal_type.trim() : "";
   const label = mealType ? mealTypeLabel(mealType) : t("meals.row.generic_type");
   return (
     <Button

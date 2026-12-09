@@ -1,147 +1,318 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { compareDesc, parseISO } from "date-fns";
 
-import { api, ApiError } from "../../api";
-import { type Locale, t, useI18n } from "../../i18n";
-import { queryKeys } from "../../queryKeys";
 import type {
-  MealAssignmentEntry,
-  MealSwapAssignments,
+  Home,
   Menu,
-  MenuHome,
   MenuSummary,
-  SharedShoppingListItem,
-} from "../../types";
-import { localDateKey, nextGenerationWeek, startsWithinWeek } from "./menuDates";
+  ShoppingList,
+  ShoppingListItem,
+  ShoppingListItemCheck,
+} from "@api/types";
+
+import { api, isApiError } from "../../api";
+import { queryKeys } from "../../queryKeys";
+import type { ReplacePayload, ShoppingListEvent, SwapPayload } from "../../types";
+import { applyItem, eventAction, newerList } from "./shoppingSync";
 import { useShoppingListSync } from "./useShoppingListSync";
 
-export function useShoppingList(id: number) {
-  const { locale } = useI18n();
+export function useHome(today: string) {
   return useQuery({
-    queryKey: [...queryKeys.shoppingLists, id, locale],
-    queryFn: ({ signal }) => api.getShoppingList(id, signal),
-    // Keep this menu's receipt mounted when the display language changes.
-    placeholderData: (previous, query) => (query?.queryKey[1] === id ? previous : undefined),
-    enabled: Number.isSafeInteger(id) && id > 0,
+    queryKey: queryKeys.home(today),
+    queryFn: ({ signal }) => api.getHome(today, signal),
+  });
+}
+
+export function useMenuSummaries() {
+  return useQuery({
+    queryKey: queryKeys.menuSummaries,
+    queryFn: ({ signal }) => api.getMenus(signal),
+  });
+}
+
+export function useMenu(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.menu(id ?? ""),
+    queryFn: ({ signal }) => api.getMenu(id!, signal),
+    enabled: !!id,
+  });
+}
+
+/** The menu being edited, read from Home's snapshot when editing starts there. */
+export function useEditedMenu(menuId: string, today?: string) {
+  return useQuery<Menu | Home, Error, Menu | null>({
+    queryKey: today ? queryKeys.home(today) : queryKeys.menu(menuId),
+    queryFn: ({ signal }) => (today ? api.getHome(today, signal) : api.getMenu(menuId, signal)),
+    refetchOnMount: false,
+    select: (data) => {
+      const menu = "current_menu" in data ? data.current_menu : data;
+      return menu?.id === menuId ? menu : null;
+    },
+  });
+}
+
+export function useSlotOptions(menuId: string, slotId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.slotOption(menuId, slotId),
+    queryFn: ({ signal }) => api.getSlotOptions(menuId, slotId, signal),
+    enabled,
     staleTime: 0,
   });
 }
 
-function hasShoppingError(error: unknown, code: string) {
-  return error instanceof ApiError && error.status === 404 && error.code === code;
+/** Updates every cached copy of menus: menu details and Home's current menu. */
+export async function updateCachedMenus(client: QueryClient, updateMenu: (menu: Menu) => Menu) {
+  const filters: QueryFilters[] = [
+    { queryKey: queryKeys.menuDetails },
+    { queryKey: queryKeys.homeEntries },
+  ];
+  await Promise.all(filters.map((filter) => client.cancelQueries(filter)));
+  client.setQueriesData<Menu>(
+    { queryKey: queryKeys.menuDetails },
+    (menu) => menu && updateMenu(menu),
+  );
+  client.setQueriesData<Home>({ queryKey: queryKeys.homeEntries }, (home) =>
+    home?.current_menu ? { ...home, current_menu: updateMenu(home.current_menu) } : home,
+  );
+  // A cancelled initial load has no cached menu to patch.
+  for (const filter of filters) {
+    void client.refetchQueries({
+      ...filter,
+      type: "active",
+      predicate: (query) => query.state.status === "pending",
+    });
+  }
 }
 
-function useSharedShoppingList(menuId: number, enabled: boolean, removed: { current: boolean }) {
+async function storeMenu(client: QueryClient, menu: Menu) {
+  await updateCachedMenus(client, (cached) => (cached.id === menu.id ? menu : cached));
+  client.setQueryData(queryKeys.menu(menu.id), menu);
+}
+
+/** Shopping data that follows a menu: its preview and its checklist's `stale` flag. */
+function invalidateMenuShopping(client: QueryClient, menuId: string) {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: queryKeys.shoppingPreview(menuId) }),
+    client.invalidateQueries({ queryKey: queryKeys.shoppingList(menuId) }),
+  ]);
+}
+
+function slotChangeFilter(menuId: string) {
+  return {
+    mutationKey: [...queryKeys.menu(menuId), "slots"],
+    exact: true,
+    status: "pending" as const,
+  };
+}
+
+type SlotChange =
+  | { kind: "replace"; slotId: string; payload: ReplacePayload }
+  | { kind: "swap"; payload: SwapPayload };
+
+/** Errors after which the menu or its options no longer match what the picker showed. */
+export const slotConflictCodes = [
+  "stale_slot",
+  "meal_already_scheduled",
+  "slot_not_found",
+  "incompatible_meal_type",
+  "duplicate_daily_meal",
+  "invalid_swap",
+  "validation_failed",
+];
+
+export function useSlotChange(menuId: string, setMissingMenuId?: (id: string | undefined) => void) {
   const client = useQueryClient();
-  const key = queryKeys.sharedShoppingList(menuId);
+  const { mutationKey } = slotChangeFilter(menuId);
+  const mutation = useMutation({
+    mutationKey,
+    onMutate: () => setMissingMenuId?.(undefined),
+    mutationFn: (change: SlotChange) =>
+      change.kind === "replace"
+        ? api.replaceSlotMeal(menuId, change.slotId, change.payload)
+        : api.swapSlots(menuId, change.payload),
+    onSuccess: async (menu) => {
+      await storeMenu(client, menu);
+      void client.invalidateQueries({
+        queryKey: queryKeys.slotOptions(menu.id),
+        refetchType: "none",
+      });
+      void invalidateMenuShopping(client, menu.id);
+    },
+    onError: async (error) => {
+      if (isApiError(error, "menu_not_found")) {
+        setMissingMenuId?.(menuId);
+        await client.invalidateQueries({ queryKey: queryKeys.menus });
+      } else if (isApiError(error, ...slotConflictCodes)) {
+        await Promise.all([
+          client.invalidateQueries({ queryKey: queryKeys.menu(menuId) }),
+          client.invalidateQueries({ queryKey: queryKeys.homeEntries }),
+          client.invalidateQueries({ queryKey: queryKeys.slotOptions(menuId) }),
+        ]);
+      }
+    },
+  });
+  return {
+    mutateAsync: mutation.mutateAsync,
+    reset: mutation.reset,
+    isPending: mutation.isPending,
+    error: mutation.error,
+    isLocked: () => client.isMutating(slotChangeFilter(menuId)) > 0,
+  };
+}
+
+export function useMenuEditStatus(menuId = "") {
+  const [missingMenuId, setMissingMenuId] = useState<string>();
+  return {
+    isSaving: useIsMutating(slotChangeFilter(menuId)) > 0,
+    showMissingMenuNotice: missingMenuId !== undefined && missingMenuId !== menuId,
+    setMissingMenuId,
+  };
+}
+
+function addSummary(summaries: MenuSummary[] | undefined, menu: Menu) {
+  if (!summaries) return summaries;
+  const { id, week_start, week_end, people_count } = menu;
+  return [
+    { id, week_start, week_end, people_count },
+    ...summaries.filter((item) => item.id !== id),
+  ].sort((left, right) => right.week_start.localeCompare(left.week_start));
+}
+
+/** Plans a new week, or replans the week's existing menu. */
+export function usePlanWeek() {
+  const client = useQueryClient();
+  const mutationKey = [...queryKeys.menus, "plan"];
+  const isPending = useIsMutating({ mutationKey }) > 0;
+  const { mutate, error, reset } = useMutation({
+    mutationKey,
+    mutationFn: (plan: { weekStart: string } | { menuId: string; today: string }) =>
+      "weekStart" in plan
+        ? api.createMenu(plan.weekStart)
+        : api.regenerateMenu(plan.menuId, plan.today),
+    onSuccess: async (menu) => {
+      // An older GET response must not overwrite the planned menu.
+      await client.cancelQueries({ queryKey: queryKeys.menus });
+      client.setQueriesData<Home>({ queryKey: queryKeys.homeEntries }, (home) =>
+        home && home.next_week.week_start === menu.week_start
+          ? { ...home, next_week_menu_id: menu.id, has_menus: true }
+          : home,
+      );
+      client.setQueryData<MenuSummary[]>(queryKeys.menuSummaries, (summaries) =>
+        addSummary(summaries, menu),
+      );
+      client.setQueryData(queryKeys.menu(menu.id), menu);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.menus }),
+        invalidateMenuShopping(client, menu.id),
+      ]);
+    },
+    onError: (error) => {
+      if (isApiError(error, "menu_exists", "menu_in_past", "menu_not_found"))
+        void client.invalidateQueries({ queryKey: queryKeys.menus });
+    },
+  });
+  return { mutate, error, reset, isPending };
+}
+
+export function useUpdateMenuPeople(menuId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (people: number) => api.updateMenuPeople(menuId, people),
+    onSuccess: async (menu) => {
+      await updateCachedMenus(client, (item) =>
+        item.id === menu.id ? { ...item, people_count: menu.people_count } : item,
+      );
+      client.setQueryData<MenuSummary[]>(queryKeys.menuSummaries, (summaries) =>
+        summaries?.map((item) =>
+          item.id === menu.id ? { ...item, people_count: menu.people_count } : item,
+        ),
+      );
+      await invalidateMenuShopping(client, menuId);
+    },
+  });
+}
+
+export function useShoppingPreview(menuId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.shoppingPreview(menuId),
+    queryFn: ({ signal }) => api.getShoppingPreview(menuId, signal),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+/** Reads the shared checklist with `If-None-Match`, keeping the list it already has on `304`. */
+function useSharedShoppingList(menuId: string, enabled: boolean) {
+  const client = useQueryClient();
+  const key = queryKeys.shoppingList(menuId);
   const query = useQuery({
     queryKey: key,
-    queryFn: ({ signal }) => api.getSharedShoppingList(menuId, signal),
+    queryFn: async ({ signal }) => {
+      const cached = client.getQueryData<ShoppingList | null>(key);
+      const result = await api.getShoppingList(menuId, cached, signal);
+      if (result.notModified) return cached ?? null;
+      return newerList(client.getQueryData<ShoppingList | null>(key), result.list);
+    },
     enabled,
     staleTime: 0,
     networkMode: "always",
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const { refetch, error } = query;
-  type ReadResult = Awaited<ReturnType<typeof refetch>>;
-  const activeReads = useRef<{ followUp?: Promise<ReadResult> }>();
-  useEffect(() => {
-    activeReads.current = {};
-    return () => {
-      activeReads.current = undefined;
-    };
-  }, [menuId]);
-
-  const read = useCallback(
-    async ({ skipIfFetching = false } = {}) => {
-      const reads = activeReads.current;
-      if (!reads || removed.current) return;
-
-      const fetchList = () => refetch({ cancelRefetch: false });
-      const fetching =
-        client.getQueryState(queryKeys.sharedShoppingList(menuId))?.fetchStatus === "fetching";
-      if (skipIfFetching && (fetching || reads.followUp)) return;
-      if (reads.followUp) return reads.followUp;
-      if (!fetching) return fetchList();
-
-      // Signals received during a GET share one read that starts after it settles.
-      reads.followUp = fetchList().then((result) => {
-        reads.followUp = undefined;
-        if (
-          activeReads.current === reads &&
-          !removed.current &&
-          !hasShoppingError(result.error, "shopping_menu_not_found")
-        ) {
-          return fetchList();
-        }
-        return result;
-      });
-      return reads.followUp;
-    },
-    [client, menuId, refetch, removed],
-  );
-
-  const verifyingCachedList = query.isFetching && !query.isFetchedAfterMount;
-  return {
-    data: verifyingCachedList ? undefined : query.data,
-    error,
-    isPending: query.isPending || verifyingCachedList,
-    isFetching: query.isFetching,
-    read,
-  };
+  const { refetch } = query;
+  const read = useCallback(() => refetch({ cancelRefetch: false }), [refetch]);
+  return { query, read };
 }
 
 export type CheckIntent = { checked: boolean; phase: "pending" | "failed" };
 
-export function useSharedShoppingFlow(menuId: number) {
+export function useSharedShoppingFlow(menuId: string) {
   const client = useQueryClient();
+  const key = useMemo(() => queryKeys.shoppingList(menuId), [menuId]);
   const [menuRemoved, setMenuRemoved] = useState(false);
   const [purchaseChanged, setPurchaseChanged] = useState(false);
-  const [checks, setChecks] = useState<ReadonlyMap<number, CheckIntent>>(() => new Map());
+  const [checks, setChecks] = useState<ReadonlyMap<string, CheckIntent>>(() => new Map());
   const currentChecks = useRef(checks);
-  const removed = useRef(false);
-
-  const updateChecks = useCallback((next: ReadonlyMap<number, CheckIntent>) => {
+  const updateChecks = useCallback((next: ReadonlyMap<string, CheckIntent>) => {
     currentChecks.current = next;
     setChecks(next);
   }, []);
-  const markMenuRemoved = useCallback(() => {
-    removed.current = true;
-    setMenuRemoved(true);
-    updateChecks(new Map());
-    void client.cancelQueries({ queryKey: queryKeys.sharedShoppingList(menuId), exact: true });
-  }, [client, menuId, updateChecks]);
 
   const {
-    data: list,
-    error: readError,
-    isPending,
-    isFetching,
+    query: { data: list, error: readError, isPending, isFetching },
     read,
-  } = useSharedShoppingList(menuId, !menuRemoved, removed);
+  } = useSharedShoppingList(menuId, !menuRemoved);
+  const missingMenu = isApiError(readError, "menu_not_found");
 
-  const missingMenu = hasShoppingError(readError, "shopping_menu_not_found");
-  useEffect(() => {
-    if (missingMenu) markMenuRemoved();
-  }, [missingMenu, markMenuRemoved]);
-  useShoppingListSync(menuId, !menuRemoved && !missingMenu, read);
+  const storeList = useCallback(
+    (next: ShoppingList) =>
+      client.setQueryData<ShoppingList | null>(key, (cached) => newerList(cached, next)),
+    [client, key],
+  );
 
-  useEffect(() => {
-    if (list === undefined) return;
-    const items = new Map(list?.items.map((item) => [item.id, item]));
-    const next = new Map(currentChecks.current);
-    for (const [id, intent] of next) {
-      const item = items.get(id);
-      if (!item || (intent.phase === "failed" && Boolean(item.checked_at) === intent.checked)) {
-        next.delete(id);
+  const onEvent = useCallback(
+    (event: ShoppingListEvent) => {
+      const action = eventAction(client.getQueryData<ShoppingList | null>(key), event);
+      if (action.type === "apply") client.setQueryData(key, action.list);
+      else if (action.type === "read") void read();
+      else if (action.type === "menu_changed") {
+        void read();
+        void client.invalidateQueries({ queryKey: queryKeys.menu(menuId) });
+        void client.invalidateQueries({ queryKey: queryKeys.homeEntries });
+        void client.invalidateQueries({ queryKey: queryKeys.shoppingPreview(menuId) });
       }
-    }
-    if (next.size !== currentChecks.current.size) updateChecks(next);
-  }, [list, updateChecks]);
+    },
+    [client, key, menuId, read],
+  );
+  useShoppingListSync(menuId, !menuRemoved && !missingMenu, read, onEvent);
+
+  function failedForMenu(error: unknown) {
+    if (!isApiError(error, "menu_not_found")) return false;
+    setMenuRemoved(true);
+    return true;
+  }
 
   const {
     mutate: start,
@@ -149,77 +320,64 @@ export function useSharedShoppingFlow(menuId: number) {
     isPending: isStarting,
   } = useMutation({
     networkMode: "always",
-    retry: false,
-    mutationFn: () => {
-      if (!navigator.onLine) throw new Error(t("api.network_error"));
-      return api.startShopping(menuId);
-    },
-    onSuccess: async () => {
-      await read();
-    },
-    onError: (error) => {
-      if (hasShoppingError(error, "shopping_menu_not_found")) markMenuRemoved();
-    },
+    mutationFn: () => api.startShopping(menuId),
+    onSuccess: storeList,
+    onError: failedForMenu,
   });
-  const { mutateAsync: writeCheck } = useMutation({
+  const {
+    mutate: refresh,
+    error: refreshError,
+    isPending: isRefreshing,
+  } = useMutation({
     networkMode: "always",
-    retry: false,
-    mutationFn: ({ id, checked }: { id: number; checked: boolean }) => {
-      if (!navigator.onLine) throw new Error(t("api.network_error"));
-      return api.updateShoppingCheck(menuId, id, { checked });
+    mutationFn: () => api.refreshShoppingList(menuId),
+    onSuccess: storeList,
+    onError: (error) => {
+      if (!failedForMenu(error) && isApiError(error, "shopping_list_not_found")) void read();
     },
   });
 
-  async function changeCheck(item: SharedShoppingListItem, checked: boolean) {
+  function applyCheck({ item, version }: ShoppingListItemCheck) {
+    const cached = client.getQueryData<ShoppingList | null>(key);
+    if (!cached || version <= cached.version) return;
+    const next = applyItem(cached, item, version);
+    // A gap in versions means another change was missed: apply ours, then read the rest.
+    if (next) client.setQueryData(key, next);
+    else {
+      client.setQueryData(key, {
+        ...cached,
+        items: cached.items.map((entry) => (entry.id === item.id ? item : entry)),
+      });
+      void read();
+    }
+  }
+
+  async function changeCheck(item: ShoppingListItem, checked: boolean) {
     const id = item.id;
-    const existing = currentChecks.current.get(id);
-    if (removed.current || existing?.phase === "pending") return;
+    if (menuRemoved || currentChecks.current.get(id)?.phase === "pending") return;
     const pending: CheckIntent = { checked, phase: "pending" };
-    function finish(intent?: CheckIntent) {
+    updateChecks(new Map(currentChecks.current).set(id, pending));
+    const finish = (intent?: CheckIntent) => {
       if (currentChecks.current.get(id) !== pending) return;
       const next = new Map(currentChecks.current);
       if (intent) next.set(id, intent);
       else next.delete(id);
       updateChecks(next);
-    }
-    const failed: CheckIntent = { checked, phase: "failed" };
-    updateChecks(new Map(currentChecks.current).set(id, pending));
-
-    if (existing?.phase === "failed") {
-      // The last PATCH may have committed even if its response never arrived.
-      const result = await read();
-      if (removed.current || currentChecks.current.get(id) !== pending) return;
-      if (!result || result.error) {
-        finish(failed);
-        return;
-      }
-      const current = result.data?.items.find((entry) => entry.id === id);
-      if (!current || Boolean(current.checked_at) === checked) {
-        finish();
-        return;
-      }
-    }
-
+    };
     try {
-      await writeCheck({ id, checked });
+      // Checking is an idempotent set, so retrying after a lost response is safe.
+      applyCheck(await api.checkShoppingItem(menuId, id, checked));
+      finish();
     } catch (error) {
-      if (removed.current) return;
-      if (hasShoppingError(error, "shopping_menu_not_found")) {
-        markMenuRemoved();
-      } else if (
-        hasShoppingError(error, "shopping_list_not_found") ||
-        hasShoppingError(error, "shopping_item_not_found")
-      ) {
-        if (hasShoppingError(error, "shopping_item_not_found")) setPurchaseChanged(true);
-        await read();
+      if (failedForMenu(error)) return;
+      if (isApiError(error, "shopping_list_item_not_found", "shopping_list_not_found")) {
+        if (isApiError(error, "shopping_list_item_not_found")) setPurchaseChanged(true);
         finish();
+        void read();
       } else {
-        finish(failed);
+        finish({ checked, phase: "failed" });
       }
-      return;
     }
-    await read();
-    finish();
   }
 
   return {
@@ -231,257 +389,12 @@ export function useSharedShoppingFlow(menuId: number) {
     start,
     startError,
     isStarting,
+    refresh,
+    refreshError,
+    isRefreshing,
     checks,
     changeCheck,
     purchaseChanged,
     menuRemoved: menuRemoved || missingMenu,
   };
-}
-
-function menuHomeOptions(now: Date, locale: Locale) {
-  const date = localDateKey(now);
-  const weekStart = nextGenerationWeek(now).from;
-  return {
-    queryKey: [...queryKeys.menuHome, date, weekStart, locale],
-    queryFn: ({ signal }: { signal: AbortSignal }) => api.getMenuHome(date, locale, signal),
-  };
-}
-
-export function useMenuHome(now: Date) {
-  const { locale } = useI18n();
-  const options = menuHomeOptions(now, locale);
-  return useQuery({
-    ...options,
-    // Keep the preview opener mounted while the same menu reloads in another language.
-    placeholderData: (previous, query) =>
-      query?.queryKey[2] === options.queryKey[2] && query.queryKey[3] === options.queryKey[3]
-        ? previous
-        : undefined,
-  });
-}
-
-export function useMenuSummaries() {
-  return useQuery({
-    queryKey: queryKeys.menuSummaries,
-    queryFn: ({ signal }) => api.getMenuSummaries(signal),
-  });
-}
-
-function menuOptions(id: number, locale: Locale) {
-  return {
-    queryKey: [...queryKeys.menu(id), locale],
-    queryFn: ({ signal }: { signal: AbortSignal }) => api.getMenu(id, locale, signal),
-  };
-}
-
-export function useMenu(id: number) {
-  const { locale } = useI18n();
-  return useQuery({ ...menuOptions(id, locale), enabled: Number.isSafeInteger(id) && id > 0 });
-}
-
-export function useReplacementMenu(menuId: number, homeDate?: Date) {
-  const { locale } = useI18n();
-  return useQuery<Menu | MenuHome, Error, Menu | null>({
-    ...(homeDate ? menuHomeOptions(homeDate, locale) : menuOptions(menuId, locale)),
-    refetchOnMount: false,
-    select: (data) => {
-      const menu = "current_menu" in data ? data.current_menu : data;
-      return menu?.id === menuId ? menu : null;
-    },
-  });
-}
-
-export function useReplacementCandidates(menuId: number, assignmentId: number, enabled: boolean) {
-  const { locale } = useI18n();
-  return useQuery({
-    queryKey: [...queryKeys.replacementCandidates(menuId), assignmentId, locale],
-    queryFn: ({ signal }) => api.getReplacementCandidates(menuId, assignmentId, locale, signal),
-    enabled,
-    staleTime: 0,
-  });
-}
-
-export async function updateCachedMenus(
-  client: QueryClient,
-  updateMenu: (menu: Menu) => Menu,
-  seed?: { menu: Menu; locale: Locale },
-) {
-  const details = { queryKey: seed ? queryKeys.menu(seed.menu.id) : queryKeys.menuDetails };
-  const homeEntries: QueryFilters = {
-    queryKey: queryKeys.menuHome,
-    predicate: (query) => {
-      const home = query.state.data as MenuHome | undefined;
-      return !seed || !home || home.current_menu?.id === seed.menu.id;
-    },
-  };
-  const filters: QueryFilters[] = [details, homeEntries];
-  await Promise.all(filters.map((filter) => client.cancelQueries(filter)));
-
-  client.setQueriesData<Menu>(details, (menu) => menu && updateMenu(menu));
-  client.setQueriesData<MenuHome>(homeEntries, (home) =>
-    home?.current_menu ? { ...home, current_menu: updateMenu(home.current_menu) } : home,
-  );
-  if (seed) {
-    client.setQueryData<Menu>(
-      [...queryKeys.menu(seed.menu.id), seed.locale],
-      (menu) => menu ?? seed.menu,
-    );
-  }
-
-  // A cancelled initial load has no cached menu to patch.
-  for (const filter of filters) {
-    void client.refetchQueries({
-      ...filter,
-      type: "active",
-      predicate: (query) => query.state.status === "pending",
-    });
-  }
-}
-
-type AssignmentVariables = { menuId: number; locale: Locale } & (
-  { assignments: MealSwapAssignments } | { unusedMeal: MealAssignmentEntry }
-);
-
-function assignmentSaveFilter(menuId: number) {
-  return {
-    mutationKey: [...queryKeys.menu(menuId), "meal-assignments"],
-    exact: true,
-    status: "pending" as const,
-  };
-}
-
-export function isAssignmentConflict(error: unknown): error is ApiError {
-  return error instanceof ApiError && (error.status === 409 || error.status === 404);
-}
-
-async function refreshMenusAfterAssignment(client: QueryClient, menuId: number, status: number) {
-  const filters: QueryFilters[] = [
-    { queryKey: queryKeys.menu(menuId) },
-    { queryKey: queryKeys.replacementCandidates(menuId) },
-    {
-      queryKey: queryKeys.menuHome,
-      predicate: (query) => {
-        const home = query.state.data as MenuHome | undefined;
-        return status === 404 || !home || home.current_menu?.id === menuId;
-      },
-    },
-  ];
-  if (status === 404) filters.push({ queryKey: queryKeys.menuSummaries });
-
-  await Promise.all(filters.map((filter) => client.cancelQueries(filter)));
-  await Promise.all(filters.map((filter) => client.invalidateQueries(filter)));
-}
-
-export function useMealAssignmentSave(
-  menuId: number,
-  setMissingMenuId?: (id: number | undefined) => void,
-) {
-  const client = useQueryClient();
-  const { mutationKey } = assignmentSaveFilter(menuId);
-  const mutation = useMutation({
-    mutationKey,
-    onMutate: () => setMissingMenuId?.(undefined),
-    mutationFn: (variables: AssignmentVariables) => {
-      const { menuId, locale } = variables;
-      return "unusedMeal" in variables
-        ? api.replaceWithUnusedMeal(menuId, variables.unusedMeal, locale)
-        : api.updateMealAssignments(menuId, variables.assignments, locale);
-    },
-    onSuccess: async (menu, variables) => {
-      await updateCachedMenus(
-        client,
-        (cached) => (cached.id === menu.id ? { ...cached, days: menu.days } : cached),
-        { menu, locale: variables.locale },
-      );
-      void client.invalidateQueries({
-        queryKey: queryKeys.replacementCandidates(menu.id),
-        refetchType: "none",
-      });
-      if ("unusedMeal" in variables) {
-        const receipt = { queryKey: [...queryKeys.shoppingLists, menu.id] };
-        await client.cancelQueries(receipt);
-        // The assignment is confirmed. Let the receipt refresh without holding the editor open.
-        void client.invalidateQueries({ ...receipt, refetchType: "all" });
-      }
-    },
-    onError: async (error, { menuId }) => {
-      if (!isAssignmentConflict(error)) return;
-      if (error.status === 404 && error.code === "menu_not_found") setMissingMenuId?.(menuId);
-      await refreshMenusAfterAssignment(client, menuId, error.status);
-    },
-  });
-  return {
-    mutateAsync: mutation.mutateAsync,
-    reset: mutation.reset,
-    isPending: mutation.isPending,
-    error: mutation.error,
-    isLocked: () => client.isMutating(assignmentSaveFilter(menuId)) > 0,
-  };
-}
-
-export function useMenuAssignmentStatus(menuId = 0) {
-  const [missingMenuId, setMissingMenuId] = useState<number>();
-  return {
-    isSaving: useIsMutating(assignmentSaveFilter(menuId)) > 0,
-    showMissingMenuNotice: missingMenuId !== undefined && missingMenuId !== menuId,
-    setMissingMenuId,
-  };
-}
-
-export function useGenerateMenu() {
-  const client = useQueryClient();
-  const mutationKey = [...queryKeys.menus, "generate"];
-  const isPending = useIsMutating({ mutationKey }) > 0;
-  const { mutate, error } = useMutation({
-    mutationKey,
-    mutationFn: async (weekStart: string) => {
-      if (nextGenerationWeek(new Date()).from !== weekStart) {
-        // A confirmation opened before the UTC week changed cannot authorize the new range.
-        void client.invalidateQueries({ queryKey: queryKeys.menus });
-        throw new Error(t("menu.next_week.date_changed"));
-      }
-      return api.generateMenu();
-    },
-    onSuccess: async (menu) => {
-      // An older GET response must not overwrite the generated menu.
-      await client.cancelQueries({ queryKey: queryKeys.menus });
-      client.setQueriesData<MenuHome>({ queryKey: queryKeys.menuHome }, (home) =>
-        home && startsWithinWeek(menu, home.next_week)
-          ? { ...home, next_week_menu_id: menu.id, has_saved_menus: true }
-          : home,
-      );
-      client.setQueryData<MenuSummary[]>(
-        queryKeys.menuSummaries,
-        (summaries) =>
-          summaries &&
-          [
-            { id: menu.id, from: menu.from, to: menu.to },
-            ...summaries.filter((item) => item.id !== menu.id && !startsWithinWeek(item, menu)),
-          ].sort(
-            (left, right) =>
-              compareDesc(parseISO(left.from), parseISO(right.from)) || right.id - left.id,
-          ),
-      );
-      await Promise.all([
-        client.invalidateQueries({ queryKey: queryKeys.menus }),
-        client.invalidateQueries({ queryKey: queryKeys.shoppingLists }),
-      ]);
-    },
-  });
-  return { mutate, error, isPending };
-}
-
-export function useUpdateMenuPeople(menuId: number) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (people: number) => api.updateMenuPeople(menuId, people),
-    onSuccess: async (menu) => {
-      await client.cancelQueries({ queryKey: [...queryKeys.shoppingLists, menuId] });
-      // Copy only the count: each cached language keeps its own notices.
-      await updateCachedMenus(client, (item) =>
-        item.id === menu.id ? { ...item, people_count: menu.people_count } : item,
-      );
-      await client.invalidateQueries({ queryKey: [...queryKeys.shoppingLists, menuId] });
-    },
-  });
 }

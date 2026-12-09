@@ -2,10 +2,11 @@ import { useMemo, useState } from "react";
 
 import { Button, Input } from "@darthcharles/greda";
 
+import type { Meal } from "@api/types";
+
 import { CollectionRow } from "../../components/CollectionRow";
 import { useI18n } from "../../i18n";
-import type { Meal } from "../../types";
-import { mealTypeLabel, mealTypeOrder } from "./mealTypes";
+import { mealTypeCodes, mealTypeLabel } from "./mealTypes";
 
 export function MealsView({
   meals,
@@ -23,7 +24,7 @@ export function MealsView({
     () =>
       meals.filter(
         (meal) =>
-          (filter === "all" || meal.meal_types.includes(filter)) &&
+          (filter === "all" || meal.meal_types.some((type) => type === filter)) &&
           meal.name.toLowerCase().includes(search.toLowerCase()),
       ),
     [meals, filter, search],
@@ -44,7 +45,7 @@ export function MealsView({
           aria-label={t("meals.form.meal_time")}
           className="flex flex-wrap gap-xs desktop:max-w-[60%] desktop:shrink-0"
         >
-          {["all", ...mealTypeOrder].map((item) => (
+          {["all", ...mealTypeCodes].map((item) => (
             <Button
               key={item}
               variant="outline"

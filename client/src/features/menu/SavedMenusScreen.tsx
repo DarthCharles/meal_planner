@@ -6,10 +6,16 @@ import { Link, useLocation } from "react-router";
 
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
+import { errorMessage } from "../../i18n/apiMessages";
 import { useMealDialog } from "../meals/useMealDialog";
-import { formatCompactMenuDateRange, formatMenuDateRange, menuPeriod } from "./menuDates";
+import {
+  formatCompactMenuDateRange,
+  formatMenuDateRange,
+  localDateKey,
+  menuPeriod,
+} from "./menuDates";
 import { MenuView } from "./MenuView";
-import { useMenu, useMenuAssignmentStatus, useMenuSummaries } from "./queries";
+import { useMenu, useMenuEditStatus, useMenuSummaries } from "./queries";
 
 export function SavedMenusScreen() {
   const { t } = useI18n();
@@ -22,14 +28,14 @@ export function SavedMenusScreen() {
   } = useMenuSummaries();
   const { openMeal } = useMealDialog();
   const location = useLocation();
-  const [selectedId, setSelectedId] = useState<number | null>(
+  const [selectedId, setSelectedId] = useState<string | null>(
     location.state?.selectedMenuId ?? null,
   );
   const [showWeekPicker, setShowWeekPicker] = useState(false);
   const changeWeek = useRef<HTMLButtonElement>(null);
   const backToMenu = useRef<HTMLButtonElement>(null);
   const restoreWeekPickerFocus = useRef(false);
-  const now = new Date();
+  const today = localDateKey(new Date());
   const selected = savedMenus.find((menu) => menu.id === selectedId) ?? savedMenus[0];
   const {
     data: menu,
@@ -38,10 +44,8 @@ export function SavedMenusScreen() {
     refetch: refetchMenu,
     isFetching: fetchingMenu,
     fetchStatus: menuFetchStatus,
-  } = useMenu(selected?.id ?? 0);
-  const { isSaving, showMissingMenuNotice, setMissingMenuId } = useMenuAssignmentStatus(
-    selected?.id,
-  );
+  } = useMenu(selected?.id);
+  const { isSaving, showMissingMenuNotice, setMissingMenuId } = useMenuEditStatus(selected?.id);
   const shoppingListLink = selected && (
     <Button asChild className="min-h-11">
       <Link to={`/menus/${selected.id}/shopping-list`} state={{ from: "/saved-menus" }}>
@@ -88,7 +92,7 @@ export function SavedMenusScreen() {
       )}
       {error && (
         <div className="mb-lg space-y-sm">
-          <Notice>{error.message}</Notice>
+          <Notice>{errorMessage(error)}</Notice>
           <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
             {t("common.try_again")}
           </Button>
@@ -136,7 +140,7 @@ export function SavedMenusScreen() {
                   className="h-auto min-h-11 flex-col items-start gap-2xs whitespace-normal px-md py-sm text-left"
                 >
                   <span>{formatMenuDateRange(menu)}</span>
-                  <span className="text-xs text-muted-foreground">{menuPeriod(menu, now)}</span>
+                  <span className="text-xs text-muted-foreground">{menuPeriod(menu, today)}</span>
                 </Button>
               ))}
             </nav>
@@ -149,7 +153,7 @@ export function SavedMenusScreen() {
               <div className="@container mb-sm grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-xs desktop:mb-md desktop:block">
                 <div className="min-w-0 space-y-3xs">
                   <p className="m-0 text-caption text-muted-foreground">
-                    {menuPeriod(selected, now, "header")}
+                    {menuPeriod(selected, today, "header")}
                   </p>
                   <h3
                     id="saved-menu-title"
@@ -176,7 +180,7 @@ export function SavedMenusScreen() {
               {loadingMenu && <p role="status">{t("menu.hero.finding_menu")}</p>}
               {menuError && (
                 <div className="mb-lg space-y-sm">
-                  <Notice>{menuError.message}</Notice>
+                  <Notice>{errorMessage(menuError)}</Notice>
                   <Button
                     variant="outline"
                     disabled={fetchingMenu}
@@ -195,24 +199,7 @@ export function SavedMenusScreen() {
                   selectionEnabled={!showWeekPicker && !menuError && menuFetchStatus === "idle"}
                   isSaving={isSaving}
                   setMissingMenuId={setMissingMenuId}
-                >
-                  {!!menu.generation_notices?.length && (
-                    <div className="mb-md">
-                      <Notice>
-                        <div>
-                          <p className="m-0 font-semibold">
-                            {t("menu.notices.preference_fallback")}
-                          </p>
-                          <ul className="mt-xs mb-0 pl-lg">
-                            {menu.generation_notices.map((notice, index) => (
-                              <li key={index}>{notice}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      </Notice>
-                    </div>
-                  )}
-                </MenuView>
+                />
               )}
             </section>
           )}

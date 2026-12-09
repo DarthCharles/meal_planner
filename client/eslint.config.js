@@ -25,7 +25,15 @@ export default tseslint.config(
       "simple-import-sort/imports": [
         "error",
         {
-          groups: [["^react(?:\\u0000)?$"], ["^\\u0000"], ["^node:"], ["^@?\\w"], ["^"], ["^\\."]],
+          groups: [
+            ["^react(?:\\u0000)?$"],
+            ["^\\u0000"],
+            ["^node:"],
+            ["^@?\\w"],
+            ["^@api/"],
+            ["^"],
+            ["^\\."],
+          ],
         },
       ],
     },

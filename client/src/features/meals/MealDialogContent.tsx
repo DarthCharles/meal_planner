@@ -1,16 +1,19 @@
 import { Button } from "@darthcharles/greda";
 
+import type { Meal } from "@api/types";
+
 import { Notice } from "../../components/Notice";
 import { demoMealTypes, demoUnits } from "../../demoData";
 import { useI18n } from "../../i18n";
-import type { Meal } from "../../types";
+import { errorMessage } from "../../i18n/apiMessages";
+import type { RecipeWarning } from "../../types";
 import { MealForm } from "./MealForm";
 import { useMealTypes, useUnits } from "./queries";
 
 type MealDialogContentProps = {
   initialMeal: Meal | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (meal: Meal, warnings: RecipeWarning[]) => void;
 };
 
 export function MealDialogContent({ initialMeal, onClose, onSaved }: MealDialogContentProps) {
@@ -31,7 +34,9 @@ export function MealDialogContent({ initialMeal, onClose, onSaved }: MealDialogC
   const optionsError =
     (typesFailed && !types) || (unitsFailed && !units)
       ? t("common.demo_mode")
-      : (typesError?.message ?? unitsError?.message);
+      : typesError || unitsError
+        ? errorMessage(typesError ?? unitsError)
+        : undefined;
   return (
     <>
       {optionsError && <Notice>{optionsError}</Notice>}
@@ -46,7 +51,7 @@ export function MealDialogContent({ initialMeal, onClose, onSaved }: MealDialogC
         </>
       ) : (
         <MealForm
-          types={types ?? demoMealTypes}
+          mealTypes={types ?? demoMealTypes}
           units={units ?? demoUnits}
           initialMeal={initialMeal}
           onSaved={onSaved}

@@ -1,16 +1,29 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { createConsumer } from "@rails/actioncable";
 
 import { API_URL } from "../../api";
+import type { ShoppingListEvent } from "../../types";
+import { isShoppingListEvent } from "./shoppingSync";
 
-const RECONCILE_INTERVAL_MS = 30_000;
+const VERSION_CHECK_INTERVAL_MS = 60_000;
 
+/**
+ * Follows a menu's checklist over Action Cable. Events go to `onEvent`; connecting,
+ * a rejected subscription, returning to the foreground, and a timer while visible
+ * each `read` the list, which costs a `304` when nothing changed.
+ */
 export function useShoppingListSync(
-  menuId: number,
+  menuId: string,
   enabled: boolean,
-  read: (options?: { skipIfFetching?: boolean }) => Promise<unknown>,
+  read: () => Promise<unknown>,
+  onEvent: (event: ShoppingListEvent) => void,
 ) {
+  // The connection lives as long as the menu; it calls whichever callbacks are current.
+  const callbacks = useRef({ read, onEvent });
+  useEffect(() => {
+    callbacks.current = { read, onEvent };
+  });
   useEffect(() => {
     if (!enabled) return;
 
@@ -19,7 +32,7 @@ export function useShoppingListSync(
     const consumer = createConsumer(url.href);
     let disposed = false;
     const sync = () => {
-      if (!disposed) void read();
+      if (!disposed) void callbacks.current.read();
     };
     const subscribe = () =>
       consumer.subscriptions.create(
@@ -28,16 +41,8 @@ export function useShoppingListSync(
           connected: sync,
           rejected: sync,
           received(message: unknown) {
-            if (
-              typeof message === "object" &&
-              message !== null &&
-              "type" in message &&
-              message.type === "shopping_list_changed" &&
-              "menu_id" in message &&
-              message.menu_id === menuId
-            ) {
-              sync();
-            }
+            if (!disposed && isShoppingListEvent(message, menuId))
+              callbacks.current.onEvent(message);
           },
         },
       );
@@ -48,20 +53,18 @@ export function useShoppingListSync(
     });
 
     let interval: number | undefined;
-    function reconcileWhileVisible() {
+    function checkWhileVisible() {
       window.clearInterval(interval);
       interval = undefined;
       if (document.visibilityState !== "visible") return;
-      interval = window.setInterval(() => {
-        if (document.visibilityState === "visible") void read({ skipIfFetching: true });
-      }, RECONCILE_INTERVAL_MS);
+      interval = window.setInterval(sync, VERSION_CHECK_INTERVAL_MS);
     }
     function visibilityChanged() {
-      reconcileWhileVisible();
+      checkWhileVisible();
       if (document.visibilityState === "visible") sync();
     }
 
-    reconcileWhileVisible();
+    checkWhileVisible();
     document.addEventListener("visibilitychange", visibilityChanged);
     return () => {
       disposed = true;
@@ -70,5 +73,5 @@ export function useShoppingListSync(
       subscription?.unsubscribe();
       consumer.disconnect();
     };
-  }, [enabled, menuId, read]);
+  }, [enabled, menuId]);
 }

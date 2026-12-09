@@ -12,11 +12,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:browser": "playwright test",
-    "test:browser:ui": "playwright test --ui"
+    "test:browser:ui": "playwright test --ui",
+    "test:unit": "vitest run"
   },
   "dependencies": {
     "@darthcharles/greda": "3.1.1",
-    "@date-fns/utc": "^2.1.1",
     "@rails/actioncable": "^8.1.401",
     "@tanstack/react-query": "^5.104.5",
     "@vitejs/plugin-react": "^4.0.0",
@@ -44,7 +44,8 @@
     "postcss": "^8.5.31",
     "prettier": "3.10.1",
     "tailwindcss": "^4.3.3",
-    "typescript-eslint": "^8.72.2"
+    "typescript-eslint": "^8.72.2",
+    "vitest": "^3.2.7"
   },
   "engines": {
     "node": ">=22.12.0"
