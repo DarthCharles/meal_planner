@@ -9,8 +9,10 @@ class IngredientMeasure
   # `amount` is in the target base unit; `approximate` is true when an
   # equivalence (grams_per_piece or grams_per_ml) took part.
   Converted = Data.define(:amount, :approximate)
-  # `equivalence` names the field that would let the amount convert.
+  # `equivalence` names the field that would let the amount convert, one of
+  # EQUIVALENCES.
   Missing = Data.define(:equivalence)
+  EQUIVALENCES = %w[grams_per_piece grams_per_ml package_size].freeze
 
   def initialize(ingredient)
     @ingredient = ingredient

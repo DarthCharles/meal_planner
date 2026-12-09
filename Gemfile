@@ -13,6 +13,8 @@ gem "bootsnap", ">= 1.4.2", require: false
 gem "rack-cors"
 # JSON serializers in app/serializers.
 gem "alba", "~> 4.0"
+# Generates the client's response types from app/serializers.
+gem "typelizer", "~> 0.15"
 
 group :development, :test do
   gem "pry-rails"

@@ -3,8 +3,10 @@
 class ShoppingListPreviewSerializer < ApplicationResource
   extend WeekFields
 
+  typelize :string
   attribute(:menu_id) { |calculator| calculator.menu.id }
   week_attributes { |calculator| calculator.menu.week }
+  typelize :number
   attribute(:people_count) { |calculator| calculator.menu.people_count }
   many :categories, resource: ShoppingCategoryCatalogSerializer, source: proc { ShoppingCategory.catalog }
   many :items, resource: ShoppingLineSerializer, source: proc { ShoppingCategory.sort_lines(lines) }

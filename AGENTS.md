@@ -44,6 +44,9 @@ requires them.
 - `test/`: Rails unit, controller, service, and channel tests.
 - `lib/tasks/`: custom Rake tasks, including menu generation.
 - `client/src/`: React screens, API client, TypeScript types, and styles.
+- `client/src/api/types/`: response types generated from `app/serializers/`
+  (see [Generated client types](docs/development.md#generated-client-types));
+  regenerate them, never edit by hand.
 - `client/tests/`: Playwright browser tests and shared API fixtures.
 - `client/playwright.config.ts`: browser projects and test server configuration.
 - `docs/`: development, API, Postman, database, and client guides at the top

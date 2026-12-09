@@ -10,6 +10,7 @@ export default tseslint.config(
     ignores: [
       "node_modules/**",
       "dist/**",
+      "src/api/types/**",
       "playwright-report/**",
       "test-results/**",
       "blob-report/**",

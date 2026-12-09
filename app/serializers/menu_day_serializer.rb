@@ -1,5 +1,6 @@
 # One dated day of a menu with its slots, from the hashes `days` builds.
 class MenuDaySerializer < ApplicationResource
+  typelize weekday: CodeTypes::WEEKDAY, date: :string
   attributes :weekday, :date
   many :slots, resource: MenuSlotSerializer
 

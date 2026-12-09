@@ -2,6 +2,7 @@
 class MenuSummarySerializer < ApplicationResource
   extend WeekFields
 
+  typelize_from Menu
   attributes :id
   week_attributes(&:week)
   attributes :people_count

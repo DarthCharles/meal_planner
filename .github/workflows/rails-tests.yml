@@ -21,3 +21,12 @@ jobs:
       - run: bundle exec rails db:create db:schema:load
       - run: bundle exec rails test
       - run: bundle exec rails zeitwerk:check
+      - name: Check generated client types
+        run: |
+          TYPELIZER=1 bundle exec rails typelizer:types:refresh
+          if [ -n "$(git status --porcelain -- client/src/api/types)" ]; then
+            git status --short -- client/src/api/types
+            git diff -- client/src/api/types
+            echo "::error::client/src/api/types is out of date. Run TYPELIZER=1 bin/rails typelizer:types:refresh and commit the result."
+            exit 1
+          fi

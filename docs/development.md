@@ -10,6 +10,7 @@ This guide covers setting up, running, testing, and deploying Meal Planner.
 - [Set up the client](#set-up-the-client)
 - [Run API and client together](#run-api-and-client-together)
 - [Git hooks](#git-hooks)
+- [Generated client types](#generated-client-types)
 - [Tests](#tests)
 - [Scheduled generation](#scheduled-generation)
 - [Deploy](#deploy)
@@ -155,6 +156,25 @@ The hook stops the commit when:
 
 The hook never stages changes itself.
 
+## Generated client types
+
+`client/src/api/types/` holds one TypeScript type per serializer in
+`app/serializers/`, plus `Enums.ts` for the code sets and an `index.ts`.
+[Typelizer](https://github.com/skryukov/typelizer) writes them from the
+serializers and the database schema; the files are committed and never edited
+by hand. `config/initializers/typelizer.rb` sets the output.
+
+While `bin/rails server` runs in development, Typelizer writes the types on
+the first request after boot and again whenever a serializer changes. To
+regenerate every file, from the repository root:
+
+```bash
+TYPELIZER=1 bin/rails typelizer:types:refresh
+```
+
+Commit the regenerated files with the serializer change. Prettier and ESLint
+skip the folder.
+
 ## Tests
 
 ### Rails
@@ -212,7 +232,7 @@ GitHub Actions runs two independent workflows on every push and pull request:
 
 | Workflow | Steps |
 | --- | --- |
-| `.github/workflows/rails-tests.yml` | Load the schema into a new test database, run `rails test`, run `zeitwerk:check` |
+| `.github/workflows/rails-tests.yml` | Load the schema into a new test database, run `rails test`, run `zeitwerk:check`, regenerate the [client types](#generated-client-types) and fail if they differ from the committed files |
 | `.github/workflows/client-tests.yml` | From `client/`: `npm ci`, install Chromium, `npm run build`, `npx tsc -p tsconfig.tests.json`, `npm run test:browser` |
 
 ## Scheduled generation

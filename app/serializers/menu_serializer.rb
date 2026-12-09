@@ -6,6 +6,7 @@ class MenuSerializer < ApplicationResource
   attributes :id
   week_attributes(&:week)
   attributes :people_count
+  typelize :string
   attribute(:created_at) { |menu| menu.created_at&.utc }
   many :days, resource: MenuDaySerializer, source: proc { MenuDaySerializer.days(self) }
 end

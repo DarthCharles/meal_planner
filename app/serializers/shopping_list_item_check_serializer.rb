@@ -2,5 +2,6 @@
 # list version the change produced.
 class ShoppingListItemCheckSerializer < ApplicationResource
   one :item, resource: ShoppingListItemSerializer
+  typelize version: :number
   attributes :version
 end

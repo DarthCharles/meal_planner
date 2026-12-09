@@ -53,7 +53,7 @@ record the agreed pattern in this section.
 | Forms | `app/forms/` | Whole-document input, such as `MealForm`: parse every field, collect every error, then write. |
 | Models | `app/models/` | Validations, associations, named preload scopes, and small derived values. No HTTP and no broadcasts. |
 | Value objects and catalogs | `app/models/` | Plain Ruby such as `Week`, `Quantity`, and `IngredientName`. A fixed list is a frozen catalog (`CODES`, `catalog`, `position`) stored as codes, never a lookup table. |
-| Serializers | `app/serializers/` | Alba resources that inherit `ApplicationResource` and are called as `XSerializer.call(object)`, which returns a hash with string keys. One class per response shape, nested ones included, each naming the preload scope it expects. Reuse shared pieces such as `MealReferenceSerializer`, `WeekFields`, and `ShoppingLineFields` instead of rebuilding them. Errors render through `ApplicationErrorSerializer`. |
+| Serializers | `app/serializers/` | Alba resources that inherit `ApplicationResource` and are called as `XSerializer.call(object)`, which returns a hash with string keys. One class per response shape, nested ones included, each naming the preload scope it expects. Reuse shared pieces such as `MealReferenceSerializer`, `WeekFields`, and `ShoppingLineFields` instead of rebuilding them. Errors render through `ApplicationErrorSerializer`. Each serializer generates a client type: annotate with `typelize` every block attribute, every `Quantity` amount, every code (with `CodeTypes`), and every attribute of a serializer without a model. |
 | Channels | `app/channels/` | Broadcast only through `ShoppingListChannel` class methods. |
 
 ### Requests and responses
@@ -62,6 +62,8 @@ record the agreed pattern in this section.
   `boolean_param`, `date_param!`, and the others); `params.permit` is for
   string fields only. Call a reader only when `params.key?` is true, so an
   omitted field keeps its saved value.
+- After changing a serializer, [regenerate the client types](../development.md#generated-client-types)
+  and commit them with the change; CI fails when they are out of date.
 - Render `{ data: … }` through a serializer, adding `warnings` when the service
   returns them. Records raise if rendered directly. Statuses: `201` for create,
   `204` for delete, `200` otherwise.
