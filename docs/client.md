@@ -23,7 +23,7 @@ Run from `client/` after `npm install`:
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start Vite at `http://127.0.0.1:5173/` |
+| `npm run dev` | Start Vite at `http://localhost:5173/` |
 | `npm run build` | Type-check with `tsc -b` and build into `dist/` |
 | `npm run preview` | Serve the built `dist/` |
 | `npm run lint`, `npm run lint:fix` | ESLint, failing on warnings |
@@ -60,8 +60,8 @@ popover from 641 px.
 
 Recipe and ingredient previews open over the current screen, as a bottom drawer
 below 760 px wide and as a centered dialog from 760 px. Swiping the drawer down
-by its handle closes it. One preview shows at a time: **Back** returns to the
-previous preview, and **Close** closes them all.
+by its handle closes it. One preview shows at a time: in a recipe opened from an
+ingredient, **Back to meals** returns to the ingredient, and **Close** closes them all.
 
 A preview is stored in the current route's query string (`meal`, `ingredient`,
 `ingredientName`, and `previewName`), so a link to it reopens it.
@@ -90,6 +90,7 @@ With unsaved changes, leaving the editor or the page asks for confirmation.
 | `src/features/meals/` | My Meals, recipe previews, and the recipe form |
 | `src/features/ingredients/` | My Ingredients, the ingredient form, and buying preferences |
 | `src/features/navigation/` | Previews, editor pages, and unsaved-change prompts |
+| `src/hooks/` | Shared React hooks, such as `useMediaQuery` |
 | `src/components/` | Shared components, including the dialog system in `components/dialog/` |
 | `src/i18n/` | Translations and locale helpers |
 | `src/demoData.ts` | Example data shown when the API cannot be reached |

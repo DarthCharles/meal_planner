@@ -3,7 +3,7 @@
 [Project documentation](../../README.md)
 
 A menu plans one Monday–Sunday week. Each day has a slot for every meal time
-(breakfast, lunch, and dinner by default), and each slot holds one recipe.
+(breakfast, lunch, and dinner), and each slot holds one recipe.
 Menus are shared by everyone using the same API.
 
 ## Concepts
@@ -13,7 +13,7 @@ Menus are shared by everyone using the same API.
 | Slot | One meal time on one day, such as Tuesday lunch. A slot keeps its meal time when its recipe changes. |
 | Meal time | A meal type, such as lunch. A recipe can fill a slot only if it is tagged with that meal time. |
 | Preferred days | Days a recipe should be planned on. Recipes without preferred days suit any day. |
-| Generation notice | A note on a menu naming a recipe that was planned outside its preferred days, and when |
+| Generation notice | A note on a menu naming a recipe that was planned outside its preferred days, and when. |
 | People count | How many people the menu feeds. The shopping list scales recipes to it. |
 
 ## Plan next week
@@ -28,8 +28,9 @@ Home shows a **Next week** card with the dates of the coming Monday–Sunday.
 
 The planner fills every slot with a recipe tagged for its meal time and never
 repeats a recipe within a day. It plans as few recipes outside their preferred
-days as it can, then repeats recipes as little as it can, and picks at random
-among equally good menus. Planning fails with a message when the library cannot
+days as it can, then repeats recipes as little as it can, then uses as few
+recipes from nearby weeks as it can, and picks at random among equally good
+menus. Archived recipes are left out. Planning fails with a message when the library cannot
 fill every slot with a different recipe each day.
 
 When a recipe had to go outside its preferred days, the menu shows **Some day

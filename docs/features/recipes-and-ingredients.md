@@ -16,7 +16,7 @@ A recipe has:
 | Recipe URL | Optional link, opened from the recipe preview with **Open recipe** |
 | Servings | Required. How many people the ingredient quantities serve. |
 | Meal times | At least one. The planner only puts a recipe in slots of these meal times. |
-| Preferred days | Optional. Presets select Monday–Thursday or Friday–Sunday; no days means any day. |
+| Preferred days | Optional. A toggle for each day and **Clear all**; no days or all seven means any day. |
 | Ingredients | Optional rows of ingredient, quantity, unit, and note |
 
 **My Meals** lists every recipe with its meal times. Search by name and filter by
@@ -58,7 +58,7 @@ it, and choose **Edit ingredient** to change it. **+ Add ingredient** creates on
 
 | Field | Meaning |
 | --- | --- |
-| Name | Unique, ignoring case. Renaming updates the name in every recipe and menu. |
+| Name | Unique, ignoring case, accents, and extra spaces. Renaming updates the name in every recipe and menu. |
 | Shopping category | The department the shopping list groups it under, such as **Fruit & vegetables** or **Pantry**. New ingredients start as **Uncategorized**. |
 | Buying preference | How you buy it; see below |
 

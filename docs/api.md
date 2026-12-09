@@ -74,6 +74,8 @@ Each field error has a `code`, and some codes add data:
 | `archived` | — | The referenced meal is archived |
 | `ingredient_id_or_name` | — | A recipe row with both or neither of `ingredient_id` and `name` |
 | `package_size_unknown` | — | `package` for an ingredient without a package size |
+| `not_monday` | — | A `week_start` that is not a Monday |
+| `too_early` | — | A `week_start` before the earliest week that can be planned |
 
 ### Values
 
@@ -565,7 +567,7 @@ the planner finds this schedule.
 
 A week has at most one menu. Regenerating replans every slot of the menu in
 place: the menu keeps its ID and slot IDs are replaced, its shared checklist
-keeps its items and checkmarks and reads `stale`, and the
+keeps its items and checkmarks and may now read `stale`, and the
 [checklist channel](#checklist-events) sends `menu_changed`. Generation is
 atomic: a failure leaves the menu as it was.
 
@@ -753,7 +755,7 @@ millilitres for `volume`, `piece`, or `package`. Rows convert to it as follows:
 
 - Units of the same dimension convert through the [unit catalog](#get-units).
 - Mass and volume convert through `grams_per_ml`; mass and pieces through
-  `grams_per_piece`. These conversions make the item `approximate`.
+  `grams_per_piece`; volume and pieces through both. These conversions make the item `approximate`.
 - Rows in `package` count packages directly. Other rows convert to packages
   through `package_size`, and package rows convert to other units the same way.
 
@@ -768,8 +770,8 @@ Grams and millilitres switch to `kg` and `l` from 1000.
 Starting shopping saves a copy of the menu's calculated list. Every device
 reads the same copy and its checkmarks. The copy does not change when the
 menu, meals, or ingredients change later; instead, `stale` turns `true` when
-the menu's slots, the meals' recipe rows, the ingredients' names and buying
-fields, the meals without ingredients, or the people count would now give a
+the menu's slots, the meals' recipe rows, the ingredients' names, shopping
+categories, and buying fields, the meals without ingredients, or the people count would now give a
 different list, until a [refresh](#refresh-the-checklist). Reading never
 changes the list.
 

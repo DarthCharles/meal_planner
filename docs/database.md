@@ -133,16 +133,18 @@ written without validations still hold valid values.
 Each `id` is a UUIDv7 string that the application assigns when it creates the
 record. The API accepts only whole, lowercase UUIDs as record IDs.
 
-Units, weekdays, and meal types are fixed catalogs in Ruby (`Unit`, `Weekday`,
-and `MealType`), not tables. Columns store their codes:
+Units, weekdays, meal types, and shopping categories are fixed catalogs in
+Ruby (`Unit`, `Weekday`, `MealType`, and `ShoppingCategory`), not tables. Columns store their codes:
 
 | Catalog | Stored as |
 | --- | --- |
 | Units | `g`, `kg`, `ml`, `l`, `teaspoon`, `tablespoon`, `cup`, `piece`, `package`. See [`GET /units`](api.md#get-units). |
 | Weekdays | Integers 1 (Monday) to 7 (Sunday) |
 | Meal types | `breakfast`, `lunch`, `dinner`, in that order |
+| Shopping categories | `produce`, `meat`, `deli`, `dairy_eggs`, `bakery_tortillas`, `pantry`, `frozen`, `uncategorized`, in that order. See [`GET /shopping_categories`](api.md#get-shopping_categories). |
 
-Decimal amounts are greater than 0 and at most 1,000,000.
+Ingredient buying amounts and recipe quantities are greater than 0 and at most
+1,000,000.
 
 ## Recipes
 
@@ -256,7 +258,7 @@ value means.
 | `missing_equivalence` | `grams_per_piece`, `grams_per_ml`, `package_size`, or `NULL` |
 | `meal_ids` | JSON array of the meals that use the ingredient |
 | `in_menu` | False for a checked item whose line left the menu at a refresh; true otherwise |
-| `checked_at`, `checked_quantity`, `checked_unit` | When the item was checked and the amount bought, or `NULL` while unchecked |
+| `checked_at`, `checked_quantity`, `checked_unit` | When the item was checked and the amount bought. `checked_at` is `NULL` while unchecked; a refresh that reopens an item keeps the amount bought. |
 
 ## Household settings
 
