@@ -1,5 +1,5 @@
 # One slot of a menu day with the meal that fills it. The two flags are
-# computed from the meal's current tags and preferences (D6, D27).
+# computed from the meal's current tags and preferences.
 class MenuSlotSerializer
   def self.call(slot)
     {

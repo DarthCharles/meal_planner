@@ -5,7 +5,7 @@ class ShoppingListChannel < ApplicationCable::Channel
     reject
   end
 
-  # The list started or was refreshed; clients read it again (D34).
+  # The list started or was refreshed; clients read it again.
   def self.broadcast_list_changed(menu_id, version) = broadcast(menu_id, "list_changed", version: version)
 
   # One item's check changed. A client whose version is one behind applies

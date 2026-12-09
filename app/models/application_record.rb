@@ -3,7 +3,7 @@ class ApplicationRecord < ActiveRecord::Base
 
   UUID_FORMAT = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
 
-  # Every table with an `id` uses UUIDv7 text keys (D10): not guessable and
+  # Every table with an `id` uses UUIDv7 text keys: not guessable and
   # ordered by creation. Join tables use composite keys instead.
   before_create :assign_id, if: -> { self.class.primary_key == "id" }
 

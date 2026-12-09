@@ -17,7 +17,7 @@ class RecipeWarnings
 
   private
 
-  # Rows of one ingredient that neither unit nor note tells apart (D44).
+  # Rows of one ingredient that neither unit nor note tells apart.
   def duplicate_ingredients
     @rows.group_by { |row| [row.ingredient, row.unit, row.note] }.values.select { |rows| rows.size > 1 }
       .map { |rows| { code: "duplicate_ingredient", rows: rows.map(&:index) } }

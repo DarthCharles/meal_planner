@@ -45,8 +45,9 @@ bin/rails db:prepare
 bin/rails server -b 127.0.0.1 -p 3000
 ```
 
-`db:prepare` creates the development databases and loads their schemas, or
-runs pending migrations on an existing database. Development uses two SQLite
+`bin/setup` runs `bundle install` and `db:prepare` in one step, then clears
+logs and temporary files. `db:prepare` creates the development databases and
+loads their schemas, or runs pending migrations on an existing database. Development uses two SQLite
 databases: `db/development.sqlite3` for application data and
 `db/development_cable.sqlite3` for Action Cable messages. A new database starts
 empty: units, weekdays, and meal types are catalogs in code, and the household
@@ -106,7 +107,7 @@ repository root:
 bin/dev
 ```
 
-`Ctrl+C` stops both, and if either server exits, `bin/dev` stops the other.
+`Ctrl+C` stops both, and if either server exits, `bin/dev` stops the other. `bin/dev --help` prints its options.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Which meal may fill a slot of a saved menu (D24, D28). MenuSlotEditService
+# Which meal may fill a slot of a saved menu. MenuSlotEditService
 # enforces these rules and SlotOptionsQuery lists what passes them, so a
 # slot's options are exactly the edits the server accepts. Each check returns
 # the ApplicationError that refuses the edit, or nil when it is allowed.

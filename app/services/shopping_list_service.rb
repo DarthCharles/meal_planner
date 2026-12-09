@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# A menu's shared shopping list (D29, D34): a stored copy of the calculator
+# A menu's shared shopping list: a stored copy of the calculator
 # lines that every device checks off. Each write is one short IMMEDIATE
 # transaction that raises the list's `version` and broadcasts after commit;
 # a database still locked past its busy timeout raises, and the controller
@@ -40,7 +40,7 @@ class ShoppingListService
 
   # Brings a stale list up to date with the menu, keeping item ids and checks.
   # A line still present updates its item; a checked item whose amount to buy
-  # grew past what was bought reopens and keeps the amount bought (D30). An
+  # grew past what was bought reopens and keeps the amount bought. An
   # item whose line is gone is deleted if unchecked, and kept with
   # `in_menu: false` if checked. New lines become unchecked items. A list that
   # is not stale is returned unchanged.

@@ -66,7 +66,7 @@ Each field error has a `code`, and some codes add data:
 | `inclusion` | — | Not one of the accepted codes or values |
 | `invalid` | — | Malformed value, such as a date, URL, quantity, or weekday list |
 | `not_a_number` | — | Not a number |
-| `not_an_integer` | — | A number with a fraction |
+| `not_an_integer` | — | A string holding a number with a fraction, such as `"2.5"` |
 | `in` | `count`: `{"min", "max"}` | An integer outside the range |
 | `greater_than` | `count` | Not greater than `count` |
 | `less_than_or_equal_to` | `count` | Greater than `count` |
@@ -86,7 +86,7 @@ Each field error has a `code`, and some codes add data:
 | Calendar dates | `YYYY-MM-DD` |
 | Recipe quantities | Strings: a whole number (`"2"`), a decimal of up to six places (`"0.125"`), or a fraction (`"1/3"`) when no such decimal is exact |
 | Shopping amounts | Decimal strings without trailing zeros, for example `"1.5"` or `"400"` |
-| Counts (`servings`, `people_count`) | Integers from 1 to 100. Requests may also send an integer string such as `"4"`. |
+| Counts (`servings`, `people_count`, `default_people_count`) | Integers from 1 to 100. Requests may also send an integer string such as `"4"`. A missing count, any other type, and a JSON number with a fraction such as `2.5` return `not_a_number`; a string with a fraction returns `not_an_integer`; a count outside the range returns `in`. |
 | Weekdays | Lowercase English names, `monday` through `sunday` |
 
 Quantity inputs accept positive numbers, strings with up to six decimal places,
@@ -216,7 +216,10 @@ A meal is a recipe.
 it, but leaves the meal list, generation, and replacement candidates. Archiving
 an archived meal changes nothing.
 
-An unknown meal returns `404 meal_not_found`.
+| Status | `code` | Cause |
+| --- | --- | --- |
+| `404` | `meal_not_found` | `GET`, `PUT`, or `DELETE` for an unknown meal |
+| `422` | `validation_failed` | `POST` or `PUT` with an invalid field; see [Create and update a meal](#create-and-update-a-meal) |
 
 ### Create and update a meal
 
@@ -273,7 +276,7 @@ every invalid field, the meal's and every row's, and changes nothing.
 | `name` | `blank` | Missing or blank |
 | `name` | `too_long` | Longer than 120 characters |
 | `name` | `taken`, with `meal_id` | Another meal that is not archived has the same name |
-| `servings` | `not_a_number`, `not_an_integer`, or `in` | Missing or not a number, fractional, or outside 1 to 100 |
+| `servings` | `not_a_number`, `not_an_integer`, or `in` | Not a [count](#values) from 1 to 100 |
 | `recipe_url` | `invalid` or `too_long` | Not an `http` or `https` URL with a host, or longer than 2048 characters |
 | `meal_types` | `blank` | Missing, not an array, or `[]` |
 | `meal_types` | `inclusion` | A code that is not in `GET /meal_types` |
@@ -387,7 +390,7 @@ to `null`.
 | `package_size`, `package_size_unit` | `blank` | Only one of the two is set |
 | `package_size_unit` | `inclusion` | Not `g`, `ml`, or `piece` |
 | `package_size`, `grams_per_piece`, `grams_per_ml` | `not_a_number`, `greater_than`, or `less_than_or_equal_to` | Not a positive number up to `1000000` |
-| `omit_from_shopping_list` | `inclusion` | Not a boolean |
+| `omit_from_shopping_list` | `inclusion` | Not a JSON `true` or `false` |
 
 ### Merge ingredients
 
@@ -419,7 +422,7 @@ lists returns `"warnings": []`.
 | --- | --- | --- |
 | `404` | `ingredient_not_found` | `:id` or `into_id` is unknown |
 | `422` | `validation_failed` | `fields.into_id`: `blank` when `into_id` is missing or not a nonblank string |
-| `422` | `same_ingredient` | `into_id` is `:id` |
+| `422` | `same_ingredient` | `into_id` is `:id`. This is checked before either ID is looked up, so it also answers an unknown `:id` merged into itself. |
 | `422` | `package_size_required` | Rows of `:id` use `package` and the target has no package size; `details.meal_ids` lists their meals |
 
 ## Settings
@@ -427,7 +430,7 @@ lists returns `"warnings": []`.
 Household settings that apply to every new menu.
 
 ```json
-{ "default_people_count": 2 }
+{ "data": { "default_people_count": 2 } }
 ```
 
 | Method | Path | Success |
@@ -439,8 +442,9 @@ Household settings that apply to every new menu.
 | --- | --- |
 | `default_people_count` | The `people_count` a new menu starts with. A [count](#values) from 1 to 100; defaults to `1`. A field left out of an update keeps its value. |
 
-An invalid count returns `422 validation_failed` with
-`fields.default_people_count`: `not_a_number`, `not_an_integer`, or `in`.
+| Status | `code` | Cause |
+| --- | --- | --- |
+| `422` | `validation_failed` | `fields.default_people_count`: `not_a_number`, `not_an_integer`, or `in` for a value that is not a [count](#values) from 1 to 100 |
 
 ## Menus
 
@@ -510,25 +514,29 @@ and preferences.
 | `POST` | `/menus/:id/regenerate` | `200` with the [regenerated menu](#generate-a-menu) |
 | `GET` | `/home?date=YYYY-MM-DD` | `200` with the [home snapshot](#home-snapshot) |
 
-A missing menu returns `404 menu_not_found`.
-
 `PATCH` accepts only `people_count`. A request without it returns the menu
-unchanged. An invalid value returns `422 validation_failed` with
-`fields.people_count`: `not_a_number`, `not_an_integer`, or `in` (1 to 100).
+unchanged.
+
+| Status | `code` | Cause |
+| --- | --- | --- |
+| `404` | `menu_not_found` | `GET` or `PATCH /menus/:id` for an unknown menu |
+| `422` | `validation_failed` | `PATCH`: `fields.people_count` is `not_a_number`, `not_an_integer`, or `in` for a value that is not a [count](#values) from 1 to 100 |
+
+[Generate a menu](#generate-a-menu) lists the errors of `POST /menus` and
+`POST /menus/:id/regenerate`.
 
 ### Home snapshot
 
 `GET /home` takes the client's local calendar date. Both weeks come from that
-date, not from the server's clock. A missing or malformed date returns
-`422 validation_failed` with `fields.date` `invalid`.
+date, not from the server's clock.
 
 ```json
 {
   "data": {
     "current_week": { "week_start": "2026-12-07", "week_end": "2026-12-13" },
-    "current_menu": { "id": "0193a1f3-1b2c-7a8d-9e0f-1a2b3c4d5e6f", "week_start": "2026-12-07", "days": [] },
+    "current_menu": null,
     "next_week": { "week_start": "2026-12-14", "week_end": "2026-12-20" },
-    "next_week_menu_id": null,
+    "next_week_menu_id": "0193a1f3-1b2c-7a8d-9e0f-1a2b3c4d5e6f",
     "has_menus": true,
     "has_meals": true
   }
@@ -538,11 +546,15 @@ date, not from the server's clock. A missing or malformed date returns
 | Field | Description |
 | --- | --- |
 | `current_week` | The Monday–Sunday week that contains `date` |
-| `current_menu` | The full menu of `current_week`, or `null` |
+| `current_menu` | The full [menu object](#menu-object) of `current_week`, or `null` |
 | `next_week` | The week after `current_week` |
 | `next_week_menu_id` | ID of the menu for `next_week`, or `null` |
 | `has_menus` | Whether any menu exists |
 | `has_meals` | Whether any meal that is not archived exists |
+
+| Status | `code` | Cause |
+| --- | --- | --- |
+| `422` | `validation_failed` | `fields.date` is `invalid` when `date` is missing or not a `YYYY-MM-DD` calendar date |
 
 ### Generate a menu
 
@@ -579,9 +591,8 @@ atomic: a failure leaves the menu as it was.
 | `422` | `insufficient_meals` | Some day cannot give each meal type a different eligible meal. `details.meal_types` is the first set of meal types, by size and then catalog order, with fewer eligible meals than types; `details.available` is how many it has. |
 | `422` | `validation_failed` | `fields.week_start`: `invalid` (missing or not a date), `not_monday`, or `too_early`; `fields.date`: `invalid`; or an invalid `people_count`, with the same field codes as a menu update |
 
-`bin/rake menu:generate` creates the menu for the week after today in
-`APP_TIME_ZONE` with the household's default people count, and keeps a week
-that already has a menu.
+To plan each week on a schedule, see
+[Scheduled generation](development.md#scheduled-generation).
 
 ## Scheduled meal changes
 
@@ -780,7 +791,7 @@ changes the list.
 | `GET` | `/menus/:menu_id/shopping_list` | `200` with the list, or `{"data":null}` before shopping starts. `304` with no body when `If-None-Match` matches the list's `ETag`. Sent with `Cache-Control: no-store`. |
 | `POST` | `/menus/:menu_id/shopping_list` | `201` with the new list, or `200` with the existing list. No body. |
 | `POST` | `/menus/:menu_id/shopping_list/refresh` | `200` with the [refreshed](#refresh-the-checklist) list. No body. |
-| `PATCH` | `/menus/:menu_id/shopping_list/items/:id` | `200` with `{"item": …, "version": …}`: the item and the list's version after the change. Body: `{"checked":true}` or `{"checked":false}`. |
+| `PATCH` | `/menus/:menu_id/shopping_list/items/:id` | `200` with the item and the list's version; see [Check an item](#check-an-item) |
 
 Responses with a list carry an `ETag` made of its `version`, followed by
 `-stale` when `stale` is `true`, such as `"3"` or `"3-stale"`. A `GET` whose
@@ -837,6 +848,50 @@ item's `quantity` and `unit` as `checked_quantity` and `checked_unit`;
 unchecking sets all three to `null`. Sending the current state changes nothing
 and keeps the timestamp. Concurrent starts produce one list, and concurrent
 checks of different items all persist.
+
+### Check an item
+
+`PATCH /menus/:menu_id/shopping_list/items/:id`
+
+```json
+{ "checked": true }
+```
+
+| Field | Required | Rules |
+| --- | --- | --- |
+| `checked` | Yes | JSON `true` to check the item, `false` to uncheck it |
+
+The response holds the whole item and the list's `version` after the change:
+
+```json
+{
+  "data": {
+    "item": {
+      "id": "0193a1f4-0a0c-7001-8000-000000000001",
+      "ingredient_id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d35",
+      "name": "Eggs",
+      "shopping_category": "dairy_eggs",
+      "quantity": "6",
+      "unit": "piece",
+      "package_name": null,
+      "needed_quantity": "6",
+      "needed_unit": "piece",
+      "leftovers": [],
+      "status": "calculated",
+      "missing_equivalence": null,
+      "meal_ids": ["0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10"],
+      "in_menu": true,
+      "checked_at": "2026-12-07T12:00:00.000Z",
+      "checked_quantity": "6",
+      "checked_unit": "piece"
+    },
+    "version": 3
+  }
+}
+```
+
+[Refresh the checklist](#refresh-the-checklist) lists the errors of every
+checklist request.
 
 ### Refresh the checklist
 

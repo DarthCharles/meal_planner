@@ -7,7 +7,7 @@ class MenuSlot < ApplicationRecord
 
   def date = menu.week.date_for(weekday)
 
-  # Computed on read from the meal's current tags and preferences (D6, D27).
+  # Computed on read from the meal's current tags and preferences.
   def outside_preferred_days? = meal.outside_preferred_days?(weekday)
 
   def meal_type_mismatch? = !meal.tagged?(meal_type)

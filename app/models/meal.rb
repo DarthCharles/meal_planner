@@ -45,7 +45,7 @@ class Meal < ApplicationRecord
 
   def archived? = archived_at.present?
 
-  # Archived meals leave the library, generation, and replacements; menus keep them (D5).
+  # Archived meals leave the library, generation, and replacements; menus keep them.
   def archive!
     update!(archived_at: Time.current) unless archived?
   end
@@ -61,6 +61,6 @@ class Meal < ApplicationRecord
     errors.add(:recipe_url, :invalid)
   end
 
-  # Names are unique among active meals; an archived meal may share one (D37).
+  # Names are unique among active meals; an archived meal may share one.
   def name_rivals = archived? ? Meal.none : Meal.active
 end

@@ -25,7 +25,7 @@ class ShoppingListCalculator
       .sort_by { |meal| [meal.normalized_name, meal.id] }.map(&:id)
   end
 
-  # Changes whenever the lines or the people count would change (D29).
+  # Changes whenever the lines or the people count would change.
   def digest
     Digest::SHA256.hexdigest(JSON.generate([@menu.people_count, lines.sort_by { |line| line[:ingredient_id] }]))
   end
@@ -83,7 +83,7 @@ class ShoppingListCalculator
   end
 
   # Returns [amount to buy, its unit, amount needed] as decimals. Pieces and
-  # packages round up after rounding to display precision (D15); grams and
+  # packages round up after rounding to display precision; grams and
   # millilitres switch to kg and l from 1000.
   def amounts(total, base_unit)
     return [nil, nil, nil] if total.nil?

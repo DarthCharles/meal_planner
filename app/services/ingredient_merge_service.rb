@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Merges a duplicate ingredient into another (D40), in one IMMEDIATE
+# Merges a duplicate ingredient into another, in one IMMEDIATE
 # transaction. Every recipe row moves to the target. The target keeps its own
 # buying fields, takes the source's equivalences only where its own are
 # empty, and takes the source's category only when it has none. Shared

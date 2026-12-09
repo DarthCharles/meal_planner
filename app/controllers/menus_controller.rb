@@ -21,7 +21,7 @@ class MenusController < ApplicationController
     render json: { data: MenuSerializer.call(Menu.with_recipe_details.find(@menu.id)) }
   end
 
-  # Replans the menu in place; `date` is the client's local date (D17).
+  # Replans the menu in place; `date` is the client's local date.
   def regenerate
     menu = MenuGenerationService.new.regenerate(menu_id: params[:id], date: date_param!(:date), **menu_params)
     render json: { data: MenuSerializer.call(menu) }

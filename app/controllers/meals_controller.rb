@@ -19,7 +19,7 @@ class MealsController < ApplicationController
     save_meal(find_meal, :ok)
   end
 
-  # Archives the meal: menus keep it, the library and generation leave it out (D5).
+  # Archives the meal: menus keep it, the library and generation leave it out.
   def destroy
     find_meal.archive!
     head :no_content

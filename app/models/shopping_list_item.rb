@@ -1,6 +1,6 @@
 class ShoppingListItem < ApplicationRecord
   STATUSES = %w[calculated approximate partial].freeze
-  # The calculator line fields a stored item keeps (D9).
+  # The calculator line fields a stored item keeps.
   LINE_FIELDS = %i[ingredient_id name shopping_category quantity unit package_name needed_quantity needed_unit
     leftovers status missing_equivalence meal_ids].freeze
 

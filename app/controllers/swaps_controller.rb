@@ -1,4 +1,4 @@
-# Exchanges the meals of two slots of a saved menu (D25).
+# Exchanges the meals of two slots of a saved menu.
 class SwapsController < ApplicationController
   FIELDS = %w[slot_id expected_meal_id].freeze
 

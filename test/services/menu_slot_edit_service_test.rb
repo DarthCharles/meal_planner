@@ -89,7 +89,7 @@ class MenuSlotEditServiceTest < ActiveSupport::TestCase
     error = assert_rejected(:incompatible_meal_type) { replace(@lunch, create_meal("Pancakes", :breakfast)) }
     assert_equal "lunch", error.details[:meal_type]
 
-    # Soup is not on Monday, but it is elsewhere in the week (D24).
+    # Soup is not on Monday, but it is elsewhere in the week.
     error = assert_rejected(:meal_already_scheduled, :conflict) { replace(@lunch, @soup) }
     assert_equal({ slot_ids: [@breakfast.id] }, error.details)
     assert_original_meals

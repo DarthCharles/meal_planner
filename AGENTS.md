@@ -35,9 +35,12 @@ requires them.
 
 ## Repository layout
 
-- `app/`: Rails models, controllers, services, and jobs.
+- `app/`: Rails models, controllers, services, serializers (`serializers/`),
+  request forms (`forms/`), `ApplicationError` (`errors/`), and the
+  shopping list channel (`channels/`).
 - `config/routes.rb`: API routes.
-- `db/migrate/`: database migrations; `db/seeds.rb` creates reference data.
+- `db/migrate/`: database migrations. Reference data lives in Ruby catalogs,
+  so `db/seeds.rb` seeds nothing.
 - `test/`: Rails unit, controller, service, and channel tests.
 - `lib/tasks/`: custom Rake tasks, including menu generation.
 - `client/src/`: React screens, API client, TypeScript types, and styles.

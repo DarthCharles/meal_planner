@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# A meal save as one whole document (D41): the meal's fields, its meal types,
+# A meal save as one whole document: the meal's fields, its meal types,
 # preferred weekdays, and recipe rows. `validate` checks everything and
 # returns every field error before `save!` writes anything. An omitted
 # optional field takes its empty value: `null` text, no preferred days, no
@@ -48,7 +48,7 @@ class MealForm
 
   def add(field, code) = (@fields[field.to_s] ||= []) << { code: code.to_s }
 
-  # At least one known code (D8), in catalog order.
+  # At least one known code, in catalog order.
   def parse_meal_types
     codes = @attributes[:meal_types]
     unless codes.is_a?(Array) && codes.any?

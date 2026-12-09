@@ -7,9 +7,9 @@
 # total of the tiers below it:
 #
 # 1. recency (lowest): each use of a meal costs `max(0, 4 - weeks away)`, where
-#    weeks away is the distance to the nearest other week that uses it (D18);
+#    weeks away is the distance to the nearest other week that uses it;
 # 2. each repeat of a meal within the week;
-# 3. each slot outside the meal's preferred weekdays (highest; D19).
+# 3. each slot outside the meal's preferred weekdays (highest).
 class WeeklySchedulePlanner
   Candidate = Data.define(:id, :meal_types, :preferred_weekdays) do
     def self.from(meal) = new(id: meal.id, meal_types: meal.meal_types, preferred_weekdays: meal.preferred_weekdays)

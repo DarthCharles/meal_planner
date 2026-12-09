@@ -1,4 +1,4 @@
-# The household's settings (D20).
+# The household's settings.
 class SettingsController < ApplicationController
   def show
     render json: { data: SettingsSerializer.call(HouseholdSetting.current) }

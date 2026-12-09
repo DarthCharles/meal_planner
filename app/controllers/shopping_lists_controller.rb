@@ -1,4 +1,4 @@
-# The menu's shared shopping list (D29, D34). Reads carry an ETag of the
+# The menu's shared shopping list. Reads carry an ETag of the
 # list's version and stale flag, so a matching If-None-Match returns 304.
 class ShoppingListsController < ApplicationController
   def show

@@ -2,7 +2,7 @@
 
 # Plans weekly menus with WeeklySchedulePlanner. `create` plans a week that has
 # no menu; `regenerate` replans an existing menu in place, keeping its id and
-# shopping list (D16, D17). Both raise ApplicationError on rejection and write
+# shopping list. Both raise ApplicationError on rejection and write
 # nothing then.
 class MenuGenerationService
   NOT_GIVEN = Object.new.freeze
@@ -23,7 +23,7 @@ class MenuGenerationService
 
   # Plans the week starting `week_start` (a Monday, not before earliest_week)
   # and returns the new menu preloaded for rendering. Without a people count,
-  # the menu takes the household default (D20).
+  # the menu takes the household default.
   def create(week_start:, people_count: NOT_GIVEN, today: Date.current)
     week = plannable_week!(week_start, today)
     menu = Menu.transaction do

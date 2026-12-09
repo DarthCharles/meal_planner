@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Saves a meal from its whole document (D41) in one transaction: MealForm
+# Saves a meal from its whole document in one transaction: MealForm
 # checks every field first and raises ApplicationError `validation_failed`
 # with all of them, keyed by index as `ingredients[2].unit`; nothing is
 # written then. Returns the meal preloaded for rendering and RecipeWarnings.

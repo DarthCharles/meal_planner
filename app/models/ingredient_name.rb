@@ -1,5 +1,5 @@
 # Identity rules for names: the one home of how names are cleaned and compared.
-# Ingredients and meals both use it (D37, D38).
+# Ingredients and meals both use it.
 module IngredientName
   # Trims and collapses inner whitespace; keeps the name as entered otherwise.
   def self.clean(name) = name.to_s.squish

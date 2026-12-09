@@ -1,6 +1,6 @@
 # One shopping line: the calculator's fields with amounts as decimal strings.
 # Takes a calculator line or a stored ShoppingListItem, which keeps the same
-# fields (D9).
+# fields.
 class ShoppingLineSerializer
   def self.call(line)
     fields = ShoppingListItem::LINE_FIELDS.index_with { |field| line[field] }

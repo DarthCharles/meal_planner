@@ -125,8 +125,11 @@ erDiagram
   }
 ```
 
-Check constraints in the database repeat the model rules listed below, so rows
-written without validations still hold valid values.
+Check constraints in the database repeat the column rules listed below, so
+rows written without validations still hold valid values. Rules that span
+tables, such as a `package` recipe row needing its ingredient's package size
+or a meal needing at least one meal type, are checked only by the
+application.
 
 ## Keys and catalogs
 
@@ -251,7 +254,7 @@ value means.
 | --- | --- |
 | `ingredient_id` | The source ingredient, unique within a list. Set to `NULL` when the ingredient is deleted. |
 | `name`, `shopping_category` | Required |
-| `quantity`, `unit`, `package_name` | The amount to buy. `quantity` and `unit` are both `NULL` or both set. |
+| `quantity`, `unit`, `package_name` | The amount to buy. `unit` is `g`, `kg`, `ml`, `l`, `piece`, or `package`. `quantity` and `unit` are both `NULL` or both set. |
 | `needed_quantity`, `needed_unit` | The amount the recipes need, before rounding up |
 | `leftovers` | JSON array of amounts that could not convert to `unit` |
 | `status` | `calculated`, `approximate`, or `partial` |

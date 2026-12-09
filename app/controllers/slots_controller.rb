@@ -1,4 +1,4 @@
-# One slot of a saved menu: its options and replacing its meal (D24, D26).
+# One slot of a saved menu: its options and replacing its meal.
 class SlotsController < ApplicationController
   def options
     options = SlotOptionsQuery.new.call(menu_id: params[:menu_id], slot_id: params[:id])
