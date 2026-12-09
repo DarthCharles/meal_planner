@@ -9,12 +9,12 @@ class MealIngredientTest < ActiveSupport::TestCase
   test "stores quantities as reduced fractions and formats canonical text" do
     row = add_recipe_row(@meal, @carrot, "⅓", :cup, note: "  chopped ")
     assert_equal [1, 3], [row.quantity_numerator, row.quantity_denominator]
-    assert_equal "1/3", MealSerializer.row(row)[:quantity]
+    assert_equal "1/3", MealIngredientSerializer.call(row)["quantity"]
     assert_equal "chopped", row.note
 
     row.update!(quantity: Rational(6, 4), note: " ")
     assert_equal [[3, 2], nil], [[row.quantity_numerator, row.quantity_denominator], row.note]
-    assert_equal "1.5", MealSerializer.row(row)[:quantity]
+    assert_equal "1.5", MealIngredientSerializer.call(row)["quantity"]
   end
 
   test "rejects missing or out-of-bound quantities and unknown units" do
@@ -33,7 +33,7 @@ class MealIngredientTest < ActiveSupport::TestCase
 
     tuna = create_ingredient("Tuna", buy_by: "package", package_name: "can", package_size: 140, package_size_unit: "g")
     row = add_recipe_row(@meal, tuna, "1/2", :package)
-    assert_equal "can", MealSerializer.row(row)[:package_name]
+    assert_equal "can", MealIngredientSerializer.call(row)["package_name"]
   end
 
   test "positions are unique within a meal and ingredients in use cannot be deleted" do

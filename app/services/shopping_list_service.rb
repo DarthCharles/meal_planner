@@ -74,7 +74,7 @@ class ShoppingListService
           : { checked_at: nil, checked_quantity: nil, checked_unit: nil })
         list.update!(version: list.version + 1)
         transaction.after_commit do
-          ShoppingListChannel.broadcast_item_changed(menu.id, list.version, ShoppingListSerializer.item(item))
+          ShoppingListChannel.broadcast_item_changed(menu.id, list.version, ShoppingListItemSerializer.call(item))
         end
       end
       Check.new(item: item, version: list.version)

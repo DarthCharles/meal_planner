@@ -6,7 +6,11 @@ module ShoppingCategory
     CODES.each_with_index.map { |code, position| { code: code, position: position } }
   end
 
-  def self.item_sort_key(category, name, ingredient_id)
-    [CODES.index(category), IngredientName.normalize(name), ingredient_id.to_s]
+  # Shopping lines or items in list order: category position, then name
+  # ignoring case and accents. Both answer `[]` with a field name.
+  def self.sort_lines(lines)
+    lines.sort_by do |line|
+      [CODES.index(line[:shopping_category]), IngredientName.normalize(line[:name]), line[:ingredient_id].to_s]
+    end
   end
 end

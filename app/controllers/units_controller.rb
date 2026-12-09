@@ -1,5 +1,5 @@
 class UnitsController < ApplicationController
   def index
-    render json: { data: Unit.catalog }
+    render json: { data: UnitCatalogSerializer.call(Unit.catalog) }
   end
 end

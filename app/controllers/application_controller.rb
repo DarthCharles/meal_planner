@@ -9,7 +9,7 @@ class ApplicationController < ActionController::API
   private
 
   def render_error(error)
-    render json: { error: error }, status: error.status
+    render json: { error: ApplicationErrorSerializer.call(error) }, status: error.status
   end
 
   def render_record_invalid(error)

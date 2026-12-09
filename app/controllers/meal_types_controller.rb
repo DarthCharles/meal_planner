@@ -1,5 +1,5 @@
 class MealTypesController < ApplicationController
   def index
-    render json: { data: MealType.catalog }
+    render json: { data: MealTypeCatalogSerializer.call(MealType.catalog) }
   end
 end

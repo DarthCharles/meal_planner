@@ -53,7 +53,7 @@ record the agreed pattern in this section.
 | Forms | `app/forms/` | Whole-document input, such as `MealForm`: parse every field, collect every error, then write. |
 | Models | `app/models/` | Validations, associations, named preload scopes, and small derived values. No HTTP and no broadcasts. |
 | Value objects and catalogs | `app/models/` | Plain Ruby such as `Week`, `Quantity`, and `IngredientName`. A fixed list is a frozen catalog (`CODES`, `catalog`, `position`) stored as codes, never a lookup table. |
-| Serializers | `app/serializers/` | Classes with class methods that return hashes, each naming the preload scope it expects. Reuse shared pieces such as `WeekSerializer` and `MealSerializer.reference` instead of rebuilding them. |
+| Serializers | `app/serializers/` | Alba resources that inherit `ApplicationResource` and are called as `XSerializer.call(object)`, which returns a hash with string keys. One class per response shape, nested ones included, each naming the preload scope it expects. Reuse shared pieces such as `MealReferenceSerializer`, `WeekFields`, and `ShoppingLineFields` instead of rebuilding them. Errors render through `ApplicationErrorSerializer`. |
 | Channels | `app/channels/` | Broadcast only through `ShoppingListChannel` class methods. |
 
 ### Requests and responses

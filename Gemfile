@@ -11,6 +11,8 @@ gem "solid_cable", "~> 3.0.12"
 gem "bootsnap", ">= 1.4.2", require: false
 # Cross-origin requests from the client.
 gem "rack-cors"
+# JSON serializers in app/serializers.
+gem "alba", "~> 4.0"
 
 group :development, :test do
   gem "pry-rails"

@@ -51,6 +51,4 @@ class ApplicationError < StandardError
   private_class_method :field_entry
 
   def status = STATUSES.fetch(kind)
-
-  def as_json(_options = nil) = { code: code, fields: fields, details: details }.compact
 end

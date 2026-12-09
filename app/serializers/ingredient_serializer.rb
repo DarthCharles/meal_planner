@@ -1,19 +1,12 @@
 # A catalog ingredient with its buying fields and the meals that use it, by
 # name. Expects Ingredient.with_meals preloaded.
-class IngredientSerializer
-  def self.call(ingredient)
-    {
-      id: ingredient.id,
-      name: ingredient.name,
-      shopping_category: ingredient.shopping_category,
-      buy_by: ingredient.buy_by,
-      package_name: ingredient.package_name,
-      package_size: Quantity.decimal_text(ingredient.package_size),
-      package_size_unit: ingredient.package_size_unit,
-      grams_per_piece: Quantity.decimal_text(ingredient.grams_per_piece),
-      grams_per_ml: Quantity.decimal_text(ingredient.grams_per_ml),
-      omit_from_shopping_list: ingredient.omit_from_shopping_list,
-      meals: ingredient.meals.sort_by { |meal| [meal.normalized_name, meal.id] }.map { |meal| MealSerializer.reference(meal) }
-    }
-  end
+class IngredientSerializer < ApplicationResource
+  attributes :id, :name, :shopping_category, :buy_by, :package_name
+  attribute(:package_size) { |ingredient| Quantity.decimal_text(ingredient.package_size) }
+  attributes :package_size_unit
+  attribute(:grams_per_piece) { |ingredient| Quantity.decimal_text(ingredient.grams_per_piece) }
+  attribute(:grams_per_ml) { |ingredient| Quantity.decimal_text(ingredient.grams_per_ml) }
+  attributes :omit_from_shopping_list
+  many :meals, resource: MealReferenceSerializer,
+    source: proc { meals.sort_by { |meal| [meal.normalized_name, meal.id] } }
 end

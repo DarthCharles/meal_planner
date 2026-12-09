@@ -3,7 +3,7 @@ class MenusController < ApplicationController
 
   # Summaries, newest week first.
   def index
-    render json: { data: Menu.newest_first.map { |menu| MenuSerializer.summary(menu) } }
+    render json: { data: MenuSummarySerializer.call(Menu.newest_first) }
   end
 
   def show

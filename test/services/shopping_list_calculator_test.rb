@@ -101,10 +101,10 @@ class ShoppingListCalculatorTest < ActiveSupport::TestCase
     add_recipe_row(meal, apples, 1)
     add_recipe_row(meal, acai, 1)
     plan(meal, :monday)
-    preview = ShoppingListSerializer.preview(ShoppingListCalculator.new(@menu))
-    assert_equal %w[Zucchini Açaí Apples], preview[:items].pluck(:name)
-    assert_equal [[meal.id]], preview[:items].pluck(:meal_ids).uniq
-    assert_equal ShoppingCategory.catalog, preview[:categories]
+    preview = ShoppingListPreviewSerializer.call(ShoppingListCalculator.new(@menu))
+    assert_equal %w[Zucchini Açaí Apples], preview["items"].pluck("name")
+    assert_equal [[meal.id]], preview["items"].pluck("meal_ids").uniq
+    assert_equal ShoppingCategory.catalog.as_json, preview["categories"]
   end
 
   test "the digest changes with the lines and the people count only" do

@@ -2,6 +2,6 @@
 class ShoppingPreviewsController < ApplicationController
   def show
     menu = Menu.find_uuid!(params[:menu_id])
-    render json: { data: ShoppingListSerializer.preview(ShoppingListCalculator.new(menu)) }
+    render json: { data: ShoppingListPreviewSerializer.call(ShoppingListCalculator.new(menu)) }
   end
 end
