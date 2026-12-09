@@ -55,14 +55,14 @@ For every factual claim, find the code that confirms or contradicts it. Read the
 
 ### Postman collection checklist
 
-Read `docs/postman/meal-planner.postman_collection.json` and `config/routes.rb`. The collection is a numbered walkthrough: folders **01–06** build demonstration data in order, **07** holds validation examples, and **08** cleans up. Then check:
+Read `docs/postman/meal-planner.postman_collection.json` and `config/routes.rb`. The collection is a flat API reference: one folder per resource and one request per route, with no scripts or run order. Then check:
 
-- **Route coverage**: every route has at least one request in the folder that fits its place in the walkthrough. `PUT` and `PATCH` aliases for the same action need only one request. Report any request whose route no longer exists.
+- **Route coverage**: every route has exactly one request, in the folder for its resource. `PUT` and `PATCH` aliases for the same action need only one request. Report any request whose route no longer exists.
 - **Requests**: path parameters use collection variables such as `{{menu_id}}`. JSON bodies use the real field names, enum values, and required fields, and stay valid against the controller's parameter handling.
-- **Scripts and assertions**: test scripts assert status codes and fields the API returns today, and response scripts that capture IDs read the real response shape.
+- **No scripts**: requests and the collection carry no pre-request or test scripts.
 - **Variables**: every `{{variable}}` a request uses is declared in the collection `variable` list, and no declared variable is unused. `base_url` defaults to `http://127.0.0.1:3000`, matching the Rails default.
 - **Privacy**: no local file paths, saved responses from a real database, or personal recipe data. Example bodies use synthetic demonstration values.
-- **Guide alignment**: folder numbers and names that `docs/postman.md` mentions exist in the collection.
+- **Guide alignment**: folder and variable names that `docs/postman.md` mentions exist in the collection.
 
 Record each finding with the doc location, the code location as `path:line`, what the doc says, and what the code does.
 
@@ -85,7 +85,7 @@ Unless `--check` was given:
 - Make the smallest edit that makes the doc accurate. Keep the existing voice, structure, and heading names. If you rename a heading, update every link to its anchor.
 - Follow `AGENTS.md`. Write in English, state the current decision, use synthetic examples, and leave internal discussion and session details out.
 - Put contracts in `docs/api.md` and workflows in the feature guide. When an HTTP route or request changed, update its `docs/api.md` section, the affected feature guide, and the Postman collection together.
-- Edit the Postman collection as JSON. Start from the checked-in file, keep its existing structure, folder numbering, key order, and indentation, and change only the affected requests, scripts, and variables.
+- Edit the Postman collection as JSON. Start from the checked-in file, keep its existing structure, key order, and indentation, and change only the affected requests and variables.
 - Edit the shared fixtures only to match a contract the Rails tests confirm, and report the change: `client/tests/` imports that file.
 - Do not change Ruby, TypeScript, or SQL code. If the code looks wrong, report it.
 - Do not run tests, builds, or servers. Reading routes and code is enough for this audit.

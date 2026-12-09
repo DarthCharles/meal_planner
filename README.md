@@ -19,7 +19,7 @@ repository root with `bin/dev` and open `http://127.0.0.1:5173/`. The
 - [Development guide](docs/development.md) covers requirements, setup, running both servers, Git hooks, tests, scheduled generation, and deployment.
 - [API reference](docs/api.md) covers every endpoint's request, response, and errors, and how shopping quantities are calculated.
 - [Menu generation](docs/menu-generation.md) explains how the planner models a week as a min-cost flow, its cost tiers, and how to add a planning preference.
-- [Postman](docs/postman.md) covers the request collection and its run order.
+- [Postman](docs/postman.md) covers the request collection.
 - [Database model](docs/database.md) covers the ER diagram, each table's columns and rules, and what deleting a record removes.
 - [Client guide](docs/client.md) covers client commands, routes, navigation, source layout, data handling, languages, the PWA, and browser tests.
 - [Repository guide](AGENTS.md) covers conventions, agent roles, and verification rules.
