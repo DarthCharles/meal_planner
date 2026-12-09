@@ -33,11 +33,13 @@ class ApiContractTest < ActionDispatch::IntegrationTest
       data.values_at("week_start", "week_end", "people_count", "created_at")
     assert_equal [["monday", "2026-10-26"], ["sunday", "2026-11-01"]],
       [data["days"].first, data["days"].last].map { |day| day.values_at("weekday", "date") }
+    slots = data.dig("days", 0, "slots")
     assert_equal [
-      [oats.id, breakfast.id, "breakfast", true, false],
-      [tacos.id, lunch.id, "lunch", false, true]
-    ], data.dig("days", 0, "meals").pluck("id", "assignment_id", "meal_type", "outside_preferred_days", "meal_type_mismatch")
-    assert_equal [], data.dig("days", 1, "meals")
+      [breakfast.id, "breakfast", true, false, oats.id],
+      [lunch.id, "lunch", false, true, tacos.id]
+    ], slots.map { |slot| [*slot.values_at("id", "meal_type", "outside_preferred_days", "meal_type_mismatch"), slot.dig("meal", "id")] }
+    assert_equal %w[id meal meal_type meal_type_mismatch outside_preferred_days], slots.first.keys.sort
+    assert_equal [], data.dig("days", 1, "slots")
   end
 
   test "CORS preflight permits the local React client" do

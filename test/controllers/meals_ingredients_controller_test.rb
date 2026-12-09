@@ -13,7 +13,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
           { name: "potato", quantity: 1, unit: "piece" }
         ] }, as: :json
     end
-    assert_response :ok
+    assert_response :created
     rows = response.parsed_body.dig("data", "ingredients")
     potato = Ingredient.find_by!(normalized_name: "potato")
     assert_equal [egg.id, tuna.id, potato.id, potato.id], rows.pluck("ingredient_id")

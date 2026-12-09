@@ -23,7 +23,7 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
       end
       assert_equal expected, assert_error(:unprocessable_content, "validation_failed").dig("fields", "name")
 
-      put "/ingredients/#{other.id}", params: { name: name }, as: :json
+      patch "/ingredients/#{other.id}", params: { name: name }, as: :json
       assert_equal expected, assert_error(:unprocessable_content, "validation_failed").dig("fields", "name")
       assert_equal "Catalog onion", other.reload.name
     end
@@ -71,8 +71,8 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     assert_difference "Ingredient.count", -1 do
       delete "/ingredients/#{unused.id}", as: :json
     end
-    assert_response :ok
-    assert_equal({ "data" => true }, response.parsed_body)
+    assert_response :no_content
+    assert_empty response.body
 
     used = create_ingredient("Used onion")
     meal = create_meal("Onion soup", :lunch)
@@ -87,7 +87,11 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
 
   test "missing and malformed ids return ingredient_not_found" do
     ["-1", SecureRandom.uuid_v7].each do |id|
-      put "/ingredients/#{id}", params: { name: "Missing" }, as: :json
+      get "/ingredients/#{id}", as: :json
+      assert_error(:not_found, "ingredient_not_found")
+      patch "/ingredients/#{id}", params: { name: "Missing" }, as: :json
+      assert_error(:not_found, "ingredient_not_found")
+      post "/ingredients/#{id}/merge", params: { into_id: create_ingredient("Target #{id}").id }, as: :json
       assert_error(:not_found, "ingredient_not_found")
       delete "/ingredients/#{id}", as: :json
       assert_equal({ "error" => { "code" => "ingredient_not_found" } }, response.parsed_body)
@@ -112,5 +116,43 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     create_ingredient("Unused")
     assert_equal one, count_selects { get "/ingredients", as: :json }
     assert_equal 6, response.parsed_body.fetch("data").size
+  end
+
+  test "shows one ingredient with its meals" do
+    ingredient = create_ingredient("Lentils", shopping_category: "pantry")
+    soup = create_meal("Soup", :lunch)
+    add_recipe_row(soup, ingredient, 200)
+
+    get "/ingredients/#{ingredient.id}", as: :json
+    assert_response :ok
+    data = response.parsed_body.fetch("data")
+    assert_equal [ingredient.id, "Lentils", "pantry", [{ "id" => soup.id, "name" => "Soup" }]],
+      data.values_at("id", "name", "shopping_category", "meals")
+  end
+
+  test "merges an ingredient into another and returns the target with warnings" do
+    eggs = create_ingredient("Eggs")
+    egg = create_ingredient("Egg", buy_by: "piece")
+    omelette = create_meal("Omelette", :breakfast)
+    row = add_recipe_row(omelette, eggs, 100)
+
+    post "/ingredients/#{eggs.id}/merge", params: { into_id: egg.id }, as: :json
+    assert_response :ok
+    assert_equal [egg.id, [{ "id" => omelette.id, "name" => "Omelette" }]],
+      response.parsed_body.fetch("data").values_at("id", "meals")
+    assert_equal [{ "code" => "cannot_convert", "meal_id" => omelette.id, "row" => 0 }], response.parsed_body.fetch("warnings")
+    assert_equal egg.id, row.reload.ingredient_id
+    assert_not Ingredient.exists?(eggs.id)
+  end
+
+  test "a merge needs a different target" do
+    ingredient = create_ingredient("Rice")
+    [nil, "", 5].each do |invalid|
+      post "/ingredients/#{ingredient.id}/merge", params: { into_id: invalid }, as: :json
+      assert_field_error("into_id", "blank", invalid.inspect)
+    end
+    post "/ingredients/#{ingredient.id}/merge", params: { into_id: ingredient.id }, as: :json
+    assert_error(:unprocessable_content, "same_ingredient")
+    assert Ingredient.exists?(ingredient.id)
   end
 end

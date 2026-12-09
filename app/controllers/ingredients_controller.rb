@@ -5,6 +5,10 @@ class IngredientsController < ApplicationController
     render json: { data: Ingredient.with_meals.by_name.map { |ingredient| IngredientSerializer.call(ingredient) } }
   end
 
+  def show
+    render json: { data: IngredientSerializer.call(Ingredient.with_meals.find_uuid!(params[:id])) }
+  end
+
   def create
     save_ingredient(Ingredient.new, :created)
   end
@@ -20,7 +24,13 @@ class IngredientsController < ApplicationController
     raise ApplicationError.conflict(:ingredient_in_use, meal_ids: meal_ids) if meal_ids.any?
 
     ingredient.destroy!
-    render json: { data: true }, status: :ok
+    head :no_content
+  end
+
+  # Merges this ingredient into `into_id` and returns the target (D40).
+  def merge
+    result = IngredientMergeService.new.call(id: params[:id], into_id: string_param!(:into_id))
+    render json: { data: IngredientSerializer.call(result.ingredient), warnings: result.warnings }
   end
 
   private

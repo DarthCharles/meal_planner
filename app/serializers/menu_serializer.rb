@@ -12,7 +12,7 @@ class MenuSerializer
       created_at: menu.created_at&.utc,
       days: Weekday::NUMBERS.map do |weekday|
         slots = slots_by_weekday.fetch(weekday, []).sort_by { |slot| MealType.position(slot.meal_type) }
-        { weekday: Weekday.name_of(weekday), date: week.date_for(weekday), meals: slots.map { |slot| MenuSlotSerializer.call(slot) } }
+        { weekday: Weekday.name_of(weekday), date: week.date_for(weekday), slots: slots.map { |slot| MenuSlotSerializer.call(slot) } }
       end
     }
   end

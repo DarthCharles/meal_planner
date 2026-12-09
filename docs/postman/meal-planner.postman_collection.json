@@ -102,6 +102,32 @@
               }
             }
           ]
+        },
+        {
+          "name": "Read settings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/settings",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Default people count\", function () { pm.expect(pm.response.json().data.default_people_count).to.be.a(\"number\"); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -269,6 +295,114 @@
           ]
         },
         {
+          "name": "Get ingredient",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ingredients/{{onion_id}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create duplicate onion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ingredients",
+            "description": "A misspelled duplicate for the merge example.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman onions {{run_id}}\",\n  \"shopping_category\": \"produce\",\n  \"buy_by\": \"piece\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"duplicate_id\", pm.response.json().data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Merge duplicate onion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ingredients/{{duplicate_id}}/merge",
+            "description": "Moves the duplicate's recipe rows to the onion and deletes the duplicate.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"into_id\": \"{{onion_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Returns the target\", function () { pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get(\"onion_id\")); });",
+                  "  pm.test(\"Warnings are listed\", function () { pm.expect(pm.response.json().warnings).to.be.an(\"array\"); });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Update a buying field",
           "request": {
             "method": "PATCH",
@@ -343,8 +477,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "if (pm.response.code === 200) {",
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) {",
                   "  const data = pm.response.json().data;",
                   "  pm.collectionVariables.set(\"meal_id\", data.id);",
                   "  pm.test(\"Fractions are kept exactly\", function () { pm.expect(data.ingredients[2].quantity).to.eql(\"1/3\"); });",
@@ -533,33 +667,9 @@
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
                   "if (pm.response.code === 200) {",
                   "  const menus = pm.response.json().data;",
+                  "  pm.test(\"Summaries only\", function () { if (menus.length) pm.expect(menus[0]).to.have.all.keys(\"id\", \"week_start\", \"week_end\", \"people_count\"); });",
                   "  if (menus.length) pm.collectionVariables.set(\"menu_id\", menus[0].id);",
                   "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "List menu summaries",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/menus/summaries",
-            "description": ""
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
                 ]
               }
             }
@@ -575,7 +685,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/menus/home?date={{today}}",
+            "url": "{{base_url}}/home?date={{today}}",
             "description": ""
           },
           "event": [
@@ -593,7 +703,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set(\"next_week_start\", pm.response.json().data.next_week.week_start);",
+                  "}"
                 ]
               }
             }
@@ -634,7 +747,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/menus/{{menu_id}}/shopping_list",
+            "url": "{{base_url}}/menus/{{menu_id}}/shopping_preview",
             "description": ""
           },
           "event": [
@@ -699,7 +812,7 @@
           ]
         },
         {
-          "name": "Generate next week",
+          "name": "Plan next week",
           "request": {
             "method": "POST",
             "header": [
@@ -712,11 +825,11 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/menus/generate",
-            "description": "",
+            "url": "{{base_url}}/menus",
+            "description": "Creates next week's menu, or reports the one it already has with 409 menu_exists.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"people_count\": {{people_count}}\n}",
+              "raw": "{\n  \"week_start\": \"{{next_week_start}}\",\n  \"people_count\": {{people_count}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -730,11 +843,188 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 201 or 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "if (pm.response.code < 300) {",
-                  "  const data = pm.response.json().data;",
-                  "  pm.collectionVariables.set(\"menu_id\", data.id);",
+                  "pm.test(\"HTTP 201 or 409\", function () { pm.expect(pm.response.code).to.be.oneOf([201, 409]); });",
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set(\"menu_id\", pm.response.json().data.id);",
+                  "} else if (pm.response.code === 409) {",
+                  "  pm.test(\"Names the existing menu\", function () { pm.expect(pm.response.json().error.code).to.eql(\"menu_exists\"); });",
+                  "  pm.collectionVariables.set(\"menu_id\", pm.response.json().error.details.menu_id);",
                   "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Regenerate next week",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/menus/{{menu_id}}/regenerate",
+            "description": "Replans next week's menu in place; it keeps its ID and shared checklist.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.test(\"Same menu\", function () { pm.expect(data.id).to.eql(pm.collectionVariables.get(\"menu_id\")); });",
+                  "  const slot = data.days[0].slots[0];",
+                  "  pm.test(\"Days list slots with nested meals\", function () { pm.expect(slot).to.have.property(\"meal\"); });",
+                  "  pm.collectionVariables.set(\"slot_id\", slot.id);",
+                  "  pm.collectionVariables.set(\"slot_meal_id\", slot.meal.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Slot options",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/menus/{{menu_id}}/slots/{{slot_id}}/options",
+            "description": "Replacement meals and swap partners for Monday's first slot."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json().data;",
+                  "  const swap = data.swaps[0];",
+                  "  const replacement = data.replacements[0];",
+                  "  pm.collectionVariables.set(\"swap_slot_id\", swap ? swap.slot_id : \"\");",
+                  "  pm.collectionVariables.set(\"swap_meal_id\", swap ? swap.meal.id : \"\");",
+                  "  pm.collectionVariables.set(\"replacement_meal_id\", replacement ? replacement.id : \"\");",
+                  "  pm.collectionVariables.set(\"expected_meal_id\", pm.collectionVariables.get(\"slot_meal_id\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Swap slots",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/menus/{{menu_id}}/swaps",
+            "description": "Exchanges Monday's first meal with its first swap option. Skipped when the slot has none.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"a\": { \"slot_id\": \"{{slot_id}}\", \"expected_meal_id\": \"{{slot_meal_id}}\" },\n  \"b\": { \"slot_id\": \"{{swap_slot_id}}\", \"expected_meal_id\": \"{{swap_meal_id}}\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"swap_slot_id\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"expected_meal_id\", pm.collectionVariables.get(\"swap_meal_id\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replace slot meal",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/menus/{{menu_id}}/slots/{{slot_id}}",
+            "description": "Puts the first replacement into Monday's first slot. Skipped when the slot has none.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expected_meal_id\": \"{{expected_meal_id}}\",\n  \"meal_id\": \"{{replacement_meal_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get(\"replacement_meal_id\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
                 ]
               }
             }
@@ -750,7 +1040,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/menus/{{menu_id}}/shopping_list",
+            "url": "{{base_url}}/menus/{{menu_id}}/shopping_preview",
             "description": ""
           },
           "event": [
@@ -786,7 +1076,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/menus/{{menu_id}}/shared_shopping_list",
+            "url": "{{base_url}}/menus/{{menu_id}}/shopping_list",
             "description": ""
           },
           "event": [
@@ -811,7 +1101,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/menus/{{menu_id}}/shared_shopping_list",
+            "url": "{{base_url}}/menus/{{menu_id}}/shopping_list",
             "description": ""
           },
           "event": [
@@ -821,7 +1111,65 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201 or 200\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                  "if (pm.response.code < 300 && pm.response.json().data.items.length) pm.collectionVariables.set(\"item_id\", pm.response.json().data.items[0].id);"
+                  "if (pm.response.code < 300 && pm.response.json().data.items.length) pm.collectionVariables.set(\"item_id\", pm.response.json().data.items[0].id);",
+                  "pm.collectionVariables.set(\"list_etag\", pm.response.headers.get(\"ETag\") || \"\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read checklist if changed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "If-None-Match",
+                "value": "{{list_etag}}"
+              }
+            ],
+            "url": "{{base_url}}/menus/{{menu_id}}/shopping_list",
+            "description": "Sends the ETag from the last start; 304 when the list has not changed since."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 304 or 200\", function () { pm.expect(pm.response.code).to.be.oneOf([304, 200]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh checklist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/menus/{{menu_id}}/shopping_list/refresh",
+            "description": "Brings a stale checklist up to date, keeping item IDs and checkmarks."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Not stale\", function () { pm.expect(pm.response.json().data.stale).to.eql(false); });",
+                  "}"
                 ]
               }
             }
@@ -841,7 +1189,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/menus/{{menu_id}}/shared_shopping_list/items/{{item_id}}",
+            "url": "{{base_url}}/menus/{{menu_id}}/shopping_list/items/{{item_id}}",
             "description": "",
             "body": {
               "mode": "raw",
@@ -1025,6 +1373,45 @@
               }
             }
           ]
+        },
+        {
+          "name": "Default people count out of range",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/settings",
+            "description": "Rejected; the saved setting does not change.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"default_people_count\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "pm.test(\"Field error\", function () { pm.expect(pm.response.json().error.fields).to.have.property(\"default_people_count\"); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1088,7 +1475,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
                 ]
               }
             }
@@ -1113,7 +1500,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
                 ]
               }
             }
@@ -1138,7 +1525,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
                 ]
               }
             }
@@ -1163,7 +1550,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
                 ]
               }
             }
@@ -1198,11 +1585,47 @@
       "value": ""
     },
     {
+      "key": "duplicate_id",
+      "value": ""
+    },
+    {
       "key": "meal_id",
       "value": ""
     },
     {
       "key": "menu_id",
+      "value": ""
+    },
+    {
+      "key": "next_week_start",
+      "value": ""
+    },
+    {
+      "key": "slot_id",
+      "value": ""
+    },
+    {
+      "key": "slot_meal_id",
+      "value": ""
+    },
+    {
+      "key": "swap_slot_id",
+      "value": ""
+    },
+    {
+      "key": "swap_meal_id",
+      "value": ""
+    },
+    {
+      "key": "replacement_meal_id",
+      "value": ""
+    },
+    {
+      "key": "expected_meal_id",
+      "value": ""
+    },
+    {
+      "key": "list_etag",
       "value": ""
     },
     {

@@ -8,7 +8,7 @@ class IngredientShoppingFlowTest < ActionDispatch::IntegrationTest
       { name: "Tuna", quantity: 280, unit: "g" },
       { name: "Onion", quantity: "1/2", unit: "piece" }
     ] }, as: :json
-    assert_response :ok
+    assert_response :created
     meal = Meal.find(response.parsed_body.dig("data", "id"))
     mayo, tuna, onion = %w[mayonnaise tuna onion].map { |name| Ingredient.find_by!(normalized_name: name) }
     assert_equal %w[volume weight piece], [mayo, tuna, onion].map(&:buy_by)
@@ -37,7 +37,7 @@ class IngredientShoppingFlowTest < ActionDispatch::IntegrationTest
   private
 
   def preview(menu)
-    get "/menus/#{menu.id}/shopping_list", as: :json
+    get "/menus/#{menu.id}/shopping_preview", as: :json
     assert_response :ok
     response.parsed_body.dig("data", "items").index_by { |item| item["ingredient_id"] }
   end

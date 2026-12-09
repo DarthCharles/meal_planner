@@ -1,12 +1,12 @@
 require "test_helper"
 require "minitest/mock"
 
-class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
+class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @menu = create_menu(Date.new(2026, 12, 7), people_count: 2)
     @meal = create_meal("Lunch", :lunch, servings: 2)
     schedule_meal(@menu, @meal, weekday: :monday, meal_type: :lunch)
-    @path = "/menus/#{@menu.id}/shared_shopping_list"
+    @path = "/menus/#{@menu.id}/shopping_list"
   end
 
   test "access distinguishes missing menus, menus before start, and saved empty lists" do
@@ -16,11 +16,11 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body.fetch("data")
 
     missing = SecureRandom.uuid_v7
-    get "/menus/#{missing}/shared_shopping_list"
+    get "/menus/#{missing}/shopping_list"
     assert_equal({ "error" => { "code" => "menu_not_found" } }, response.parsed_body)
     assert_response :not_found
 
-    post "/menus/#{missing}/shared_shopping_list"
+    post "/menus/#{missing}/shopping_list"
     assert_error(:not_found, "menu_not_found")
 
     patch "#{@path}/items/#{SecureRandom.uuid_v7}", params: { checked: true }, as: :json
@@ -42,7 +42,7 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     add_recipe_row(@meal, oil, 50, :ml)
     add_recipe_row(@meal, oil, 10, :g)
 
-    get "/menus/#{@menu.id}/shopping_list"
+    get "/menus/#{@menu.id}/shopping_preview"
     live = data
     saved = start_list
     assert_equal live.slice("menu_id", "week_start", "week_end", "people_count", "categories", "meals_without_ingredients"),
@@ -62,6 +62,42 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
       assert_response :ok
       assert_equal saved.merge("stale" => true), data
     end
+  end
+
+  test "reads answer 304 to a matching If-None-Match, and the tag changes when the list goes stale" do
+    eggs = add_purchase
+    post @path
+    assert_equal %("1"), response.headers.fetch("ETag")
+
+    get @path, headers: { "If-None-Match" => %("1") }
+    assert_response :not_modified
+    assert_empty response.body
+    assert_equal %("1"), response.headers.fetch("ETag")
+    get @path, headers: { "If-None-Match" => %(W/"1", "0") }
+    assert_response :not_modified
+
+    @meal.meal_ingredients.find_by!(ingredient: eggs).update!(quantity: 12)
+    get @path, headers: { "If-None-Match" => %("1") }
+    assert_response :ok
+    assert_equal %("1-stale"), response.headers.fetch("ETag")
+    assert data.fetch("stale")
+  end
+
+  test "refresh brings a stale list up to date and needs a started list" do
+    post "#{@path}/refresh"
+    assert_error(:not_found, "shopping_list_not_found")
+
+    eggs = add_purchase
+    item_id = start_list.fetch("items").sole.fetch("id")
+    @meal.meal_ingredients.find_by!(ingredient: eggs).update!(quantity: 12)
+
+    post "#{@path}/refresh"
+    assert_response :ok
+    assert_equal [2, false, %("2")], [data.fetch("version"), data.fetch("stale"), response.headers.fetch("ETag")]
+    assert_equal [item_id, "12"], data.fetch("items").sole.values_at("id", "quantity")
+
+    post "#{@path}/refresh"
+    assert_equal 2, data.fetch("version")
   end
 
   test "a deleted ingredient leaves a named item" do
@@ -109,10 +145,10 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     add_purchase
     item_id = start_list.fetch("items").sole.fetch("id")
     other_menu = create_menu(Date.new(2026, 12, 14))
-    post "/menus/#{other_menu.id}/shared_shopping_list"
+    post "/menus/#{other_menu.id}/shopping_list"
     assert_response :created
 
-    patch "/menus/#{other_menu.id}/shared_shopping_list/items/#{item_id}", params: { checked: true }, as: :json
+    patch "/menus/#{other_menu.id}/shopping_list/items/#{item_id}", params: { checked: true }, as: :json
     assert_error(:not_found, "shopping_list_item_not_found")
 
     item_path = "#{@path}/items/#{item_id}"
@@ -134,9 +170,11 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
 
   test "path IDs must be whole UUIDs" do
     ["#{@menu.id}junk", "1", @menu.id.upcase + "0"].each do |id|
-      get "/menus/#{id}/shared_shopping_list"
+      get "/menus/#{id}/shopping_list"
       assert_error(:not_found, "menu_not_found")
-      post "/menus/#{id}/shared_shopping_list"
+      post "/menus/#{id}/shopping_list"
+      assert_response :not_found
+      post "/menus/#{id}/shopping_list/refresh"
       assert_response :not_found
     end
     assert_nil @menu.reload.shopping_list

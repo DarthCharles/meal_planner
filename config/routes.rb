@@ -1,20 +1,30 @@
 Rails.application.routes.draw do
-  post "menus/generate", to: "menus#generate"
-  resources :meals
-  resources :menus, only: %i[index show update] do
-    get :home, on: :collection
-    get :summaries, on: :collection
-    get :shopping_list, on: :member
-    resource :shared_shopping_list, only: %i[show create] do
-      patch "items/:item_id", to: "shared_shopping_lists#update_item"
+  resources :meals, only: %i[index show create destroy]
+  put "meals/:id", to: "meals#update"
+  get "home", to: "home#show"
+  resources :menus, only: %i[index show create] do
+    post :regenerate, on: :member
+    resources :slots, only: [] do
+      get :options, on: :member
     end
-    patch :meal_assignments, on: :member, to: "menus#update_meal_assignments"
-    get "meal_assignments/:assignment_id/replacement_candidates", on: :member, to: "menus#replacement_candidates"
-    post "meal_assignments/:assignment_id/replace_with_unused_meal", on: :member, to: "menus#replace_with_unused_meal"
+    patch "slots/:id", to: "slots#update"
+    resources :swaps, only: :create
+    resource :shopping_preview, only: :show
+    resource :shopping_list, only: %i[show create] do
+      post :refresh
+      patch "items/:id", to: "shopping_list_items#update"
+    end
   end
+  patch "menus/:id", to: "menus#update"
 
   resources :meal_types, only: :index
   resources :shopping_categories, only: :index
   resources :units, only: :index
-  resources :ingredients, only: %i[index create update destroy]
+  resources :ingredients, only: %i[index show create destroy] do
+    post :merge, on: :member
+  end
+  patch "ingredients/:id", to: "ingredients#update"
+
+  get "settings", to: "settings#show"
+  patch "settings", to: "settings#update"
 end

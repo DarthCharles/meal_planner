@@ -12,17 +12,17 @@ class MealsController < ApplicationController
   end
 
   def create
-    save_meal(Meal.new)
+    save_meal(Meal.new, :created)
   end
 
   def update
-    save_meal(find_meal)
+    save_meal(find_meal, :ok)
   end
 
   # Archives the meal: menus keep it, the library and generation leave it out (D5).
   def destroy
     find_meal.archive!
-    render json: { data: true }, status: :ok
+    head :no_content
   end
 
   private
@@ -42,8 +42,8 @@ class MealsController < ApplicationController
     permitted
   end
 
-  def save_meal(meal)
+  def save_meal(meal, status)
     result = MealSaveService.new.call(meal, meal_params)
-    render json: { data: MealSerializer.call(result.meal), warnings: result.warnings }, status: :ok
+    render json: { data: MealSerializer.call(result.meal), warnings: result.warnings }, status: status
   end
 end

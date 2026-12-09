@@ -9,6 +9,7 @@ authentication: every client reads and writes the same data.
 - [Reference data](#reference-data)
 - [Meals](#meals)
 - [Ingredients](#ingredients)
+- [Settings](#settings)
 - [Menus](#menus)
 - [Scheduled meal changes](#scheduled-meal-changes)
 - [Shopping lists](#shopping-lists)
@@ -20,8 +21,9 @@ authentication: every client reads and writes the same data.
 
 ### Envelope
 
-A successful response puts its payload under `data`; a meal save also returns
-[`warnings`](#recipe-warnings) beside it. A failed response puts an `error`
+A successful response puts its payload under `data`; a meal save and an
+ingredient merge also return [`warnings`](#recipe-warnings) beside it. A
+`204 No Content` response has no body. A failed response puts an `error`
 object in place of `data`:
 
 ```json
@@ -199,9 +201,9 @@ A meal is a recipe.
 | --- | --- | --- |
 | `GET` | `/meals` | `200` with every meal that is not archived, sorted by name ignoring case and accents. `?archived=true` lists the archived meals instead. |
 | `GET` | `/meals/:id` | `200` with one meal, archived or not |
-| `POST` | `/meals` | `200` with the created meal and [warnings](#recipe-warnings) |
-| `PUT`, `PATCH` | `/meals/:id` | `200` with the updated meal and [warnings](#recipe-warnings) |
-| `DELETE` | `/meals/:id` | `200` with `{"data":true}` |
+| `POST` | `/meals` | `201` with the created meal and [warnings](#recipe-warnings) |
+| `PUT` | `/meals/:id` | `200` with the updated meal and [warnings](#recipe-warnings) |
+| `DELETE` | `/meals/:id` | `204` |
 
 `DELETE` archives the meal. An archived meal stays in the menus that schedule
 it, but leaves the meal list, generation, and replacement candidates. Archiving
@@ -346,9 +348,11 @@ Number fields return decimal strings without trailing zeros, or `null`.
 | Method | Path | Body | Success |
 | --- | --- | --- | --- |
 | `GET` | `/ingredients` | — | `200` with every ingredient, sorted by name ignoring case and accents |
+| `GET` | `/ingredients/:id` | — | `200` with the ingredient |
 | `POST` | `/ingredients` | `name`, `buy_by`, optional `shopping_category` and other buying fields | `201` with the ingredient |
-| `PUT`, `PATCH` | `/ingredients/:id` | Any of the create fields | `200` with the ingredient |
-| `DELETE` | `/ingredients/:id` | — | `200` with `{"data":true}` |
+| `PATCH` | `/ingredients/:id` | Any of the create fields | `200` with the ingredient |
+| `DELETE` | `/ingredients/:id` | — | `204` |
+| `POST` | `/ingredients/:id/merge` | `into_id` | `200` with the target ingredient and warnings; see [Merge ingredients](#merge-ingredients) |
 
 Names lose surrounding and repeated spaces and must be unique ignoring case and
 accents. `shopping_category` takes a code from `GET /shopping_categories` and
@@ -362,7 +366,7 @@ to `null`.
 
 | Status | `code` | Cause |
 | --- | --- | --- |
-| `404` | `ingredient_not_found` | Unknown ID on update or delete |
+| `404` | `ingredient_not_found` | Unknown ID |
 | `409` | `ingredient_in_use` | Deleting an ingredient that recipe rows use; `details.meal_ids` lists their meals, archived or not |
 | `422` | `validation_failed` | An invalid field; see below |
 
@@ -377,6 +381,59 @@ to `null`.
 | `package_size_unit` | `inclusion` | Not `g`, `ml`, or `piece` |
 | `package_size`, `grams_per_piece`, `grams_per_ml` | `not_a_number`, `greater_than`, or `less_than_or_equal_to` | Not a positive number up to `1000000` |
 | `omit_from_shopping_list` | `inclusion` | Not a boolean |
+
+### Merge ingredients
+
+`POST /ingredients/:id/merge` with `{"into_id": "<target id>"}` moves every
+recipe row of ingredient `:id`, in archived meals too, to the target, then
+deletes `:id`. It runs in one transaction.
+
+- The target keeps its name and buying fields. It takes `grams_per_piece` and
+  `grams_per_ml` from `:id` only where its own are `null`, and `:id`'s
+  `shopping_category` only when its own is `uncategorized`.
+- A shared shopping checklist item for `:id` moves to the target unless the
+  checklist already has an item for the target. The items left behind keep
+  their name, with `ingredient_id` set to `null`.
+
+The response is the target [ingredient object](#ingredient-object) in `data`
+and `warnings` beside it. Each warning is `cannot_convert` with `meal_id` and
+`row`, the moved row's position in that meal, for a moved row that a shopping
+list cannot count in the target's buying unit. A target left off shopping
+lists returns `"warnings": []`.
+
+```json
+{
+  "data": { "id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d33", "name": "Mayonnaise", "...": "..." },
+  "warnings": [{ "code": "cannot_convert", "meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10", "row": 1 }]
+}
+```
+
+| Status | `code` | Cause |
+| --- | --- | --- |
+| `404` | `ingredient_not_found` | `:id` or `into_id` is unknown |
+| `422` | `validation_failed` | `fields.into_id`: `blank` when `into_id` is missing or not a nonblank string |
+| `422` | `same_ingredient` | `into_id` is `:id` |
+| `422` | `package_size_required` | Rows of `:id` use `package` and the target has no package size; `details.meal_ids` lists their meals |
+
+## Settings
+
+Household settings that apply to every new menu.
+
+```json
+{ "default_people_count": 2 }
+```
+
+| Method | Path | Success |
+| --- | --- | --- |
+| `GET` | `/settings` | `200` with the settings |
+| `PATCH` | `/settings` | `200` with the updated settings |
+
+| Field | Rules |
+| --- | --- |
+| `default_people_count` | The `people_count` a new menu starts with. A [count](#values) from 1 to 100; defaults to `1`. A field left out of an update keeps its value. |
+
+An invalid count returns `422 validation_failed` with
+`fields.default_people_count`: `not_a_number`, `not_an_integer`, or `in`.
 
 ## Menus
 
@@ -396,21 +453,23 @@ and each slot holds one meal.
     {
       "weekday": "monday",
       "date": "2026-12-07",
-      "meals": [
+      "slots": [
         {
-          "id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10",
-          "name": "Tuna salad",
-          "instructions": "Mix the ingredients and serve cold.",
-          "servings": 2,
-          "recipe_url": null,
-          "meal_types": ["lunch", "dinner"],
-          "preferred_days": [],
-          "archived_at": null,
-          "ingredients": [],
-          "assignment_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5c",
+          "id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5c",
           "meal_type": "lunch",
           "outside_preferred_days": false,
-          "meal_type_mismatch": false
+          "meal_type_mismatch": false,
+          "meal": {
+            "id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10",
+            "name": "Tuna salad",
+            "instructions": "Mix the ingredients and serve cold.",
+            "servings": 2,
+            "recipe_url": null,
+            "meal_types": ["lunch", "dinner"],
+            "preferred_days": [],
+            "archived_at": null,
+            "ingredients": []
+          }
         }
       ]
     }
@@ -423,11 +482,12 @@ and each slot holds one meal.
 | `week_start`, `week_end` | The week's Monday and Sunday |
 | `people_count` | Number of people the menu feeds. Shopping lists scale to it. |
 | `days` | All seven days, Monday first, each with its calendar `date` |
-| `days[].meals` | The [meal object](#meal-object) plus the slot fields below, in meal type order |
-| `assignment_id` | ID of the slot. It stays the same when the slot's meal changes. |
-| `meal_type` | The slot's meal type |
-| `outside_preferred_days` | `true` when the meal has preferred days and this day is not one of them |
-| `meal_type_mismatch` | `true` when the meal is no longer tagged for the slot's meal type |
+| `days[].slots` | The day's slots in meal type order |
+| `slots[].id` | ID of the slot. It stays the same when the slot's meal changes. |
+| `slots[].meal_type` | The slot's meal type |
+| `slots[].outside_preferred_days` | `true` when the meal has preferred days and this day is not one of them |
+| `slots[].meal_type_mismatch` | `true` when the meal is no longer tagged for the slot's meal type |
+| `slots[].meal` | The [meal object](#meal-object) that fills the slot |
 
 `outside_preferred_days` and `meal_type_mismatch` follow the meal's current tags
 and preferences.
@@ -436,24 +496,24 @@ and preferences.
 
 | Method | Path | Success |
 | --- | --- | --- |
-| `GET` | `/menus` | `200` with every full menu, newest week first |
-| `GET` | `/menus/summaries` | `200` with `id`, `week_start`, `week_end`, and `people_count` for every menu, newest week first |
+| `GET` | `/menus` | `200` with `id`, `week_start`, `week_end`, and `people_count` for every menu, newest week first |
 | `GET` | `/menus/:id` | `200` with one menu |
-| `GET` | `/menus/home?date=YYYY-MM-DD` | `200` with the [home snapshot](#home-snapshot) |
-| `POST` | `/menus/generate` | `201` with the [generated menu](#generate-a-menu) |
-| `PUT`, `PATCH` | `/menus/:id` | `200` with the updated menu |
+| `POST` | `/menus` | `201` with the [created menu](#generate-a-menu) |
+| `PATCH` | `/menus/:id` | `200` with the updated menu |
+| `POST` | `/menus/:id/regenerate` | `200` with the [regenerated menu](#generate-a-menu) |
+| `GET` | `/home?date=YYYY-MM-DD` | `200` with the [home snapshot](#home-snapshot) |
 
 A missing menu returns `404 menu_not_found`.
 
-`PUT` and `PATCH` accept only `people_count`. A request without it returns the
-menu unchanged. An invalid value returns `422 validation_failed` with
+`PATCH` accepts only `people_count`. A request without it returns the menu
+unchanged. An invalid value returns `422 validation_failed` with
 `fields.people_count`: `not_a_number`, `not_an_integer`, or `in` (1 to 100).
 
 ### Home snapshot
 
-`GET /menus/home` takes the client's local calendar date. Both weeks come
-from that date, not from the server's clock. A missing or malformed date
-returns `422 validation_failed` with `fields.date` `invalid`.
+`GET /home` takes the client's local calendar date. Both weeks come from that
+date, not from the server's clock. A missing or malformed date returns
+`422 validation_failed` with `fields.date` `invalid`.
 
 ```json
 {
@@ -479,11 +539,14 @@ returns `422 validation_failed` with `fields.date` `invalid`.
 
 ### Generate a menu
 
-`POST /menus/generate` plans the week after the one containing the server's
-current date in `APP_TIME_ZONE` (default UTC). The body is optional:
-`{"people_count":4}` sets the people count. Without it, a week that already has
-a menu keeps that menu's count, and a new week uses the household's default
-people count, which starts at `1`.
+`POST /menus` plans a new week, and `POST /menus/:id/regenerate` replans an
+existing menu.
+
+| Request | Field | Required | Rules |
+| --- | --- | --- | --- |
+| `POST /menus` | `week_start` | Yes | A Monday as `YYYY-MM-DD`, no earlier than the week containing the day before the server's current date in `APP_TIME_ZONE` (default UTC) |
+| `POST /menus/:id/regenerate` | `date` | Yes | The client's local calendar date as `YYYY-MM-DD`. The menu's week must not end before it. |
+| Both | `people_count` | No | A [count](#values) from 1 to 100. Without it, a new menu uses the household's [default people count](#settings) and a regenerated menu keeps its own. |
 
 The generator fills every slot with a meal tagged for the slot's meal type,
 choosing among meals that are not archived. A meal appears at most once per day
@@ -495,71 +558,95 @@ use; when generation replans a week, the meals the menu held before cost 4.
 Ties are broken at random. [Menu generation](menu-generation.md) explains how
 the planner finds this schedule.
 
-A week has at most one menu. For a week without one, generation creates it and
-returns `201`. For a week that has one, it replans every slot of that menu in
-place and returns `200`: the menu keeps its ID, and its shared checklist keeps
-its items and checkmarks without updating, and the
+A week has at most one menu. Regenerating replans every slot of the menu in
+place: the menu keeps its ID and slot IDs are replaced, its shared checklist
+keeps its items and checkmarks and reads `stale`, and the
 [checklist channel](#checklist-events) sends `menu_changed`. Generation is
 atomic: a failure leaves the menu as it was.
 
 | Status | `code` | Cause |
 | --- | --- | --- |
+| `404` | `menu_not_found` | Regenerating an unknown menu |
+| `409` | `menu_exists` | `POST /menus` for a week that has a menu; `details.menu_id` is its ID |
+| `409` | `menu_in_past` | Regenerating a menu whose week ends before `date` |
 | `422` | `insufficient_meals` | Some day cannot give each meal type a different eligible meal. `details.meal_types` is the first set of meal types, by size and then catalog order, with fewer eligible meals than types; `details.available` is how many it has. |
-| `422` | `validation_failed` | An invalid `people_count`, with the same field codes as a menu update |
+| `422` | `validation_failed` | `fields.week_start`: `invalid` (missing or not a date), `not_monday`, or `too_early`; `fields.date`: `invalid`; or an invalid `people_count`, with the same field codes as a menu update |
 
-`bin/rake menu:generate` creates the same week's menu with the household's
-default people count, and keeps a week that already has a menu instead of
-replanning it.
+`bin/rake menu:generate` creates the menu for the week after today in
+`APP_TIME_ZONE` with the household's default people count, and keeps a week
+that already has a menu.
 
 ## Scheduled meal changes
 
-These endpoints change which meal fills a slot of a saved menu. Each keeps the
-slot's `assignment_id` and meal type, saves in one transaction, and returns
-`200` with the full updated [menu](#menu-object). After it commits, the
-[checklist channel](#checklist-events) sends `menu_changed`.
+These endpoints list a slot's options and change which meal fills slots of a
+saved menu. A change keeps each slot's `id` and meal type, saves in one
+transaction, and returns `200` with the full updated [menu](#menu-object).
+After it commits, the [checklist channel](#checklist-events) sends
+`menu_changed`.
 
-Every request names the meal the client last saw in each slot it changes. If a
+Every change names the meal the client last saw in each slot it changes. If a
 slot now holds another meal, the request fails with `409 stale_slot`, whose
 details name the slot and its current meal; reload the menu before retrying.
 The slots are found first, then checked for staleness, then against the rules
 below. Preferred days do not restrict these changes.
 
-### Swap meals
+### Slot options
 
-`PATCH /menus/:menu_id/meal_assignments`
+`GET /menus/:menu_id/slots/:id/options`
+
+Returns what the slot accepts, by the same rules as the changes below:
+`replacements` are the meals a [replacement](#replace-a-slots-meal) accepts,
+sorted by name ignoring case and accents, and `swaps` are the other slots a
+[swap](#swap-meals) accepts, by day and then meal type.
 
 ```json
 {
-  "assignments": [
-    { "assignment_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5c", "expected_meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10" },
-    { "assignment_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5d", "expected_meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e11" }
-  ]
+  "data": {
+    "slot_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5c",
+    "replacements": [
+      { "id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e12", "name": "Lentil soup", "outside_preferred_days": false }
+    ],
+    "swaps": [
+      {
+        "slot_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5d",
+        "weekday": "tuesday",
+        "date": "2026-12-08",
+        "meal_type": "lunch",
+        "meal": { "id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e11", "name": "Chicken rice" },
+        "outside_preferred_days": false,
+        "current_meal_outside_preferred_days": true
+      }
+    ]
+  }
 }
 ```
 
-Send two entries to exchange the meals of two slots of the same menu. An
-entry's `meal_id`, if present, is ignored: each slot receives the other's
-meal. The two slots must be different, on different days, and hold different
-meals. Each meal must be tagged for its new slot's meal type, and neither day
-may then hold the same meal twice. Archived meals can move in a swap. To put
-another meal into one slot, [replace it with an unused meal](#replace-a-slot-with-an-unused-meal).
+| Field | Description |
+| --- | --- |
+| `replacements[].outside_preferred_days` | `true` when the meal has preferred days and the slot's day is not one of them |
+| `swaps[].outside_preferred_days` | The same flag for the other slot's meal on this slot's day |
+| `swaps[].current_meal_outside_preferred_days` | The same flag for this slot's meal on the other slot's day |
 
-### List unused meals for a slot
+### Swap meals
 
-`GET /menus/:menu_id/meal_assignments/:assignment_id/replacement_candidates`
-
-Returns the meals a [replacement](#replace-a-slot-with-an-unused-meal) accepts
-for the slot, sorted by name ignoring case and accents. `outside_preferred_days`
-is `true` when the meal has preferred days and the slot's day is not one of
-them. An empty result is `{"data":[]}`.
+`POST /menus/:menu_id/swaps`
 
 ```json
-{ "data": [{ "id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e12", "name": "Lentil soup", "outside_preferred_days": false }] }
+{
+  "a": { "slot_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5c", "expected_meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10" },
+  "b": { "slot_id": "0193a1f3-1b2d-7001-8abc-0d1e2f3a4b5d", "expected_meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e11" }
+}
 ```
 
-### Replace a slot with an unused meal
+Exchanges the meals of slots `a` and `b` of the same menu: each slot receives
+the other's meal. The two slots must be different, on different days, and hold
+different meals. Each meal must be tagged for its new slot's meal type, and
+neither day may then hold the same meal twice. Archived meals can move in a
+swap. To put another meal into one slot, [replace it](#replace-a-slots-meal).
 
-`POST /menus/:menu_id/meal_assignments/:assignment_id/replace_with_unused_meal`
+### Replace a slot's meal
+
+`PATCH /menus/:menu_id/slots/:id`
 
 ```json
 { "expected_meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10", "meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e12" }
@@ -578,19 +665,18 @@ type, and must not appear anywhere in the menu.
 | --- | --- | --- | --- |
 | `404` | `menu_not_found` | All | The menu does not exist |
 | `404` | `slot_not_found` | All | A slot is not in this menu; `details.slot_id` is the ID sent |
-| `409` | `stale_slot` | `PATCH`, `POST` | A slot's meal differs from `expected_meal_id`; `details.slot_id` and `details.meal_id` give the slot and its current meal |
-| `409` | `meal_already_scheduled` | `POST` | The meal already appears in the menu; `details.slot_ids` lists its slots |
-| `422` | `invalid_payload` | `PATCH` | `assignments` is not two objects |
-| `422` | `invalid_swap` | `PATCH` | `details.reason` is `same_slot`, `same_day`, or `same_meal` |
-| `422` | `validation_failed` | `POST` | `fields.meal_id` is `not_found` when the incoming meal does not exist, or `archived` |
-| `422` | `incompatible_meal_type` | `PATCH`, `POST` | A meal is not tagged for its new slot's meal type; `details` gives `slot_id`, `meal_id`, and `meal_type` |
-| `422` | `duplicate_daily_meal` | `PATCH` | A day would hold the same meal twice |
+| `409` | `stale_slot` | Swap, replace | A slot's meal differs from `expected_meal_id`; `details.slot_id` and `details.meal_id` give the slot and its current meal |
+| `409` | `meal_already_scheduled` | Replace | The meal already appears in the menu; `details.slot_ids` lists its slots |
+| `422` | `invalid_swap` | Swap | `details.reason` is `same_slot`, `same_day`, or `same_meal` |
+| `422` | `validation_failed` | Swap, replace | Swap: `fields.a` or `fields.b` is `invalid` when it is missing or not an object. Replace: `fields.meal_id` is `not_found` when the incoming meal does not exist, or `archived`. |
+| `422` | `incompatible_meal_type` | Swap, replace | A meal is not tagged for its new slot's meal type; `details` gives `slot_id`, `meal_id`, and `meal_type` |
+| `422` | `duplicate_daily_meal` | Swap | A day would hold the same meal twice |
 
 ## Shopping lists
 
-`GET /menus/:id/shopping_list` calculates the menu's groceries from its current
-meals and ingredients. It saves nothing; to save a list that several devices
-share, see the [shared shopping checklist](#shared-shopping-checklist).
+`GET /menus/:menu_id/shopping_preview` calculates the menu's groceries from its
+current meals and ingredients. It saves nothing; to save a list that several
+devices share, see the [shared shopping checklist](#shared-shopping-checklist).
 
 ```json
 {
@@ -679,13 +765,19 @@ reads the same copy and its checkmarks. The copy does not change when the
 menu, meals, or ingredients change later; instead, `stale` turns `true` when
 the menu's slots, the meals' recipe rows, the ingredients' names and buying
 fields, the meals without ingredients, or the people count would now give a
-different list. Reading never changes the list.
+different list, until a [refresh](#refresh-the-checklist). Reading never
+changes the list.
 
 | Method | Path | Success |
 | --- | --- | --- |
-| `GET` | `/menus/:menu_id/shared_shopping_list` | `200` with the list, or `{"data":null}` before shopping starts. Sent with `Cache-Control: no-store`. |
-| `POST` | `/menus/:menu_id/shared_shopping_list` | `201` with the new list, or `200` with the existing list. No body. |
-| `PATCH` | `/menus/:menu_id/shared_shopping_list/items/:item_id` | `200` with `{"item": …, "version": …}`: the item and the list's version after the change. Body: `{"checked":true}` or `{"checked":false}`. |
+| `GET` | `/menus/:menu_id/shopping_list` | `200` with the list, or `{"data":null}` before shopping starts. `304` with no body when `If-None-Match` matches the list's `ETag`. Sent with `Cache-Control: no-store`. |
+| `POST` | `/menus/:menu_id/shopping_list` | `201` with the new list, or `200` with the existing list. No body. |
+| `POST` | `/menus/:menu_id/shopping_list/refresh` | `200` with the [refreshed](#refresh-the-checklist) list. No body. |
+| `PATCH` | `/menus/:menu_id/shopping_list/items/:id` | `200` with `{"item": …, "version": …}`: the item and the list's version after the change. Body: `{"checked":true}` or `{"checked":false}`. |
+
+Responses with a list carry an `ETag` made of its `version`, followed by
+`-stale` when `stale` is `true`, such as `"3"` or `"3-stale"`. A `GET` whose
+`If-None-Match` holds that tag, with or without a `W/` prefix, returns `304`.
 
 ```json
 {
@@ -726,17 +818,33 @@ different list. Reading never changes the list.
 
 The list has the preview's `week_start`, `week_end`, `people_count`,
 `categories`, `meals_without_ingredients`, and item order. Each item stores the
-[preview item](#shopping-lists) as it was at the start, plus its own `id`,
-`in_menu` (always `true`), and the checked fields. The item keeps its values if
-the ingredient is later renamed, and keeps its name with `ingredient_id` set to
-`null` if the ingredient is deleted. `version` starts at 1 and increases with
-each change of checkmark, in the same transaction.
+[preview item](#shopping-lists) as it was at the start or the last refresh,
+plus its own `id`, `in_menu`, and the checked fields. The item keeps its values
+if the ingredient is later renamed, and keeps its name with `ingredient_id` set
+to `null` if the ingredient is deleted. `version` starts at 1 and increases with
+each change of checkmark and each refresh that changes the list, in the same
+transaction.
 
 Checking sets `checked_at` to the server's current UTC time and records the
 item's `quantity` and `unit` as `checked_quantity` and `checked_unit`;
 unchecking sets all three to `null`. Sending the current state changes nothing
 and keeps the timestamp. Concurrent starts produce one list, and concurrent
 checks of different items all persist.
+
+### Refresh the checklist
+
+`POST /menus/:menu_id/shopping_list/refresh` recalculates a stale list from the
+menu and merges the new lines into its items. Item IDs and checkmarks survive:
+
+| Line | Item |
+| --- | --- |
+| Still in the menu | Takes the new values. A checked item whose amount to buy grew past `checked_quantity` is unchecked and keeps `checked_quantity` and `checked_unit`, as is one whose new unit cannot be compared with `checked_unit`. |
+| No longer in the menu | Deleted if unchecked; kept with `in_menu: false` if checked |
+| New | Added unchecked with `in_menu: true` |
+
+The list also takes the menu's `people_count` and `meals_without_ingredients`,
+its `version` increases by one, and it reads `stale: false`. Refreshing a list
+that is not stale changes nothing and sends no event.
 
 ```json
 { "error": { "code": "menu_not_found" } }
@@ -745,13 +853,10 @@ checks of different items all persist.
 | Status | `code` | Cause |
 | --- | --- | --- |
 | `404` | `menu_not_found` | The menu does not exist, or the menu ID is not a UUID |
-| `404` | `shopping_list_not_found` | `PATCH` before shopping starts |
+| `404` | `shopping_list_not_found` | A refresh or `PATCH` before shopping starts |
 | `404` | `shopping_list_item_not_found` | The item is not on this menu's list |
 | `422` | `validation_failed` | `fields.checked` is `inclusion`: `checked` is missing or not a JSON boolean |
 | `503` | `database_busy` | The database stayed locked past its busy timeout; try again |
-
-[Request and response examples](fixtures/shared-shopping-list.json) for every
-case are kept as fixtures; the client's browser tests import them.
 
 ### Checklist events
 
@@ -774,9 +879,9 @@ After a change commits, the channel sends an event with its `type` and
 
 | `type` | Fields | Sent after | On receipt |
 | --- | --- | --- | --- |
-| `list_changed` | `version` | Shopping starts | Read `GET /menus/:menu_id/shared_shopping_list` |
+| `list_changed` | `version` | Shopping starts, or a refresh changes the list | Read `GET /menus/:menu_id/shopping_list` |
 | `item_changed` | `version`, `item` | A checkmark changes. `item` is the whole checklist item, shortened above. | If the local `version` is one less, apply `item`; otherwise read the list |
-| `menu_changed` | | Generation replans the menu, or a scheduled meal change | Read the menu again; the checklist itself is unchanged and may now read `stale` |
+| `menu_changed` | | Regenerating the menu, or a scheduled meal change | Read the menu and the list again; the list itself is unchanged and may now read `stale` |
 
 Requests that change nothing send no event.
 
@@ -789,12 +894,15 @@ Requests that change nothing send no event.
 | `meal_not_found` | `404` | [Meals](#meals) |
 | `ingredient_not_found` | `404` | [Ingredients](#ingredients) |
 | `ingredient_in_use` | `409` | Ingredients |
+| `same_ingredient` | `422` | [Merge ingredients](#merge-ingredients) |
+| `package_size_required` | `422` | Merge ingredients |
 | `menu_not_found` | `404` | [Menus](#menus), scheduled meal changes, shopping lists, and the shared checklist |
-| `insufficient_meals` | `422` | [Generate a menu](#generate-a-menu) |
+| `menu_exists` | `409` | [Generate a menu](#generate-a-menu) |
+| `menu_in_past` | `409` | Generate a menu |
+| `insufficient_meals` | `422` | Generate a menu |
 | `slot_not_found` | `404` | [Scheduled meal changes](#errors) |
 | `stale_slot` | `409` | Scheduled meal changes |
 | `meal_already_scheduled` | `409` | Scheduled meal changes |
-| `invalid_payload` | `422` | Scheduled meal changes |
 | `invalid_swap` | `422` | Scheduled meal changes |
 | `incompatible_meal_type` | `422` | Scheduled meal changes |
 | `duplicate_daily_meal` | `422` | Scheduled meal changes |

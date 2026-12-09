@@ -30,10 +30,26 @@ module RequestParams
     rows.map { |row| fields.each_with_object({}) { |field, values| values[field] = row[field] if row.key?(field) } }
   end
 
+  # An object sliced to `fields`; `fields.<key>: invalid` unless it is one.
+  def object_param!(key, fields)
+    value = params[key]
+    raise ApplicationError.invalid_field(key, :invalid) unless value.is_a?(ActionController::Parameters)
+
+    fields.each_with_object({}) { |field, values| values[field] = value[field] if value.key?(field) }
+  end
+
   # A JSON true or false; `fields.<key>: inclusion` otherwise.
   def boolean_param!(key)
     value = params[key]
     raise ApplicationError.invalid_field(key, :inclusion) unless value == true || value == false
+
+    value
+  end
+
+  # A nonblank string; `fields.<key>: blank` otherwise.
+  def string_param!(key)
+    value = params[key]
+    raise ApplicationError.invalid_field(key, :blank) unless value.is_a?(String) && value.present?
 
     value
   end

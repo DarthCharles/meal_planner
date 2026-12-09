@@ -213,7 +213,7 @@ One week of meals.
 
 ### `menu_slots`
 
-One meal scheduled in a menu. The API calls its ID `assignment_id`.
+One meal scheduled in a menu. The API returns it as a slot of a menu day.
 
 | Column | Rules |
 | --- | --- |

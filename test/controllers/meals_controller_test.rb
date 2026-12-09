@@ -31,7 +31,7 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
 
     post "/meals", params: { name: "Soup", servings: 1, meal_types: [" LUNCH ", "lunch"], instructions: "Warm",
       preferred_days: ["monday"], ingredients: [{ name: "Carrot", quantity: "0.5", unit: "g" }] }, as: :json
-    assert_response :ok
+    assert_response :created
     assert_equal [{ "code" => "unlikely_amount", "row" => 0 }], response.parsed_body.fetch("warnings")
     id = response.parsed_body.dig("data", "id")
     assert ApplicationRecord.uuid?(id)
@@ -47,7 +47,7 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
   test "invalid servings return field errors and roll back other meal changes" do
     meal = create_meal("Soup", :lunch, servings: 2)
     [0, -1, 101, 1.5, "2.5", "2people", nil, true, [], {}, 2**63].each do |invalid|
-      patch "/meals/#{meal.id}", params: { name: "Changed", servings: invalid }, as: :json
+      put "/meals/#{meal.id}", params: { name: "Changed", servings: invalid }, as: :json
       assert assert_error(:unprocessable_content, "validation_failed", invalid.inspect).dig("fields", "servings").present?,
         invalid.inspect
       assert_equal ["Soup", 2], [meal.reload.name, meal.servings]
@@ -66,11 +66,11 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
     end
 
     meal = create_meal("Soup", :dinner)
-    patch "/meals/#{meal.id}", params: { name: "Changed", meal_types: [] }, as: :json
+    put "/meals/#{meal.id}", params: { name: "Changed", meal_types: [] }, as: :json
     assert_response :unprocessable_content
     assert_equal ["Soup", ["dinner"]], [meal.reload.name, meal.meal_types]
 
-    patch "/meals/#{meal.id}", params: { name: "Soup", servings: 1, meal_types: %w[dinner breakfast] }, as: :json
+    put "/meals/#{meal.id}", params: { name: "Soup", servings: 1, meal_types: %w[dinner breakfast] }, as: :json
     assert_response :ok
     assert_equal %w[breakfast dinner], response.parsed_body.dig("data", "meal_types")
   end
@@ -78,11 +78,11 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
   test "preferences are stored Monday first, and all seven mean any day" do
     post "/meals", params: { servings: 1, name: "Pizza", meal_types: ["dinner"],
       preferred_days: %w[sunday friday saturday friday] }, as: :json
-    assert_response :ok
+    assert_response :created
     id = response.parsed_body.dig("data", "id")
     assert_equal %w[friday saturday sunday], response.parsed_body.dig("data", "preferred_days")
 
-    patch "/meals/#{id}", params: { servings: 1, name: "Pizza", meal_types: ["dinner"], preferred_days: Weekday::NAMES },
+    put "/meals/#{id}", params: { servings: 1, name: "Pizza", meal_types: ["dinner"], preferred_days: Weekday::NAMES },
       as: :json
     assert_response :ok
     assert_equal [], response.parsed_body.dig("data", "preferred_days")
@@ -92,7 +92,7 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
   test "invalid preferences return 422 without changing the meal" do
     meal = create_meal("Pizza", :dinner, preferred_days: %i[friday])
     [%w[funday], [1], "friday", nil, { friday: true }, [["friday"]]].each do |invalid|
-      patch "/meals/#{meal.id}", params: { name: "Changed", preferred_days: invalid }, as: :json
+      put "/meals/#{meal.id}", params: { name: "Changed", preferred_days: invalid }, as: :json
       assert_field_error("preferred_days", "invalid", invalid.inspect)
       assert_equal ["Pizza", %w[friday]], [meal.reload.name, meal.preferred_days]
     end
@@ -106,12 +106,12 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
 
     other = create_meal("Other", :dinner)
     post "/meals", params: { id: other.id, servings: 1, name: "Soup", instructions: " ", recipe_url: " ", meal_types: ["lunch"] }, as: :json
-    assert_response :ok
+    assert_response :created
     created = response.parsed_body.fetch("data")
     assert_not_equal other.id, created["id"]
     assert_equal [nil, nil], created.values_at("instructions", "recipe_url")
 
-    patch "/meals/#{created["id"]}", params: { recipe_url: "javascript:alert(1)" }, as: :json
+    put "/meals/#{created["id"]}", params: { recipe_url: "javascript:alert(1)" }, as: :json
     assert_field_error("recipe_url", "invalid")
   end
 
@@ -123,8 +123,8 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference "Meal.count" do
       delete "/meals/#{meal.id}", as: :json
     end
-    assert_response :ok
-    assert_equal({ "data" => true }, response.parsed_body)
+    assert_response :no_content
+    assert_empty response.body
     assert meal.reload.archived?
     assert_equal meal.id, slot.reload.meal_id
 
@@ -145,7 +145,7 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
 
   test "missing and malformed meal ids return 404" do
     ["0", SecureRandom.uuid_v7].each do |id|
-      %i[get patch delete].each do |verb|
+      %i[get put delete].each do |verb|
         public_send(verb, "/meals/#{id}", as: :json)
         assert_equal({ "error" => { "code" => "meal_not_found" } }, response.parsed_body)
         assert_response :not_found
