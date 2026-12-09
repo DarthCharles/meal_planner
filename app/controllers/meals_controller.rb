@@ -31,8 +31,8 @@ class MealsController < ApplicationController
     Meal.with_recipe.find_uuid!(params[:id])
   end
 
-  # Only the fields the request sends: an omitted field keeps its saved value.
-  # MealSaveService rejects meal type and weekday entries that are not known codes.
+  # The fields the request sends; MealForm gives omitted ones their empty value
+  # and rejects meal type and weekday entries that are not known codes.
   def meal_params
     permitted = params.permit(:name, :recipe_url, :instructions).to_h
     permitted[:servings] = integer_param(:servings) if params.key?(:servings)
@@ -43,7 +43,7 @@ class MealsController < ApplicationController
   end
 
   def save_meal(meal)
-    MealSaveService.new(meal, meal_params).call
-    render json: { data: MealSerializer.call(Meal.with_recipe.find(meal.id)) }, status: :ok
+    result = MealSaveService.new.call(meal, meal_params)
+    render json: { data: MealSerializer.call(result.meal), warnings: result.warnings }, status: :ok
   end
 end

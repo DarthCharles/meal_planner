@@ -69,7 +69,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
       put "/meals/#{meal.id}", params: { ingredients: ingredients }, as: :json
       assert_field_error("ingredients", "invalid", ingredients.inspect)
     end
-    put "/meals/#{meal.id}", params: { ingredients: [] }, as: :json
+    put "/meals/#{meal.id}", params: { name: "Breakfast", servings: 1, meal_types: ["breakfast"], ingredients: [] }, as: :json
     assert_response :ok
     assert_empty meal.reload.meal_ingredients
   end

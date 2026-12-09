@@ -348,6 +348,7 @@
                   "  const data = pm.response.json().data;",
                   "  pm.collectionVariables.set(\"meal_id\", data.id);",
                   "  pm.test(\"Fractions are kept exactly\", function () { pm.expect(data.ingredients[2].quantity).to.eql(\"1/3\"); });",
+                  "  pm.test(\"Warnings are listed\", function () { pm.expect(pm.response.json().warnings).to.be.an(\"array\"); });",
                   "}"
                 ]
               }
@@ -432,7 +433,7 @@
         {
           "name": "Update servings",
           "request": {
-            "method": "PATCH",
+            "method": "PUT",
             "header": [
               {
                 "key": "Accept",
@@ -447,7 +448,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"servings\": 2\n}",
+              "raw": "{\n  \"name\": \"Postman salad {{run_id}}\",\n  \"instructions\": \"Demonstrates culinary measures, repeated ingredient rows, fractions, and packages.\",\n  \"servings\": 2,\n  \"meal_types\": [\n    \"breakfast\",\n    \"lunch\",\n    \"dinner\"\n  ],\n  \"preferred_days\": [],\n  \"ingredients\": [\n    {\n      \"ingredient_id\": \"{{mayonnaise_id}}\",\n      \"quantity\": \"1\",\n      \"unit\": \"tablespoon\"\n    },\n    {\n      \"ingredient_id\": \"{{mayonnaise_id}}\",\n      \"quantity\": \"3\",\n      \"unit\": \"teaspoon\"\n    },\n    {\n      \"ingredient_id\": \"{{mayonnaise_id}}\",\n      \"quantity\": \"⅓\",\n      \"unit\": \"cup\"\n    },\n    {\n      \"ingredient_id\": \"{{onion_id}}\",\n      \"quantity\": \"360\",\n      \"unit\": \"g\",\n      \"note\": \"diced\"\n    },\n    {\n      \"ingredient_id\": \"{{tuna_id}}\",\n      \"quantity\": \"2\",\n      \"unit\": \"package\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -485,7 +486,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"servings\": 1\n}",
+              "raw": "{\n  \"name\": \"Postman salad {{run_id}}\",\n  \"instructions\": \"Demonstrates culinary measures, repeated ingredient rows, fractions, and packages.\",\n  \"servings\": 1,\n  \"meal_types\": [\n    \"breakfast\",\n    \"lunch\",\n    \"dinner\"\n  ],\n  \"preferred_days\": [],\n  \"ingredients\": [\n    {\n      \"ingredient_id\": \"{{mayonnaise_id}}\",\n      \"quantity\": \"1\",\n      \"unit\": \"tablespoon\"\n    },\n    {\n      \"ingredient_id\": \"{{mayonnaise_id}}\",\n      \"quantity\": \"3\",\n      \"unit\": \"teaspoon\"\n    },\n    {\n      \"ingredient_id\": \"{{mayonnaise_id}}\",\n      \"quantity\": \"⅓\",\n      \"unit\": \"cup\"\n    },\n    {\n      \"ingredient_id\": \"{{onion_id}}\",\n      \"quantity\": \"360\",\n      \"unit\": \"g\",\n      \"note\": \"diced\"\n    },\n    {\n      \"ingredient_id\": \"{{tuna_id}}\",\n      \"quantity\": \"2\",\n      \"unit\": \"package\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1033,7 +1034,7 @@
         {
           "name": "Remove recipe rows",
           "request": {
-            "method": "PATCH",
+            "method": "PUT",
             "header": [
               {
                 "key": "Accept",
@@ -1048,7 +1049,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ingredients\": []\n}",
+              "raw": "{\n  \"name\": \"Postman salad {{run_id}}\",\n  \"instructions\": \"Demonstrates culinary measures, repeated ingredient rows, fractions, and packages.\",\n  \"servings\": 1,\n  \"meal_types\": [\n    \"breakfast\",\n    \"lunch\",\n    \"dinner\"\n  ],\n  \"preferred_days\": [],\n  \"ingredients\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"

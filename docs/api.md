@@ -20,8 +20,9 @@ authentication: every client reads and writes the same data.
 
 ### Envelope
 
-A successful response puts its payload under `data`. A failed response puts
-an `error` object in its place:
+A successful response puts its payload under `data`; a meal save also returns
+[`warnings`](#recipe-warnings) beside it. A failed response puts an `error`
+object in place of `data`:
 
 ```json
 {
@@ -198,8 +199,8 @@ A meal is a recipe.
 | --- | --- | --- |
 | `GET` | `/meals` | `200` with every meal that is not archived, sorted by name ignoring case and accents. `?archived=true` lists the archived meals instead. |
 | `GET` | `/meals/:id` | `200` with one meal, archived or not |
-| `POST` | `/meals` | `200` with the created meal |
-| `PUT`, `PATCH` | `/meals/:id` | `200` with the updated meal |
+| `POST` | `/meals` | `200` with the created meal and [warnings](#recipe-warnings) |
+| `PUT`, `PATCH` | `/meals/:id` | `200` with the updated meal and [warnings](#recipe-warnings) |
 | `DELETE` | `/meals/:id` | `200` with `{"data":true}` |
 
 `DELETE` archives the meal. An archived meal stays in the menus that schedule
@@ -225,17 +226,18 @@ An unknown meal returns `404 meal_not_found`.
 }
 ```
 
-| Field | Create | Update | Rules |
-| --- | --- | --- | --- |
-| `name` | Required | Optional | 1 to 120 characters after removing surrounding and repeated spaces. Unique among meals that are not archived, ignoring case and accents. |
-| `instructions` | Optional | Optional | Text, or `null`. A blank string is stored as `null`. |
-| `servings` | Required | Optional | Integer from 1 to 100 |
-| `recipe_url` | Optional | Optional | An `http` or `https` URL of at most 2048 characters, or `null`. A blank string is stored as `null`. |
-| `meal_types` | Required | Optional | Nonempty array of codes from `GET /meal_types`; replaces the tags. Duplicates are ignored. |
-| `preferred_days` | Optional | Optional | Array of weekday names; replaces the preferences. Duplicates are ignored. `[]` and all seven days both mean any day and are stored as `[]`. |
-| `ingredients` | Optional | Optional | Replaces every recipe row. `[]` removes them. |
+The body is the whole meal, on create and on update alike. An omitted optional
+field takes its empty value: `null` for text, `[]` for arrays.
 
-Omitting a field on update keeps its saved value.
+| Field | Required | Rules |
+| --- | --- | --- |
+| `name` | Yes | 1 to 120 characters after removing surrounding and repeated spaces. Unique among meals that are not archived, ignoring case and accents. |
+| `instructions` | No | Text, or `null`. A blank string is stored as `null`. |
+| `servings` | Yes | Integer from 1 to 100 |
+| `recipe_url` | No | An `http` or `https` URL of at most 2048 characters, or `null`. A blank string is stored as `null`. |
+| `meal_types` | Yes | Nonempty array of codes from `GET /meal_types`. Duplicates are ignored. |
+| `preferred_days` | No | Array of weekday names. Duplicates are ignored. `[]` and all seven days both mean any day and are stored as `[]`. |
+| `ingredients` | No | The recipe rows, replacing the saved ones |
 
 Each `ingredients` row:
 
@@ -250,21 +252,21 @@ Each `ingredients` row:
 Rows keep the order of the array. An ingredient that a row creates is bought by
 the dimension of the row's unit: `weight` for `g` and `kg`, `volume` for the
 volume units, and `piece` for `piece`. Several rows with the same new name
-create one ingredient. Saving a meal does not change an existing ingredient.
+create one ingredient, from the first such row. Saving a meal does not change
+an existing ingredient.
 
 The meal, its tags, preferred days, recipe rows, and new catalog ingredients
-save in one transaction. Any failure returns `422 validation_failed` and
-changes nothing. The meal's own fields are checked together; the rows are
-checked only when those pass, and the first invalid row is reported.
+save in one transaction. Any failure returns `422 validation_failed` with
+every invalid field, the meal's and every row's, and changes nothing.
 
 | Field key | `code` | Cause |
 | --- | --- | --- |
-| `name` | `blank` | Missing on create, or blank |
+| `name` | `blank` | Missing or blank |
 | `name` | `too_long` | Longer than 120 characters |
 | `name` | `taken`, with `meal_id` | Another meal that is not archived has the same name |
 | `servings` | `not_a_number`, `not_an_integer`, or `in` | Missing or not a number, fractional, or outside 1 to 100 |
 | `recipe_url` | `invalid` or `too_long` | Not an `http` or `https` URL with a host, or longer than 2048 characters |
-| `meal_types` | `blank` | Missing on create, or `[]` |
+| `meal_types` | `blank` | Missing, not an array, or `[]` |
 | `meal_types` | `inclusion` | A code that is not in `GET /meal_types` |
 | `preferred_days` | `invalid` | `null`, not an array, or an unknown name |
 | `ingredients` | `invalid` | Not an array of objects |
@@ -275,6 +277,30 @@ checked only when those pass, and the first invalid row is reported.
 | `ingredients[i].quantity` | `invalid` | Missing, not positive, or above `1000000` |
 | `ingredients[i].note` | `invalid` | Not a string |
 | `ingredients[i].<field>` | The ingredient's [field error](#field-errors) | An ingredient the row creates is invalid, such as `ingredients[i].shopping_category` with `inclusion` |
+
+### Recipe warnings
+
+A successful save returns the [meal object](#meal-object) in `data` and,
+beside it, `warnings`: likely mistakes that do not stop the save. Each warning
+has a `code`; rows are indexes into `ingredients`. A recipe with no problems
+returns `"warnings": []`.
+
+```json
+{
+  "warnings": [
+    { "code": "unlikely_amount", "row": 1 },
+    { "code": "similar_ingredient_created", "row": 2, "ingredient_ids": ["0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d34"] }
+  ]
+}
+```
+
+| `code` | Details | Cause |
+| --- | --- | --- |
+| `no_ingredients` | | The recipe has no rows. No other warning comes with it. |
+| `duplicate_ingredient` | `rows` | These rows use the same ingredient with the same unit and note |
+| `unlikely_amount` | `row` | The quantity is outside its unit's likely range: below 1 or above 5000 for `g` and `ml` (0.001 to 5 for `kg` and `l`), above 20 spoons or cups, above 50 pieces, or above 10 packages |
+| `similar_ingredient_created` | `row`, `ingredient_ids` | The row created an ingredient whose name, ignoring case and accents, begins with a catalog ingredient's whole name followed by more words, or the reverse, as `Cebolla` and `Cebolla morada`. `ingredient_ids` lists those catalog ingredients by name. |
+| `cannot_convert` | `row` | A shopping list cannot count the row in its ingredient's buying unit until the ingredient has the missing equivalence or package size. Ingredients left off shopping lists are skipped. |
 
 ## Ingredients
 
