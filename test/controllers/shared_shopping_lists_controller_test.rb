@@ -28,12 +28,13 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
 
     saved = start_list
     assert_empty saved.fetch("items")
-    assert_equal [1, [{ "id" => @meal.id, "name" => "Lunch" }]], saved.values_at("version", "meals_without_ingredients")
+    assert_equal [1, false, [{ "id" => @meal.id, "name" => "Lunch" }]],
+      saved.values_at("version", "stale", "meals_without_ingredients")
     get @path
     assert_equal saved, data
   end
 
-  test "starts once with the calculator lines and keeps them through later edits" do
+  test "starts once with the calculator lines and keeps them, reading stale, through later edits" do
     tuna = create_ingredient("Tuna", shopping_category: "pantry", buy_by: "package", package_name: "can",
       package_size: 140, package_size_unit: "g")
     tuna_row = add_recipe_row(@meal, tuna, 280)
@@ -45,7 +46,7 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     live = data
     saved = start_list
     assert_equal live.slice("menu_id", "week_start", "week_end", "people_count", "categories", "meals_without_ingredients"),
-      saved.except("id", "items", "version")
+      saved.except("id", "items", "version", "stale")
     assert_equal live.fetch("items"), saved.fetch("items").map { |item| item.slice(*live.dig("items", 0).keys) }
     oil_item, tuna_item = saved.fetch("items")
     assert_equal [oil.id, "50", "ml", "partial", "grams_per_ml", [{ "quantity" => "10", "unit" => "g" }], true, nil],
@@ -59,7 +60,7 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference ["ShoppingList.count", "ShoppingListItem.count"] do
       post @path
       assert_response :ok
-      assert_equal saved, data
+      assert_equal saved.merge("stale" => true), data
     end
   end
 
@@ -81,7 +82,10 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 7, 12) do
       patch item_path, params: { checked: true }, as: :json
       assert_response :ok
-      assert_equal [Time.current, "6", "piece"], [Time.iso8601(data["checked_at"]), data["checked_quantity"], data["checked_unit"]]
+      assert_equal 2, data.fetch("version")
+      checked = data.fetch("item")
+      assert_equal [item_id, Time.current, "6", "piece"],
+        [checked["id"], Time.iso8601(checked["checked_at"]), checked["checked_quantity"], checked["checked_unit"]]
     end
     item.reload
     checked_at, updated_at = item.checked_at, item.updated_at
@@ -90,13 +94,13 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 7, 13) do
       patch item_path, params: { checked: true }, as: :json
       assert_response :ok
-      assert_equal checked_at, Time.iso8601(data.fetch("checked_at"))
+      assert_equal [checked_at, 2], [Time.iso8601(data.dig("item", "checked_at")), data.fetch("version")]
       assert_equal updated_at, item.reload.updated_at
       assert_equal 2, item.shopping_list.reload.version
 
       patch item_path, params: { checked: false }, as: :json
       assert_response :ok
-      assert_equal [nil, nil, nil], data.values_at("checked_at", "checked_quantity", "checked_unit")
+      assert_equal [nil, nil, nil], data.fetch("item").values_at("checked_at", "checked_quantity", "checked_unit")
       assert_equal 3, item.shopping_list.reload.version
     end
   end
@@ -144,7 +148,7 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
     assert_nil ShoppingListItem.find(item_id).checked_at
   end
 
-  test "persistent SQLite contention returns a retryable response after bounded attempts" do
+  test "a database still locked past its busy timeout returns database_busy without retrying" do
     attempts = 0
     busy_transaction = lambda do |**|
       attempts += 1
@@ -155,7 +159,7 @@ class SharedShoppingListsControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal({ "error" => { "code" => "database_busy" } }, response.parsed_body)
     assert_response :service_unavailable
-    assert_equal 3, attempts
+    assert_equal 1, attempts
     assert_nil @menu.reload.shopping_list
   end
 

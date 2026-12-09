@@ -2,15 +2,15 @@ require "test_helper"
 
 # Writers on separate connections must see each other's commits, so these
 # tests run outside the test transaction and delete what they create.
-class SharedShoppingListConcurrencyTest < ActiveSupport::TestCase
+class ShoppingListConcurrencyTest < ActiveSupport::TestCase
   self.use_transactional_tests = false
 
   test "simultaneous starts use the same list and save one set of purchases" do
     with_shared_list_menu do
-      results = concurrently(1, 2) { SharedShoppingListService.new.start(menu_id: @menu.id) }
+      results = concurrently(1, 2) { ShoppingListService.new.start(menu_id: @menu.id) }
 
       assert_equal 1, results.count { |_, created| created }
-      assert_equal results.first.first, results.last.first
+      assert_equal results.first.first.list, results.last.first.list
       assert_equal 1, ShoppingList.where(menu_id: @menu.id).count
       assert_equal @ingredients.map(&:id).sort, @menu.reload.shopping_list.items.pluck(:ingredient_id).sort
     end
@@ -18,15 +18,14 @@ class SharedShoppingListConcurrencyTest < ActiveSupport::TestCase
 
   test "simultaneous writes to different rows preserve both checks" do
     with_shared_list_menu do
-      service = SharedShoppingListService.new
-      list, = service.start(menu_id: @menu.id)
-      item_ids = list.items.pluck(:id)
+      service = ShoppingListService.new
+      item_ids = service.start(menu_id: @menu.id).first.list.items.pluck(:id)
 
       concurrently(*item_ids) do |item_id|
-        SharedShoppingListService.new.check(menu_id: @menu.id, item_id: item_id, checked: true)
+        ShoppingListService.new.check(menu_id: @menu.id, item_id: item_id, checked: true)
       end
 
-      items = service.read(menu_id: @menu.id).items
+      items = service.read(menu_id: @menu.id).list.items
       assert_equal item_ids.sort, items.map(&:id).sort
       assert items.all?(&:checked?)
       assert_equal 1 + item_ids.size, @menu.reload.shopping_list.version

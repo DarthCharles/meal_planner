@@ -14,12 +14,15 @@ class ShoppingListSerializer
     }
   end
 
-  def self.call(list)
+  # A ShoppingListService::Result: the stored list and whether it is stale.
+  def self.call(result)
+    list = result.list
     meal_names = Meal.where(id: list.meals_without_ingredients).pluck(:id, :name).to_h
     {
       id: list.id,
       **header(list.menu, list.people_count),
       version: list.version,
+      stale: result.stale,
       categories: ShoppingCategory.catalog,
       items: sorted(list.items).map { |item| item(item) },
       meals_without_ingredients: meals(list.meals_without_ingredients, meal_names)

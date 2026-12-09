@@ -1,0 +1,151 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "minitest/mock"
+
+class ShoppingListServiceTest < ActiveSupport::TestCase
+  include ActionCable::TestHelper
+
+  setup do
+    @menu = create_menu(Date.new(2026, 12, 7), people_count: 1)
+    @meal = create_meal("Shared list recipe", :dinner)
+    schedule_meal(@menu, @meal, weekday: :monday)
+    @apple_row = add_recipe_row(@meal, "Shared list apple", 2, :piece)
+    @service = ShoppingListService.new
+    @stream = ShoppingListChannel.broadcasting_for(@menu.id)
+  end
+
+  test "starts and check changes broadcast only after the outer commit, with the version" do
+    item_id = nil
+    messages = capture_broadcasts(@stream) do
+      ShoppingList.transaction do
+        result, created = @service.start(menu_id: @menu.id)
+        assert created
+        item_id = result.list.items.sole.id
+        assert_no_broadcasts @stream
+      end
+    end
+    assert_equal [{ "type" => "list_changed", "menu_id" => @menu.id, "version" => 1 }], messages
+
+    assert_no_broadcasts(@stream) { assert_not @service.start(menu_id: @menu.id).last }
+    [[true, 2], [false, 3]].each do |checked, version|
+      messages = capture_broadcasts(@stream) do
+        ShoppingList.transaction do
+          assert_equal version, @service.check(menu_id: @menu.id, item_id: item_id, checked: checked).version
+          assert_no_broadcasts @stream
+        end
+      end
+      message = messages.sole
+      assert_equal ["item_changed", version, item_id, checked], [message["type"], message["version"],
+        message.dig("item", "id"), message.dig("item", "checked_at").present?]
+      assert_no_broadcasts(@stream) { @service.check(menu_id: @menu.id, item_id: item_id, checked: checked) }
+    end
+  end
+
+  test "rolled back starts and checks do not broadcast" do
+    assert_no_broadcasts(@stream) do
+      ShoppingList.transaction do
+        @service.start(menu_id: @menu.id)
+        raise ActiveRecord::Rollback
+      end
+    end
+    assert_nil @service.read(menu_id: @menu.id)
+
+    item_id = @service.start(menu_id: @menu.id).first.list.items.sole.id
+    assert_no_broadcasts(@stream) do
+      ShoppingList.transaction do
+        @service.check(menu_id: @menu.id, item_id: item_id, checked: true)
+        raise ActiveRecord::Rollback
+      end
+    end
+    assert_nil ShoppingListItem.find(item_id).checked_at
+  end
+
+  test "broadcast failure leaves the committed start successful and logs the failure" do
+    failure = ->(*) { raise IOError, "adapter unavailable" }
+    log = Minitest::Mock.new
+    log.expect(:call, nil, ["Shopping list broadcast failed for menu #{@menu.id}: IOError: adapter unavailable"])
+
+    pubsub_adapter.stub(:broadcast, failure) do
+      Rails.logger.stub(:error, log) do
+        result, created = @service.start(menu_id: @menu.id)
+        assert created
+        assert ShoppingList.exists?(result.list.id)
+      end
+    end
+    log.verify
+  end
+
+  test "reads report stale when the menu, recipes, buying fields, or meals without rows change" do
+    @service.start(menu_id: @menu.id)
+    assert_not stale?
+
+    changes = [
+      -> { @menu.update!(people_count: 2) },
+      -> { @apple_row.update!(quantity: 3) },
+      -> { @apple_row.ingredient.update!(shopping_category: "produce") },
+      -> { schedule_meal(@menu, create_meal("Toast", :breakfast), weekday: :monday, meal_type: :breakfast) }
+    ]
+    changes.each do |change|
+      # Match the stored list to the menu as it is now, then change one thing.
+      calculator = ShoppingListCalculator.new(@menu)
+      @menu.reload.shopping_list.update_columns(source_digest: calculator.digest,
+        meals_without_ingredients: calculator.meals_without_ingredients)
+      assert_not stale?
+      change.call
+      assert stale?
+    end
+    assert_no_changes(-> { @menu.shopping_list.reload.attributes }) { @service.read(menu_id: @menu.id) }
+  end
+
+  test "refresh merges new lines into the items, keeping ids and checks" do
+    pear = add_recipe_row(@meal, "Shared list pear", 3, :piece)
+    plum = add_recipe_row(@meal, "Shared list plum", 1, :piece)
+    salt = add_recipe_row(@meal, "Shared list salt", 1, :piece)
+    items = @service.start(menu_id: @menu.id).first.list.items.index_by(&:ingredient_id)
+    apple, pear_item, plum_item, salt_item = [@apple_row, pear, plum, salt].map { |row| items.fetch(row.ingredient_id) }
+    [apple, pear_item, plum_item].each { |item| @service.check(menu_id: @menu.id, item_id: item.id, checked: true) }
+
+    @apple_row.update!(quantity: 5) # Grew past the 2 bought: reopens.
+    pear.update!(quantity: 1)       # Shrank: stays checked.
+    plum.destroy!                   # Gone, checked: kept out of the menu.
+    salt.destroy!                   # Gone, unchecked: deleted.
+    bread = add_recipe_row(@meal, "Shared list bread", 1, :piece)
+
+    result = nil
+    assert_broadcasts(@stream, 1) { result = @service.refresh(menu_id: @menu.id) }
+    assert_not result.stale
+    assert_equal 5, result.list.version
+    items = result.list.items.index_by(&:id)
+    assert_equal [nil, "2", "piece", "5"],
+      [items[apple.id].checked_at, Quantity.decimal_text(items[apple.id].checked_quantity), items[apple.id].checked_unit,
+        Quantity.decimal_text(items[apple.id].quantity)]
+    assert items[pear_item.id].checked?
+    assert_equal [false, true], [items[plum_item.id].in_menu, items[plum_item.id].checked?]
+    assert_not ShoppingListItem.exists?(salt_item.id)
+    assert_not items.values.find { |item| item.ingredient_id == bread.ingredient_id }.checked?
+    assert_not stale?
+  end
+
+  test "refresh compares amounts across kg and g and leaves an unchanged list alone" do
+    rice = create_ingredient("Shared list rice")
+    row = add_recipe_row(@meal, rice, 900)
+    item = @service.start(menu_id: @menu.id).first.list.items.find { |candidate| candidate.ingredient_id == rice.id }
+    @service.check(menu_id: @menu.id, item_id: item.id, checked: true)
+
+    assert_no_broadcasts(@stream) { assert_equal 2, @service.refresh(menu_id: @menu.id).list.version }
+
+    row.update!(quantity: 1200) # 1.2 kg against 900 g bought.
+    @service.refresh(menu_id: @menu.id)
+    assert_equal [nil, "kg"], [item.reload.checked_at, item.unit]
+  end
+
+  test "refresh needs a started list" do
+    error = assert_raises(ApplicationError) { @service.refresh(menu_id: @menu.id) }
+    assert_equal "shopping_list_not_found", error.code
+  end
+
+  private
+
+  def stale? = @service.read(menu_id: @menu.id).stale
+end

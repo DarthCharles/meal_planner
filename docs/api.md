@@ -674,16 +674,18 @@ Grams and millilitres switch to `kg` and `l` from 1000.
 
 ## Shared shopping checklist
 
-Starting shopping saves a snapshot of the menu's calculated list. Every device
-reads the same snapshot and its checkmarks. The snapshot does not change when
-the menu, meals, or ingredients change later, including when generation
-replans the menu.
+Starting shopping saves a copy of the menu's calculated list. Every device
+reads the same copy and its checkmarks. The copy does not change when the
+menu, meals, or ingredients change later; instead, `stale` turns `true` when
+the menu's slots, the meals' recipe rows, the ingredients' names and buying
+fields, the meals without ingredients, or the people count would now give a
+different list. Reading never changes the list.
 
 | Method | Path | Success |
 | --- | --- | --- |
 | `GET` | `/menus/:menu_id/shared_shopping_list` | `200` with the list, or `{"data":null}` before shopping starts. Sent with `Cache-Control: no-store`. |
 | `POST` | `/menus/:menu_id/shared_shopping_list` | `201` with the new list, or `200` with the existing list. No body. |
-| `PATCH` | `/menus/:menu_id/shared_shopping_list/items/:item_id` | `200` with the item. Body: `{"checked":true}` or `{"checked":false}`. |
+| `PATCH` | `/menus/:menu_id/shared_shopping_list/items/:item_id` | `200` with `{"item": …, "version": …}`: the item and the list's version after the change. Body: `{"checked":true}` or `{"checked":false}`. |
 
 ```json
 {
@@ -694,6 +696,7 @@ replans the menu.
     "week_end": "2026-12-13",
     "people_count": 2,
     "version": 2,
+    "stale": false,
     "categories": [{ "code": "produce", "position": 0 }],
     "items": [
       {
@@ -727,7 +730,7 @@ The list has the preview's `week_start`, `week_end`, `people_count`,
 `in_menu` (always `true`), and the checked fields. The item keeps its values if
 the ingredient is later renamed, and keeps its name with `ingredient_id` set to
 `null` if the ingredient is deleted. `version` starts at 1 and increases with
-each change of checkmark.
+each change of checkmark, in the same transaction.
 
 Checking sets `checked_at` to the server's current UTC time and records the
 item's `quantity` and `unit` as `checked_quantity` and `checked_unit`;
@@ -745,7 +748,7 @@ checks of different items all persist.
 | `404` | `shopping_list_not_found` | `PATCH` before shopping starts |
 | `404` | `shopping_list_item_not_found` | The item is not on this menu's list |
 | `422` | `validation_failed` | `fields.checked` is `inclusion`: `checked` is missing or not a JSON boolean |
-| `503` | `database_busy` | The database stayed locked after two retries; try again |
+| `503` | `database_busy` | The database stayed locked past its busy timeout; try again |
 
 [Request and response examples](fixtures/shared-shopping-list.json) for every
 case are kept as fixtures; the client's browser tests import them.
@@ -762,16 +765,18 @@ origin. Subscribe with:
 `menu_id` must be the UUID of an existing menu; otherwise the subscription is
 rejected. A menu accepts subscriptions before shopping starts.
 
-After a change commits, the channel sends an event with no list data:
+After a change commits, the channel sends an event with its `type` and
+`menu_id`; some events carry the list's new `version`:
 
 ```json
-{ "type": "shopping_list_changed", "menu_id": "0193a1f3-1b2c-7a8d-9e0f-1a2b3c4d5e6f" }
+{ "type": "item_changed", "menu_id": "0193a1f3-1b2c-7a8d-9e0f-1a2b3c4d5e6f", "version": 3, "item": { "id": "0193a1f4-0a0c-7001-8000-000000000001", "checked_at": null } }
 ```
 
-| `type` | Sent after | On receipt |
-| --- | --- | --- |
-| `shopping_list_changed` | Shopping starts, or a checkmark changes | Read `GET /menus/:menu_id/shared_shopping_list` |
-| `menu_changed` | Generation replans the menu, or a scheduled meal change | Read the menu again; the checklist itself is unchanged |
+| `type` | Fields | Sent after | On receipt |
+| --- | --- | --- | --- |
+| `list_changed` | `version` | Shopping starts | Read `GET /menus/:menu_id/shared_shopping_list` |
+| `item_changed` | `version`, `item` | A checkmark changes. `item` is the whole checklist item, shortened above. | If the local `version` is one less, apply `item`; otherwise read the list |
+| `menu_changed` | | Generation replans the menu, or a scheduled meal change | Read the menu again; the checklist itself is unchanged and may now read `stale` |
 
 Requests that change nothing send no event.
 
