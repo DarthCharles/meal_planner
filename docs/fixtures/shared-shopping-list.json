@@ -1,135 +1,1244 @@
 {
   "beforeStart": {
-    "request": { "method": "GET", "path": "/menus/42/shared_shopping_list" },
-    "response": { "status": 200, "headers": { "Cache-Control": "no-store" }, "body": { "data": null } }
+    "request": {
+      "method": "GET",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "data": null
+      }
+    }
+  },
+  "missingList": {
+    "request": {
+      "method": "PATCH",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/items/0193a1f2-ffff-7fff-8fff-ffffffffffff",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "checked": true
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "shopping_list_not_found"
+        }
+      }
+    }
   },
   "start": {
-    "request": { "method": "POST", "path": "/menus/42/shared_shopping_list" },
+    "request": {
+      "method": "POST",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list"
+    },
     "response": {
       "status": 201,
+      "headers": {
+        "ETag": "\"1\""
+      },
       "body": {
         "data": {
-          "id": 6,
-          "menu_id": 42,
-          "from": "2026-12-07T00:00:00.000Z",
-          "to": "2026-12-13T23:59:59.000Z",
-          "people_count": 2,
+          "id": "0193a1f2-0000-7000-8000-000000000071",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+          "week_start": "2026-12-07",
+          "week_end": "2026-12-13",
+          "people_count": 3,
+          "version": 1,
+          "stale": false,
           "categories": [
-            { "code": "produce", "position": 0 },
-            { "code": "meat", "position": 1 },
-            { "code": "deli", "position": 2 },
-            { "code": "dairy_eggs", "position": 3 },
-            { "code": "bakery_tortillas", "position": 4 },
-            { "code": "pantry", "position": 5 },
-            { "code": "frozen", "position": 6 },
-            { "code": "uncategorized", "position": 7 }
+            {
+              "code": "produce",
+              "position": 0
+            },
+            {
+              "code": "meat",
+              "position": 1
+            },
+            {
+              "code": "deli",
+              "position": 2
+            },
+            {
+              "code": "dairy_eggs",
+              "position": 3
+            },
+            {
+              "code": "bakery_tortillas",
+              "position": 4
+            },
+            {
+              "code": "pantry",
+              "position": 5
+            },
+            {
+              "code": "frozen",
+              "position": 6
+            },
+            {
+              "code": "uncategorized",
+              "position": 7
+            }
           ],
           "items": [
             {
-              "id": 91, "ingredient_id": 8, "name": "Eggs", "shopping_category": "dairy_eggs",
-              "quantity": "6", "unit": "piece", "checked_at": null
+              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "name": "Onion",
+              "shopping_category": "produce",
+              "quantity": "6",
+              "unit": "piece",
+              "package_name": null,
+              "needed_quantity": "5.25",
+              "needed_unit": "piece",
+              "leftovers": [
+                {
+                  "quantity": "1050",
+                  "unit": "g"
+                }
+              ],
+              "status": "partial",
+              "missing_equivalence": "grams_per_piece",
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000014",
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
             },
             {
-              "id": 92, "ingredient_id": 9, "name": "Oil", "shopping_category": "pantry",
-              "quantity": null, "unit": null, "checked_at": null
+              "id": "0193a1f2-0000-7000-8000-000000000073",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+              "name": "Milk",
+              "shopping_category": "dairy_eggs",
+              "quantity": "5.04",
+              "unit": "l",
+              "package_name": null,
+              "needed_quantity": "5.04",
+              "needed_unit": "l",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000009"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
             },
             {
-              "id": 93, "ingredient_id": 23, "name": "Tuna", "shopping_category": "pantry",
-              "quantity": "2", "unit": "can", "checked_at": null,
-              "presentation": { "ingredient_id": 23, "mode": "package", "shopping_unit": "can", "package_quantity": "140.0", "package_unit": "g" }
+              "id": "0193a1f2-0000-7000-8000-000000000077",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "name": "Mayonnaise",
+              "shopping_category": "pantry",
+              "quantity": "2",
+              "unit": "package",
+              "package_name": "jar",
+              "needed_quantity": "1.867",
+              "needed_unit": "package",
+              "leftovers": [],
+              "status": "approximate",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000074",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+              "name": "Rice",
+              "shopping_category": "pantry",
+              "quantity": "1.575",
+              "unit": "kg",
+              "package_name": null,
+              "needed_quantity": "1.575",
+              "needed_unit": "kg",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000014"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000072",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+              "name": "Rolled oats",
+              "shopping_category": "pantry",
+              "quantity": "1.05",
+              "unit": "kg",
+              "package_name": null,
+              "needed_quantity": "1.05",
+              "needed_unit": "kg",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000009"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000076",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "name": "Tuna can",
+              "shopping_category": "pantry",
+              "quantity": "11",
+              "unit": "package",
+              "package_name": "can",
+              "needed_quantity": "10.5",
+              "needed_unit": "package",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
             }
           ],
-          "meals_without_ingredients": [{ "id": 15, "name": "Breakfast" }]
+          "meals_without_ingredients": []
         }
       }
     }
   },
   "repeatStart": {
-    "request": { "method": "POST", "path": "/menus/42/shared_shopping_list" },
-    "response": { "status": 200, "bodyFrom": "#/start/response/body" }
+    "request": {
+      "method": "POST",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "ETag": "\"1\""
+      },
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000071",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+          "week_start": "2026-12-07",
+          "week_end": "2026-12-13",
+          "people_count": 3,
+          "version": 1,
+          "stale": false,
+          "categories": [
+            {
+              "code": "produce",
+              "position": 0
+            },
+            {
+              "code": "meat",
+              "position": 1
+            },
+            {
+              "code": "deli",
+              "position": 2
+            },
+            {
+              "code": "dairy_eggs",
+              "position": 3
+            },
+            {
+              "code": "bakery_tortillas",
+              "position": 4
+            },
+            {
+              "code": "pantry",
+              "position": 5
+            },
+            {
+              "code": "frozen",
+              "position": 6
+            },
+            {
+              "code": "uncategorized",
+              "position": 7
+            }
+          ],
+          "items": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "name": "Onion",
+              "shopping_category": "produce",
+              "quantity": "6",
+              "unit": "piece",
+              "package_name": null,
+              "needed_quantity": "5.25",
+              "needed_unit": "piece",
+              "leftovers": [
+                {
+                  "quantity": "1050",
+                  "unit": "g"
+                }
+              ],
+              "status": "partial",
+              "missing_equivalence": "grams_per_piece",
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000014",
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000073",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+              "name": "Milk",
+              "shopping_category": "dairy_eggs",
+              "quantity": "5.04",
+              "unit": "l",
+              "package_name": null,
+              "needed_quantity": "5.04",
+              "needed_unit": "l",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000009"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000077",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "name": "Mayonnaise",
+              "shopping_category": "pantry",
+              "quantity": "2",
+              "unit": "package",
+              "package_name": "jar",
+              "needed_quantity": "1.867",
+              "needed_unit": "package",
+              "leftovers": [],
+              "status": "approximate",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000074",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+              "name": "Rice",
+              "shopping_category": "pantry",
+              "quantity": "1.575",
+              "unit": "kg",
+              "package_name": null,
+              "needed_quantity": "1.575",
+              "needed_unit": "kg",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000014"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000072",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+              "name": "Rolled oats",
+              "shopping_category": "pantry",
+              "quantity": "1.05",
+              "unit": "kg",
+              "package_name": null,
+              "needed_quantity": "1.05",
+              "needed_unit": "kg",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000009"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000076",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "name": "Tuna can",
+              "shopping_category": "pantry",
+              "quantity": "11",
+              "unit": "package",
+              "package_name": "can",
+              "needed_quantity": "10.5",
+              "needed_unit": "package",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            }
+          ],
+          "meals_without_ingredients": []
+        }
+      }
+    }
   },
   "readSaved": {
-    "request": { "method": "GET", "path": "/menus/42/shared_shopping_list" },
-    "response": { "status": 200, "headers": { "Cache-Control": "no-store" }, "bodyFrom": "#/start/response/body" }
+    "request": {
+      "method": "GET",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "ETag": "\"1\"",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000071",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+          "week_start": "2026-12-07",
+          "week_end": "2026-12-13",
+          "people_count": 3,
+          "version": 1,
+          "stale": false,
+          "categories": [
+            {
+              "code": "produce",
+              "position": 0
+            },
+            {
+              "code": "meat",
+              "position": 1
+            },
+            {
+              "code": "deli",
+              "position": 2
+            },
+            {
+              "code": "dairy_eggs",
+              "position": 3
+            },
+            {
+              "code": "bakery_tortillas",
+              "position": 4
+            },
+            {
+              "code": "pantry",
+              "position": 5
+            },
+            {
+              "code": "frozen",
+              "position": 6
+            },
+            {
+              "code": "uncategorized",
+              "position": 7
+            }
+          ],
+          "items": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "name": "Onion",
+              "shopping_category": "produce",
+              "quantity": "6",
+              "unit": "piece",
+              "package_name": null,
+              "needed_quantity": "5.25",
+              "needed_unit": "piece",
+              "leftovers": [
+                {
+                  "quantity": "1050",
+                  "unit": "g"
+                }
+              ],
+              "status": "partial",
+              "missing_equivalence": "grams_per_piece",
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000014",
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000073",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+              "name": "Milk",
+              "shopping_category": "dairy_eggs",
+              "quantity": "5.04",
+              "unit": "l",
+              "package_name": null,
+              "needed_quantity": "5.04",
+              "needed_unit": "l",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000009"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000077",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "name": "Mayonnaise",
+              "shopping_category": "pantry",
+              "quantity": "2",
+              "unit": "package",
+              "package_name": "jar",
+              "needed_quantity": "1.867",
+              "needed_unit": "package",
+              "leftovers": [],
+              "status": "approximate",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000074",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+              "name": "Rice",
+              "shopping_category": "pantry",
+              "quantity": "1.575",
+              "unit": "kg",
+              "package_name": null,
+              "needed_quantity": "1.575",
+              "needed_unit": "kg",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000014"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000072",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+              "name": "Rolled oats",
+              "shopping_category": "pantry",
+              "quantity": "1.05",
+              "unit": "kg",
+              "package_name": null,
+              "needed_quantity": "1.05",
+              "needed_unit": "kg",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000009"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000076",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "name": "Tuna can",
+              "shopping_category": "pantry",
+              "quantity": "11",
+              "unit": "package",
+              "package_name": "can",
+              "needed_quantity": "10.5",
+              "needed_unit": "package",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            }
+          ],
+          "meals_without_ingredients": []
+        }
+      }
+    }
+  },
+  "notModified": {
+    "request": {
+      "method": "GET",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list",
+      "headers": {
+        "If-None-Match": "\"1\""
+      }
+    },
+    "response": {
+      "status": 304,
+      "headers": {
+        "ETag": "\"1\""
+      }
+    }
   },
   "check": {
     "request": {
-      "method": "PATCH", "path": "/menus/42/shared_shopping_list/items/91",
-      "headers": { "Content-Type": "application/json" }, "body": { "checked": true }
+      "method": "PATCH",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/items/0193a1f2-0000-7000-8000-000000000076",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "checked": true
+      }
     },
     "response": {
       "status": 200,
       "body": {
         "data": {
-          "id": 91, "ingredient_id": 8, "name": "Eggs", "shopping_category": "dairy_eggs",
-          "quantity": "6", "unit": "piece", "checked_at": "2026-12-07T15:00:00.000Z"
+          "item": {
+            "id": "0193a1f2-0000-7000-8000-000000000076",
+            "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+            "name": "Tuna can",
+            "shopping_category": "pantry",
+            "quantity": "11",
+            "unit": "package",
+            "package_name": "can",
+            "needed_quantity": "10.5",
+            "needed_unit": "package",
+            "leftovers": [],
+            "status": "calculated",
+            "missing_equivalence": null,
+            "meal_ids": [
+              "0193a1f2-0000-7000-8000-000000000003"
+            ],
+            "in_menu": true,
+            "checked_at": "2026-12-04T12:00:00.000Z",
+            "checked_quantity": "11",
+            "checked_unit": "package"
+          },
+          "version": 2
         }
       }
     }
   },
   "uncheck": {
     "request": {
-      "method": "PATCH", "path": "/menus/42/shared_shopping_list/items/91",
-      "headers": { "Content-Type": "application/json" }, "body": { "checked": false }
+      "method": "PATCH",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/items/0193a1f2-0000-7000-8000-000000000076",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "checked": false
+      }
     },
     "response": {
       "status": 200,
       "body": {
         "data": {
-          "id": 91, "ingredient_id": 8, "name": "Eggs", "shopping_category": "dairy_eggs",
-          "quantity": "6", "unit": "piece", "checked_at": null
+          "item": {
+            "id": "0193a1f2-0000-7000-8000-000000000076",
+            "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+            "name": "Tuna can",
+            "shopping_category": "pantry",
+            "quantity": "11",
+            "unit": "package",
+            "package_name": "can",
+            "needed_quantity": "10.5",
+            "needed_unit": "package",
+            "leftovers": [],
+            "status": "calculated",
+            "missing_equivalence": null,
+            "meal_ids": [
+              "0193a1f2-0000-7000-8000-000000000003"
+            ],
+            "in_menu": true,
+            "checked_at": null,
+            "checked_quantity": null,
+            "checked_unit": null
+          },
+          "version": 3
+        }
+      }
+    }
+  },
+  "missingItem": {
+    "request": {
+      "method": "PATCH",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/items/0193a1f2-ffff-7fff-8fff-ffffffffffff",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "checked": true
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "shopping_list_item_not_found"
+        }
+      }
+    }
+  },
+  "invalidCheck": {
+    "request": {
+      "method": "PATCH",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/items/0193a1f2-0000-7000-8000-000000000076",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "checked": "true"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "validation_failed",
+          "fields": {
+            "checked": [
+              {
+                "code": "inclusion"
+              }
+            ]
+          }
         }
       }
     }
   },
   "missingMenu": {
-    "request": { "method": "GET", "path": "/menus/41/shared_shopping_list" },
-    "response": {
-      "status": 404,
-      "headers": { "Cache-Control": "no-store" },
-      "body": { "code": "shopping_menu_not_found", "errors": "This menu is no longer available." }
-    }
-  },
-  "missingList": {
     "request": {
-      "method": "PATCH", "path": "/menus/43/shared_shopping_list/items/91",
-      "headers": { "Content-Type": "application/json" }, "body": { "checked": true }
+      "method": "GET",
+      "path": "/menus/0193a1f2-ffff-7fff-8fff-ffffffffffff/shopping_list"
     },
     "response": {
       "status": 404,
-      "body": { "code": "shopping_list_not_found", "errors": "Shopping has not started for this menu." }
-    }
-  },
-  "missingItem": {
-    "request": {
-      "method": "PATCH", "path": "/menus/42/shared_shopping_list/items/99",
-      "headers": { "Content-Type": "application/json" }, "body": { "checked": true }
-    },
-    "response": {
-      "status": 404,
-      "body": { "code": "shopping_item_not_found", "errors": "This item is no longer on the shopping list." }
-    }
-  },
-  "invalidCheck": {
-    "request": {
-      "method": "PATCH", "path": "/menus/42/shared_shopping_list/items/91",
-      "headers": { "Content-Type": "application/json" }, "body": { "checked": "true" }
-    },
-    "response": {
-      "status": 422,
-      "body": { "code": "invalid_shopping_check", "errors": { "checked": ["Select checked or unchecked."] } }
+      "body": {
+        "error": {
+          "code": "menu_not_found"
+        }
+      }
     }
   },
   "busy": {
-    "request": { "method": "POST", "path": "/menus/42/shared_shopping_list" },
+    "request": {
+      "method": "POST",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list"
+    },
     "response": {
       "status": 503,
-      "body": { "code": "shopping_list_busy", "errors": "The shopping list is busy. Try again." }
+      "body": {
+        "error": {
+          "code": "database_busy"
+        }
+      }
+    }
+  },
+  "stale": {
+    "request": {
+      "method": "GET",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list",
+      "headers": {
+        "If-None-Match": "\"4\""
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "ETag": "\"4-stale\"",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000071",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+          "week_start": "2026-12-07",
+          "week_end": "2026-12-13",
+          "people_count": 3,
+          "version": 4,
+          "stale": true,
+          "categories": [
+            {
+              "code": "produce",
+              "position": 0
+            },
+            {
+              "code": "meat",
+              "position": 1
+            },
+            {
+              "code": "deli",
+              "position": 2
+            },
+            {
+              "code": "dairy_eggs",
+              "position": 3
+            },
+            {
+              "code": "bakery_tortillas",
+              "position": 4
+            },
+            {
+              "code": "pantry",
+              "position": 5
+            },
+            {
+              "code": "frozen",
+              "position": 6
+            },
+            {
+              "code": "uncategorized",
+              "position": 7
+            }
+          ],
+          "items": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "name": "Onion",
+              "shopping_category": "produce",
+              "quantity": "6",
+              "unit": "piece",
+              "package_name": null,
+              "needed_quantity": "5.25",
+              "needed_unit": "piece",
+              "leftovers": [
+                {
+                  "quantity": "1050",
+                  "unit": "g"
+                }
+              ],
+              "status": "partial",
+              "missing_equivalence": "grams_per_piece",
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000014",
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000073",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+              "name": "Milk",
+              "shopping_category": "dairy_eggs",
+              "quantity": "5.04",
+              "unit": "l",
+              "package_name": null,
+              "needed_quantity": "5.04",
+              "needed_unit": "l",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000009"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000077",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "name": "Mayonnaise",
+              "shopping_category": "pantry",
+              "quantity": "2",
+              "unit": "package",
+              "package_name": "jar",
+              "needed_quantity": "1.867",
+              "needed_unit": "package",
+              "leftovers": [],
+              "status": "approximate",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000074",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+              "name": "Rice",
+              "shopping_category": "pantry",
+              "quantity": "1.575",
+              "unit": "kg",
+              "package_name": null,
+              "needed_quantity": "1.575",
+              "needed_unit": "kg",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000014"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000072",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+              "name": "Rolled oats",
+              "shopping_category": "pantry",
+              "quantity": "1.05",
+              "unit": "kg",
+              "package_name": null,
+              "needed_quantity": "1.05",
+              "needed_unit": "kg",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000009"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000076",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "name": "Tuna can",
+              "shopping_category": "pantry",
+              "quantity": "11",
+              "unit": "package",
+              "package_name": "can",
+              "needed_quantity": "10.5",
+              "needed_unit": "package",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": "2026-12-04T12:00:00.000Z",
+              "checked_quantity": "11",
+              "checked_unit": "package"
+            }
+          ],
+          "meals_without_ingredients": []
+        }
+      }
+    }
+  },
+  "refresh": {
+    "request": {
+      "method": "POST",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/refresh"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "ETag": "\"5\""
+      },
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000071",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+          "week_start": "2026-12-07",
+          "week_end": "2026-12-13",
+          "people_count": 3,
+          "version": 5,
+          "stale": false,
+          "categories": [
+            {
+              "code": "produce",
+              "position": 0
+            },
+            {
+              "code": "meat",
+              "position": 1
+            },
+            {
+              "code": "deli",
+              "position": 2
+            },
+            {
+              "code": "dairy_eggs",
+              "position": 3
+            },
+            {
+              "code": "bakery_tortillas",
+              "position": 4
+            },
+            {
+              "code": "pantry",
+              "position": 5
+            },
+            {
+              "code": "frozen",
+              "position": 6
+            },
+            {
+              "code": "uncategorized",
+              "position": 7
+            }
+          ],
+          "items": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "name": "Onion",
+              "shopping_category": "produce",
+              "quantity": "5",
+              "unit": "piece",
+              "package_name": null,
+              "needed_quantity": "4.5",
+              "needed_unit": "piece",
+              "leftovers": [
+                {
+                  "quantity": "900",
+                  "unit": "g"
+                }
+              ],
+              "status": "partial",
+              "missing_equivalence": "grams_per_piece",
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000014",
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000073",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+              "name": "Milk",
+              "shopping_category": "dairy_eggs",
+              "quantity": "5.04",
+              "unit": "l",
+              "package_name": null,
+              "needed_quantity": "5.04",
+              "needed_unit": "l",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000009"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000077",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "name": "Mayonnaise",
+              "shopping_category": "pantry",
+              "quantity": "2",
+              "unit": "package",
+              "package_name": "jar",
+              "needed_quantity": "1.6",
+              "needed_unit": "package",
+              "leftovers": [],
+              "status": "approximate",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000085",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000082",
+              "name": "Pasta",
+              "shopping_category": "pantry",
+              "quantity": "300",
+              "unit": "g",
+              "package_name": null,
+              "needed_quantity": "300",
+              "needed_unit": "g",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000081"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000074",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+              "name": "Rice",
+              "shopping_category": "pantry",
+              "quantity": "1.35",
+              "unit": "kg",
+              "package_name": null,
+              "needed_quantity": "1.35",
+              "needed_unit": "kg",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000014"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000072",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+              "name": "Rolled oats",
+              "shopping_category": "pantry",
+              "quantity": "1.05",
+              "unit": "kg",
+              "package_name": null,
+              "needed_quantity": "1.05",
+              "needed_unit": "kg",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000009"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000076",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "name": "Tuna can",
+              "shopping_category": "pantry",
+              "quantity": "9",
+              "unit": "package",
+              "package_name": "can",
+              "needed_quantity": "9",
+              "needed_unit": "package",
+              "leftovers": [],
+              "status": "calculated",
+              "missing_equivalence": null,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000003"
+              ],
+              "in_menu": true,
+              "checked_at": "2026-12-04T12:00:00.000Z",
+              "checked_quantity": "11",
+              "checked_unit": "package"
+            }
+          ],
+          "meals_without_ingredients": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000084",
+              "name": "Lentil soup"
+            }
+          ]
+        }
+      }
     }
   },
   "realtime": {
     "path": "/cable",
-    "subscription": { "channel": "ShoppingListChannel", "menu_id": 42 },
-    "event": { "type": "shopping_list_changed", "menu_id": 42 }
+    "subscription": {
+      "channel": "ShoppingListChannel",
+      "menu_id": "0193a1f2-0000-7000-8000-000000000028"
+    },
+    "events": {
+      "list_changed": {
+        "type": "list_changed",
+        "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+        "version": 1
+      },
+      "item_changed": {
+        "type": "item_changed",
+        "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+        "version": 2,
+        "item": {
+          "id": "0193a1f2-0000-7000-8000-000000000076",
+          "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+          "name": "Tuna can",
+          "shopping_category": "pantry",
+          "quantity": "11",
+          "unit": "package",
+          "package_name": "can",
+          "needed_quantity": "10.5",
+          "needed_unit": "package",
+          "leftovers": [],
+          "status": "calculated",
+          "missing_equivalence": null,
+          "meal_ids": [
+            "0193a1f2-0000-7000-8000-000000000003"
+          ],
+          "in_menu": true,
+          "checked_at": "2026-12-04T12:00:00.000Z",
+          "checked_quantity": "11",
+          "checked_unit": "package"
+        }
+      },
+      "menu_changed": {
+        "type": "menu_changed",
+        "menu_id": "0193a1f2-0000-7000-8000-000000000028"
+      }
+    }
   }
 }

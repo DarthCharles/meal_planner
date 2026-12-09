@@ -4,11 +4,11 @@ class MealsController < ApplicationController
   # Active meals by name; `?archived=true` lists archived ones.
   def index
     meals = flag_param(:archived) ? Meal.archived : Meal.active
-    render json: { data: meals.with_recipe.by_name.map { |meal| MealSerializer.call(meal) } }, status: :ok
+    render json: { data: meals.with_recipe.by_name.map { |meal| MealSerializer.call(meal) } }
   end
 
   def show
-    render json: { data: MealSerializer.call(find_meal) }, status: :ok
+    render json: { data: MealSerializer.call(find_meal) }
   end
 
   def create

@@ -5,6 +5,11 @@
 The Rails API serves JSON at `http://127.0.0.1:3000` in development. It has no
 authentication: every client reads and writes the same data.
 
+[`docs/fixtures/`](fixtures/) holds a recorded request and response for every
+route and error code, one file per area of this page. Their IDs and
+timestamps are placeholders; [API fixtures](development.md#api-fixtures)
+explains how they are generated and checked.
+
 - [Conventions](#conventions)
 - [Reference data](#reference-data)
 - [Meals](#meals)
@@ -838,7 +843,7 @@ menu and merges the new lines into its items. Item IDs and checkmarks survive:
 
 | Line | Item |
 | --- | --- |
-| Still in the menu | Takes the new values. A checked item whose amount to buy grew past `checked_quantity` is unchecked and keeps `checked_quantity` and `checked_unit`, as is one whose new unit cannot be compared with `checked_unit`. |
+| Still in the menu | Takes the new values. A checked item whose amount to buy grew past `checked_quantity` is unchecked and keeps `checked_quantity` and `checked_unit`, as is one whose new unit cannot be compared with `checked_unit`. A line with nothing to buy (`quantity` `null`) keeps the check. |
 | No longer in the menu | Deleted if unchecked; kept with `in_menu: false` if checked |
 | New | Added unchecked with `in_menu: true` |
 
@@ -916,4 +921,6 @@ port. In development, `DEV_CLIENT_ORIGIN` adds an origin, which `bin/dev --lan`
 sets. In production, set `CLIENT_ORIGIN` to the client's exact origin, such as
 `https://meals.example.com`. These origins apply to both HTTP requests and
 Action Cable; in production Action Cable accepts only `CLIENT_ORIGIN`.
+Responses expose the `ETag` header to these origins, so a browser client can
+send it back as [`If-None-Match`](#shared-shopping-checklist).
 [CORS configuration](../config/initializers/cors.rb)

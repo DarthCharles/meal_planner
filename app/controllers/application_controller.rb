@@ -16,9 +16,10 @@ class ApplicationController < ActionController::API
     render_error(ApplicationError.from_errors(error.record.errors))
   end
 
-  # `menu_not_found` for Menu, `shopping_list_item_not_found` for ShoppingListItem.
+  # The model's code, as find_uuid! raises it: `menu_not_found` for Menu.
   def render_record_not_found(error)
-    render_error(ApplicationError.not_found("#{error.model.to_s.underscore.presence || 'record'}_not_found"))
+    model = error.model.to_s.safe_constantize
+    render_error(ApplicationError.not_found(model.respond_to?(:not_found_code) ? model.not_found_code : "record_not_found"))
   end
 
   # SQLite reports a lock held past its busy timeout as StatementTimeout; other

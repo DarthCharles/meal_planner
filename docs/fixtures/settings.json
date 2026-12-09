@@ -1,0 +1,67 @@
+{
+  "read": {
+    "request": {
+      "method": "GET",
+      "path": "/settings"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "default_people_count": 1
+        }
+      }
+    }
+  },
+  "update": {
+    "request": {
+      "method": "PATCH",
+      "path": "/settings",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "default_people_count": 2
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "default_people_count": 2
+        }
+      }
+    }
+  },
+  "invalid": {
+    "request": {
+      "method": "PATCH",
+      "path": "/settings",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "default_people_count": 0
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "validation_failed",
+          "fields": {
+            "default_people_count": [
+              {
+                "code": "in",
+                "count": {
+                  "min": 1,
+                  "max": 100
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

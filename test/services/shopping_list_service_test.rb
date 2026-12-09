@@ -140,6 +140,25 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
     assert_equal [nil, "kg"], [item.reload.checked_at, item.unit]
   end
 
+  test "refresh reopens a check in a unit that no longer compares, keeps one with nothing to buy, and takes the people count" do
+    egg = create_ingredient("Shared list egg", buy_by: "piece")
+    flour = create_ingredient("Shared list flour", buy_by: "piece")
+    add_recipe_row(@meal, egg, 2, :piece)
+    add_recipe_row(@meal, flour, 1, :piece)
+    items = @service.start(menu_id: @menu.id).first.list.items.index_by(&:ingredient_id)
+    [egg, flour].each { |ingredient| @service.check(menu_id: @menu.id, item_id: items[ingredient.id].id, checked: true) }
+
+    egg.update!(buy_by: "weight", grams_per_piece: 50) # Grams against pieces bought: reopens.
+    flour.update!(buy_by: "weight")                     # Pieces without grams_per_piece: nothing to buy.
+    @menu.update!(people_count: 2)
+    list = @service.refresh(menu_id: @menu.id).list
+    items = list.items.index_by(&:ingredient_id)
+    assert_equal [nil, "200", "g"], [items[egg.id].checked_at, Quantity.decimal_text(items[egg.id].quantity), items[egg.id].unit]
+    assert_equal [nil, true], [items[flour.id].quantity, items[flour.id].checked?]
+    assert_equal 2, list.people_count
+    assert list.refreshed_at
+  end
+
   test "refresh needs a started list" do
     error = assert_raises(ApplicationError) { @service.refresh(menu_id: @menu.id) }
     assert_equal "shopping_list_not_found", error.code

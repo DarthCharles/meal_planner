@@ -15,6 +15,9 @@ class MealSerializer
     }
   end
 
+  # A meal named by another resource.
+  def self.reference(meal) = { id: meal.id, name: meal.name }
+
   def self.row(row)
     {
       id: row.id,

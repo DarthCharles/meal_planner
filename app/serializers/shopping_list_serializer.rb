@@ -41,7 +41,7 @@ class ShoppingListSerializer
   end
 
   def self.header(menu, people_count)
-    { menu_id: menu.id, week_start: menu.week_start, week_end: menu.week.end_date, people_count: people_count }
+    { menu_id: menu.id, **WeekSerializer.call(menu.week), people_count: people_count }
   end
 
   # Lines and items both answer `[]` with a field name.

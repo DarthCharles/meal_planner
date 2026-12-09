@@ -26,6 +26,13 @@ class QuantityTest < ActiveSupport::TestCase
     assert_equal Rational(1, 3) * 3, Quantity.parse(Quantity.format(Rational(1, 3))) * 3
   end
 
+  test "formatted quantities parse back to the same rational" do
+    [Rational(1, 3), Rational(2, 3), Rational(5, 4), Rational(1, 8), Rational(7, 2), Rational(9, 8), Rational(1, 1000),
+      Rational(250), Quantity::MAXIMUM].each do |quantity|
+      assert_equal quantity, Quantity.parse(Quantity.format(quantity)), quantity.inspect
+    end
+  end
+
   test "imports stored decimals as the simplest nearby fraction" do
     assert_equal Rational(1, 3), Quantity.from_decimal("0.333333")
     assert_equal Rational(2, 3), Quantity.from_decimal("0.666667")

@@ -14,7 +14,7 @@ class ShoppingListChannel < ApplicationCable::Channel
     broadcast(menu_id, "item_changed", version: version, item: item)
   end
 
-  # The menu's slots or people count changed, so its list may be stale.
+  # The menu was regenerated or a slot changed, so its list may be stale.
   def self.broadcast_menu_changed(menu_id) = broadcast(menu_id, "menu_changed")
 
   # A failed broadcast is logged; the change it reports is already committed.

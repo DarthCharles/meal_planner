@@ -1,5 +1,5 @@
 class UnitsController < ApplicationController
   def index
-    render json: { data: Unit.catalog }, status: :ok
+    render json: { data: Unit.catalog }
   end
 end

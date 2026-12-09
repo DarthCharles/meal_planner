@@ -1,5 +1,5 @@
 class MealTypesController < ApplicationController
   def index
-    render json: { data: MealType.catalog }, status: :ok
+    render json: { data: MealType.catalog }
   end
 end

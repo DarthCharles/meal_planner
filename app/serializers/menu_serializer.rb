@@ -6,8 +6,7 @@ class MenuSerializer
     slots_by_weekday = menu.slots.group_by(&:weekday)
     {
       id: menu.id,
-      week_start: menu.week_start,
-      week_end: week.end_date,
+      **WeekSerializer.call(week),
       people_count: menu.people_count,
       created_at: menu.created_at&.utc,
       days: Weekday::NUMBERS.map do |weekday|
@@ -18,6 +17,6 @@ class MenuSerializer
   end
 
   def self.summary(menu)
-    { id: menu.id, week_start: menu.week_start, week_end: menu.week.end_date, people_count: menu.people_count }
+    { id: menu.id, **WeekSerializer.call(menu.week), people_count: menu.people_count }
   end
 end

@@ -1,0 +1,148 @@
+{
+  "units": {
+    "request": {
+      "method": "GET",
+      "path": "/units"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": [
+          {
+            "code": "g",
+            "position": 0,
+            "dimension": "mass",
+            "base_unit": "g",
+            "factor": 1
+          },
+          {
+            "code": "kg",
+            "position": 1,
+            "dimension": "mass",
+            "base_unit": "g",
+            "factor": 1000
+          },
+          {
+            "code": "ml",
+            "position": 2,
+            "dimension": "volume",
+            "base_unit": "ml",
+            "factor": 1
+          },
+          {
+            "code": "l",
+            "position": 3,
+            "dimension": "volume",
+            "base_unit": "ml",
+            "factor": 1000
+          },
+          {
+            "code": "teaspoon",
+            "position": 4,
+            "dimension": "volume",
+            "base_unit": "ml",
+            "factor": 5
+          },
+          {
+            "code": "tablespoon",
+            "position": 5,
+            "dimension": "volume",
+            "base_unit": "ml",
+            "factor": 15
+          },
+          {
+            "code": "cup",
+            "position": 6,
+            "dimension": "volume",
+            "base_unit": "ml",
+            "factor": 240
+          },
+          {
+            "code": "piece",
+            "position": 7,
+            "dimension": "count",
+            "base_unit": "piece",
+            "factor": 1
+          },
+          {
+            "code": "package",
+            "position": 8,
+            "dimension": "package",
+            "base_unit": "package",
+            "factor": null
+          }
+        ]
+      }
+    }
+  },
+  "mealTypes": {
+    "request": {
+      "method": "GET",
+      "path": "/meal_types"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": [
+          {
+            "code": "breakfast",
+            "position": 0
+          },
+          {
+            "code": "lunch",
+            "position": 1
+          },
+          {
+            "code": "dinner",
+            "position": 2
+          }
+        ]
+      }
+    }
+  },
+  "shoppingCategories": {
+    "request": {
+      "method": "GET",
+      "path": "/shopping_categories"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": [
+          {
+            "code": "produce",
+            "position": 0
+          },
+          {
+            "code": "meat",
+            "position": 1
+          },
+          {
+            "code": "deli",
+            "position": 2
+          },
+          {
+            "code": "dairy_eggs",
+            "position": 3
+          },
+          {
+            "code": "bakery_tortillas",
+            "position": 4
+          },
+          {
+            "code": "pantry",
+            "position": 5
+          },
+          {
+            "code": "frozen",
+            "position": 6
+          },
+          {
+            "code": "uncategorized",
+            "position": 7
+          }
+        ]
+      }
+    }
+  }
+}

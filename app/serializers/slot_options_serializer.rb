@@ -20,7 +20,7 @@ class SlotOptionsSerializer
       weekday: Weekday.name_of(slot.weekday),
       date: slot.date,
       meal_type: slot.meal_type,
-      meal: { id: slot.meal.id, name: slot.meal.name },
+      meal: MealSerializer.reference(slot.meal),
       outside_preferred_days: swap.outside_preferred_days,
       current_meal_outside_preferred_days: swap.current_meal_outside_preferred_days
     }

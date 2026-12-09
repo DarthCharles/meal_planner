@@ -8,7 +8,7 @@ page explains what each table means and how records depend on each other.
 
 | Environment | Database file |
 | --- | --- |
-| Development | `db/development.sqlite3` |
+| Development | `db/development.sqlite3`, plus `db/development_cable.sqlite3` for Action Cable messages |
 | Test | `db/test.sqlite3` |
 | Production | `production.sqlite3`, plus `production_cable.sqlite3` for Action Cable messages, in `SQLITE_DATABASE_DIRECTORY` (default `db/`) |
 
@@ -177,7 +177,7 @@ One row of a recipe.
 | --- | --- |
 | `meal_id`, `ingredient_id` | Required references |
 | `quantity_numerator`, `quantity_denominator` | The exact quantity as a fraction, such as 1 and 3 for ⅓. Both positive integers. |
-| `unit` | A unit code. `package` needs an ingredient bought by package. |
+| `unit` | A unit code. `package` needs an ingredient with a package size. |
 | `note` | Optional text such as `diced`; `NULL` when blank |
 | `position` | Display order within the meal, starting at 0; unique per meal |
 
@@ -232,11 +232,11 @@ menu.
 | Column | Rules |
 | --- | --- |
 | `menu_id` | Required and unique |
-| `people_count` | The menu's value when shopping started |
+| `people_count` | The menu's value when shopping started or the list was last refreshed |
 | `meals_without_ingredients` | JSON array of the IDs of scheduled meals that had no recipe rows |
-| `version` | Starts at 1 and increases with each saved change to the list |
-| `source_digest` | A digest of the calculated lines the list was saved from |
-| `refreshed_at` | `NULL` |
+| `version` | Starts at 1 and increases with each checkmark change and each refresh that changes the list |
+| `source_digest` | A digest of the calculated lines and people count the list was saved from; the list reads stale when the menu's no longer match |
+| `refreshed_at` | When a refresh last changed the list, or `NULL` |
 
 ### `shopping_list_items`
 
@@ -255,7 +255,7 @@ value means.
 | `status` | `calculated`, `approximate`, or `partial` |
 | `missing_equivalence` | `grams_per_piece`, `grams_per_ml`, `package_size`, or `NULL` |
 | `meal_ids` | JSON array of the meals that use the ingredient |
-| `in_menu` | True |
+| `in_menu` | False for a checked item whose line left the menu at a refresh; true otherwise |
 | `checked_at`, `checked_quantity`, `checked_unit` | When the item was checked and the amount bought, or `NULL` while unchecked |
 
 ## Household settings

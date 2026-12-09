@@ -1,0 +1,2240 @@
+{
+  "replace": {
+    "request": {
+      "method": "PATCH",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/slots/0193a1f2-0000-7000-8000-000000000054",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "expected_meal_id": "0193a1f2-0000-7000-8000-000000000003",
+        "meal_id": "0193a1f2-0000-7000-8000-000000000081"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000028",
+          "week_start": "2026-12-07",
+          "week_end": "2026-12-13",
+          "people_count": 3,
+          "created_at": "2026-12-04T12:00:00.000Z",
+          "days": [
+            {
+              "weekday": "monday",
+              "date": "2026-12-07",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000050",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000051",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000052",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "tuesday",
+              "date": "2026-12-08",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000053",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": true,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000054",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000081",
+                    "name": "Pasta",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000083",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000082",
+                        "name": "Pasta",
+                        "quantity": "200",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000055",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "wednesday",
+              "date": "2026-12-09",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000056",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000057",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000058",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "thursday",
+              "date": "2026-12-10",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000059",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": true,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000060",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000061",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "friday",
+              "date": "2026-12-11",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000062",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000063",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000064",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "saturday",
+              "date": "2026-12-12",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000065",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": true,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000066",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000067",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "sunday",
+              "date": "2026-12-13",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000068",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": true,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000069",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000070",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "options": {
+    "request": {
+      "method": "GET",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/slots/0193a1f2-0000-7000-8000-000000000051/options"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "slot_id": "0193a1f2-0000-7000-8000-000000000051",
+          "replacements": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000084",
+              "name": "Lentil soup",
+              "outside_preferred_days": false
+            }
+          ],
+          "swaps": [
+            {
+              "slot_id": "0193a1f2-0000-7000-8000-000000000054",
+              "weekday": "tuesday",
+              "date": "2026-12-08",
+              "meal_type": "lunch",
+              "meal": {
+                "id": "0193a1f2-0000-7000-8000-000000000081",
+                "name": "Pasta"
+              },
+              "outside_preferred_days": false,
+              "current_meal_outside_preferred_days": false
+            }
+          ]
+        }
+      }
+    }
+  },
+  "swap": {
+    "request": {
+      "method": "POST",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/swaps",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "a": {
+          "slot_id": "0193a1f2-0000-7000-8000-000000000051",
+          "expected_meal_id": "0193a1f2-0000-7000-8000-000000000003"
+        },
+        "b": {
+          "slot_id": "0193a1f2-0000-7000-8000-000000000054",
+          "expected_meal_id": "0193a1f2-0000-7000-8000-000000000081"
+        }
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000028",
+          "week_start": "2026-12-07",
+          "week_end": "2026-12-13",
+          "people_count": 3,
+          "created_at": "2026-12-04T12:00:00.000Z",
+          "days": [
+            {
+              "weekday": "monday",
+              "date": "2026-12-07",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000050",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000051",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000081",
+                    "name": "Pasta",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000083",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000082",
+                        "name": "Pasta",
+                        "quantity": "200",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000052",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "tuesday",
+              "date": "2026-12-08",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000053",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": true,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000054",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000055",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "wednesday",
+              "date": "2026-12-09",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000056",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000057",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000058",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "thursday",
+              "date": "2026-12-10",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000059",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": true,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000060",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000061",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "friday",
+              "date": "2026-12-11",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000062",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000063",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000064",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "saturday",
+              "date": "2026-12-12",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000065",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": true,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000066",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000067",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "weekday": "sunday",
+              "date": "2026-12-13",
+              "slots": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000068",
+                  "meal_type": "breakfast",
+                  "outside_preferred_days": true,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000009",
+                    "name": "Oatmeal",
+                    "instructions": null,
+                    "servings": 1,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "breakfast"
+                    ],
+                    "preferred_days": [
+                      "monday",
+                      "wednesday",
+                      "friday"
+                    ],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000012",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+                        "name": "Rolled oats",
+                        "quantity": "50",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000013",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+                        "name": "Milk",
+                        "quantity": "1",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000069",
+                  "meal_type": "lunch",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000003",
+                    "name": "Tuna salad",
+                    "instructions": "Mix and serve cold.",
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "lunch",
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000078",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+                        "name": "Tuna can",
+                        "quantity": "1",
+                        "unit": "package",
+                        "package_name": "can",
+                        "note": "drained",
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000079",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+                        "name": "Mayonnaise",
+                        "quantity": "1/3",
+                        "unit": "cup",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000080",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "0.5",
+                        "unit": "piece",
+                        "package_name": null,
+                        "note": null,
+                        "position": 2
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000000070",
+                  "meal_type": "dinner",
+                  "outside_preferred_days": false,
+                  "meal_type_mismatch": false,
+                  "meal": {
+                    "id": "0193a1f2-0000-7000-8000-000000000014",
+                    "name": "Rice bowl",
+                    "instructions": null,
+                    "servings": 2,
+                    "recipe_url": null,
+                    "meal_types": [
+                      "dinner"
+                    ],
+                    "preferred_days": [],
+                    "archived_at": null,
+                    "ingredients": [
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000017",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+                        "name": "Rice",
+                        "quantity": "150",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 0
+                      },
+                      {
+                        "id": "0193a1f2-0000-7000-8000-000000000018",
+                        "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+                        "name": "Onion",
+                        "quantity": "100",
+                        "unit": "g",
+                        "package_name": null,
+                        "note": null,
+                        "position": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "staleSlot": {
+    "request": {
+      "method": "PATCH",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/slots/0193a1f2-0000-7000-8000-000000000051",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "expected_meal_id": "0193a1f2-0000-7000-8000-000000000003",
+        "meal_id": "0193a1f2-0000-7000-8000-000000000084"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "stale_slot",
+          "details": {
+            "slot_id": "0193a1f2-0000-7000-8000-000000000051",
+            "meal_id": "0193a1f2-0000-7000-8000-000000000081"
+          }
+        }
+      }
+    }
+  },
+  "mealAlreadyScheduled": {
+    "request": {
+      "method": "PATCH",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/slots/0193a1f2-0000-7000-8000-000000000057",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "expected_meal_id": "0193a1f2-0000-7000-8000-000000000003",
+        "meal_id": "0193a1f2-0000-7000-8000-000000000081"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "meal_already_scheduled",
+          "details": {
+            "slot_ids": [
+              "0193a1f2-0000-7000-8000-000000000051"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "incompatibleMealType": {
+    "request": {
+      "method": "PATCH",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/slots/0193a1f2-0000-7000-8000-000000000057",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "expected_meal_id": "0193a1f2-0000-7000-8000-000000000003",
+        "meal_id": "0193a1f2-0000-7000-8000-000000000009"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "incompatible_meal_type",
+          "details": {
+            "slot_id": "0193a1f2-0000-7000-8000-000000000057",
+            "meal_id": "0193a1f2-0000-7000-8000-000000000009",
+            "meal_type": "lunch"
+          }
+        }
+      }
+    }
+  },
+  "replaceUnknownMeal": {
+    "request": {
+      "method": "PATCH",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/slots/0193a1f2-0000-7000-8000-000000000057",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "expected_meal_id": "0193a1f2-0000-7000-8000-000000000003",
+        "meal_id": "0193a1f2-ffff-7fff-8fff-ffffffffffff"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "validation_failed",
+          "fields": {
+            "meal_id": [
+              {
+                "code": "not_found"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "invalidSwap": {
+    "request": {
+      "method": "POST",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/swaps",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "a": {
+          "slot_id": "0193a1f2-0000-7000-8000-000000000051",
+          "expected_meal_id": "0193a1f2-0000-7000-8000-000000000081"
+        },
+        "b": {
+          "slot_id": "0193a1f2-0000-7000-8000-000000000051",
+          "expected_meal_id": "0193a1f2-0000-7000-8000-000000000081"
+        }
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "invalid_swap",
+          "details": {
+            "reason": "same_slot"
+          }
+        }
+      }
+    }
+  },
+  "duplicateDailyMeal": {
+    "request": {
+      "method": "POST",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/swaps",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "a": {
+          "slot_id": "0193a1f2-0000-7000-8000-000000000057",
+          "expected_meal_id": "0193a1f2-0000-7000-8000-000000000003"
+        },
+        "b": {
+          "slot_id": "0193a1f2-0000-7000-8000-000000000061",
+          "expected_meal_id": "0193a1f2-0000-7000-8000-000000000084"
+        }
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "duplicate_daily_meal"
+        }
+      }
+    }
+  },
+  "swapMissingSlot": {
+    "request": {
+      "method": "POST",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/swaps",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "a": {
+          "slot_id": "0193a1f2-0000-7000-8000-000000000051",
+          "expected_meal_id": "0193a1f2-0000-7000-8000-000000000081"
+        }
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "validation_failed",
+          "fields": {
+            "b": [
+              {
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "slotNotFound": {
+    "request": {
+      "method": "GET",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/slots/0193a1f2-ffff-7fff-8fff-ffffffffffff/options"
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "slot_not_found",
+          "details": {
+            "slot_id": "0193a1f2-ffff-7fff-8fff-ffffffffffff"
+          }
+        }
+      }
+    }
+  }
+}

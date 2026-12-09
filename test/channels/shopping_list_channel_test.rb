@@ -26,4 +26,27 @@ class ShoppingListChannelTest < ActionCable::Channel::TestCase
       assert_no_streams
     end
   end
+
+  test "list_changed carries the menu and the list's version" do
+    assert_broadcast_on(stream, { type: "list_changed", menu_id: @menu.id, version: 3 }) do
+      ShoppingListChannel.broadcast_list_changed(@menu.id, 3)
+    end
+  end
+
+  test "item_changed carries the version and the whole item" do
+    item = { id: SecureRandom.uuid_v7, checked_at: nil }
+    assert_broadcast_on(stream, { type: "item_changed", menu_id: @menu.id, version: 4, item: item }) do
+      ShoppingListChannel.broadcast_item_changed(@menu.id, 4, item)
+    end
+  end
+
+  test "menu_changed carries only the menu" do
+    assert_broadcast_on(stream, { type: "menu_changed", menu_id: @menu.id }) do
+      ShoppingListChannel.broadcast_menu_changed(@menu.id)
+    end
+  end
+
+  private
+
+  def stream = ShoppingListChannel.broadcasting_for(@menu.id)
 end

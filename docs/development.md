@@ -164,14 +164,40 @@ bundle exec rails test
 RAILS_ENV=test bundle exec rails zeitwerk:check
 ```
 
-Tests run in one worker. Reference data (weekdays, meal types, units) comes
-from fixtures in `test/fixtures/`; tests create every other record, with the
-builders in `test/support/builders.rb`. Each test runs in a transaction, except
-the threaded shopping-list tests, which delete what they create. To create or
-reset the test database:
+Tests run in one worker. Units, weekdays, meal types, and shopping categories
+are catalogs in code, so there are no record fixtures; tests create their
+records with the builders in `test/support/builders.rb`. Each test runs in a
+transaction, except the threaded shopping-list tests, which delete what they
+create.
+
+| Directory | Covers |
+| --- | --- |
+| `test/models/` | Models and value objects such as `Quantity`, `Week`, and `IngredientName` |
+| `test/services/` | Planning, slot edits, meal saves, merges, the shopping calculator, and the shared list |
+| `test/controllers/` | One HTTP example per route and error code |
+| `test/channels/` | Checklist subscriptions and messages |
+| `test/integration/` | CORS, an end-to-end shopping flow, and the [API fixtures](#api-fixtures) |
+| `test/lib/` | The `menu:generate` task and the recipe book export and import |
+
+To create or reset the test database:
 
 ```bash
 RAILS_ENV=test bundle exec rails db:create db:schema:load
+```
+
+### API fixtures
+
+`docs/fixtures/` holds a request and response example for every route and
+error code, generated from the running API. They are JSON, the API's wire
+format, and are separate from Rails' YAML record fixtures in `test/fixtures/`,
+which this project does not use. `test/integration/api_fixtures_test.rb`
+builds a fixed scenario, sends each request, and fails when a response differs
+from its fixture. IDs and timestamps in the files are placeholders, so
+regenerating gives the same files. After an intended contract change, rewrite
+them and review the diff:
+
+```bash
+FIXTURES=write bundle exec rails test test/integration/api_fixtures_test.rb
 ```
 
 ### Client
@@ -226,8 +252,7 @@ Serve the API over HTTPS and route WebSocket upgrades at `/cable` to Rails. If
 the client is served from another origin, set `CLIENT_ORIGIN` to its exact
 origin, such as `https://meals.example.com`. Rails uses it for CORS and for
 Action Cable's origin check. Development and production both use Solid Cable,
-so broadcasts from other processes, such as `bin/rake menu:generate`, reach
-connected clients. [Origins](api.md#origins)
+so broadcasts from any server process reach connected clients. [Origins](api.md#origins)
 
 The API has no login. Keep both the HTTP endpoints and `/cable` behind the
 deployment's own access control.

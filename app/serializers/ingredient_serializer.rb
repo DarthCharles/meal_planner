@@ -13,7 +13,7 @@ class IngredientSerializer
       grams_per_piece: Quantity.decimal_text(ingredient.grams_per_piece),
       grams_per_ml: Quantity.decimal_text(ingredient.grams_per_ml),
       omit_from_shopping_list: ingredient.omit_from_shopping_list,
-      meals: ingredient.meals.sort_by { |meal| [meal.normalized_name, meal.id] }.map { |meal| { id: meal.id, name: meal.name } }
+      meals: ingredient.meals.sort_by { |meal| [meal.normalized_name, meal.id] }.map { |meal| MealSerializer.reference(meal) }
     }
   end
 end

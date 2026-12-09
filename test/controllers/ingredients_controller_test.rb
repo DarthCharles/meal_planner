@@ -155,4 +155,15 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     assert_error(:unprocessable_content, "same_ingredient")
     assert Ingredient.exists?(ingredient.id)
   end
+
+  test "merging rows measured in packages needs a target with a package size" do
+    can = create_ingredient("Tuna can", buy_by: "package", package_name: "can", package_size: 140, package_size_unit: "g")
+    tuna = create_ingredient("Tuna")
+    salad = create_meal("Salad", :lunch)
+    row = add_recipe_row(salad, can, 2, :package)
+
+    post "/ingredients/#{can.id}/merge", params: { into_id: tuna.id }, as: :json
+    assert_equal({ "meal_ids" => [salad.id] }, assert_error(:unprocessable_content, "package_size_required").fetch("details"))
+    assert_equal can.id, row.reload.ingredient_id
+  end
 end

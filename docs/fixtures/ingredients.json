@@ -1,0 +1,494 @@
+{
+  "create": {
+    "request": {
+      "method": "POST",
+      "path": "/ingredients",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "name": "Tuna can",
+        "shopping_category": "pantry",
+        "buy_by": "package",
+        "package_name": "can",
+        "package_size": "140",
+        "package_size_unit": "g"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000002",
+          "name": "Tuna can",
+          "shopping_category": "pantry",
+          "buy_by": "package",
+          "package_name": "can",
+          "package_size": "140",
+          "package_size_unit": "g",
+          "grams_per_piece": null,
+          "grams_per_ml": null,
+          "omit_from_shopping_list": false,
+          "meals": []
+        }
+      }
+    }
+  },
+  "invalid": {
+    "request": {
+      "method": "POST",
+      "path": "/ingredients",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "name": " ",
+        "buy_by": "crate"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "validation_failed",
+          "fields": {
+            "name": [
+              {
+                "code": "blank"
+              }
+            ],
+            "buy_by": [
+              {
+                "code": "inclusion"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "show": {
+    "request": {
+      "method": "GET",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000005"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000005",
+          "name": "Onion",
+          "shopping_category": "produce",
+          "buy_by": "piece",
+          "package_name": null,
+          "package_size": null,
+          "package_size_unit": null,
+          "grams_per_piece": null,
+          "grams_per_ml": null,
+          "omit_from_shopping_list": false,
+          "meals": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000003",
+              "name": "Tuna salad"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "update": {
+    "request": {
+      "method": "PATCH",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000004",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "buy_by": "package",
+        "package_name": "jar",
+        "package_size": "390",
+        "package_size_unit": "g",
+        "grams_per_ml": "0.866667"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000004",
+          "name": "Mayonnaise",
+          "shopping_category": "pantry",
+          "buy_by": "package",
+          "package_name": "jar",
+          "package_size": "390",
+          "package_size_unit": "g",
+          "grams_per_piece": null,
+          "grams_per_ml": "0.866667",
+          "omit_from_shopping_list": false,
+          "meals": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000003",
+              "name": "Tuna salad"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "notFound": {
+    "request": {
+      "method": "GET",
+      "path": "/ingredients/0193a1f2-ffff-7fff-8fff-ffffffffffff"
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "ingredient_not_found"
+        }
+      }
+    }
+  },
+  "merge": {
+    "request": {
+      "method": "POST",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000016/merge",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "into_id": "0193a1f2-0000-7000-8000-000000000005"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000005",
+          "name": "Onion",
+          "shopping_category": "produce",
+          "buy_by": "piece",
+          "package_name": null,
+          "package_size": null,
+          "package_size_unit": null,
+          "grams_per_piece": null,
+          "grams_per_ml": null,
+          "omit_from_shopping_list": false,
+          "meals": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000014",
+              "name": "Rice bowl"
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000003",
+              "name": "Tuna salad"
+            }
+          ]
+        },
+        "warnings": [
+          {
+            "code": "cannot_convert",
+            "meal_id": "0193a1f2-0000-7000-8000-000000000014",
+            "row": 1
+          }
+        ]
+      }
+    }
+  },
+  "mergeMissingTarget": {
+    "request": {
+      "method": "POST",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000005/merge",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {}
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "validation_failed",
+          "fields": {
+            "into_id": [
+              {
+                "code": "blank"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "sameIngredient": {
+    "request": {
+      "method": "POST",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000005/merge",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "into_id": "0193a1f2-0000-7000-8000-000000000005"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "same_ingredient"
+        }
+      }
+    }
+  },
+  "packageSizeRequired": {
+    "request": {
+      "method": "POST",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000002/merge",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "into_id": "0193a1f2-0000-7000-8000-000000000027"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "package_size_required",
+          "details": {
+            "meal_ids": [
+              "0193a1f2-0000-7000-8000-000000000003"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "inUse": {
+    "request": {
+      "method": "DELETE",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000005"
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "ingredient_in_use",
+          "details": {
+            "meal_ids": [
+              "0193a1f2-0000-7000-8000-000000000003",
+              "0193a1f2-0000-7000-8000-000000000014"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "delete": {
+    "request": {
+      "method": "DELETE",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000027"
+    },
+    "response": {
+      "status": 204
+    }
+  },
+  "list": {
+    "request": {
+      "method": "GET",
+      "path": "/ingredients"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": [
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000020",
+            "name": "Baguette",
+            "shopping_category": "bakery_tortillas",
+            "buy_by": "piece",
+            "package_name": null,
+            "package_size": null,
+            "package_size_unit": null,
+            "grams_per_piece": null,
+            "grams_per_ml": null,
+            "omit_from_shopping_list": false,
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000019",
+                "name": "Garlic bread"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000021",
+            "name": "Garlic",
+            "shopping_category": "produce",
+            "buy_by": "piece",
+            "package_name": null,
+            "package_size": null,
+            "package_size_unit": null,
+            "grams_per_piece": null,
+            "grams_per_ml": null,
+            "omit_from_shopping_list": false,
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000019",
+                "name": "Garlic bread"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000004",
+            "name": "Mayonnaise",
+            "shopping_category": "pantry",
+            "buy_by": "package",
+            "package_name": "jar",
+            "package_size": "390",
+            "package_size_unit": "g",
+            "grams_per_piece": null,
+            "grams_per_ml": "0.866667",
+            "omit_from_shopping_list": false,
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000003",
+                "name": "Tuna salad"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000011",
+            "name": "Milk",
+            "shopping_category": "dairy_eggs",
+            "buy_by": "volume",
+            "package_name": null,
+            "package_size": null,
+            "package_size_unit": null,
+            "grams_per_piece": null,
+            "grams_per_ml": null,
+            "omit_from_shopping_list": false,
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000009",
+                "name": "Oatmeal"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000005",
+            "name": "Onion",
+            "shopping_category": "produce",
+            "buy_by": "piece",
+            "package_name": null,
+            "package_size": null,
+            "package_size_unit": null,
+            "grams_per_piece": null,
+            "grams_per_ml": null,
+            "omit_from_shopping_list": false,
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000014",
+                "name": "Rice bowl"
+              },
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000003",
+                "name": "Tuna salad"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000022",
+            "name": "Onion powder",
+            "shopping_category": "uncategorized",
+            "buy_by": "volume",
+            "package_name": null,
+            "package_size": null,
+            "package_size_unit": null,
+            "grams_per_piece": null,
+            "grams_per_ml": null,
+            "omit_from_shopping_list": false,
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000019",
+                "name": "Garlic bread"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000082",
+            "name": "Pasta",
+            "shopping_category": "pantry",
+            "buy_by": "weight",
+            "package_name": null,
+            "package_size": null,
+            "package_size_unit": null,
+            "grams_per_piece": null,
+            "grams_per_ml": null,
+            "omit_from_shopping_list": false,
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000081",
+                "name": "Pasta"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000015",
+            "name": "Rice",
+            "shopping_category": "pantry",
+            "buy_by": "weight",
+            "package_name": null,
+            "package_size": null,
+            "package_size_unit": null,
+            "grams_per_piece": null,
+            "grams_per_ml": null,
+            "omit_from_shopping_list": false,
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000014",
+                "name": "Rice bowl"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000010",
+            "name": "Rolled oats",
+            "shopping_category": "pantry",
+            "buy_by": "weight",
+            "package_name": null,
+            "package_size": null,
+            "package_size_unit": null,
+            "grams_per_piece": null,
+            "grams_per_ml": null,
+            "omit_from_shopping_list": false,
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000009",
+                "name": "Oatmeal"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000002",
+            "name": "Tuna can",
+            "shopping_category": "pantry",
+            "buy_by": "package",
+            "package_name": "can",
+            "package_size": "140",
+            "package_size_unit": "g",
+            "grams_per_piece": null,
+            "grams_per_ml": null,
+            "omit_from_shopping_list": false,
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000003",
+                "name": "Tuna salad"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

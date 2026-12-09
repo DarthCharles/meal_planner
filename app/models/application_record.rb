@@ -22,8 +22,11 @@ class ApplicationRecord < ActiveRecord::Base
     where(id: id).to_a.first if uuid?(id)
   end
 
+  # The 404 code for a missing record of this model, such as `menu_not_found`.
+  def self.not_found_code = "#{model_name.singular}_not_found"
+
   # As find_uuid, but raises ApplicationError `<model>_not_found` (404).
-  def self.find_uuid!(id, not_found: "#{model_name.singular}_not_found")
+  def self.find_uuid!(id, not_found: not_found_code)
     find_uuid(id) || raise(ApplicationError.not_found(not_found))
   end
 

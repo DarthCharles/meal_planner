@@ -166,6 +166,16 @@ class SlotsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [@rice.id, @soup.id], [@slot.reload.meal_id, other_slot.reload.meal_id]
   end
 
+  test "a swap that would put a meal on a day twice returns duplicate_daily_meal" do
+    schedule_meal(@menu, @soup, weekday: :monday, meal_type: :breakfast)
+    tuesday = schedule_meal(@menu, @soup, weekday: :tuesday, meal_type: :lunch)
+
+    post @swaps, params: { a: ref(@slot), b: ref(tuesday) }, as: :json
+    assert_equal({ "error" => { "code" => "duplicate_daily_meal" } }, response.parsed_body)
+    assert_response :unprocessable_content
+    assert_equal [@rice.id, @soup.id], [@slot.reload.meal_id, tuesday.reload.meal_id]
+  end
+
   test "options list the slots a swap accepts with both meals' preferred-day flags" do
     tuesday = schedule_meal(@menu, @soup, weekday: :tuesday, meal_type: :breakfast)
     @rice.meal_preferred_weekdays.create!(weekday: 1)

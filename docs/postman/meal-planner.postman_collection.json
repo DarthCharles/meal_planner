@@ -2,7 +2,7 @@
   "info": {
     "name": "Meal Planner API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Importable Postman Collection v2.1. No authentication. Set base_url and run folders 01-04 in order; response scripts capture IDs. Folder 05 shows validation errors and folder 06 removes the demonstration records."
+    "description": "Importable Postman Collection v2.1. No authentication. Set base_url and run folders 01-04 in order; response scripts capture IDs. Folder 05 shows error responses and folder 06 removes the demonstration records."
   },
   "event": [
     {
@@ -123,7 +123,42 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
-                  "pm.test(\"Default people count\", function () { pm.expect(pm.response.json().data.default_people_count).to.be.a(\"number\"); });"
+                  "pm.test(\"Default people count\", function () { pm.expect(pm.response.json().data.default_people_count).to.be.a(\"number\"); });",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"default_people_count\", pm.response.json().data.default_people_count);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update settings",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/settings",
+            "description": "Writes back the count read above, so the household setting keeps its value.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"default_people_count\": {{default_people_count}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });"
                 ]
               }
             }
@@ -1216,7 +1251,7 @@
       ]
     },
     {
-      "name": "05 - Validation examples",
+      "name": "05 - Error examples",
       "item": [
         {
           "name": "Recipe without servings",
@@ -1408,6 +1443,97 @@
                 "exec": [
                   "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
                   "pm.test(\"Field error\", function () { pm.expect(pm.response.json().error.fields).to.have.property(\"default_people_count\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ingredient in use",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ingredients/{{onion_id}}",
+            "description": "Refused while the demonstration recipe uses the onion; details.meal_ids lists the meals."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Code ingredient_in_use\", function () { pm.expect(pm.response.json().error.code).to.eql(\"ingredient_in_use\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Merge into itself",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/ingredients/{{onion_id}}/merge",
+            "description": "Refused; nothing changes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"into_id\": \"{{onion_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "pm.test(\"Code same_ingredient\", function () { pm.expect(pm.response.json().error.code).to.eql(\"same_ingredient\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown menu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/menus/00000000-0000-7000-8000-000000000000",
+            "description": "A well-formed ID that names no menu."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Code menu_not_found\", function () { pm.expect(pm.response.json().error.code).to.eql(\"menu_not_found\"); });"
                 ]
               }
             }
@@ -1634,6 +1760,10 @@
     },
     {
       "key": "today",
+      "value": ""
+    },
+    {
+      "key": "default_people_count",
       "value": ""
     }
   ]
