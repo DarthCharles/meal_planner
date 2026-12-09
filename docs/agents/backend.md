@@ -51,7 +51,7 @@ Rails integration.
 - When changing the database schema, add a new migration. Do not edit an old
   migration that may already have run.
 - `db/development.sqlite3` holds a real recipe book. Before any change that
-  drops or rebuilds it, run `bin/rails recipes:export` and keep the backup.
+  drops or rebuilds it, run `bin/rails db:backup` and keep the copy.
 - Update Rails tests for backend behavior changes. Execute them on user request
   during active editing, and run the full suite before committing, following
   the root verification policy.

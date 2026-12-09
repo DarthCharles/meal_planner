@@ -53,33 +53,32 @@ empty: units, weekdays, and meal types are catalogs in code, and the household
 settings row is created on first use. The API listens on
 `http://127.0.0.1:3000`.
 
-### Back up and restore the recipe book
+### Back up and restore the database
 
-Three Rake tasks move the recipes, ingredients, menus, and shopping lists of a
-database through a JSON export. Each takes `DIR=path`, which defaults to
-`db/backups/<today>/`. `db/backups/` is ignored by Git.
-
-| Task | What it does |
-| --- | --- |
-| `bin/rails recipes:export` | Copies the database file to `DIR` and writes `recipe-book.json` and `counts.json`. It refuses to replace an export unless `FORCE=1` is set. |
-| `bin/rails recipes:review` | Writes `review.md`, a list of duplicates, rows that cannot convert, and other cleanup candidates, and a draft `cleanup.json` with the safe choices preselected. It keeps an existing `cleanup.json`. |
-| `bin/rails recipes:import` | Loads `recipe-book.json` into an empty database, applying `cleanup.json`, and checks the resulting row counts |
-
-`cleanup.json` records the edits the import makes: ingredients to create,
-delete, merge, rename, or recategorize, buying fields and equivalences, meals to
-archive, rename, or strip of instructions, recipe rows to delete or update, and
-menus to leave out. It also sets `default_people_count`, which the import
-requires, and `export_sha256`, which must match the export it was reviewed
-against. The import rejects unknown keys. An ingredient whose buying unit
-cannot be decided from its rows is bought by `piece`, and the import prints a
-warning naming it.
-
-To rebuild the development database from an export:
+`db/development.sqlite3` holds the household's recipe book. Back it up before
+anything that drops, rebuilds, or bulk-edits it:
 
 ```bash
-bin/rails db:drop db:prepare
-bin/rails recipes:import DIR=db/backups/2026-12-08
+bin/rails db:backup
 ```
+
+The task writes a consistent copy of the database to
+`db/backups/<today>/development.sqlite3`, even while the server is running,
+and checks the copy's integrity. `DIR=path` chooses another directory. It
+never replaces an existing copy. `db/backups/` is ignored by Git, so
+`git clean -fdX` deletes it; keep important copies outside the repository too.
+
+To restore a copy, stop the server, remove the database's `-wal` and `-shm`
+files if present, and copy the backup over the database. Replace `<date>` with
+the backup's folder:
+
+```bash
+rm -f db/development.sqlite3-wal db/development.sqlite3-shm
+cp db/backups/<date>/development.sqlite3 db/development.sqlite3
+bin/rails db:migrate
+```
+
+`db:migrate` brings a copy made before later migrations up to date.
 
 After changing the Ruby version or gems, stop any running server, select the
 pinned Ruby, run `bundle install`, and start the server again. A running
@@ -93,7 +92,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the client at `http://127.0.0.1:5173/`. The client calls the API
+Vite serves the client at `http://localhost:5173/`. The client calls the API
 at `VITE_API_URL`, which defaults to `http://127.0.0.1:3000`; copy
 `client/.env.example` to `client/.env` to change it. The [client guide](client.md)
 lists the client's commands.
@@ -173,11 +172,11 @@ create.
 | Directory | Covers |
 | --- | --- |
 | `test/models/` | Models and value objects such as `Quantity`, `Week`, and `IngredientName` |
-| `test/services/` | Planning, slot edits, meal saves, merges, the shopping calculator, and the shared list |
+| `test/services/` | Planning, slot options and edits, meal saves, merges, the shopping calculator, and the shared list |
 | `test/controllers/` | One HTTP example per route and error code |
 | `test/channels/` | Checklist subscriptions and messages |
 | `test/integration/` | CORS, an end-to-end shopping flow, and the [API fixtures](#api-fixtures) |
-| `test/lib/` | The `menu:generate` task and the recipe book export and import |
+| `test/lib/` | The `menu:generate` and `db:backup` tasks |
 
 To create or reset the test database:
 
@@ -188,7 +187,7 @@ RAILS_ENV=test bundle exec rails db:create db:schema:load
 ### API fixtures
 
 `docs/fixtures/` holds a request and response example for every route and
-error code, generated from the running API. They are JSON, the API's wire
+error code, recorded from the Rails integration tests. They are JSON, the API's wire
 format, and are separate from Rails' YAML record fixtures in `test/fixtures/`,
 which this project does not use. `test/integration/api_fixtures_test.rb`
 builds a fixed scenario, sends each request, and fails when a response differs
