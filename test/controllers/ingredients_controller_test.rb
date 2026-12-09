@@ -37,10 +37,14 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
 
     { { buy_by: "litre" } => ["buy_by", "inclusion"], { buy_by: "package" } => ["package_name", "blank"],
       { package_size: 1 } => ["package_size_unit", "blank"], { grams_per_piece: 0 } => ["grams_per_piece", "greater_than"],
-      { shopping_category: nil } => ["shopping_category", "inclusion"] }.each do |invalid, (key, code)|
+      { shopping_category: nil } => ["shopping_category", "inclusion"],
+      { omit_from_shopping_list: "maybe" } => ["omit_from_shopping_list", "inclusion"],
+      { omit_from_shopping_list: "false" } => ["omit_from_shopping_list", "inclusion"],
+      { omit_from_shopping_list: nil } => ["omit_from_shopping_list", "inclusion"] }.each do |invalid, (key, code)|
       patch "/ingredients/#{ingredient.id}", params: { name: "Unsaved", **invalid }, as: :json
       assert_field_error(key, code, invalid.inspect)
-      assert_equal ["Milk", "volume", BigDecimal("1.03")], [ingredient.reload.name, ingredient.buy_by, ingredient.grams_per_ml], invalid.inspect
+      assert_equal ["Milk", "volume", BigDecimal("1.03"), true],
+        [ingredient.reload.name, ingredient.buy_by, ingredient.grams_per_ml, ingredient.omit_from_shopping_list], invalid.inspect
     end
   end
 

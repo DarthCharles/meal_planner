@@ -1,5 +1,5 @@
 class IngredientsController < ApplicationController
-  FIELDS = [:name, :shopping_category, *Ingredient::BUYING_FIELDS].freeze
+  FIELDS = [:name, :shopping_category, *(Ingredient::BUYING_FIELDS - [:omit_from_shopping_list])].freeze
 
   def index
     render json: { data: Ingredient.with_meals.by_name.map { |ingredient| IngredientSerializer.call(ingredient) } }
@@ -27,7 +27,7 @@ class IngredientsController < ApplicationController
     head :no_content
   end
 
-  # Merges this ingredient into `into_id` and returns the target (D40).
+  # Merges this ingredient into `into_id` and returns the target.
   def merge
     result = IngredientMergeService.new.call(id: params[:id], into_id: string_param!(:into_id))
     render json: { data: IngredientSerializer.call(result.ingredient), warnings: result.warnings }
@@ -35,8 +35,16 @@ class IngredientsController < ApplicationController
 
   private
 
+  # Fields left out keep their values. Rails would cast any string to a
+  # boolean, so the flag is read as a JSON boolean only.
+  def ingredient_params
+    attributes = params.permit(*FIELDS).to_h
+    attributes[:omit_from_shopping_list] = boolean_param(:omit_from_shopping_list) if params.key?(:omit_from_shopping_list)
+    attributes
+  end
+
   def save_ingredient(ingredient, status)
-    ingredient.update!(params.permit(*FIELDS))
+    ingredient.update!(ingredient_params)
     render json: { data: IngredientSerializer.call(ingredient) }, status: status
   end
 end

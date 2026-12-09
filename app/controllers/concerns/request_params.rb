@@ -38,6 +38,13 @@ module RequestParams
     fields.each_with_object({}) { |field, values| values[field] = value[field] if value.key?(field) }
   end
 
+  # A JSON true or false; anything else is nil, which validation rejects as
+  # `inclusion`.
+  def boolean_param(key)
+    value = params[key]
+    value == true || value == false ? value : nil
+  end
+
   # A JSON true or false; `fields.<key>: inclusion` otherwise.
   def boolean_param!(key)
     value = params[key]
