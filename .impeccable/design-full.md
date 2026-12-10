@@ -51,7 +51,7 @@ typography:
 rounded:
   sm: "0.375rem"
   md: "0.75rem"
-  lg: "0.75rem"
+  lg: "1.5rem"
   field: "10px"
   day-card: "20px"
   dialog: "24px"
@@ -380,6 +380,6 @@ and refresh errors keep the last loaded content visible.
 - **Don't** stack previews or put the main recipe and ingredient editors in dialogs.
 - **Don't** override Greda behavior in the app before investigating the library.
 
-Sources: `client/src/styles.css`, `client/src/theme.css`,
-`client/node_modules/@darthcharles/greda/dist/tokens.css`, and
+Sources: `client/src/styles.css`,
+`client/node_modules/@darthcharles/greda/dist/tailwind.css`, and
 `client/node_modules/@darthcharles/greda/dist/themes/comal.css`.

@@ -38,7 +38,7 @@ export function MealDetails({ meal, onEdit }: { meal: Meal; onEdit: () => void }
         </p>
       </div>
       <section aria-label={t("common.ingredients")}>
-        <h3 className="mb-sm font-display text-xl font-semibold">{t("common.ingredients")}</h3>
+        <h3 className="mb-sm font-heading text-xl font-semibold">{t("common.ingredients")}</h3>
         {meal.ingredients.length ? (
           <ul className="m-0 grid list-none gap-sm p-0">
             {meal.ingredients.map((ingredient) => (

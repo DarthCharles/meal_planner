@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState } from "react";
 
-import { Button } from "@darthcharles/greda";
+import { Button, Skeleton, Toggle } from "@darthcharles/greda";
 import { ArrowLeftRight } from "@darthcharles/greda/icons";
 
 import type { Meal, Menu, MenuDay, MenuSlot } from "@api/types";
@@ -36,9 +36,9 @@ export function MenuView({
   if (loading)
     return (
       <div className="mt-lg grid grid-cols-1 gap-md tablet:grid-cols-2 wide:grid-cols-3">
-        <div className="h-[330px] animate-shimmer rounded-[20px] bg-skeleton bg-size-[200%_100%]"></div>
-        <div className="h-[330px] animate-shimmer rounded-[20px] bg-skeleton bg-size-[200%_100%]"></div>
-        <div className="h-[330px] animate-shimmer rounded-[20px] bg-skeleton bg-size-[200%_100%]"></div>
+        <Skeleton className="h-[330px] rounded-[20px]" />
+        <Skeleton className="h-[330px] rounded-[20px]" />
+        <Skeleton className="h-[330px] rounded-[20px]" />
       </div>
     );
   if (!menu) return null;
@@ -139,20 +139,18 @@ function WeeklyMenu({
     <>
       <div className="mb-sm flex items-center justify-between gap-xs">
         <div className="min-w-0">{header}</div>
-        <Button
+        <Toggle
           ref={editButton}
-          type="button"
-          variant={editing ? "secondary" : "ghost"}
-          className="min-h-11 shrink-0 px-sm"
-          aria-pressed={editing}
+          className="shrink-0"
+          pressed={editing}
           disabled={!editing && !selectionEnabled}
-          onClick={() => {
-            if (editing) finishEditing();
-            else setEditing(true);
+          onPressedChange={(pressed) => {
+            if (pressed) setEditing(true);
+            else finishEditing();
           }}
         >
           {t("menu.edit.start")}
-        </Button>
+        </Toggle>
       </div>
       {children}
       <div role="status" className="sr-only">

@@ -1,4 +1,4 @@
-import { Button } from "@darthcharles/greda";
+import { Button, ToggleGroup, ToggleGroupItem } from "@darthcharles/greda";
 import { Controller, useFormContext } from "react-hook-form";
 
 import { useI18n } from "../../i18n";
@@ -37,30 +37,25 @@ export function PreferredDaysField() {
           >
             {t("meals.preferred_days.preferred_days_help")}
           </p>
-          <div className="flex flex-wrap gap-xs">
+          <ToggleGroup
+            type="multiple"
+            variant="outline"
+            size="sm"
+            value={field.value}
+            onValueChange={field.onChange}
+          >
             {weekdays.map((day, index) => (
-              <Button
+              <ToggleGroupItem
                 key={day}
-                type="button"
-                size="sm"
-                variant="outline"
-                className="aria-pressed:surface-tertiary aria-pressed:text-foreground aria-pressed:hover:surface-tertiary aria-pressed:hover:text-foreground"
-                aria-pressed={field.value.includes(day)}
+                value={day}
                 aria-describedby="preferred-days-help"
                 ref={index === 0 ? field.ref : undefined}
                 onBlur={field.onBlur}
-                onClick={() =>
-                  field.onChange(
-                    field.value.includes(day)
-                      ? field.value.filter((value) => value !== day)
-                      : [...field.value, day],
-                  )
-                }
               >
                 {dayLabel(day)}
-              </Button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         </fieldset>
       )}
     />

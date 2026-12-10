@@ -17,7 +17,7 @@ export function CollectionHeader({
     <div className="mb-lg flex min-w-0 flex-col gap-md tablet:flex-row tablet:items-start tablet:justify-between tablet:gap-lg">
       <h2
         id={titleId}
-        className="m-0 min-w-0 break-words font-display text-[32px] leading-tight font-semibold tracking-[-.04em]"
+        className="m-0 min-w-0 break-words font-heading text-[32px] leading-tight font-semibold tracking-[-.04em]"
       >
         {title}
       </h2>

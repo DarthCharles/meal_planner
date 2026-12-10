@@ -78,7 +78,7 @@ export function IngredientsScreen() {
             </ul>
           ) : (
             <div className="border-t border-border py-lg">
-              <h3 className="m-0 font-display text-2xl leading-tight font-semibold tracking-[-.03em] text-balance">
+              <h3 className="m-0 font-heading text-2xl leading-tight font-semibold tracking-[-.03em] text-balance">
                 {ingredients.length
                   ? t("ingredients.screen.no_ingredients_found")
                   : t("ingredients.screen.no_ingredients")}

@@ -35,7 +35,7 @@ export function MenuHero({
       <div className="min-w-0">
         <h2
           id="menu-hero-title"
-          className="m-0 font-display text-[28px] leading-tight font-semibold tracking-[-.03em] text-balance tablet:text-[36px]"
+          className="m-0 font-heading text-[28px] leading-tight font-semibold tracking-[-.03em] text-balance tablet:text-[36px]"
         >
           {t(slots.length ? "menu.hero.today" : "menu.hero.no_today")}
         </h2>

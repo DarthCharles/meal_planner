@@ -65,7 +65,7 @@ export function MenuScreen() {
               header={
                 <h2
                   id="current-week-title"
-                  className="m-0 font-display text-[28px] font-semibold tracking-[-.03em]"
+                  className="m-0 font-heading text-[28px] font-semibold tracking-[-.03em]"
                 >
                   {t("menu.screen.this_week")}
                 </h2>
@@ -81,7 +81,7 @@ export function MenuScreen() {
       )}
       {home && !currentMenu && (
         <section className="mt-xs rounded-[30px] bg-card p-md tablet:p-lg">
-          <h2 className="m-0 font-display text-[28px] font-semibold">
+          <h2 className="m-0 font-heading text-[28px] font-semibold">
             {t("menu.screen.no_current_week")}
           </h2>
           {firstRecipe && (

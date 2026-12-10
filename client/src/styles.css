@@ -1,24 +1,12 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap");
-@import "tailwindcss" source(".");
-@import "@darthcharles/greda/styles.css" layer(components);
-@import "@darthcharles/greda/tokens.css";
+@import "tailwindcss";
+@import "@darthcharles/greda/tailwind.css";
 @import "@darthcharles/greda/themes/comal.css";
-@import "./theme.css";
 
 @theme {
   --breakpoint-tablet: 641px;
   --breakpoint-desktop: 760px;
   --breakpoint-wide: 901px;
-  --font-sans: "DM Sans", sans-serif;
-  --font-weight-semibold: 600;
-  --font-display: "Fraunces", serif;
-  --animate-shimmer: shimmer 1.4s infinite;
-
-  @keyframes shimmer {
-    to {
-      background-position: -200% 0;
-    }
-  }
 }
 
 @layer base {

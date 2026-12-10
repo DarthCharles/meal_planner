@@ -11,6 +11,8 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  ToggleGroup,
+  ToggleGroupItem,
 } from "@darthcharles/greda";
 import {
   Archive,
@@ -25,7 +27,7 @@ import { NavLink, useLocation, useNavigate } from "react-router";
 
 import { useMealDialog } from "../features/meals/useMealDialog";
 import { useMediaQuery } from "../hooks/useMediaQuery";
-import { useI18n } from "../i18n";
+import { type Locale, useI18n } from "../i18n";
 
 export function AppHeaderMenu() {
   // Match the tablet breakpoint in styles.css.
@@ -132,26 +134,25 @@ export function AppHeaderMenu() {
         {t("app_header.add_meal_action")}
       </Button>
       <hr className="my-2xs border-border" />
-      <div role="group" aria-label={t("app_header.language")} className="flex gap-2xs">
+      <ToggleGroup
+        type="single"
+        size="sm"
+        aria-label={t("app_header.language")}
+        className="flex-nowrap"
+        value={locale}
+        onValueChange={(code) => code && setLocale(code as Locale)}
+      >
         {(
           [
             ["en", "English"],
             ["es", "Español"],
           ] as const
         ).map(([code, label]) => (
-          <Button
-            key={code}
-            lang={code}
-            variant={locale === code ? "default" : "ghost"}
-            size="sm"
-            className="min-h-11 flex-1"
-            aria-pressed={locale === code}
-            onClick={() => setLocale(code)}
-          >
+          <ToggleGroupItem key={code} value={code} lang={code} className="flex-1">
             {label}
-          </Button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
     </div>
   );
 

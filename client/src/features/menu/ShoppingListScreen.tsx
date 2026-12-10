@@ -18,7 +18,7 @@ export function ShoppingListScreen() {
           {t("shopping_list.back")}
         </Link>
       </Button>
-      <h2 id="shopping-list-title" className="mb-md font-display text-[32px] font-semibold">
+      <h2 id="shopping-list-title" className="mb-md font-heading text-[32px] font-semibold">
         {t("shopping_list.title")}
       </h2>
       {menuId && <ShoppingListContent key={menuId} menuId={menuId} />}

@@ -175,7 +175,7 @@ export function IngredientManager({ units }: { units: UnitCatalog[] }) {
     >
       <h3
         id="meal-ingredients-label"
-        className="m-0 font-display text-[1.4375rem] leading-tight font-semibold text-balance"
+        className="m-0 font-heading text-[1.4375rem] leading-tight font-semibold text-balance"
       >
         {t("common.ingredients")}
       </h3>

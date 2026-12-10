@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { Button, Input } from "@darthcharles/greda";
+import { Input, ToggleGroup, ToggleGroupItem } from "@darthcharles/greda";
 
 import type { Meal } from "@api/types";
 
@@ -40,24 +40,21 @@ export function MealsView({
           onChange={(event) => setSearch(event.target.value)}
           placeholder={t("meals.screen.search_meals")}
         />
-        <div
-          role="group"
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
           aria-label={t("meals.form.meal_time")}
-          className="flex flex-wrap gap-xs desktop:max-w-[60%] desktop:shrink-0"
+          className="desktop:max-w-[60%] desktop:shrink-0"
+          value={filter}
+          onValueChange={(value) => value && setFilter(value)}
         >
           {["all", ...mealTypeCodes].map((item) => (
-            <Button
-              key={item}
-              variant="outline"
-              size="sm"
-              aria-pressed={filter === item}
-              className="h-auto min-h-11 max-w-full text-label whitespace-normal aria-pressed:surface-tertiary aria-pressed:text-foreground aria-pressed:hover:surface-tertiary aria-pressed:hover:text-foreground"
-              onClick={() => setFilter(item)}
-            >
+            <ToggleGroupItem key={item} value={item} className="max-w-full">
               {item === "all" ? t("meals.screen.all_meals") : mealTypeLabel(item)}
-            </Button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       </div>
       {showCount && (
         <p role="status" className="text-caption mb-sm text-muted-foreground">
@@ -81,7 +78,7 @@ export function MealsView({
         </ul>
       ) : (
         <div className="border-t border-border py-lg">
-          <h3 className="m-0 font-display text-2xl leading-tight font-semibold tracking-[-.03em] text-balance">
+          <h3 className="m-0 font-heading text-2xl leading-tight font-semibold tracking-[-.03em] text-balance">
             {t("meals.screen.no_meals")}
           </h3>
           <p className="mt-xs mb-0 max-w-[40ch] text-body text-pretty text-muted-foreground">

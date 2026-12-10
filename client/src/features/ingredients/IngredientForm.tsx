@@ -265,7 +265,7 @@ function IngredientFormContent({
         )}
 
         <fieldset className="grid min-w-0 gap-md rounded-lg border border-border bg-muted/50 p-md tablet:p-lg">
-          <legend className="px-2xs font-display text-xl font-semibold">
+          <legend className="px-2xs font-heading text-xl font-semibold">
             {t("ingredients.buying.title")}
           </legend>
           <Controller

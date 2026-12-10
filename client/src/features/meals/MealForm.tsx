@@ -1,4 +1,4 @@
-import { Button, Input, Label, Textarea } from "@darthcharles/greda";
+import { Button, Input, Label, Textarea, ToggleGroup, ToggleGroupItem } from "@darthcharles/greda";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 
 import type { Meal, MealTypeCatalog, UnitCatalog } from "@api/types";
@@ -198,36 +198,28 @@ export function MealForm({
               control={control}
               rules={{ validate: (codes) => codes.length > 0 }}
               render={({ field }) => (
-                <div className="flex flex-wrap gap-xs">
+                <ToggleGroup
+                  type="multiple"
+                  variant="outline"
+                  size="sm"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                >
                   {[...mealTypes]
                     .sort((left, right) => left.position - right.position)
-                    .map(({ code }, index) => {
-                      const selected = field.value.includes(code);
-                      return (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="aria-pressed:surface-tertiary aria-pressed:text-foreground aria-pressed:hover:surface-tertiary aria-pressed:hover:text-foreground"
-                          key={code}
-                          ref={index === 0 ? field.ref : undefined}
-                          onBlur={field.onBlur}
-                          aria-pressed={selected}
-                          aria-invalid={!!errors.meal_types}
-                          aria-describedby={describedBy("meal_types")}
-                          onClick={() =>
-                            field.onChange(
-                              selected
-                                ? field.value.filter((value) => value !== code)
-                                : [...field.value, code],
-                            )
-                          }
-                        >
-                          {mealTypeLabel(code)}
-                        </Button>
-                      );
-                    })}
-                </div>
+                    .map(({ code }, index) => (
+                      <ToggleGroupItem
+                        key={code}
+                        value={code}
+                        ref={index === 0 ? field.ref : undefined}
+                        onBlur={field.onBlur}
+                        aria-invalid={!!errors.meal_types}
+                        aria-describedby={describedBy("meal_types")}
+                      >
+                        {mealTypeLabel(code)}
+                      </ToggleGroupItem>
+                    ))}
+                </ToggleGroup>
               )}
             />
             {serverError("meal_types")}

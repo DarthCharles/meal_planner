@@ -19,7 +19,7 @@ export function AppHeader() {
         </div>
         <div>
           <p className="hidden">{t("common.weekly_table")}</p>
-          <h1 className="m-0 font-display text-[24px] font-bold tracking-[-.04em] tablet:text-[27px]">
+          <h1 className="m-0 font-heading text-[24px] font-bold tracking-[-.04em] tablet:text-[27px]">
             comal
           </h1>
         </div>

@@ -101,7 +101,7 @@ export function DialogHost({
                 className={
                   hideTitle
                     ? "sr-only"
-                    : "mb-0 break-words font-display text-[27px] font-semibold leading-tight tracking-[-.04em] outline-none"
+                    : "mb-0 break-words font-heading text-[27px] font-semibold leading-tight tracking-[-.04em] outline-none"
                 }
               >
                 {titleText}

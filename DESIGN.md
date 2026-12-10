@@ -51,7 +51,7 @@ typography:
 rounded:
   sm: "0.375rem"
   md: "0.75rem"
-  lg: "0.75rem"
+  lg: "1.5rem"
   field: "10px"
   day-card: "20px"
   dialog: "24px"
@@ -125,7 +125,7 @@ Name: Comal
 Colors: primary: terracotta hsl(18 68% 31%); secondary: warm-tan hsl(32 26% 88%); tertiary: garden-sage hsl(90 20.40816% 80.78431%); neutral: warm-cream hsl(32 32% 94%) (+9 more in the sidecar)
 Fonts: Fraunces (headline, day-title); DM Sans (body, label, caption, eyebrow); ui-monospace (receipt)
 Spacing: 3xs 0.125rem, 2xs 0.25rem, xs 0.5rem, sm 0.75rem, md 1rem, lg 1.5rem, xl 2rem, 2xl 3rem, 3xl 4rem
-Radius: sm 0.375rem, md 0.75rem, lg 0.75rem, field 10px, day-card 20px, dialog 24px, hero 30px, full 9999px
+Radius: sm 0.375rem, md 0.75rem, lg 1.5rem, field 10px, day-card 20px, dialog 24px, hero 30px, full 9999px
 North Star: "The Everyday Kitchen"
 Rules:
 - The Semantic Role Rule. Background, text, and border roles are independent: Greda's primary background is Terracotta, while primary text and borders are neutral.
@@ -148,7 +148,6 @@ Do:
 - Do import Greda primitives directly and use its Comal semantic roles.
 - (+6 more)
 Map: client/src/styles.css
-Map: client/src/theme.css
-Map: client/node_modules/@darthcharles/greda/dist/tokens.css
+Map: client/node_modules/@darthcharles/greda/dist/tailwind.css
 Map: client/node_modules/@darthcharles/greda/dist/themes/comal.css
 Full: .impeccable/design-full.md (read a section when you need its detail)

@@ -17,7 +17,7 @@ export function SettingsScreen() {
     <section aria-labelledby="settings-title" className="max-w-prose pb-xl">
       <h2
         id="settings-title"
-        className="mb-sm font-display text-[32px] leading-tight font-semibold tracking-[-.04em]"
+        className="mb-sm font-heading text-[32px] leading-tight font-semibold tracking-[-.04em]"
       >
         {t("settings.title")}
       </h2>

@@ -77,7 +77,7 @@ export function SavedMenusScreen() {
         </p>
         <h2
           id="saved-menus-title"
-          className="mb-sm font-display text-[32px] font-semibold tracking-[-.04em]"
+          className="mb-sm font-heading text-[32px] font-semibold tracking-[-.04em]"
         >
           {t("navigation.saved_menus")}
         </h2>
@@ -101,7 +101,7 @@ export function SavedMenusScreen() {
       {loading && <p role="status">{t("menu.saved.loading_saved")}</p>}
       {!loading && !error && !savedMenus.length && (
         <div className="rounded-[20px] border border-border bg-card p-lg">
-          <h3 className="mb-xs font-display text-xl font-semibold">{t("menu.saved.no_saved")}</h3>
+          <h3 className="mb-xs font-heading text-xl font-semibold">{t("menu.saved.no_saved")}</h3>
           <p className="m-0 text-sm text-muted-foreground">{t("menu.saved.saved_help")}</p>
         </div>
       )}
@@ -122,7 +122,7 @@ export function SavedMenusScreen() {
                   <ArrowLeft aria-hidden="true" className="size-4" />
                   {t("menu.saved.back_to_menu")}
                 </Button>
-                <h2 className="m-0 font-display text-[32px] font-semibold tracking-[-.04em]">
+                <h2 className="m-0 font-heading text-[32px] font-semibold tracking-[-.04em]">
                   {t("menu.saved.change_week")}
                 </h2>
               </div>
@@ -157,7 +157,7 @@ export function SavedMenusScreen() {
                   </p>
                   <h3
                     id="saved-menu-title"
-                    className="m-0 font-display text-xl leading-tight font-semibold tracking-[-.03em] desktop:text-2xl"
+                    className="m-0 font-heading text-xl leading-tight font-semibold tracking-[-.03em] desktop:text-2xl"
                   >
                     {formatCompactMenuDateRange(selected)}
                   </h3>

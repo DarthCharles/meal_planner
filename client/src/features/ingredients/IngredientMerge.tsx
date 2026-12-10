@@ -84,7 +84,7 @@ export function IngredientMerge({
       aria-labelledby={`${inputId}-title`}
       className="grid min-w-0 gap-sm border-t border-border pt-md"
     >
-      <h3 id={`${inputId}-title`} className="m-0 font-display text-xl font-semibold">
+      <h3 id={`${inputId}-title`} className="m-0 font-heading text-xl font-semibold">
         {t("ingredients.merge.title")}
       </h3>
       <p className="m-0 text-caption text-muted-foreground">

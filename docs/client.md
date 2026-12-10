@@ -100,7 +100,7 @@ With unsaved changes, leaving the editor or the page asks for confirmation.
 | `src/components/` | Shared components, including the dialog system in `components/dialog/` |
 | `src/i18n/` | Translations, locale helpers, and `apiMessages.ts`, which words API error codes, field errors, and warnings |
 | `src/demoData.ts` | Example data shown when the API cannot be reached |
-| `src/styles.css`, `src/theme.css` | Tailwind and Greda setup |
+| `src/styles.css` | Tailwind and Greda setup |
 | `public/` | Web app manifests, icons, and the service worker |
 
 ## Server data and forms
@@ -174,6 +174,8 @@ those calendar dates with the device's local date.
 
 Components come from the Greda design system (`@darthcharles/greda`) with its
 Comal theme, styled with Tailwind CSS v4 utilities and Greda's semantic tokens.
+Comal supplies the font families and shared corner radii. The app stylesheet
+loads the font files and defines the responsive breakpoints.
 The client's breakpoints are `tablet` (641 px), `desktop` (760 px), and `wide`
 (901 px). [DESIGN.md](../DESIGN.md) records the visual design, and
 [client/AGENTS.md](../client/AGENTS.md) the implementation rules.
