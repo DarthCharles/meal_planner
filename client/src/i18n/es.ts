@@ -249,6 +249,7 @@ export const es: typeof en = {
       title: "Ingredientes",
       category: "Categoría",
       choose_category: "Elegir categoría",
+      choose_ingredient_category: "Elegir categoría para %{name}",
       not_on_list: "Fuera de la lista",
       not_on_list_count: "Fuera de la lista · %{count}",
       uncategorized_count: "%{count} sin categoría",

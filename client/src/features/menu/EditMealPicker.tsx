@@ -6,6 +6,7 @@ import { Dices, X } from "@darthcharles/greda/icons";
 import type { Menu, SlotSwap } from "@api/types";
 
 import { isApiError } from "../../api";
+import { searchableName } from "../../components/collectionSearch";
 import { Notice } from "../../components/Notice";
 import { getLocale, t, useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
@@ -37,13 +38,6 @@ export function editMealTitle({ day, slot }: ScheduledSlot) {
   );
 }
 
-function searchKey(value: string, locale: string) {
-  return value
-    .normalize("NFD")
-    .replace(/\p{Mark}/gu, "")
-    .toLocaleLowerCase(locale);
-}
-
 export function EditMealPicker({
   menuId,
   slotId,
@@ -63,7 +57,7 @@ export function EditMealPicker({
   setMissingMenuId?: (menuId: string | undefined) => void;
   onSaved: (menu: Menu, swapped: boolean) => void;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const searchId = useId();
   const searchInput = useRef<HTMLInputElement>(null);
   const firstMatch = useRef<HTMLButtonElement>(null);
@@ -123,8 +117,8 @@ export function EditMealPicker({
       }))
     : [];
   const options = [...unused, ...swaps];
-  const searchTerm = searchKey(search.trim(), locale);
-  const matches = options.filter((option) => searchKey(option.name, locale).includes(searchTerm));
+  const searchTerm = searchableName(search.trim());
+  const matches = options.filter((option) => searchableName(option.name).includes(searchTerm));
   const canPick = ready && !missingMenu && !missingSlot && !saving && usable;
   const firstAvailable = canPick ? matches[0] : undefined;
   const showSearch = !missingMenu && !missingSlot && !menuFailed && options.length > 0;

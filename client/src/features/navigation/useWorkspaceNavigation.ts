@@ -33,9 +33,15 @@ export function useWorkspaceNavigation() {
   const location = useLocation();
   const navigate = useNavigate();
   const openEditor = useCallback(
-    (path: string) => {
-      if (document.activeElement instanceof HTMLElement)
-        document.activeElement.setAttribute("data-editor-return", location.key);
+    (path: string, trigger: HTMLElement | null) => {
+      const opener = trigger ?? document.activeElement;
+      if (opener instanceof HTMLElement) {
+        document
+          .querySelector(`[data-editor-return="${location.key}"]`)
+          ?.removeAttribute("data-editor-return");
+        opener.focus({ preventScroll: true });
+        opener.setAttribute("data-editor-return", location.key);
+      }
       navigate(path, {
         state: {
           editorOrigin: editorBackground(location) ?? location,

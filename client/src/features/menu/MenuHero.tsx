@@ -44,7 +44,7 @@ export function MenuHero({
         </time>
       </div>
       {slots.length > 0 && (
-        <ul className="m-0 grid min-w-0 list-none divide-y divide-border/30 p-0 tablet:col-span-2 tablet:row-start-2 wide:grid-cols-3 wide:divide-x wide:divide-y-0">
+        <ul className="m-0 grid min-w-0 list-none divide-y p-0 *:border-primary/30 tablet:col-span-2 tablet:row-start-2 wide:grid-cols-3 wide:divide-x wide:divide-y-0">
           {slots.map((slot) => (
             <li key={slot.id} className="flex min-w-0 wide:px-sm wide:first:pl-0 wide:last:pr-0">
               <MealRow

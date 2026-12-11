@@ -1,6 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
-import type { Home, Meal } from "@api/types";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import type { Home, Meal, Menu } from "@api/types";
 
 import { api } from "../../api";
 import { queryKeys } from "../../queryKeys";
@@ -15,19 +17,66 @@ export function useMeals({ enabled = true } = {}) {
   });
 }
 
-export function useArchivedMeals() {
+export function useArchivedMeals({ enabled = true } = {}) {
   return useQuery({
     queryKey: queryKeys.archivedMeals,
     queryFn: ({ signal }) => api.getArchivedMeals(signal),
+    enabled,
+  });
+}
+
+function mealDetails(id: string) {
+  return queryOptions({
+    queryKey: queryKeys.meal(id),
+    queryFn: ({ signal }) => api.getMeal(id, signal),
   });
 }
 
 export function useMeal(id: string, { enabled = true } = {}) {
+  return useQuery({ ...mealDetails(id), enabled: enabled && !!id });
+}
+
+export function useMealPreview(id: string) {
+  const client = useQueryClient();
+  const { data: activeMeals } = useMeals({ enabled: false });
+  const { data: archivedMeals } = useArchivedMeals({ enabled: false });
   return useQuery({
-    queryKey: queryKeys.meal(id),
-    queryFn: ({ signal }) => api.getMeal(id, signal),
-    enabled: enabled && !!id,
+    ...mealDetails(id),
+    placeholderData: () => {
+      const listed =
+        activeMeals?.find((meal) => meal.id === id) ??
+        archivedMeals?.find((meal) => meal.id === id);
+      if (listed) return listed;
+
+      const menus = [
+        ...client
+          .getQueriesData<Home>({ queryKey: queryKeys.homeEntries })
+          .map(([, home]) => home?.current_menu),
+        ...client.getQueriesData<Menu>({ queryKey: queryKeys.menuDetails }).map(([, menu]) => menu),
+      ];
+      for (const menu of menus) {
+        for (const day of menu?.days ?? []) {
+          const slot = day.slots.find(({ meal }) => meal.id === id);
+          if (slot) return slot.meal;
+        }
+      }
+    },
   });
+}
+
+export function useMealForEditing(id: string, enabled: boolean) {
+  const [draftInitialized, setDraftInitialized] = useState(false);
+  const { data, error, fetchStatus, isFetchedAfterMount, isSuccess, refetch } = useQuery({
+    ...mealDetails(id),
+    enabled,
+    refetchOnMount: "always",
+  });
+  const ready = draftInitialized || (isFetchedAfterMount && isSuccess && fetchStatus === "idle");
+  if (enabled && ready && !draftInitialized) setDraftInitialized(true);
+
+  // Once the form can initialize, keep it mounted through background refreshes.
+  const isPending = enabled && !ready && (fetchStatus !== "idle" || !error);
+  return { data: ready ? data : undefined, error: isPending ? null : error, isPending, refetch };
 }
 
 export function useMealTypes() {

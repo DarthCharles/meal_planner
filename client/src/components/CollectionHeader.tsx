@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEventHandler, ReactNode } from "react";
 
 import { Button } from "@darthcharles/greda";
 import { Plus } from "@darthcharles/greda/icons";
@@ -14,7 +14,7 @@ export function CollectionHeader({
   title: string;
   count?: ReactNode;
   actionLabel: string;
-  onAdd: () => void;
+  onAdd: MouseEventHandler<HTMLButtonElement>;
 }) {
   return (
     <header className="flex min-w-0 items-end justify-between gap-sm pt-2xs pb-sm tablet:gap-lg">

@@ -7,11 +7,13 @@ export function CollectionRow({
   name,
   description,
   marker,
+  action,
   link,
 }: {
   name: string;
   description?: string;
   marker?: ReactNode;
+  action?: ReactNode;
   link: Pick<LinkProps, "to" | "state" | "preventScrollReset">;
 }) {
   const nameId = useId();
@@ -20,11 +22,11 @@ export function CollectionRow({
   const describedBy = [description && descriptionId, marker && markerId].filter(Boolean).join(" ");
 
   return (
-    <li className="border-t border-secondary">
+    <li className="flex items-center gap-xs border-t border-secondary">
       <Item
         asChild
         size="sm"
-        className="min-h-13 w-full min-w-0 flex-wrap gap-xs rounded-none px-0 py-xs text-left tablet:flex-nowrap"
+        className="min-h-13 min-w-0 flex-1 flex-wrap gap-xs rounded-none px-0 py-xs text-left tablet:flex-nowrap"
       >
         <Link
           {...link}
@@ -52,6 +54,7 @@ export function CollectionRow({
           )}
         </Link>
       </Item>
+      {action}
     </li>
   );
 }

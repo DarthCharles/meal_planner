@@ -148,16 +148,70 @@ test("measures in packages only an ingredient with a package size", async ({ pag
   ]);
 });
 
-test("previews a recipe with its amounts and notes", async ({ page }) => {
+test("a linked preview shows amounts and notes while its detail request is pending", async ({
+  page,
+  api,
+}) => {
   const meal = mealNamed("Tuna salad");
+  const request = api.hold("GET", `/meals/${meal.id}`);
   await page.goto(`/meals?meal=${meal.id}`);
-  const preview = page.getByRole("dialog", { name: "Tuna salad", exact: true });
-  await expect(preview.getByText("Mix and serve cold.")).toBeVisible();
-  await expect(preview.getByRole("listitem")).toHaveText([
-    /^1 can · Tuna can\s*drained$/,
-    "⅓ cup · Mayonnaise",
-    "½ piece · Onion",
-  ]);
+  const preview = page.getByRole("dialog");
+  await request.reached;
+  try {
+    await expect(preview.getByText("Mix and serve cold.")).toBeVisible();
+    await expect(preview.getByRole("listitem")).toHaveText([
+      /^1 can · Tuna can\s*drained$/,
+      "⅓ cup · Mayonnaise",
+      "½ piece · Onion",
+    ]);
+  } finally {
+    request.release();
+  }
+  await expect(preview).toHaveAccessibleName(meal.name);
+});
+
+test("a menu preview shows its snapshot, and editing refreshes even cached detail", async ({
+  page,
+  api,
+}) => {
+  const meal = api.meals.find(({ name }) => name === "Tuna salad")!;
+  const path = `/meals/${meal.id}`;
+  const previewRequest = api.hold("GET", path);
+  await page.goto("/");
+  await page
+    .getByRole("region", { name: "Today’s menu" })
+    .getByRole("button", { name: /Tuna salad/ })
+    .click();
+  const preview = page.getByRole("dialog", { name: meal.name, exact: true });
+  await previewRequest.reached;
+  try {
+    await expect(preview.getByText("Mix and serve cold.")).toBeVisible();
+    meal.instructions = "Serve over greens.";
+  } finally {
+    previewRequest.release();
+  }
+  await expect(preview.getByText("Serve over greens.")).toBeVisible();
+
+  const editorRequest = api.hold("GET", path);
+  const failure = api.override("GET", path, {
+    status: 503,
+    body: { error: { code: "database_busy" } },
+  });
+  const editor = editorScreen(page);
+  try {
+    await preview.getByRole("button", { name: "Edit meal", exact: true }).click();
+    await expect(editor.getByText("Loading editor…", { exact: true })).toBeVisible();
+    await expect(editor.getByLabel(/^Instructions/)).toHaveCount(0);
+    await editorRequest.reached;
+  } finally {
+    editorRequest.release();
+  }
+  await expect(editor.getByText("The server is busy. Try again in a moment.")).toBeVisible();
+  await expect(editor.getByLabel(/^Instructions/)).toHaveCount(0);
+  failure.stop();
+  meal.instructions = "Serve over greens with a squeeze of lime.";
+  await editor.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(editor.getByLabel(/^Instructions/)).toHaveValue(meal.instructions);
 });
 
 test("falls back to example options when the recipe options cannot load", async ({ page, api }) => {

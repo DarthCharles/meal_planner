@@ -26,7 +26,8 @@ meal-time filters. Search ignores case and accents. **Archived** switches to
 archived recipes when any exist.
 
 Select a recipe to open its preview in a phone drawer or desktop dialog.
-Choose **Edit meal** to change it. Closing the preview returns to the same
+Choose **Edit meal** to load the current recipe into the editor. If the
+recipe cannot load, use **Try again**. Closing the preview returns to the same
 search, filters, and scroll position.
 **Add recipe**, or **Add a meal** in the header's **Menu**, opens the editor
 for a new recipe.
@@ -79,11 +80,13 @@ the ingredient a warning names. **Done** leaves the editor.
 search with a category, **Unused**, or **Not on list** to narrow the catalog.
 Search ignores case and accents.
 
-Select an ingredient to preview the recipes using it. **Choose category**
-on an uncategorized row opens the same preview. Choose **Edit ingredient**
-to change its category or other fields. Closing the preview returns to the
-same search, filters, and scroll position. **Add ingredient** opens the
-editor for a new ingredient and keeps it open after the first save.
+Select an ingredient to preview the recipes using it. From the preview,
+choose **Edit ingredient** to change its category or other fields.
+**Choose category** on an uncategorized row opens the editor with focus on
+**Shopping category**.
+Closing the preview or cancelling the edit returns to the same search,
+filters, and scroll position. **Add ingredient** opens the editor for a new
+ingredient and keeps it open after the first save.
 
 | Field | Meaning |
 | --- | --- |

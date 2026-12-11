@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { type MouseEventHandler, useEffect, useRef } from "react";
 
 import { Button } from "@darthcharles/greda";
 
@@ -14,7 +14,7 @@ export function IngredientUsage({
 }: {
   ingredientId: string;
   focusMealId?: string;
-  onEdit: () => void;
+  onEdit: MouseEventHandler<HTMLButtonElement>;
 }) {
   const { t } = useI18n();
   const { data: ingredients, isPending, error, refetch, isFetching } = useIngredients();

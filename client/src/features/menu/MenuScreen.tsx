@@ -95,7 +95,7 @@ export function MenuScreen() {
                 <Button
                   variant={firstRecipe ? "default" : "outline"}
                   className="min-h-11"
-                  onClick={openCreateMeal}
+                  onClick={({ currentTarget }) => openCreateMeal(currentTarget)}
                 >
                   {t(firstRecipe ? "menu.hero.add_first_recipe" : "menu.hero.add_recipe")}
                 </Button>

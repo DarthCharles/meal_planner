@@ -79,6 +79,28 @@ To run both development servers after installing their dependencies, use
 `bin/dev` from the repository root. Runtime requirements, area-specific commands,
 and implementation rules live in the backend and client instructions above.
 
+## Making changes
+
+Prefer the right fix over the smallest diff. Git makes code changes
+reversible, so breaking code while improving it is acceptable.
+
+- Fix the cause. Change or rewrite existing code instead of adding a wrapper,
+  flag, override, or second version beside it.
+- When a component's structure is the problem, replace it.
+- When replacing something, update every caller and delete the old version in
+  the same change. Leave no fallbacks, compatibility code, or unused props.
+- Update tests that assert replaced behavior. Do not keep bad code to satisfy
+  them, and do not weaken a test to hide a failure.
+- Change or delete any code the task touches without asking. Ask before
+  reversing a user decision or changing a shared contract or dependency that
+  the task does not cover.
+- Before finishing, reread the diff. Where changing or deleting existing code
+  would be simpler than what was added, do that instead.
+
+This freedom covers code only. Do not discard uncommitted work you did not
+make. The development database holds real recipes: run `bin/rails db:backup`
+before any reset or bulk edit.
+
 ## Documentation style
 
 Documentation describes what the system does now, for a reader who was not part

@@ -88,6 +88,49 @@ The client uses `VITE_API_URL` when set, and otherwise targets
 - Preserve the mobile-first responsive behavior and existing visual language
   when modifying the client.
 
+## Frontend coding practices
+
+### Structure
+
+- Give each component one job. Keep screens to data, state, and composition;
+  move complex behavior into hooks and pure logic into tested modules.
+- Share code when a second caller needs it, and move the first caller to it in
+  the same change. Avoid options that only one caller uses.
+- Derive values during render instead of storing them in state. Use effects only
+  to synchronize with something outside React.
+- Use semantic HTML: links navigate and buttons act. Do not nest interactive
+  elements.
+
+### Design system and layout
+
+- Read a library component's source before customizing it. Work with its API and
+  styles instead of overriding them from outside.
+- Use design tokens, and confirm that a utility class exists. Unknown Tailwind
+  classes fail silently.
+- Let content and layout determine sizes. Measure what must be known instead of
+  hard-coding it.
+- Make visual hierarchy match content hierarchy.
+
+### Behavior
+
+- Labels say exactly what a control does.
+- Show available data immediately and refresh it in the background.
+- Handle loading, empty, error, and long-content states in both languages, from
+  320px up. Touch targets are at least 44px.
+- Preserve focus, scroll position, and user input across navigation.
+- When rewriting a component, keep its existing behavior unless the task changes
+  it. Report anything removed.
+
+### Quality
+
+- Check the result against the request, not against your own implementation.
+- Test outcomes the user would notice. Text present in the DOM can still be
+  clipped or covered, so assert layout when layout is the risk.
+- Do not write a test or documentation that accepts a known defect.
+- When a label, role, or behavior changes, update every test that relies on it.
+- Keep each change focused, and state what was not verified, including layout
+  that was not checked visually.
+
 ## Testing practices
 
 - Test pure logic, such as parsing, formatting, sync rules, payload building,

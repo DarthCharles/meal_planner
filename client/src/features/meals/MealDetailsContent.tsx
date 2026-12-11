@@ -1,16 +1,22 @@
-import { Button } from "@darthcharles/greda";
+import type { MouseEventHandler } from "react";
 
-import type { Meal } from "@api/types";
+import { Button } from "@darthcharles/greda";
 
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { MealDetails } from "./MealDetails";
-import { useMeal } from "./queries";
+import { useMealPreview } from "./queries";
 
-export function MealDetailsContent({ id, onEdit }: { id: string; onEdit: (meal: Meal) => void }) {
+export function MealDetailsContent({
+  id,
+  onEdit,
+}: {
+  id: string;
+  onEdit: MouseEventHandler<HTMLButtonElement>;
+}) {
   const { t } = useI18n();
-  const { data: meal, isPending: loading, error, refetch, isFetching } = useMeal(id);
+  const { data: meal, isPending: loading, error, refetch, isFetching } = useMealPreview(id);
   return (
     <>
       {loading && (
@@ -28,7 +34,7 @@ export function MealDetailsContent({ id, onEdit }: { id: string; onEdit: (meal: 
           </Button>
         </div>
       )}
-      {meal && <MealDetails meal={meal} onEdit={() => onEdit(meal)} />}
+      {meal && <MealDetails meal={meal} onEdit={onEdit} />}
     </>
   );
 }

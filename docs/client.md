@@ -214,6 +214,7 @@ other than Chromium. Install the browser once with `npx playwright install chrom
 | `desktop-chromium` | 1280 × 900 | Every test |
 | `tablet-chromium` | 800 × 900 | Tests tagged `@responsive` |
 | `mobile-chromium` | 320 × 900 | Tests tagged `@responsive` |
+| `phone-chromium` | 390 × 844 | Tests tagged `@responsive` |
 
 Tests run in UTC with the `en-US` locale and a clock fixed at noon on
 2026-12-09, the Wednesday of the fixture menu's week.

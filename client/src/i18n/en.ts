@@ -245,6 +245,7 @@ export const en = {
       title: "Ingredients",
       category: "Category",
       choose_category: "Choose category",
+      choose_ingredient_category: "Choose category for %{name}",
       not_on_list: "Not on list",
       not_on_list_count: "Not on list · %{count}",
       uncategorized_count: "%{count} uncategorized",

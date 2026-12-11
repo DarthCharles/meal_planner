@@ -25,8 +25,8 @@ STORY: Typing filters by name ignoring case and accents, combined with the
 chip. As the list scrolls the panel collapses to a compact search bar.
 **Archived · N** switches the same list into archived mode, with a way back.
 The rail jumps to a letter's heading and shows only letters with results while
-searching or filtering. A row opens the recipe's page; Back restores scroll,
-search, and filter.
+searching or filtering. A row opens a recipe preview in a phone drawer or
+desktop dialog. Dismissing it preserves scroll, search, and filter.
 
 FIRST VIEWPORT: Header with "Meals", the count, and a primary **+ Add recipe**;
 the search panel; the Archived link when anything is archived; the first letter

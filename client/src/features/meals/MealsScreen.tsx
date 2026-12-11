@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent, useLayoutEffect, useRef, useState } from "react";
 
 import {
   Badge,
@@ -63,10 +63,14 @@ export function MealsScreen() {
   const [archived, setArchived] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [{ height: toolbarHeight, pinned: toolbarPinned }, setToolbarLayout] = useState({
+    height: 0,
+    pinned: false,
+  });
   const [activeGroupId, setActiveGroupId] = useState<string>();
   const listRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
-  const jump = useRef<{ id: string; scrollY: number }>();
+  const jump = useRef<{ id: string; scrollY: number; alignOnPin: boolean }>();
 
   const meals = archived ? archivedMeals : activeMeals;
   const loading = archived ? archivedLoading : activeLoading;
@@ -88,11 +92,21 @@ export function MealsScreen() {
   const currentLetter = letters.find((letter) => groupId(letter) === activeGroupId) ?? letters[0];
   const count = t("meals.screen.recipe_count", { count: filtered.length });
   const filterLabel = filter !== "all" ? mealTypeLabel(filter) : undefined;
-  const addRecipe = () => openEditor("/meals/new");
+  const addRecipe = ({ currentTarget }: MouseEvent<HTMLButtonElement>) =>
+    openEditor("/meals/new", currentTarget);
   const clearFilters = () => {
     setSearch("");
     setFilter("all");
   };
+
+  useLayoutEffect(() => {
+    const target = jump.current;
+    if (!toolbarPinned || !target?.alignOnPin || target.scrollY !== window.scrollY) return;
+    // A jump from the top can collapse the toolbar. Align it to the new visible edge.
+    document.getElementById(target.id)?.scrollIntoView({ block: "start" });
+    target.scrollY = window.scrollY;
+    target.alignOnPin = false;
+  }, [toolbarHeight, toolbarPinned]);
 
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -127,7 +141,7 @@ export function MealsScreen() {
       window.removeEventListener("scroll", syncActiveGroup);
       window.removeEventListener("resize", syncActiveGroup);
     };
-  }, [groupLetters, archived]);
+  }, [groupLetters, archived, toolbarHeight]);
 
   useLayoutEffect(() => {
     const rail = railRef.current;
@@ -141,8 +155,13 @@ export function MealsScreen() {
   }, [currentLetter]);
 
   return (
-    <section aria-labelledby="meals-title" className="min-w-0 pb-xl">
+    <section
+      aria-labelledby="meals-title"
+      className="min-w-0 pb-xl"
+      style={{ "--collection-toolbar-height": `${toolbarHeight}px` } as CSSProperties}
+    >
       <CollectionToolbar
+        onLayoutChange={setToolbarLayout}
         header={
           <CollectionHeader
             titleId="meals-title"
@@ -260,7 +279,10 @@ export function MealsScreen() {
               </CollectionGroup>
             ))}
           </div>
-          <div ref={railRef} className="sticky top-44 max-h-[calc(100dvh-11rem)] overflow-y-auto">
+          <div
+            ref={railRef}
+            className="sticky top-(--collection-toolbar-height) max-h-[calc(100dvh-var(--collection-toolbar-height))] overflow-y-auto"
+          >
             <IndexRail aria-label={t("meals.screen.letter_index")}>
               {rail.map((letter) => (
                 <IndexRailItem
@@ -275,7 +297,11 @@ export function MealsScreen() {
                     event.preventDefault();
                     heading.focus({ preventScroll: true });
                     heading.scrollIntoView({ block: "start" });
-                    jump.current = { id: heading.id, scrollY: window.scrollY };
+                    jump.current = {
+                      id: heading.id,
+                      scrollY: window.scrollY,
+                      alignOnPin: !toolbarPinned,
+                    };
                     setActiveGroupId(heading.id);
                   }}
                 >

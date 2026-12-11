@@ -1,3 +1,5 @@
+import type { MouseEventHandler } from "react";
+
 import { Button } from "@darthcharles/greda";
 
 export function CollectionEmpty({
@@ -7,7 +9,7 @@ export function CollectionEmpty({
 }: {
   title: string;
   description?: string;
-  action?: { label: string; run: () => void };
+  action?: { label: string; run: MouseEventHandler<HTMLButtonElement> };
 }) {
   return (
     <div className="border-t border-secondary py-lg">

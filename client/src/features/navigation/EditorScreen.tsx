@@ -13,7 +13,7 @@ import type { MergeWarning, RecipeWarning } from "../../types";
 import { IngredientForm } from "../ingredients/IngredientForm";
 import { MergeWarnings } from "../ingredients/MergeWarnings";
 import { MealDialogContent } from "../meals/MealDialogContent";
-import { useIngredients, useMeal } from "../meals/queries";
+import { useIngredients, useMealForEditing } from "../meals/queries";
 import { RecipeWarnings } from "../meals/RecipeWarnings";
 import { EditorDraftContext } from "./EditorDraftContext";
 import { routeId, useWorkspaceNavigation } from "./useWorkspaceNavigation";
@@ -37,8 +37,9 @@ export function EditorScreen({
   const { t } = useI18n();
   const { finishEditor } = useWorkspaceNavigation();
   const heading = useRef<HTMLHeadingElement>(null);
+  const section = new URLSearchParams(location.search).get("section");
   const focusHeadingOnMount = useRef(
-    kind !== "ingredient" || new URLSearchParams(location.search).get("section") !== "measurements",
+    kind !== "ingredient" || (section !== "measurements" && section !== "category"),
   );
   const drafts = useRef(new Set<string>());
   const registerDraft = useCallback((id: string, dirty: boolean) => {
@@ -91,7 +92,7 @@ export function EditorScreen({
     isPending: loadingMeal,
     error: mealError,
     refetch: retryMeal,
-  } = useMeal(recordId, { enabled: valid && !create && kind === "meal" });
+  } = useMealForEditing(recordId, valid && !create && kind === "meal");
   const {
     data: ingredients,
     isPending: loadingIngredients,
@@ -190,6 +191,7 @@ export function EditorScreen({
                 navigate(`/ingredients/${entry.id}/edit`, { replace: true, state: location.state });
               }}
               ingredient={create ? undefined : ingredient}
+              focusCategory={!create && section === "category"}
               close={finishEditor}
               onSaved={saved}
             />

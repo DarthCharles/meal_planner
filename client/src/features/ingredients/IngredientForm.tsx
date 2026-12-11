@@ -38,6 +38,7 @@ const NONE = "none";
 
 export function IngredientForm(props: {
   ingredient?: Ingredient;
+  focusCategory?: boolean;
   close: () => void;
   onSaved?: () => void;
   onCreated?: (ingredient: Ingredient) => void;
@@ -137,6 +138,7 @@ function TextField({
 
 function IngredientFormContent({
   ingredient,
+  focusCategory,
   close,
   onSaved = close,
   categories,
@@ -144,6 +146,7 @@ function IngredientFormContent({
   onMerged,
 }: {
   ingredient?: Ingredient;
+  focusCategory?: boolean;
   close: () => void;
   onSaved?: () => void;
   categories: ShoppingCategoryCatalog[];
@@ -166,9 +169,13 @@ function IngredientFormContent({
     handleSubmit,
     reset,
     setError,
+    setFocus,
     formState: { errors, isDirty },
   } = useForm<IngredientFormValues>({ defaultValues: ingredientFormValues(ingredient) });
   useEditorDraft(isDirty);
+  useEffect(() => {
+    if (focusCategory) setFocus("shopping_category");
+  }, [focusCategory, setFocus]);
   const buyBy = useWatch({ control, name: "buy_by" });
   const {
     mutate: saveIngredient,

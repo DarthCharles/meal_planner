@@ -60,8 +60,6 @@ export function AppHeaderMenu() {
 
     event.preventDefault();
     pendingAction.current = null;
-    // Restore the editor's return target before changing routes.
-    triggerRef.current?.focus();
     action();
   }
 
@@ -128,7 +126,7 @@ export function AppHeaderMenu() {
       <Button
         variant="ghost"
         className="min-h-11 w-full justify-start"
-        onClick={() => closeThen(openCreateMeal)}
+        onClick={() => closeThen(() => openCreateMeal(triggerRef.current))}
       >
         <Plus aria-hidden="true" />
         {t("app_header.add_meal_action")}

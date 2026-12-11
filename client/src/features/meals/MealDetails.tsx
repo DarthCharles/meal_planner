@@ -1,3 +1,5 @@
+import type { MouseEventHandler } from "react";
+
 import { Badge, Button } from "@darthcharles/greda";
 
 import type { Meal } from "@api/types";
@@ -7,7 +9,13 @@ import { mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 import { preferredDaysLabel } from "./preferredDays";
 import { formatRecipeAmount } from "./quantity";
 
-export function MealDetails({ meal, onEdit }: { meal: Meal; onEdit: () => void }) {
+export function MealDetails({
+  meal,
+  onEdit,
+}: {
+  meal: Meal;
+  onEdit: MouseEventHandler<HTMLButtonElement>;
+}) {
   const { t } = useI18n();
   return (
     <div className="grid min-w-0 gap-xl wrap-anywhere">
@@ -38,7 +46,7 @@ export function MealDetails({ meal, onEdit }: { meal: Meal; onEdit: () => void }
         </div>
       </div>
       <section aria-label={t("common.ingredients")}>
-        <h3 className="mt-0 mb-sm text-label font-bold">{t("common.ingredients")}</h3>
+        <h3 className="mt-0 mb-sm font-heading text-xl font-semibold">{t("common.ingredients")}</h3>
         {meal.ingredients.length ? (
           <ul className="m-0 grid list-none gap-sm p-0">
             {meal.ingredients.map((ingredient) => (

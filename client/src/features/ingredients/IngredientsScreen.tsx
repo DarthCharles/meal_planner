@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { type MouseEvent, useState } from "react";
 
 import {
   Badge,
+  Button,
   Select,
   SelectContent,
   SelectItem,
@@ -78,7 +79,8 @@ export function IngredientsScreen() {
   ];
   const filterDescription = formatList(filterLabels);
   const count = t("ingredients.screen.ingredient_count", { count: filtered.length });
-  const addIngredient = () => openEditor("/ingredients/new");
+  const addIngredient = ({ currentTarget }: MouseEvent<HTMLButtonElement>) =>
+    openEditor("/ingredients/new", currentTarget);
   const clearFilters = () => {
     setSearch("");
     setCategory("all");
@@ -99,7 +101,8 @@ export function IngredientsScreen() {
                   {filterDescription
                     ? t("collection.filtered_count", { count, filters: filterDescription })
                     : count}
-                  {!!uncategorized &&
+                  {category !== "uncategorized" &&
+                    !!uncategorized &&
                     ` · ${t("ingredients.screen.uncategorized_count", { count: uncategorized })}`}
                 </>
               )
@@ -124,14 +127,12 @@ export function IngredientsScreen() {
                     <Select value={category} onValueChange={setCategory}>
                       <SelectTrigger
                         aria-label={t("ingredients.screen.category")}
-                        className="min-h-11 min-w-0"
+                        className="h-auto min-h-11 w-fit max-w-full min-w-0 gap-xs [&>span]:line-clamp-none [&>span]:whitespace-normal [&>svg]:shrink-0"
                       >
-                        <span className="flex min-w-0 items-center gap-xs">
-                          <span className="text-caption text-muted-foreground">
-                            {t("ingredients.screen.category")}
-                          </span>
-                          <SelectValue />
+                        <span className="shrink-0 text-caption text-muted-foreground">
+                          {t("ingredients.screen.category")}
                         </span>
+                        <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">{t("collection.all")}</SelectItem>
@@ -222,14 +223,29 @@ export function IngredientsScreen() {
                       : t("ingredients.screen.unused")
                   }
                   link={previewLink({ ingredient: ingredient.id, name: ingredient.name })}
-                  marker={
+                  action={
                     code === "uncategorized" && (
-                      <Badge
-                        variant="secondary"
-                        className="bg-accent whitespace-normal text-accent-foreground"
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="h-auto min-h-11 min-w-11 max-w-[55%] px-0"
+                        aria-label={t("ingredients.screen.choose_ingredient_category", {
+                          name: ingredient.name,
+                        })}
+                        onClick={({ currentTarget }) =>
+                          openEditor(
+                            `/ingredients/${ingredient.id}/edit?section=category`,
+                            currentTarget,
+                          )
+                        }
                       >
-                        {t("ingredients.screen.choose_category")}
-                      </Badge>
+                        <Badge
+                          variant="secondary"
+                          className="bg-accent whitespace-normal text-accent-foreground"
+                        >
+                          {t("ingredients.screen.choose_category")}
+                        </Badge>
+                      </Button>
                     )
                   }
                 />

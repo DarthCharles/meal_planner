@@ -24,8 +24,9 @@ roles.
 
 STORY: Search, the Category select, and the **Unused** and **Not on list ·
 N** chips combine. The panel collapses to a compact bar on scroll. A row opens
-the ingredient's page; **Choose category** on an uncategorized row also opens
-that page. Back restores scroll, search, and filters.
+an ingredient preview in a phone drawer or desktop dialog. **Choose category**
+on an uncategorized row opens the ingredient editor. Closing the preview or
+cancelling the editor preserves scroll, search, and filters.
 
 FIRST VIEWPORT: Header with "Ingredients", "212 ingredients · 3 uncategorized",
 and a primary **+ Add ingredient**; the search panel with the control row;

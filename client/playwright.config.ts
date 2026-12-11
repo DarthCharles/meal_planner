@@ -27,6 +27,16 @@ export default defineConfig({
       },
     },
     {
+      name: "phone-chromium",
+      grep: /@responsive/,
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
       name: "tablet-chromium",
       grep: /@responsive/,
       use: {

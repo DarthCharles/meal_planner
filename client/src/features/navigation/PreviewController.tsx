@@ -78,8 +78,8 @@ export function PreviewController() {
       onDismiss: dismiss,
       returnFocus: opener.current,
       content: ({ close }) => {
-        const edit = (path: string) => {
-          openEditor(path);
+        const edit = (path: string, trigger: HTMLButtonElement) => {
+          openEditor(path, trigger);
           // Release the modal focus trap before the editor takes focus.
           close();
         };
@@ -106,20 +106,23 @@ export function PreviewController() {
                 {t("preview.back_to_meals")}
               </Button>
             )}
-            <MealDetailsContent id={mealId} onEdit={(entry) => edit(`/meals/${entry.id}/edit`)} />
+            <MealDetailsContent
+              id={mealId}
+              onEdit={({ currentTarget }) => edit(`/meals/${mealId}/edit`, currentTarget)}
+            />
           </>
         ) : menuId ? (
           <IngredientMenuMeals
             menuId={menuId}
             ingredientId={ingredientId!}
             focusMealId={focusMealId}
-            onEdit={() => edit(`/ingredients/${ingredientId}/edit`)}
+            onEdit={({ currentTarget }) => edit(`/ingredients/${ingredientId}/edit`, currentTarget)}
           />
         ) : (
           <IngredientUsage
             ingredientId={ingredientId!}
             focusMealId={focusMealId}
-            onEdit={() => edit(`/ingredients/${ingredientId}/edit`)}
+            onEdit={({ currentTarget }) => edit(`/ingredients/${ingredientId}/edit`, currentTarget)}
           />
         );
       },

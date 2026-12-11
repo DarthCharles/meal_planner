@@ -17,7 +17,7 @@ export function CollectionGroup({
     <ItemGroup
       id={id}
       tabIndex={id ? -1 : undefined}
-      className="scroll-mt-44 gap-0 focus-visible:outline-2 focus-visible:outline-ring"
+      className="scroll-mt-(--collection-toolbar-height) gap-0 focus-visible:outline-2 focus-visible:outline-ring"
     >
       <ItemGroupHeader
         title={<span className="font-bold">{title}</span>}

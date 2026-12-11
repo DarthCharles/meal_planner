@@ -194,7 +194,7 @@ export function IngredientManager({ units }: { units: UnitCatalog[] }) {
         </p>
       )}
       {fields.length > 0 && (
-        <ul className="m-0 min-w-0 list-none divide-y divide-border p-0">
+        <ul className="m-0 min-w-0 list-none divide-y p-0 *:border-primary">
           {fields.map((field, index) => (
             <IngredientRow
               key={field.id}
