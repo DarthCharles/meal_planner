@@ -39,16 +39,16 @@ export function IngredientUsage({
   const ingredient = ingredients?.find((entry) => entry.id === ingredientId);
   if (!ingredient) return <p role="alert">{t("editor.missing")}</p>;
   return (
-    <div>
-      <p className="mb-md text-sm text-muted-foreground">{t("ingredients.form.meals_using")}</p>
+    <div className="grid min-w-0 gap-lg wrap-anywhere">
+      <p className="m-0 text-body text-muted-foreground">{t("ingredients.form.meals_using")}</p>
       {ingredient.meals.length ? (
-        <ul ref={list} className="m-0 list-none p-0">
+        <ul ref={list} className="m-0 grid list-none gap-xs p-0">
           {ingredient.meals.map((meal) => (
             <li key={meal.id}>
               <Button
                 data-meal-id={meal.id}
                 variant="link"
-                className="h-auto min-h-11 max-w-full whitespace-normal break-words px-0 text-left"
+                className="h-auto min-h-11 max-w-full whitespace-normal px-0 text-left text-body"
                 onClick={() =>
                   preview({ ingredient: ingredientId, meal: meal.id, name: meal.name })
                 }
@@ -59,9 +59,9 @@ export function IngredientUsage({
           ))}
         </ul>
       ) : (
-        <p>{t("ingredients.form.unused_ingredient")}</p>
+        <p className="m-0 text-body">{t("ingredients.form.unused_ingredient")}</p>
       )}
-      <div className="mt-lg border-t border-border pt-sm">
+      <div className="border-t border-primary pt-md">
         <Button variant="link" className="min-h-11 px-0" onClick={onEdit}>
           {t("ingredients.form.edit_ingredient")}
         </Button>

@@ -25,7 +25,8 @@ export function DialogHost({
   onDismiss: () => void;
   onRestoreFocus: () => void;
 }) {
-  const { title, description, hideTitle, eyebrow, content, close, fullHeight, scrollBody } = dialog;
+  const { title, description, hideTitle, eyebrow, content, close, fullHeight, scrollBody, wide } =
+    dialog;
   const { t } = useI18n();
   const descriptionId = useId();
 
@@ -63,7 +64,7 @@ export function DialogHost({
         data-dialog-instance={dialog.id}
         // Greda 3.1.1 always inserts a close button in DialogContent. The wrapper
         // keeps our localized close and feature controls outside this selector.
-        className={`${isDrawer ? "gap-xs" : "overscroll-contain [&>button]:hidden"} ${scrollBody ? "flex flex-col overflow-y-hidden" : ""}`}
+        className={`${isDrawer ? "gap-xs" : "overscroll-contain [&>button]:hidden"} ${scrollBody ? "flex flex-col overflow-y-hidden" : ""} ${wide ? "[--dialog-width:48rem]" : ""} ${wide && isDrawer ? "px-md tablet:px-lg" : ""}`}
         style={fullHeightDrawer ? { height: "100dvh", maxHeight: "100dvh" } : undefined}
         onEscapeKeyDown={(event) => {
           if (blockedRef.current) event.preventDefault();

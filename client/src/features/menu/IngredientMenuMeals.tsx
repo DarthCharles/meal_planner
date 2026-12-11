@@ -57,15 +57,15 @@ export function IngredientMenuMeals({
     a.name.localeCompare(b.name, formatLocale()),
   );
   return (
-    <div>
-      <p className="mb-md text-sm text-muted-foreground">{t("shopping_list.menu_meals_help")}</p>
+    <div className="grid min-w-0 gap-lg wrap-anywhere">
+      <p className="m-0 text-body text-muted-foreground">{t("shopping_list.menu_meals_help")}</p>
       {meals.length ? (
-        <ul ref={list} className="m-0 list-none p-0">
+        <ul ref={list} className="m-0 grid list-none gap-xs p-0">
           {meals.map((meal) => (
             <li key={meal.id}>
               <Button
                 variant="link"
-                className="h-auto min-h-11 max-w-full flex-col items-start whitespace-normal break-words px-0 text-left"
+                className="h-auto min-h-11 max-w-full flex-col items-start whitespace-normal px-0 text-left text-body"
                 data-meal-id={meal.id}
                 aria-label={meal.name}
                 onClick={() =>
@@ -73,7 +73,7 @@ export function IngredientMenuMeals({
                 }
               >
                 {meal.name}
-                <span className="block text-xs text-muted-foreground">
+                <span className="block text-caption text-muted-foreground">
                   {menu.days
                     .filter((day) => day.slots.some((slot) => slot.meal.id === meal.id))
                     .map((day) => dayLabel(day.weekday))
@@ -84,7 +84,7 @@ export function IngredientMenuMeals({
           ))}
         </ul>
       ) : (
-        <>
+        <div className="grid justify-items-start gap-xs text-body">
           <p>{t("shopping_list.unused_in_menu")}</p>
           {ingredientExists === false && <p>{t("shopping_list.ingredient_removed")}</p>}
           {ingredientsError && (
@@ -95,10 +95,10 @@ export function IngredientMenuMeals({
               </Button>
             </>
           )}
-        </>
+        </div>
       )}
       {ingredientExists && (
-        <div className="mt-lg border-t border-border pt-sm">
+        <div className="border-t border-primary pt-md">
           <Button variant="link" className="min-h-11 px-0" onClick={onEdit}>
             {t("ingredients.form.edit_ingredient")}
           </Button>

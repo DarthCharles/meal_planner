@@ -73,6 +73,8 @@ export function PreviewController() {
     const focusMealId = previousMeal.current;
     openDialog({
       title: mealId ? name : () => t("shopping_list.menu_meals_title", { name }),
+      wide: true,
+      restoreScroll: true,
       onDismiss: dismiss,
       returnFocus: opener.current,
       content: ({ close }) => {

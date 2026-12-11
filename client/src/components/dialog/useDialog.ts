@@ -13,6 +13,7 @@ export type DialogOptions = {
   restoreScroll?: boolean;
   fullHeight?: boolean;
   scrollBody?: boolean;
+  wide?: boolean;
   content: (controls: {
     close: () => void;
     blockDismissal: (blocked: boolean) => void;
