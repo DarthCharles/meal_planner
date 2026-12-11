@@ -21,8 +21,8 @@ A recipe has:
 | Ingredients | Optional rows of ingredient, quantity, unit, and note |
 
 **My Meals** groups active recipes by their first letter and shows their meal
-times. Use the letter index to jump to a group, or combine name search and
-meal-time filters. Search ignores case and accents. **Archived** switches to
+times. Combine name search and meal-time filters to narrow the list.
+Search ignores case and accents. **Archived** switches to
 archived recipes when any exist.
 
 Select a recipe to open its preview in a phone drawer or desktop dialog.
@@ -77,7 +77,7 @@ the ingredient a warning names. **Done** leaves the editor.
 
 **My Ingredients** groups the catalog by shopping category, starting with
 **Uncategorized**. Each row shows its recipe count or **Unused**. Combine name
-search with a category, **Unused**, or **Not on list** to narrow the catalog.
+search with a shopping category and the **Unused** filter to narrow the catalog.
 Search ignores case and accents.
 
 Select an ingredient to preview the recipes using it. From the preview,

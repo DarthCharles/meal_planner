@@ -11,13 +11,7 @@ test("Meals files accented recipes by letter, combines filters, and keeps them o
   await navigateTo(page, "My meals");
 
   const library = page.getByRole("region", { name: "Your meal library" });
-  const index = page.getByRole("navigation", { name: "Recipes by letter" });
-  const letter = index.getByRole("link", { name: "O", exact: true });
-  await letter.focus();
-  await letter.press("Enter");
   const group = library.getByRole("group", { name: "O", exact: true });
-  await expect(group).toBeFocused();
-  await expect(letter).toHaveAttribute("aria-current", "location");
   const recipe = group.getByRole("link", { name: "Óatmeal", exact: true });
   await expect(recipe).toHaveAccessibleDescription("Breakfast");
 
@@ -25,7 +19,7 @@ test("Meals files accented recipes by letter, combines filters, and keeps them o
   await search.fill("oat");
   const breakfast = page.getByRole("radio", { name: "Breakfast" });
   await breakfast.click();
-  await expect(index.getByRole("link")).toHaveText(["O"]);
+  await expect(library.getByRole("listitem")).toHaveCount(1);
   await recipe.click();
   const preview = page.getByRole("dialog", { name: "Óatmeal", exact: true });
   await expect(preview).toBeVisible();
@@ -110,7 +104,7 @@ test("Meals browses the archive and returns to active recipes", async ({ page, a
   );
 });
 
-test("Ingredients combines category, usage, and shopping filters and keeps them on Back", async ({
+test("Ingredients combines category and usage filters and keeps them on Back", async ({
   page,
   api,
 }) => {
@@ -127,6 +121,7 @@ test("Ingredients combines category, usage, and shopping filters and keeps them 
       ...unused,
       id: `0193a1f2-0000-7000-8000-${String(5000 + i).padStart(12, "0")}`,
       name: `Seasoning with anise ${i}`,
+      omit_from_shopping_list: false,
     });
   }
   await page.goto("/");
@@ -141,9 +136,8 @@ test("Ingredients combines category, usage, and shopping filters and keeps them 
   await category.click();
   await page.getByRole("option", { name: "Uncategorized", exact: true }).click();
   const unusedFilter = page.getByRole("button", { name: "Unused", exact: true });
-  const omittedFilter = page.getByRole("button", { name: "Not on list · 25" });
+  await expect(page.getByRole("button", { name: /^Not on list/ })).toHaveCount(0);
   await unusedFilter.click();
-  await omittedFilter.click();
   const search = page.getByRole("searchbox", { name: "Search ingredients" });
   await search.fill("anise");
 
@@ -170,7 +164,6 @@ test("Ingredients combines category, usage, and shopping filters and keeps them 
   await filters.click();
   await expect(category).toContainText("Uncategorized");
   await expect(unusedFilter).toHaveAttribute("aria-pressed", "true");
-  await expect(omittedFilter).toHaveAttribute("aria-pressed", "true");
   await expect(search).toHaveValue("anise");
   await filters.click();
 
@@ -258,12 +251,10 @@ test(
     const secondBounds = (await second.boundingBox())!;
     expect(secondBounds.y).toBeGreaterThan(firstBounds.y);
     expect(secondBounds.x).toBeCloseTo(firstBounds.x, 0);
-    const index = page.getByRole("navigation", { name: "Recipes by letter" });
-    await expect(index.getByText("Z", { exact: true })).toBeInViewport();
-    await expect(index.getByRole("link", { name: "A", exact: true })).toHaveAttribute(
-      "aria-current",
-      "location",
-    );
+    const library = page.getByRole("region", { name: "Your meal library" });
+    await expect(page.getByRole("navigation", { name: "Recipes by letter" })).toHaveCount(0);
+    const toolbar = page.getByTestId("collection-toolbar");
+    expect((await library.boundingBox())!.width).toBeCloseTo((await toolbar.boundingBox())!.width);
 
     const row = page.getByRole("link", { name: longName, exact: true });
     await expect(row).toBeInViewport();
@@ -277,10 +268,6 @@ test(
       .toBe(0);
 
     await page.evaluate(() => window.scrollTo(0, 450));
-    await expect(index.getByRole("link", { name: "D", exact: true })).toHaveAttribute(
-      "aria-current",
-      "location",
-    );
     const filters = page.getByRole("button", { name: "Filters", exact: true });
     await expect(search).toBeInViewport();
     await expect(page.getByRole("button", { name: "Add recipe", exact: true })).toBeInViewport();
@@ -290,7 +277,7 @@ test(
     await filters.click();
 
     await expect(filters).toHaveAttribute("aria-expanded", "false");
-    const wrapper = (await page.getByTestId("collection-toolbar").boundingBox())!;
+    const wrapper = (await toolbar.boundingBox())!;
     const compact = (await page.getByTestId("compact-collection-toolbar").boundingBox())!;
     const exposedY = (compact.y + compact.height + wrapper.y + wrapper.height) / 2;
     const recipe = page.getByRole("link", { name: "Dinner recipe 22", exact: true });
@@ -383,6 +370,42 @@ test(
   },
 );
 
+test(
+  "Spanish add buttons fit on one line in both catalogs",
+  { tag: "@responsive" },
+  async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("comal.locale", "es"));
+
+    for (const path of ["/ingredients", "/meals"]) {
+      await page.goto(path);
+      const add = page
+        .getByTestId("collection-toolbar")
+        .getByRole("button", { name: "Agregar", exact: true });
+      await expect(add).toBeInViewport({ ratio: 1 });
+      const labelFits = await add.evaluate((button) => {
+        const label = Array.from(button.childNodes).find(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim() === "Agregar",
+        );
+        if (!label) return false;
+
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const [line, ...otherLines] = Array.from(range.getClientRects());
+        const bounds = button.getBoundingClientRect();
+        return (
+          !!line &&
+          otherLines.length === 0 &&
+          line.left >= bounds.left &&
+          line.right <= bounds.right &&
+          line.top >= bounds.top &&
+          line.bottom <= bounds.bottom
+        );
+      });
+      expect(labelFits, path).toBe(true);
+    }
+  },
+);
+
 for (const labels of [
   {
     locale: "en",
@@ -390,7 +413,6 @@ for (const labels of [
     all: "All",
     long: "Fruit & vegetables",
     unused: "Unused",
-    omitted: /^Not on list ·/,
     choose: "Choose category for Onion powder",
   },
   {
@@ -399,7 +421,6 @@ for (const labels of [
     all: "Todas",
     long: "Panadería y tortillas",
     unused: "Sin usar",
-    omitted: /^Fuera de la lista ·/,
     choose: "Elegir categoría para Onion powder",
   },
 ]) {
@@ -414,7 +435,6 @@ for (const labels of [
       await page.goto("/ingredients");
       const category = page.getByRole("combobox", { name: labels.category });
       const unused = page.getByRole("button", { name: labels.unused, exact: true });
-      const omitted = page.getByRole("button", { name: labels.omitted });
       const choose = page.getByRole("button", { name: labels.choose, exact: true });
       await expect(choose).toBeVisible();
       const marker = (await choose.boundingBox())!;
@@ -426,7 +446,7 @@ for (const labels of [
           await category.click();
           await page.getByRole("option", { name: option, exact: true }).click();
         }
-        const controls = [category, unused, omitted];
+        const controls = [category, unused];
         for (const control of controls) {
           await expect(control).toBeInViewport({ ratio: 1 });
         }
@@ -436,7 +456,6 @@ for (const labels of [
           [label, category],
           [value, category],
           [unused, unused],
-          [omitted, omitted],
         ]) {
           const bounds = (await control.boundingBox())!;
           const textFits = await text.evaluate((element, bounds) => {
@@ -472,56 +491,3 @@ for (const labels of [
     },
   );
 }
-
-test(
-  "letter jumps clear the expanded and collapsed toolbar",
-  { tag: "@responsive" },
-  async ({ page, api }) => {
-    const sample = mealNamed("Pasta");
-    for (let i = 0; i < 48; i++) {
-      api.meals.push({
-        ...sample,
-        id: `0193a1f2-0000-7000-8000-${String(6000 + i).padStart(12, "0")}`,
-        name: i < 24 ? `Dinner recipe ${i}` : `Zucchini recipe ${i}`,
-      });
-    }
-    await page.goto("/meals");
-    const index = page.getByRole("navigation", { name: "Recipes by letter" });
-    const filters = page.getByRole("button", { name: "Filters", exact: true });
-
-    async function jumpTo(letter: string, expanded: boolean) {
-      const link = index.getByRole("link", { name: letter, exact: true });
-      await expect(link).toBeVisible();
-      await link.click();
-      await expect(filters).toHaveAttribute("aria-expanded", String(expanded));
-      const group = page.getByRole("group", { name: letter, exact: true });
-      await expect(group).toBeFocused();
-      const heading = group.getByRole("heading");
-      await expect(heading).toBeInViewport({ ratio: 1 });
-      await expect
-        .poll(async () => {
-          const toolbar = page.getByTestId(
-            expanded ? "collection-toolbar" : "compact-collection-toolbar",
-          );
-          const visible = (await toolbar.boundingBox())!;
-          const toolbarBottom = visible.y + visible.height;
-          const { y } = (await group.boundingBox())!;
-          const headingTop = (await heading.boundingBox())!.y;
-          return {
-            aligned: Math.abs(y - toolbarBottom) < 1,
-            headingClearsToolbar: headingTop >= toolbarBottom,
-          };
-        })
-        .toEqual({ aligned: true, headingClearsToolbar: true });
-    }
-
-    await expect(page.getByRole("radio", { name: "Dinner", exact: true })).toBeVisible();
-    await jumpTo("O", false);
-    await jumpTo("L", false);
-    const scrollY = await page.evaluate(() => window.scrollY);
-    await filters.click();
-    await expect(filters).toHaveAttribute("aria-expanded", "true");
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
-    await jumpTo("O", true);
-  },
-);

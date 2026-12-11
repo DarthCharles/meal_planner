@@ -45,7 +45,6 @@ export function IngredientsScreen() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [unused, setUnused] = useState(false);
-  const [omitted, setOmitted] = useState(false);
   const query = searchableName(search.trim());
   const loading = loadingIngredients || loadingCategories;
   const error = ingredientsError ?? categoriesError;
@@ -54,7 +53,6 @@ export function IngredientsScreen() {
     (ingredient) =>
       (category === "all" || ingredient.shopping_category === category) &&
       (!unused || ingredient.meals.length === 0) &&
-      (!omitted || ingredient.omit_from_shopping_list) &&
       searchableName(ingredient.name).includes(query),
   );
   const categories = [...(categoryCatalog ?? [])].sort((left, right) => {
@@ -69,13 +67,10 @@ export function IngredientsScreen() {
     }))
     .filter(({ items }) => items.length);
   const uncategorized = groups.find(({ code }) => code === "uncategorized")?.items.length ?? 0;
-  const omittedCount =
-    ingredients?.filter((ingredient) => ingredient.omit_from_shopping_list).length ?? 0;
   const activeCategory = categories.find(({ code }) => code === category);
   const filterLabels = [
     ...(activeCategory ? [t(`reference.shopping_categories.${activeCategory.code}`)] : []),
     ...(unused ? [t("ingredients.screen.unused")] : []),
-    ...(omitted ? [t("ingredients.screen.not_on_list")] : []),
   ];
   const filterDescription = formatList(filterLabels);
   const count = t("ingredients.screen.ingredient_count", { count: filtered.length });
@@ -85,7 +80,6 @@ export function IngredientsScreen() {
     setSearch("");
     setCategory("all");
     setUnused(false);
-    setOmitted(false);
   };
 
   return (
@@ -150,14 +144,6 @@ export function IngredientsScreen() {
                       onPressedChange={setUnused}
                     >
                       {t("ingredients.screen.unused")}
-                    </Toggle>
-                    <Toggle
-                      variant="outline"
-                      size="sm"
-                      pressed={omitted}
-                      onPressedChange={setOmitted}
-                    >
-                      {t("ingredients.screen.not_on_list_count", { count: omittedCount })}
                     </Toggle>
                   </div>
                 ),

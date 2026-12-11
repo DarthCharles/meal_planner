@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { Button, Input } from "@darthcharles/greda";
 import { Search, SlidersHorizontal } from "@darthcharles/greda/icons";
@@ -8,10 +8,8 @@ import { useI18n } from "../i18n";
 export function CollectionToolbar({
   header,
   search,
-  onLayoutChange,
 }: {
   header: ReactNode;
-  onLayoutChange?: (layout: { height: number; pinned: boolean }) => void;
   search?: {
     label: string;
     placeholder: string;
@@ -22,8 +20,6 @@ export function CollectionToolbar({
 }) {
   const { t } = useI18n();
   const boundary = useRef<HTMLDivElement>(null);
-  const toolbar = useRef<HTMLDivElement>(null);
-  const searchBar = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -43,31 +39,11 @@ export function CollectionToolbar({
   }, []);
 
   const showFilters = !compact || expanded;
-  const hasSearch = !!search;
-  useLayoutEffect(() => {
-    const wrapper = toolbar.current;
-    if (!wrapper || !onLayoutChange) return;
-    const visibleEdge = showFilters ? wrapper : (searchBar.current ?? wrapper);
-
-    const measure = () => {
-      if (!wrapper.getClientRects().length) return;
-      onLayoutChange({
-        height: visibleEdge.getBoundingClientRect().bottom - wrapper.getBoundingClientRect().top,
-        pinned: compact,
-      });
-    };
-    measure();
-    const resize = new ResizeObserver(measure);
-    resize.observe(wrapper);
-    if (visibleEdge !== wrapper) resize.observe(visibleEdge);
-    return () => resize.disconnect();
-  }, [onLayoutChange, compact, showFilters, hasSearch]);
 
   return (
     <>
       <div ref={boundary} aria-hidden="true" className="h-px" />
       <div
-        ref={toolbar}
         data-testid="collection-toolbar"
         className={`pointer-events-none sticky top-0 z-10 pb-xs ${showFilters ? "bg-background" : ""}`}
       >
@@ -79,7 +55,6 @@ export function CollectionToolbar({
           >
             <div className="h-14">
               <div
-                ref={searchBar}
                 data-testid={showFilters ? undefined : "compact-collection-toolbar"}
                 className={
                   showFilters

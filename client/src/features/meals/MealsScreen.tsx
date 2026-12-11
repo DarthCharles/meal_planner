@@ -1,13 +1,6 @@
-import { type CSSProperties, type MouseEvent, useLayoutEffect, useRef, useState } from "react";
+import { type MouseEvent, useState } from "react";
 
-import {
-  Badge,
-  Button,
-  IndexRail,
-  IndexRailItem,
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@darthcharles/greda";
+import { Badge, Button, ToggleGroup, ToggleGroupItem } from "@darthcharles/greda";
 
 import type { Meal } from "@api/types";
 
@@ -25,7 +18,7 @@ import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 import { mealTypeCodes, mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 import { useArchivedMeals, useMeals } from "./queries";
 
-const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const recipeGroupOrder = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#".split("");
 
 function recipeGroups(meals: Meal[]) {
   const groups = new Map<string, Meal[]>();
@@ -37,10 +30,6 @@ function recipeGroups(meals: Meal[]) {
     groups.set(letter, group);
   }
   return groups;
-}
-
-function groupId(letter: string) {
-  return `recipes-${letter === "#" ? "other" : letter}`;
 }
 
 export function MealsScreen() {
@@ -63,14 +52,6 @@ export function MealsScreen() {
   const [archived, setArchived] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [{ height: toolbarHeight, pinned: toolbarPinned }, setToolbarLayout] = useState({
-    height: 0,
-    pinned: false,
-  });
-  const [activeGroupId, setActiveGroupId] = useState<string>();
-  const listRef = useRef<HTMLDivElement>(null);
-  const railRef = useRef<HTMLDivElement>(null);
-  const jump = useRef<{ id: string; scrollY: number; alignOnPin: boolean }>();
 
   const meals = archived ? archivedMeals : activeMeals;
   const loading = archived ? archivedLoading : activeLoading;
@@ -84,12 +65,7 @@ export function MealsScreen() {
       searchableName(meal.name).includes(query),
   );
   const groups = recipeGroups(filtered);
-  const orderedLetters = groups.has("#") ? [...alphabet, "#"] : alphabet;
-  const letters = orderedLetters.filter((letter) => groups.has(letter));
-  const isFiltered = !!query || filter !== "all";
-  const rail = isFiltered ? letters : orderedLetters;
-  const groupLetters = letters.join("");
-  const currentLetter = letters.find((letter) => groupId(letter) === activeGroupId) ?? letters[0];
+  const letters = recipeGroupOrder.filter((letter) => groups.has(letter));
   const count = t("meals.screen.recipe_count", { count: filtered.length });
   const filterLabel = filter !== "all" ? mealTypeLabel(filter) : undefined;
   const addRecipe = ({ currentTarget }: MouseEvent<HTMLButtonElement>) =>
@@ -99,69 +75,9 @@ export function MealsScreen() {
     setFilter("all");
   };
 
-  useLayoutEffect(() => {
-    const target = jump.current;
-    if (!toolbarPinned || !target?.alignOnPin || target.scrollY !== window.scrollY) return;
-    // A jump from the top can collapse the toolbar. Align it to the new visible edge.
-    document.getElementById(target.id)?.scrollIntoView({ block: "start" });
-    target.scrollY = window.scrollY;
-    target.alignOnPin = false;
-  }, [toolbarHeight, toolbarPinned]);
-
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-
-    const syncActiveGroup = () => {
-      const firstGroup = list.firstElementChild;
-      if (!firstGroup) return;
-      if (jump.current?.scrollY === window.scrollY && document.getElementById(jump.current.id)) {
-        setActiveGroupId(jump.current.id);
-        return;
-      }
-      jump.current = undefined;
-
-      // Use the same line that scrollIntoView uses for the letter jumps.
-      const readingLine = Number.parseFloat(getComputedStyle(firstGroup).scrollMarginTop) + 1;
-      let current = firstGroup;
-      for (const group of list.children) {
-        if (group.getBoundingClientRect().top > readingLine) break;
-        current = group;
-      }
-      setActiveGroupId(current.id);
-    };
-
-    syncActiveGroup();
-    const resize = new ResizeObserver(syncActiveGroup);
-    resize.observe(list);
-    window.addEventListener("scroll", syncActiveGroup, { passive: true });
-    window.addEventListener("resize", syncActiveGroup);
-    return () => {
-      resize.disconnect();
-      window.removeEventListener("scroll", syncActiveGroup);
-      window.removeEventListener("resize", syncActiveGroup);
-    };
-  }, [groupLetters, archived, toolbarHeight]);
-
-  useLayoutEffect(() => {
-    const rail = railRef.current;
-    const activeLink = rail?.querySelector('[aria-current="location"]');
-    if (!rail || !activeLink || rail.scrollHeight <= rail.clientHeight) return;
-    const railBounds = rail.getBoundingClientRect();
-    const linkBounds = activeLink.getBoundingClientRect();
-    if (linkBounds.top < railBounds.top) rail.scrollTop += linkBounds.top - railBounds.top;
-    if (linkBounds.bottom > railBounds.bottom)
-      rail.scrollTop += linkBounds.bottom - railBounds.bottom;
-  }, [currentLetter]);
-
   return (
-    <section
-      aria-labelledby="meals-title"
-      className="min-w-0 pb-xl"
-      style={{ "--collection-toolbar-height": `${toolbarHeight}px` } as CSSProperties}
-    >
+    <section aria-labelledby="meals-title" className="min-w-0 pb-xl">
       <CollectionToolbar
-        onLayoutChange={setToolbarLayout}
         header={
           <CollectionHeader
             titleId="meals-title"
@@ -251,65 +167,31 @@ export function MealsScreen() {
         />
       )}
       {!!letters.length && (
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2xs tablet:gap-xs">
-          <div
-            ref={listRef}
-            aria-label={t("meals.screen.meal_library")}
-            role="region"
-            className="grid min-w-0 gap-sm wide:gap-md"
-          >
-            {letters.map((letter) => (
-              <CollectionGroup key={letter} id={groupId(letter)} title={letter}>
-                {groups.get(letter)?.map((meal) => (
-                  <CollectionRow
-                    key={meal.id}
-                    name={meal.name}
-                    link={previewLink({ meal: meal.id, name: meal.name })}
-                    marker={meal.meal_types.map((type) => (
-                      <Badge
-                        key={type}
-                        variant="secondary"
-                        className={`whitespace-normal uppercase ${mealTypeColorClassName(type)}`}
-                      >
-                        {mealTypeLabel(type)}
-                      </Badge>
-                    ))}
-                  />
-                ))}
-              </CollectionGroup>
-            ))}
-          </div>
-          <div
-            ref={railRef}
-            className="sticky top-(--collection-toolbar-height) max-h-[calc(100dvh-var(--collection-toolbar-height))] overflow-y-auto"
-          >
-            <IndexRail aria-label={t("meals.screen.letter_index")}>
-              {rail.map((letter) => (
-                <IndexRailItem
-                  key={letter}
-                  href={`#${groupId(letter)}`}
-                  disabled={!groups.has(letter)}
-                  active={letter === currentLetter}
-                  onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                    const heading = document.getElementById(groupId(letter));
-                    if (!heading) return;
-                    event.preventDefault();
-                    heading.focus({ preventScroll: true });
-                    heading.scrollIntoView({ block: "start" });
-                    jump.current = {
-                      id: heading.id,
-                      scrollY: window.scrollY,
-                      alignOnPin: !toolbarPinned,
-                    };
-                    setActiveGroupId(heading.id);
-                  }}
-                >
-                  {letter}
-                </IndexRailItem>
+        <div
+          aria-label={t("meals.screen.meal_library")}
+          role="region"
+          className="grid min-w-0 gap-sm wide:gap-md"
+        >
+          {letters.map((letter) => (
+            <CollectionGroup key={letter} title={letter}>
+              {groups.get(letter)?.map((meal) => (
+                <CollectionRow
+                  key={meal.id}
+                  name={meal.name}
+                  link={previewLink({ meal: meal.id, name: meal.name })}
+                  marker={meal.meal_types.map((type) => (
+                    <Badge
+                      key={type}
+                      variant="secondary"
+                      className={`whitespace-normal uppercase ${mealTypeColorClassName(type)}`}
+                    >
+                      {mealTypeLabel(type)}
+                    </Badge>
+                  ))}
+                />
               ))}
-            </IndexRail>
-          </div>
+            </CollectionGroup>
+          ))}
         </div>
       )}
     </section>

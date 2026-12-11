@@ -3,22 +3,16 @@ import type { ReactNode } from "react";
 import { ItemGroup, ItemGroupHeader } from "@darthcharles/greda";
 
 export function CollectionGroup({
-  id,
   title,
   count,
   children,
 }: {
-  id?: string;
   title: string;
   count?: number;
   children: ReactNode;
 }) {
   return (
-    <ItemGroup
-      id={id}
-      tabIndex={id ? -1 : undefined}
-      className="scroll-mt-(--collection-toolbar-height) gap-0 focus-visible:outline-2 focus-visible:outline-ring"
-    >
+    <ItemGroup className="gap-0">
       <ItemGroupHeader
         title={<span className="font-bold">{title}</span>}
         count={count}

@@ -17,7 +17,7 @@ export function CollectionHeader({
   onAdd: MouseEventHandler<HTMLButtonElement>;
 }) {
   return (
-    <header className="flex min-w-0 items-end justify-between gap-sm pt-2xs pb-sm tablet:gap-lg">
+    <header className="flex min-w-0 items-start justify-between gap-sm pt-2xs pb-sm tablet:gap-lg">
       <div className="min-w-0">
         <h2 id={titleId} className="m-0 text-title wrap-anywhere">
           {title}
