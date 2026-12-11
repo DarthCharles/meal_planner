@@ -78,7 +78,7 @@ The client uses `VITE_API_URL` when set, and otherwise targets
   Keep illustration colors inside SVGs; discuss any additional UI colors with
   the user before adding them.
 - Delegate shared Greda component bugs and reusable component requests to the
-  user-level `greda_maintainer` agent, whose source repository is `../greda`
+  user-level `greda-maintainer` agent, whose source repository is `../greda`
   relative to the Meal Planner repository root. Investigate the library before
   adding consumer overrides for its behavior. Give the agent reproduction
   details, installed package version, acceptance criteria, and explicit ownership
