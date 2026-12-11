@@ -132,12 +132,16 @@ test("Ingredients combines category and usage filters and keeps them on Back", a
   await expect(
     catalog.getByRole("link", { name: "Onion", exact: true }),
   ).toHaveAccessibleDescription("2 recipes");
+  const unusedFilter = page.getByRole("button", { name: "Unused · 28", exact: true });
+  await expect(page.getByRole("button", { name: /^Not on list/ })).toHaveCount(0);
+  await unusedFilter.click();
+  const unusedHeading = page.getByRole("heading", { name: "Unused", exact: true });
+  await expect(unusedHeading).toBeVisible();
+  await expect(catalog.getByRole("link", { name: "Onion", exact: true })).toHaveCount(0);
+
   const category = page.getByRole("combobox", { name: "Category" });
   await category.click();
   await page.getByRole("option", { name: "Uncategorized", exact: true }).click();
-  const unusedFilter = page.getByRole("button", { name: "Unused", exact: true });
-  await expect(page.getByRole("button", { name: /^Not on list/ })).toHaveCount(0);
-  await unusedFilter.click();
   const search = page.getByRole("searchbox", { name: "Search ingredients" });
   await search.fill("anise");
 
@@ -163,7 +167,7 @@ test("Ingredients combines category and usage filters and keeps them on Back", a
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollY);
   await filters.click();
   await expect(category).toContainText("Uncategorized");
-  await expect(unusedFilter).toHaveAttribute("aria-pressed", "true");
+  await expect(unusedHeading).toBeVisible();
   await expect(search).toHaveValue("anise");
   await filters.click();
 
@@ -172,6 +176,11 @@ test("Ingredients combines category and usage filters and keeps them on Back", a
   await expect(preview).toBeVisible();
   await preview.getByRole("button", { name: "Close", exact: true }).click();
   await expect(row).toBeFocused();
+
+  await page.getByRole("button", { name: "Back to ingredients", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Ingredients", exact: true })).toBeVisible();
+  await expect(search).toHaveValue("anise");
+  await expect(unusedFilter).toBeVisible();
 });
 
 test("returns from a recipe preview to the ingredient and then to the catalog", async ({
@@ -211,7 +220,7 @@ test("Meals shows loading, retries a failure, and offers a first recipe for an e
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(page.getByRole("heading", { name: "No recipes yet" })).toBeVisible();
   await expect(page.getByRole("searchbox")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add recipe", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add", exact: true }).first()).toBeVisible();
 });
 
 test("Ingredients gives a Spanish first-ingredient invitation when the catalog is empty", async ({
@@ -270,7 +279,7 @@ test(
     await page.evaluate(() => window.scrollTo(0, 450));
     const filters = page.getByRole("button", { name: "Filters", exact: true });
     await expect(search).toBeInViewport();
-    await expect(page.getByRole("button", { name: "Add recipe", exact: true })).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Add", exact: true })).toBeInViewport();
     await expect(filters).toHaveAttribute("aria-expanded", "false");
     await filters.click();
     await expect(dinner).toBeInViewport();
@@ -292,6 +301,7 @@ test(
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollY);
 
     await page.goto("/ingredients");
+    await expect(page.getByRole("button", { name: "Add", exact: true })).toBeInViewport();
     const category = page.getByRole("combobox", { name: "Category" });
     await expect(category).toBeInViewport();
     expect((await category.boundingBox())!.y).toBeGreaterThan(
@@ -412,7 +422,7 @@ for (const labels of [
     category: "Category",
     all: "All",
     long: "Fruit & vegetables",
-    unused: "Unused",
+    unused: /^Unused · \d+$/,
     choose: "Choose category for Onion powder",
   },
   {
@@ -420,7 +430,7 @@ for (const labels of [
     category: "Categoría",
     all: "Todas",
     long: "Panadería y tortillas",
-    unused: "Sin usar",
+    unused: /^Sin usar · \d+$/,
     choose: "Elegir categoría para Onion powder",
   },
 ]) {
@@ -434,7 +444,7 @@ for (const labels of [
       );
       await page.goto("/ingredients");
       const category = page.getByRole("combobox", { name: labels.category });
-      const unused = page.getByRole("button", { name: labels.unused, exact: true });
+      const unused = page.getByRole("button", { name: labels.unused });
       const choose = page.getByRole("button", { name: labels.choose, exact: true });
       await expect(choose).toBeVisible();
       const marker = (await choose.boundingBox())!;
@@ -473,20 +483,10 @@ for (const labels of [
           expect(textFits, `visible text in ${await text.textContent()}`).toBe(true);
         }
 
-        const boxes = await Promise.all(controls.map((control) => control.boundingBox()));
-        for (const [index, first] of boxes.entries()) {
-          for (const second of boxes.slice(index + 1)) {
-            const sideBySide = first!.x + first!.width <= second!.x;
-            const wrapped = first!.y + first!.height <= second!.y;
-            expect(sideBySide || wrapped).toBe(true);
-          }
-        }
-        if (labels.locale === "en" && option === labels.all && page.viewportSize()!.width >= 390) {
-          const [trigger, ...chips] = boxes;
-          for (const chip of chips) {
-            expect(chip!.y + chip!.height / 2).toBeCloseTo(trigger!.y + trigger!.height / 2);
-          }
-        }
+        const categoryBox = (await category.boundingBox())!;
+        const unusedBox = (await unused.boundingBox())!;
+        expect(categoryBox.y + categoryBox.height).toBeLessThanOrEqual(unusedBox.y);
+        expect(unusedBox.height).toBeGreaterThanOrEqual(44);
       }
     },
   );

@@ -29,7 +29,7 @@ Select a recipe to open its preview in a phone drawer or desktop dialog.
 Choose **Edit meal** to load the current recipe into the editor. If the
 recipe cannot load, use **Try again**. Closing the preview returns to the same
 search, filters, and scroll position.
-**Add recipe**, or **Add a meal** in the header's **Menu**, opens the editor
+**Add**, or **Add a meal** in the header's **Menu**, opens the editor
 for a new recipe.
 
 Editing a recipe changes it wherever it is used, including in past menus.
@@ -76,8 +76,11 @@ the ingredient a warning names. **Done** leaves the editor.
 ## Ingredients
 
 **My Ingredients** groups the catalog by shopping category, starting with
-**Uncategorized**. Each row shows its recipe count or **Unused**. Combine name
-search with a shopping category and the **Unused** filter to narrow the catalog.
+**Uncategorized**. Each row shows its recipe count or **Unused**. Use name search
+and shopping category to narrow the catalog. **Unused** appears below the filters
+when any ingredients have no recipes and shows their total count. Select it to
+browse those ingredients, or select **Back to ingredients** to return to the full
+catalog. Both views use the same search and category filters.
 Search ignores case and accents.
 
 Select an ingredient to preview the recipes using it. From the preview,
@@ -85,7 +88,7 @@ choose **Edit ingredient** to change its category or other fields.
 **Choose category** on an uncategorized row opens the editor with focus on
 **Shopping category**.
 Closing the preview or cancelling the edit returns to the same search,
-filters, and scroll position. **Add ingredient** opens the editor for a new
+filters, and scroll position. **Add** opens the editor for a new
 ingredient and keeps it open after the first save.
 
 | Field | Meaning |

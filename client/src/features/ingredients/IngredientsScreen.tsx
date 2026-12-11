@@ -8,7 +8,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Toggle,
 } from "@darthcharles/greda";
 
 import { CollectionEmpty } from "../../components/CollectionEmpty";
@@ -19,7 +18,7 @@ import { CollectionRow } from "../../components/CollectionRow";
 import { CollectionRowsSkeleton } from "../../components/CollectionRowsSkeleton";
 import { searchableName } from "../../components/collectionSearch";
 import { CollectionToolbar } from "../../components/CollectionToolbar";
-import { formatList, useI18n } from "../../i18n";
+import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { useIngredients } from "../meals/queries";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
@@ -49,10 +48,12 @@ export function IngredientsScreen() {
   const loading = loadingIngredients || loadingCategories;
   const error = ingredientsError ?? categoriesError;
   const ready = !!ingredients && !!categoryCatalog;
-  const filtered = (ingredients ?? []).filter(
+  const unusedIngredients = ingredients?.filter((ingredient) => ingredient.meals.length === 0);
+  const unusedCount = unusedIngredients?.length ?? 0;
+  const catalog = unused ? unusedIngredients : ingredients;
+  const filtered = (catalog ?? []).filter(
     (ingredient) =>
       (category === "all" || ingredient.shopping_category === category) &&
-      (!unused || ingredient.meals.length === 0) &&
       searchableName(ingredient.name).includes(query),
   );
   const categories = [...(categoryCatalog ?? [])].sort((left, right) => {
@@ -68,18 +69,15 @@ export function IngredientsScreen() {
     .filter(({ items }) => items.length);
   const uncategorized = groups.find(({ code }) => code === "uncategorized")?.items.length ?? 0;
   const activeCategory = categories.find(({ code }) => code === category);
-  const filterLabels = [
-    ...(activeCategory ? [t(`reference.shopping_categories.${activeCategory.code}`)] : []),
-    ...(unused ? [t("ingredients.screen.unused")] : []),
-  ];
-  const filterDescription = formatList(filterLabels);
+  const filterDescription = activeCategory
+    ? t(`reference.shopping_categories.${activeCategory.code}`)
+    : undefined;
   const count = t("ingredients.screen.ingredient_count", { count: filtered.length });
   const addIngredient = ({ currentTarget }: MouseEvent<HTMLButtonElement>) =>
     openEditor("/ingredients/new", currentTarget);
   const clearFilters = () => {
     setSearch("");
     setCategory("all");
-    setUnused(false);
   };
 
   return (
@@ -88,7 +86,7 @@ export function IngredientsScreen() {
         header={
           <CollectionHeader
             titleId="ingredients-title"
-            title={t("ingredients.screen.title")}
+            title={t(unused ? "ingredients.screen.unused" : "ingredients.screen.title")}
             count={
               ready && (
                 <>
@@ -106,51 +104,55 @@ export function IngredientsScreen() {
           />
         }
         search={
-          ready && !!ingredients?.length
+          ready && !!catalog?.length
             ? {
                 label: t("ingredients.screen.search_ingredients"),
                 placeholder: t("collection.search_count", {
                   entries: t("ingredients.screen.ingredient_count", {
-                    count: ingredients.length,
+                    count: catalog.length,
                   }),
                 }),
                 value: search,
                 onChange: setSearch,
                 filters: (
-                  <div className="flex flex-wrap items-center gap-x-xs gap-y-md">
-                    <Select value={category} onValueChange={setCategory}>
-                      <SelectTrigger
-                        aria-label={t("ingredients.screen.category")}
-                        className="h-auto min-h-11 w-fit max-w-full min-w-0 gap-xs [&>span]:line-clamp-none [&>span]:whitespace-normal [&>svg]:shrink-0"
-                      >
-                        <span className="shrink-0 text-caption text-muted-foreground">
-                          {t("ingredients.screen.category")}
-                        </span>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">{t("collection.all")}</SelectItem>
-                        {categories.map(({ code }) => (
-                          <SelectItem key={code} value={code}>
-                            {t(`reference.shopping_categories.${code}`)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Toggle
-                      variant="outline"
-                      size="sm"
-                      pressed={unused}
-                      onPressedChange={setUnused}
+                  <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger
+                      aria-label={t("ingredients.screen.category")}
+                      className="h-auto min-h-11 w-fit max-w-full min-w-0 gap-xs [&>span]:line-clamp-none [&>span]:whitespace-normal [&>svg]:shrink-0"
                     >
-                      {t("ingredients.screen.unused")}
-                    </Toggle>
-                  </div>
+                      <span className="shrink-0 text-caption text-muted-foreground">
+                        {t("ingredients.screen.category")}
+                      </span>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">{t("collection.all")}</SelectItem>
+                      {categories.map(({ code }) => (
+                        <SelectItem key={code} value={code}>
+                          {t(`reference.shopping_categories.${code}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 ),
               }
             : undefined
         }
       />
+      {(unused || unusedCount > 0) && (
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="link"
+            className="min-h-11 px-0"
+            onClick={() => setUnused(!unused)}
+          >
+            {unused
+              ? t("ingredients.screen.back_to_ingredients")
+              : t("ingredients.screen.unused_count", { count: unusedCount })}
+          </Button>
+        </div>
+      )}
       {error && (
         <CollectionError
           message={`${t("ingredients.screen.load_error")} ${errorMessage(error)}`}
@@ -165,14 +167,22 @@ export function IngredientsScreen() {
       {loading && !error && (
         <CollectionRowsSkeleton label={t("ingredients.screen.loading_ingredients_label")} />
       )}
-      {ready && !ingredients?.length && (
+      {ready && !catalog?.length && (
         <CollectionEmpty
-          title={t("ingredients.screen.no_ingredients")}
-          description={t("ingredients.screen.first_ingredient")}
-          action={{ label: t("ingredients.screen.add_ingredient"), run: addIngredient }}
+          title={t(
+            unused
+              ? "ingredients.screen.no_unused_ingredients"
+              : "ingredients.screen.no_ingredients",
+          )}
+          description={unused ? undefined : t("ingredients.screen.first_ingredient")}
+          action={
+            unused
+              ? undefined
+              : { label: t("ingredients.screen.add_ingredient"), run: addIngredient }
+          }
         />
       )}
-      {ready && !!ingredients?.length && !groups.length && (
+      {ready && !!catalog?.length && !groups.length && (
         <CollectionEmpty
           title={
             search.trim()

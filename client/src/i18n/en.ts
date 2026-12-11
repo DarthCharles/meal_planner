@@ -241,7 +241,7 @@ export const en = {
       blocked_meals: "Recipes affected: %{meals}.",
     },
     screen: {
-      add_ingredient: "Add ingredient",
+      add_ingredient: "Add",
       title: "Ingredients",
       category: "Category",
       choose_category: "Choose category",
@@ -250,6 +250,9 @@ export const en = {
       ingredient_count: { one: "%{count} ingredient", other: "%{count} ingredients" },
       recipe_count: { one: "%{count} recipe", other: "%{count} recipes" },
       unused: "Unused",
+      unused_count: "Unused · %{count}",
+      back_to_ingredients: "Back to ingredients",
+      no_unused_ingredients: "No unused ingredients",
       search_ingredients: "Search ingredients",
       ingredient_catalog: "Ingredient catalog",
       no_ingredients_found: "No ingredients found",
@@ -342,7 +345,7 @@ export const en = {
     screen: {
       meal_library: "Your meal library",
       title: "Meals",
-      add_recipe: "Add recipe",
+      add_recipe: "Add",
       search_recipes: "Search recipes",
       recipe_count: { one: "%{count} recipe", other: "%{count} recipes" },
       archived_title: "Archived recipes",
