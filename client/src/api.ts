@@ -115,6 +115,7 @@ export const api = {
     request<ShoppingCategoryCatalog[]>("/shopping_categories", { signal }),
 
   getMeals: (signal?: AbortSignal) => request<Meal[]>("/meals", { signal }),
+  getArchivedMeals: (signal?: AbortSignal) => request<Meal[]>("/meals?archived=true", { signal }),
   getMeal: (id: string, signal?: AbortSignal) => request<Meal>(`/meals/${id}`, { signal }),
   createMeal: (meal: MealPayload) =>
     requestWithWarnings<Meal, RecipeWarning>("/meals", json("POST", meal)),

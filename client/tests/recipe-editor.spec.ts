@@ -45,7 +45,7 @@ test("creates a recipe with a catalog ingredient and a new one", async ({ page, 
   await addRow(editor, page, { name: "Epazote", quantity: "2", unit: "g", note: "fresh" });
   await editor.getByRole("button", { name: "Save meal", exact: true }).click();
   await expect(page).toHaveURL("/meals");
-  await expect(page.getByRole("button", { name: "Tacos de papa", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tacos de papa", exact: true })).toBeVisible();
   expect(api.calls("POST", "/meals").map((request) => request.body)).toEqual([
     {
       name: "Tacos de papa",

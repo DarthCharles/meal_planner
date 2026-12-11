@@ -1,33 +1,41 @@
+import type { ReactNode } from "react";
+
 import { Button } from "@darthcharles/greda";
+import { Plus } from "@darthcharles/greda/icons";
 
 export function CollectionHeader({
   titleId,
   title,
+  count,
   actionLabel,
-  actionVariant = "secondary",
   onAdd,
 }: {
   titleId: string;
   title: string;
+  count?: ReactNode;
   actionLabel: string;
-  actionVariant?: "default" | "secondary";
   onAdd: () => void;
 }) {
   return (
-    <div className="mb-lg flex min-w-0 flex-col gap-md tablet:flex-row tablet:items-start tablet:justify-between tablet:gap-lg">
-      <h2
-        id={titleId}
-        className="m-0 min-w-0 break-words font-heading text-[32px] leading-tight font-semibold tracking-[-.04em]"
-      >
-        {title}
-      </h2>
+    <header className="flex min-w-0 items-end justify-between gap-sm pt-2xs pb-sm tablet:gap-lg">
+      <div className="min-w-0">
+        <h2 id={titleId} className="m-0 text-title wrap-anywhere">
+          {title}
+        </h2>
+        {count && (
+          <p role="status" className="mt-2xs mb-0 text-caption text-muted-foreground">
+            {count}
+          </p>
+        )}
+      </div>
       <Button
-        className="min-h-11 max-w-full self-start whitespace-normal tablet:shrink-0"
-        variant={actionVariant}
+        type="button"
+        className="h-auto min-h-11 max-w-[50%] whitespace-normal"
         onClick={onAdd}
       >
+        <Plus aria-hidden="true" className="size-4 shrink-0" />
         {actionLabel}
       </Button>
-    </div>
+    </header>
   );
 }

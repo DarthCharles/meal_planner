@@ -1,17 +1,20 @@
 import { Skeleton } from "@darthcharles/greda";
 
-export function CollectionRowsSkeleton() {
+export function CollectionRowsSkeleton({ label }: { label: string }) {
   return (
-    <>
-      <Skeleton className="mb-sm h-4 w-28 rounded" />
-      <div className="divide-y divide-border rounded-xl border border-border bg-card">
-        {[0, 1, 2, 3, 4, 5].map((item) => (
-          <div key={item} className="grid gap-2xs px-sm py-sm">
-            <Skeleton className="h-6 w-40 max-w-full rounded" />
-            <Skeleton className="h-4 w-24 max-w-full rounded" />
+    <div role="status" aria-label={label} className="grid gap-md">
+      <div aria-hidden="true" className="grid gap-xs rounded-md bg-secondary p-xs">
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-11 w-4/5" />
+      </div>
+      <div aria-hidden="true" className="rounded-md border border-secondary bg-card">
+        <Skeleton className="m-sm h-5 w-1/4" />
+        {[1, 2, 3, 4].map((row) => (
+          <div key={row} className="border-t border-secondary p-sm">
+            <Skeleton className="h-5 w-2/3" />
           </div>
         ))}
       </div>
-    </>
+    </div>
   );
 }

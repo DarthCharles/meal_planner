@@ -14,17 +14,22 @@ A recipe has:
 | --- | --- |
 | Name | Required and unique |
 | Instructions | Optional |
-| Recipe URL | Optional link, opened from the recipe preview with **Open recipe** |
+| Recipe URL | Optional link, opened with **Open recipe** |
 | Servings | Required, from 1 to 100. How many people the ingredient quantities serve. |
 | Meal times | At least one. The planner only puts a recipe in slots of these meal times. |
 | Preferred days | Optional. A toggle for each day and **Clear all**; no days or all seven means any day. |
 | Ingredients | Optional rows of ingredient, quantity, unit, and note |
 
-**My Meals** lists every recipe with its meal times. Search by name and filter by
-meal time. Select a recipe to preview it, and choose **Edit meal** in the
-preview to change it. **+ Add meal**, or **Add a meal** in the header's **Menu**,
-creates one. The preview of an archived recipe, opened from a menu that still
-has it, says that it is archived.
+**My Meals** groups active recipes by their first letter and shows their meal
+times. Use the letter index to jump to a group, or combine name search and
+meal-time filters. Search ignores case and accents. **Archived** switches to
+archived recipes when any exist.
+
+Select a recipe to open its preview in a phone drawer or desktop dialog.
+Choose **Edit meal** to change it. Closing the preview returns to the same
+search, filters, and scroll position.
+**Add recipe**, or **Add a meal** in the header's **Menu**, opens the editor
+for a new recipe.
 
 Editing a recipe changes it wherever it is used, including in past menus.
 
@@ -69,10 +74,16 @@ the ingredient a warning names. **Done** leaves the editor.
 
 ## Ingredients
 
-**My Ingredients** lists the catalog with how many recipes use each ingredient,
-or **Unused**. Search by name. Select an ingredient to see the recipes that use
-it, and choose **Edit ingredient** to change it. **+ Add ingredient** creates one
-and keeps its editor open after the first save.
+**My Ingredients** groups the catalog by shopping category, starting with
+**Uncategorized**. Each row shows its recipe count or **Unused**. Combine name
+search with a category, **Unused**, or **Not on list** to narrow the catalog.
+Search ignores case and accents.
+
+Select an ingredient to preview the recipes using it. **Choose category**
+on an uncategorized row opens the same preview. Choose **Edit ingredient**
+to change its category or other fields. Closing the preview returns to the
+same search, filters, and scroll position. **Add ingredient** opens the
+editor for a new ingredient and keeps it open after the first save.
 
 | Field | Meaning |
 | --- | --- |

@@ -53,7 +53,7 @@ export function useWorkspaceNavigation() {
         replace: true,
       });
   }, [location, navigate]);
-  const preview = useCallback(
+  const previewLink = useCallback(
     (values: { ingredient?: string; meal?: string; name?: string }) => {
       const params = new URLSearchParams(location.search);
       for (const key of ["ingredient", "meal", "previewName"]) params.delete(key);
@@ -63,15 +63,20 @@ export function useWorkspaceNavigation() {
         params.set("ingredientName", values.name);
       if (values.meal) params.set("meal", values.meal);
       if (values.name) params.set("previewName", values.name);
-      navigate(
-        { pathname: location.pathname, search: params.toString() },
-        {
-          state: { ...location.state, previewParent: location.key },
-          preventScrollReset: true,
-        },
-      );
+      return {
+        to: { pathname: location.pathname, search: params.toString() },
+        state: { ...location.state, previewParent: location.key },
+        preventScrollReset: true,
+      };
     },
-    [location, navigate],
+    [location],
   );
-  return { openEditor, finishEditor, preview };
+  const preview = useCallback(
+    (values: Parameters<typeof previewLink>[0]) => {
+      const { to, state, preventScrollReset } = previewLink(values);
+      navigate(to, { state, preventScrollReset });
+    },
+    [navigate, previewLink],
+  );
+  return { openEditor, finishEditor, preview, previewLink };
 }

@@ -1,45 +1,57 @@
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
-import { Button } from "@darthcharles/greda";
-import { ChevronRight } from "@darthcharles/greda/icons";
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@darthcharles/greda";
+import { Link, type LinkProps } from "react-router";
 
 export function CollectionRow({
   name,
   description,
-  onOpen,
+  marker,
+  link,
 }: {
   name: string;
   description?: string;
-  onOpen: () => void;
+  marker?: ReactNode;
+  link: Pick<LinkProps, "to" | "state" | "preventScrollReset">;
 }) {
   const nameId = useId();
   const descriptionId = useId();
+  const markerId = useId();
+  const describedBy = [description && descriptionId, marker && markerId].filter(Boolean).join(" ");
 
   return (
-    <li className="border-t border-border bg-card first:rounded-t-xl first:border-t-0 last:rounded-b-xl">
-      <Button
-        type="button"
-        variant="ghost"
-        aria-labelledby={nameId}
-        aria-describedby={description ? descriptionId : undefined}
-        className="flex h-auto min-h-11 w-full min-w-0 items-center justify-between gap-sm rounded-[inherit] px-sm py-sm text-left whitespace-normal"
-        onClick={onOpen}
+    <li className="border-t border-secondary">
+      <Item
+        asChild
+        size="sm"
+        className="min-h-13 w-full min-w-0 flex-wrap gap-xs rounded-none px-0 py-xs text-left tablet:flex-nowrap"
       >
-        <span className="grid min-w-0 gap-2xs">
-          <span id={nameId} className="text-body font-medium wrap-anywhere">
-            {name}
-          </span>
-          {description && (
-            <span
-              id={descriptionId}
-              className="text-caption font-normal wrap-anywhere text-muted-foreground"
-            >
-              {description}
-            </span>
+        <Link
+          {...link}
+          aria-haspopup="dialog"
+          aria-labelledby={nameId}
+          aria-describedby={describedBy || undefined}
+        >
+          <ItemContent className="min-w-0 basis-[8ch] tablet:basis-0">
+            <ItemTitle id={nameId} className="block text-body font-medium wrap-anywhere">
+              {name}
+            </ItemTitle>
+            {description && (
+              <ItemDescription
+                id={descriptionId}
+                className="line-clamp-none text-caption wrap-anywhere"
+              >
+                {description}
+              </ItemDescription>
+            )}
+          </ItemContent>
+          {marker && (
+            <div id={markerId} className="flex min-w-0 max-w-[55%] flex-wrap justify-end gap-2xs">
+              {marker}
+            </div>
           )}
-        </span>
-        <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-      </Button>
+        </Link>
+      </Item>
     </li>
   );
 }

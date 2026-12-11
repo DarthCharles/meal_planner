@@ -13,6 +13,7 @@ export const queryKeys = {
   shoppingLists: ["shopping-list"] as const,
   shoppingList: (menuId: string) => ["shopping-list", menuId] as const,
   meals: ["meals"] as const,
+  archivedMeals: ["meals", "archived"] as const,
   mealDetails: ["meal"] as const,
   meal: (id: string) => ["meal", id] as const,
   mealTypes: ["meal-types"] as const,

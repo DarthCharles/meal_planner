@@ -923,7 +923,7 @@ export async function openEditorFromIndex(
   name: string,
   action: "Edit meal" | "Edit ingredient" | "Editar ingrediente",
 ) {
-  await page.getByRole("button", { name, exact: true }).click();
+  await page.getByRole("link", { name, exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: action, exact: true }).click();
 }
 

@@ -38,6 +38,9 @@ test(
     const { width, height } = page.viewportSize()!;
     const isDrawer = width < 760;
     await expect
+      .poll(async () => (await dialog.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(isDrawer ? width - 2 : 700);
+    await expect
       .poll(async () => {
         const bounds = await dialog.boundingBox();
         if (!bounds) return Infinity;
@@ -97,7 +100,7 @@ test("opens creation as a page and allows cancel while reference data loads", as
 }) => {
   const { release } = api.hold("GET", "/units");
   await page.goto("/meals");
-  const trigger = page.getByRole("button", { name: "+ Add meal", exact: true });
+  const trigger = page.getByRole("button", { name: "Add recipe", exact: true });
   await trigger.click();
   await expect(page).toHaveURL("/meals/new");
   await expect(
@@ -115,7 +118,7 @@ test("protects an unsaved editor on browser Back and allows keeping the draft", 
   page,
 }) => {
   await page.goto("/meals");
-  await page.getByRole("button", { name: "+ Add meal", exact: true }).click();
+  await page.getByRole("button", { name: "Add recipe", exact: true }).click();
   await editorScreen(page).getByLabel("Meal name", { exact: true }).fill("Keep this draft");
   page.once("dialog", (dialog) => dialog.dismiss());
   await page.goBack();
@@ -138,11 +141,11 @@ test("an old save cannot leave a subsequently opened editor", async ({ page, api
   ).toBeDisabled();
   await cancelEditor(page);
   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByRole("button", { name: "+ Add meal", exact: true }).click();
+  await page.getByRole("button", { name: "Add recipe", exact: true }).click();
   await editorScreen(page).getByLabel("Meal name", { exact: true }).fill("Second draft");
   release();
   await expect(
-    page.getByRole("button", { name: "First draft", exact: true, includeHidden: true }),
+    page.getByRole("link", { name: "First draft", exact: true, includeHidden: true }),
   ).toHaveCount(1);
   await expect(page).toHaveURL("/meals/new");
   await expect(editorScreen(page).getByLabel("Meal name", { exact: true })).toHaveValue(

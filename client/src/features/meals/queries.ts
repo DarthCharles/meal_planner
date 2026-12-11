@@ -15,6 +15,13 @@ export function useMeals({ enabled = true } = {}) {
   });
 }
 
+export function useArchivedMeals() {
+  return useQuery({
+    queryKey: queryKeys.archivedMeals,
+    queryFn: ({ signal }) => api.getArchivedMeals(signal),
+  });
+}
+
 export function useMeal(id: string, { enabled = true } = {}) {
   return useQuery({
     queryKey: queryKeys.meal(id),
@@ -56,12 +63,13 @@ function byName(left: { name: string }, right: { name: string }) {
 function useSyncSavedMeal() {
   const client = useQueryClient();
   return async (meal: Meal) => {
+    const listKey = meal.archived_at ? queryKeys.archivedMeals : queryKeys.meals;
     await Promise.all([
-      client.cancelQueries({ queryKey: queryKeys.meals }),
+      client.cancelQueries({ queryKey: listKey, exact: true }),
       client.cancelQueries({ queryKey: queryKeys.mealDetails }),
     ]);
     client.setQueryData<Meal[]>(
-      queryKeys.meals,
+      listKey,
       (meals) => meals && [...meals.filter((item) => item.id !== meal.id), meal].sort(byName),
     );
     client.setQueryData(queryKeys.meal(meal.id), meal);
@@ -73,7 +81,7 @@ function useSyncSavedMeal() {
       })),
     }));
     client.setQueriesData<Home>({ queryKey: queryKeys.homeEntries }, (home) =>
-      home && !home.has_meals ? { ...home, has_meals: true } : home,
+      home && !home.has_meals && !meal.archived_at ? { ...home, has_meals: true } : home,
     );
     // Saving can create ingredients and changes which meals use them; it can also
     // change the slot flags of menus and every shopping list that includes the meal.
@@ -85,8 +93,8 @@ function useSyncSavedMeal() {
       client.invalidateQueries({ queryKey: queryKeys.shoppingLists }),
     ]);
     // A mutation response cannot reconstruct a list that has never loaded.
-    if (!client.getQueryData(queryKeys.meals)) {
-      await client.invalidateQueries({ queryKey: queryKeys.meals });
+    if (!client.getQueryData(listKey)) {
+      await client.invalidateQueries({ queryKey: listKey, exact: true });
     }
   };
 }

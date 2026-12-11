@@ -86,7 +86,7 @@ test("deletes an unused ingredient and explains one in use", async ({ page, api 
 
   await garlic.getByRole("button", { name: "Delete ingredient", exact: true }).click();
   await expect(page).toHaveURL("/ingredients");
-  await expect(page.getByRole("button", { name: "Garlic", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Garlic", exact: true })).toHaveCount(0);
 });
 
 test("merges an ingredient into another after confirmation", async ({ page, api }) => {
@@ -105,7 +105,7 @@ test("merges an ingredient into another after confirmation", async ({ page, api 
   });
   await editorScreen(page).getByRole("button", { name: "Done", exact: true }).click();
   await expect(page).toHaveURL("/ingredients");
-  await expect(page.getByRole("button", { name: "Rice", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Rice", exact: true })).toHaveCount(0);
 });
 
 test("names the recipes that block a merge into an ingredient without a package size", async ({
@@ -131,5 +131,5 @@ test("explains a failed catalog load and retries it", async ({ page, api }) => {
   await expect(page.getByText(/^Could not load ingredients\. The server is busy/)).toBeVisible();
   failure.stop();
   await page.getByRole("button", { name: "Retry ingredients", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Rice", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Rice", exact: true })).toBeVisible();
 });

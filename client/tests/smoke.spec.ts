@@ -31,23 +31,6 @@ test("the slot picker replaces a scheduled meal", async ({ page, api }) => {
   });
 });
 
-test("My Meals lists and filters the library", async ({ page }) => {
-  await page.goto("/");
-  await navigateTo(page, "My meals");
-  const library = page.getByRole("list", { name: "Your meal library" });
-  await expect(library.getByRole("listitem")).toHaveCount(5);
-  await page.getByPlaceholder("Search meals").fill("tuna");
-  await expect(library.getByRole("listitem")).toHaveCount(1);
-});
-
-test("My Ingredients lists the catalog with usage", async ({ page }) => {
-  await page.goto("/");
-  await navigateTo(page, "My Ingredients");
-  const catalog = page.getByRole("list", { name: "Ingredient catalog" });
-  await expect(catalog.getByRole("listitem")).toHaveCount(10);
-  await expect(catalog.getByText("Used in 2 meals")).toBeVisible();
-});
-
 test("Saved Menus lists saved weeks and opens one", async ({ page }) => {
   await page.goto("/");
   await navigateTo(page, "Saved Menus");
