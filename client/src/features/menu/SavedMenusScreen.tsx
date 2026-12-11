@@ -100,7 +100,7 @@ export function SavedMenusScreen() {
       )}
       {loading && <p role="status">{t("menu.saved.loading_saved")}</p>}
       {!loading && !error && !savedMenus.length && (
-        <div className="rounded-[20px] border border-border bg-card p-lg">
+        <div className="rounded-[20px] border border-secondary bg-card p-lg">
           <h3 className="mb-xs font-heading text-xl font-semibold">{t("menu.saved.no_saved")}</h3>
           <p className="m-0 text-sm text-muted-foreground">{t("menu.saved.saved_help")}</p>
         </div>

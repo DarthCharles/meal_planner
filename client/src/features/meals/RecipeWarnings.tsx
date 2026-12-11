@@ -26,7 +26,7 @@ export function RecipeWarnings({
   return (
     <section
       aria-labelledby="recipe-warnings-title"
-      className="mb-lg grid gap-sm rounded-lg border border-border bg-muted p-md"
+      className="mb-lg grid gap-sm rounded-lg border border-primary bg-muted p-md"
     >
       <h3 id="recipe-warnings-title" className="m-0 text-label">
         {t("meals.warnings.title")}

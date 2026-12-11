@@ -93,7 +93,7 @@ export function AppHeaderMenu() {
           ] as const
         ).map(([destination, label, Icon]) => (
           <Fragment key={destination}>
-            {destination === "/saved-menus" && <hr className="my-2xs border-border" />}
+            {destination === "/saved-menus" && <hr className="my-2xs border-t border-primary" />}
             <NavLink
               to={destination}
               end
@@ -124,7 +124,7 @@ export function AppHeaderMenu() {
           </Fragment>
         ))}
       </nav>
-      <hr className="my-2xs border-border" />
+      <hr className="my-2xs border-t border-primary" />
       <Button
         variant="ghost"
         className="min-h-11 w-full justify-start"
@@ -133,7 +133,7 @@ export function AppHeaderMenu() {
         <Plus aria-hidden="true" />
         {t("app_header.add_meal_action")}
       </Button>
-      <hr className="my-2xs border-border" />
+      <hr className="my-2xs border-t border-primary" />
       <ToggleGroup
         type="single"
         size="sm"

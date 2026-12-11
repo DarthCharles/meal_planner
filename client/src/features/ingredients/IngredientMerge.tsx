@@ -82,7 +82,7 @@ export function IngredientMerge({
   return (
     <section
       aria-labelledby={`${inputId}-title`}
-      className="grid min-w-0 gap-sm border-t border-border pt-md"
+      className="grid min-w-0 gap-sm border-t border-primary pt-md"
     >
       <h3 id={`${inputId}-title`} className="m-0 font-heading text-xl font-semibold">
         {t("ingredients.merge.title")}

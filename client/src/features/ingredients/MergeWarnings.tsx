@@ -24,7 +24,7 @@ export function MergeWarnings({
   return (
     <section
       aria-labelledby="merge-result-title"
-      className="mb-lg grid gap-sm rounded-lg border border-border bg-muted p-md"
+      className="mb-lg grid gap-sm rounded-lg border border-primary bg-muted p-md"
     >
       <h3 id="merge-result-title" role="status" className="m-0 text-label">
         {t("ingredients.merge.merged", { source, target: ingredient.name })}

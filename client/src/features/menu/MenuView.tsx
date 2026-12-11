@@ -173,7 +173,7 @@ function WeeklyMenu({
         <div
           role="group"
           aria-label={t("menu.edit.start")}
-          className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-card px-md pb-[env(safe-area-inset-bottom)] tablet:px-lg"
+          className="fixed inset-x-0 bottom-0 z-10 border-t border-primary bg-card px-md pb-[env(safe-area-inset-bottom)] tablet:px-lg"
         >
           <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-sm py-xs">
             <div className="min-w-0 text-caption">

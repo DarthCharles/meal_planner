@@ -264,7 +264,7 @@ function IngredientFormContent({
           </p>
         )}
 
-        <fieldset className="grid min-w-0 gap-md rounded-lg border border-border bg-muted/50 p-md tablet:p-lg">
+        <fieldset className="grid min-w-0 gap-md rounded-lg border border-primary bg-muted/50 p-md tablet:p-lg">
           <legend className="px-2xs font-heading text-xl font-semibold">
             {t("ingredients.buying.title")}
           </legend>
@@ -448,7 +448,7 @@ function IngredientFormContent({
       )}
 
       {ingredient && (
-        <div className="grid justify-items-start gap-xs border-t border-border pt-md">
+        <div className="grid justify-items-start gap-xs border-t border-primary pt-md">
           {deleteError && (
             <p role="alert" className="m-0 text-sm text-destructive">
               {errorMessage(deleteError)}

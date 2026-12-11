@@ -25,7 +25,7 @@ export function DayCard({
   return (
     <Card
       role="article"
-      className={`rounded-[20px] border bg-card px-sm py-xs shadow-sm tablet:px-md tablet:py-sm ${featured ? "border-action" : "border-border"}`}
+      className={`rounded-[20px] border bg-card px-sm py-xs shadow-sm tablet:px-md tablet:py-sm ${featured ? "border-action" : "border-secondary"}`}
     >
       <div className="mb-md flex flex-wrap items-baseline justify-between gap-x-sm gap-y-2xs">
         <h4 className="m-0 font-heading text-[23px] font-semibold">{dayLabel(day.weekday)}</h4>

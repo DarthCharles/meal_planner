@@ -322,7 +322,7 @@ export function EditMealPicker({
                     <Label
                       key={option.key}
                       htmlFor={id}
-                      className="flex min-h-11 min-w-0 items-center justify-between gap-sm border-b border-border px-xs py-xs text-body last:border-b-0"
+                      className="flex min-h-11 min-w-0 items-center justify-between gap-sm border-b border-primary px-xs py-xs text-body last:border-b-0"
                     >
                       <span className="min-w-0 wrap-anywhere">
                         {option.name}
@@ -362,7 +362,7 @@ export function EditMealPicker({
       </div>
 
       {!missingMenu && !missingSlot && (
-        <div className="grid min-w-0 shrink-0 gap-xs border-t border-border pt-xs">
+        <div className="grid min-w-0 shrink-0 gap-xs border-t border-primary pt-xs">
           {current && !menuFailed && (saveError || choiceChanged) && (
             <Notice>{saveError ? saveErrorMessage : t("menu.replace.schedule_changed")}</Notice>
           )}

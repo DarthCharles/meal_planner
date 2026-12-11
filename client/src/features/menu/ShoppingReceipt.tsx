@@ -49,7 +49,7 @@ export function ShoppingReceipt({
 
   return (
     <ReceiptPaper label={t("shopping_list.receipt")}>
-      <header className="border-b border-dashed border-border pb-md text-center">
+      <header className="border-b border-dashed border-primary pb-md text-center">
         <p className="mt-0 mb-xs text-xl font-bold tracking-[.18em]">COMAL</p>
         <p className="m-0 text-muted-foreground">{formatMenuDateRange(list)}</p>
         <p className="mt-2xs mb-0">{t("shopping_list.people", { count: list.people_count })}</p>
@@ -71,7 +71,7 @@ export function ShoppingReceipt({
         {startAction && <div className="mt-sm font-sans">{startAction}</div>}
       </header>
       {checklist && !!items.length && (
-        <div className="sticky top-0 z-[1] border-b border-dashed border-border bg-card py-sm">
+        <div className="sticky top-0 z-[1] border-b border-dashed border-primary bg-card py-sm">
           <p role="status" className="m-0 text-center font-bold tabular-nums">
             {t("shopping_list.checked", { checked: checkedCount, count: items.length })}
           </p>
@@ -89,7 +89,7 @@ export function ShoppingReceipt({
           >
             <h3
               id={`category-${code}`}
-              className="mb-2xs border-b border-dashed border-border pb-xs text-xs font-bold uppercase tracking-wide"
+              className="mb-2xs border-b border-dashed border-primary pb-xs text-xs font-bold uppercase tracking-wide"
             >
               {t(`reference.shopping_categories.${code}`)}
             </h3>
@@ -153,7 +153,7 @@ export function ShoppingReceipt({
                           )}
                           <span
                             aria-hidden="true"
-                            className="min-w-2 flex-1 border-b border-dashed border-border"
+                            className="min-w-2 flex-1 border-b border-dashed border-primary"
                           />
                           {quantity && (
                             <span
@@ -197,7 +197,7 @@ export function ShoppingReceipt({
           </section>
         ))}
       </div>
-      <footer className="mt-lg border-t border-dashed border-border pt-md text-center text-muted-foreground">
+      <footer className="mt-lg border-t border-dashed border-primary pt-md text-center text-muted-foreground">
         <p className="m-0 text-xs">
           {t(checklist ? "shopping_list.checklist_help" : "shopping_list.live")}
         </p>
