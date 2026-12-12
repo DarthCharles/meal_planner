@@ -1,0 +1,11 @@
+{
+  "logo": "assets/comal-icon.svg",
+  "favicon": "assets/comal-icon.svg",
+  "greda": {
+    "package": "client/node_modules/@darthcharles/greda",
+    "theme": "comal"
+  },
+  "fonts": [
+    "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+  ]
+}
