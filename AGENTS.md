@@ -115,8 +115,9 @@ before any reset or bulk edit.
 ## Documentation style
 
 Documentation follows the [documentation standard](docs/_templates/STANDARD.md):
-its layout, page types, templates, and writing rules. `docs/_templates/` is a
-copy of the standard's repository and is not edited here. These rules are
+its layout, page types, templates, and writing rules. `docs/_templates/` and
+`bin/docs` are copies from the standard's repository and are not edited here;
+its `bin/sync` updates them. These rules are
 specific to Meal Planner:
 
 - Keep one home for each fact. `docs/reference/api.md` owns request and
@@ -178,6 +179,5 @@ reads [Setup](docs/development/setup.md) and then
 [Architecture](docs/concepts/architecture.md).
 
 Run `/maintain-docs` to audit the documentation and the Postman collection
-against the code. The
-[standard's repository](https://github.com/DarthCharles/docs-standard)
-includes `viewer/docs-serve`, which serves these docs as a local website.
+against the code. `bin/docs` serves these docs as a local website; see
+[Browse the docs](docs/development/setup.md#browse-the-docs).

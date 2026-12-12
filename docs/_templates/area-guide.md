@@ -2,7 +2,8 @@
 
 [Project documentation](../../README.md)
 
-<One sentence: which part of the codebase this covers.>
+<One sentence: which part of the codebase this covers. Agent instructions for
+this area link here for its patterns.>
 
 ## Commands
 

@@ -47,11 +47,19 @@ Folders that hold data rather than prose, such as test fixtures or API client
 collections, sit under `docs/` beside `assets/` and are named for their
 contents.
 
-Agent instructions for an area live in an `AGENTS.md` inside the area's own
-folder, such as `client/AGENTS.md`. An area spread over several top-level
-folders, such as a Rails backend, keeps its instructions in
-`docs/agents/<area>.md`, linked from the root `AGENTS.md`. Agent instructions
-follow no page template.
+Each codebase area, such as a client or a backend, has two pages:
+
+- An **area guide** in `docs/development/<area>.md`, for anyone working on
+  the code: its commands, source layout, the patterns every change follows,
+  and its tests.
+- **Agent instructions**, for coding agents: which files the agent owns, how
+  it extends the patterns, and when it runs checks. They link to the area
+  guide for the patterns and never repeat them.
+
+Agent instructions live in an `AGENTS.md` inside the area's own folder, such
+as `client/AGENTS.md`. An area spread over several top-level folders, such as
+a Rails backend, keeps its instructions in `docs/agents/<area>.md`, linked
+from the root `AGENTS.md`. Agent instructions follow no page template.
 
 ### Required and optional pages
 
@@ -143,6 +151,14 @@ The README and the indexes have templates too:
 [readme.md](readme.md), [decisions-index.md](decisions-index.md),
 [plans-index.md](plans-index.md), and [ideas.md](ideas.md).
 
+### Setup and area guides
+
+`setup.md` gets the whole system running: what to install, how to start
+every part together, an overview of the tests and CI, and how to deploy. It
+links to the area guides instead of covering one area in depth. Anything
+that only one area needs, such as its database backups, code generators, or
+test layout, belongs in that area's guide.
+
 ### Guides
 
 A guide describes what a user can do in one area of the product and what the
@@ -185,9 +201,9 @@ decision a future reader would question becomes a decision record.
 A repository either tracks `docs/plans/` in Git or ignores it, and says which
 in `AGENTS.md`. Tracked pages do not link to ignored plans.
 
-Decisions carry a status line: **Status: accepted.** or
-**Status: superseded by [NNNN](NNNN-title.md).** A superseded record keeps
-its text.
+Decisions carry a status line: `**Status: accepted.**` or
+`**Status: superseded by [NNNN](NNNN-title.md).**`, which links the record
+that replaces it. A superseded record keeps its text.
 
 ## Writing
 
@@ -221,16 +237,21 @@ part of the conversation that produced it.
 
 ## Adopting the standard
 
-1. Copy this folder, `STANDARD.md` included, to `docs/_templates/`. The copy
-   is never edited in the repository; update it from the
+1. Run `bin/sync <repository>` from the
    [standard's repository](https://github.com/DarthCharles/docs-standard).
+   It copies this folder, `STANDARD.md` included, to `docs/_templates/`, and
+   `bin-docs` to `bin/docs`, the command that serves the docs locally. Both
+   copies are never edited in the repository; run `bin/sync` again to update
+   them.
 2. Create the required pages from their templates: `README.md`,
-   `docs/development/setup.md`, and `docs/concepts/architecture.md`.
+   `docs/development/setup.md`, and `docs/concepts/architecture.md`. Mention
+   `bin/docs` in the setup page.
 3. If the repository has plans, copy `plans-template.md` to
    `docs/plans/TEMPLATE.md`, `plans-index.md` to `docs/plans/README.md`, and
    `ideas.md` to `docs/plans/ideas.md`.
 4. Move existing pages into the folder for their type, and restructure each
-   to its template.
+   to its template. Split each area's agent instructions from its area guide,
+   and move area-only sections out of `setup.md`.
 5. Update every link to a moved page, and rebuild the README index.
 6. In `AGENTS.md`, link `docs/_templates/STANDARD.md` and list only the
    project's own rules: which reference page owns which contract, whether

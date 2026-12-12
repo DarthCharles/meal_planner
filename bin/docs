@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+# Serve this repository's documentation as a local website, with the viewer
+# from the documentation standard's repository. Copied from docs-standard's
+# templates/bin-docs by its bin/sync; edit it there, not here.
+
+set -u
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DOCS_STANDARD_DIR="${DOCS_STANDARD_DIR:-$ROOT_DIR/../docs-standard}"
+VIEWER="$DOCS_STANDARD_DIR/viewer/docs-serve"
+
+case "${1:-}" in
+  --help|-h)
+    echo "Usage: bin/docs [--port PORT]"
+    echo "  Serves the docs at http://127.0.0.1:8000/, the next free port, or PORT."
+    echo "  Needs the docs-standard repository beside this one, or DOCS_STANDARD_DIR."
+    exit 0
+    ;;
+esac
+
+if [ ! -x "$VIEWER" ]; then
+  echo "bin/docs: no viewer at $VIEWER" >&2
+  echo "Clone the documentation standard beside this repository:" >&2
+  echo "  gh repo clone DarthCharles/docs-standard \"$ROOT_DIR/../docs-standard\"" >&2
+  echo "or set DOCS_STANDARD_DIR to an existing checkout." >&2
+  exit 1
+fi
+
+exec "$VIEWER" "$ROOT_DIR" "$@"

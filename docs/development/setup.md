@@ -135,6 +135,21 @@ the printed URL on a phone connected to the same Wi-Fi. If the detected address
 is wrong, for example on a computer with several network interfaces, set
 `LAN_IP` to the Wi-Fi address.
 
+### Browse the docs
+
+```bash
+bin/docs
+```
+
+`bin/docs` serves the documentation as a local website at
+`http://127.0.0.1:8000/`, with a sidebar, search, and pages that update on
+save. When port 8000 is busy it uses the next free port and prints it;
+`--port` picks a port. It runs the viewer from the
+[documentation standard](https://github.com/DarthCharles/docs-standard),
+which it expects beside this repository as `../docs-standard`; set
+`DOCS_STANDARD_DIR` to use another checkout. The first run installs the
+viewer's Python packages.
+
 ## Test
 
 Each side has its own tests: the [backend tests](backend.md#tests) run with
