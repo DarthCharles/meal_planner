@@ -1,16 +1,17 @@
 # API reference
 
-[Project documentation](../README.md) · [Development guide](development.md) · [Postman](postman.md)
+[Project documentation](../../README.md) · [Setup](../development/setup.md) · [Postman](../development/postman.md)
 
 The Rails API serves JSON at `http://127.0.0.1:3000` in development. It has no
 authentication: every client reads and writes the same data.
 
-[`docs/fixtures/`](fixtures/) holds a recorded request and response for every
+[`docs/fixtures/`](../fixtures/) holds a recorded request and response for every
 route and error code, one file per area of this page. Their IDs and
-timestamps are placeholders; [API fixtures](development.md#api-fixtures)
+timestamps are placeholders; [API fixtures](../development/backend.md#api-fixtures)
 explains how they are generated and checked.
 
 - [Conventions](#conventions)
+- [Error codes](#error-codes)
 - [Reference data](#reference-data)
 - [Meals](#meals)
 - [Ingredients](#ingredients)
@@ -19,8 +20,6 @@ explains how they are generated and checked.
 - [Scheduled meal changes](#scheduled-meal-changes)
 - [Shopping lists](#shopping-lists)
 - [Shared shopping checklist](#shared-shopping-checklist)
-- [Error codes](#error-codes)
-- [Origins](#origins)
 
 ## Conventions
 
@@ -94,6 +93,41 @@ fractions (`1/2`), mixed numbers (`1 1/2`), and the fraction characters
 `¼ ½ ¾ ⅓ ⅔ ⅕ ⅖ ⅗ ⅘ ⅙ ⅚ ⅛ ⅜ ⅝ ⅞`, alone or after a whole number (`1½`, `2 ⅛`).
 Fraction denominators go up to 1000. Quantities are stored exactly and must not
 exceed `1000000`. Scientific notation is rejected.
+
+### Origins
+
+Browsers may call the API from `http://localhost` or `http://127.0.0.1` on any
+port. In development, `DEV_CLIENT_ORIGIN` adds an origin, which `bin/dev --lan`
+sets. In production, set `CLIENT_ORIGIN` to the client's exact origin, such as
+`https://meals.example.com`. These origins apply to both HTTP requests and
+Action Cable; in production Action Cable accepts only `CLIENT_ORIGIN`.
+Responses expose the `ETag` header to these origins, so a browser client can
+send it back as [`If-None-Match`](#shared-shopping-checklist).
+[CORS configuration](../../config/initializers/cors.rb)
+
+## Error codes
+
+| `code` | Status | Where |
+| --- | --- | --- |
+| `validation_failed` | `422` | Any request with an invalid field; see [Field errors](#field-errors) |
+| `database_busy` | `503` | Any request while the database stays locked past its busy timeout; try again |
+| `meal_not_found` | `404` | [Meals](#meals) |
+| `ingredient_not_found` | `404` | [Ingredients](#ingredients) |
+| `ingredient_in_use` | `409` | Ingredients |
+| `same_ingredient` | `422` | [Merge ingredients](#merge-ingredients) |
+| `package_size_required` | `422` | Merge ingredients |
+| `menu_not_found` | `404` | [Menus](#menus), scheduled meal changes, shopping lists, and the shared checklist |
+| `menu_exists` | `409` | [Generate a menu](#generate-a-menu) |
+| `menu_in_past` | `409` | Generate a menu |
+| `insufficient_meals` | `422` | Generate a menu |
+| `slot_not_found` | `404` | [Scheduled meal changes](#errors) |
+| `stale_slot` | `409` | Scheduled meal changes |
+| `meal_already_scheduled` | `409` | Scheduled meal changes |
+| `invalid_swap` | `422` | Scheduled meal changes |
+| `incompatible_meal_type` | `422` | Scheduled meal changes |
+| `duplicate_daily_meal` | `422` | Scheduled meal changes |
+| `shopping_list_not_found` | `404` | [Shared shopping checklist](#shared-shopping-checklist) |
+| `shopping_list_item_not_found` | `404` | Shared shopping checklist |
 
 ## Reference data
 
@@ -290,7 +324,7 @@ every invalid field, the meal's and every row's, and changes nothing.
 | `ingredients[i].note` | `invalid` | Not a string |
 | `ingredients[i].<field>` | The ingredient's [field error](#field-errors) | An ingredient the row creates is invalid, such as `ingredients[i].shopping_category` with `inclusion` |
 
-### Recipe warnings
+#### Recipe warnings
 
 A successful save returns the [meal object](#meal-object) in `data` and,
 beside it, `warnings`: likely mistakes that do not stop the save. Each warning
@@ -340,7 +374,7 @@ the buying fields that decide its [shopping list](#shopping-lists) line.
 `meals` lists the meals that use the ingredient, archived or not, sorted by name
 ignoring case and accents. An unused ingredient has `"meals": []`.
 
-### Buying fields
+#### Buying fields
 
 | Field | Rules |
 | --- | --- |
@@ -429,14 +463,20 @@ lists returns `"warnings": []`.
 
 Household settings that apply to every new menu.
 
+### Settings object
+
 ```json
 { "data": { "default_people_count": 2 } }
 ```
+
+### Routes
 
 | Method | Path | Success |
 | --- | --- | --- |
 | `GET` | `/settings` | `200` with the settings |
 | `PATCH` | `/settings` | `200` with the updated settings |
+
+### Update the settings
 
 | Field | Rules |
 | --- | --- |
@@ -574,7 +614,7 @@ first schedules the fewest meals outside their preferred days, then repeats
 meals the fewest times, and then uses the fewest meals from nearby weeks. A
 meal planned in another menu one, two, or three weeks away costs 3, 2, or 1 per
 use; when generation replans a week, the meals the menu held before cost 4.
-Ties are broken at random. [Menu generation](menu-generation.md) explains how
+Ties are broken at random. [Menu generation](../concepts/menu-generation.md) explains how
 the planner finds this schedule.
 
 A week has at most one menu. Regenerating replans every slot of the menu in
@@ -592,7 +632,7 @@ atomic: a failure leaves the menu as it was.
 | `422` | `validation_failed` | `fields.week_start`: `invalid` (missing or not a date), `not_monday`, or `too_early`; `fields.date`: `invalid`; or an invalid `people_count`, with the same field codes as a menu update |
 
 To plan each week on a schedule, see
-[Scheduled generation](development.md#scheduled-generation).
+[Scheduled generation](../development/backend.md#schedule-menu-generation).
 
 ## Scheduled meal changes
 
@@ -946,38 +986,3 @@ After a change commits, the channel sends an event with its `type` and
 | `menu_changed` | | Regenerating the menu, or a scheduled meal change | Read the menu and the list again; the list itself is unchanged and may now read `stale` |
 
 Requests that change nothing send no event.
-
-## Error codes
-
-| `code` | Status | Where |
-| --- | --- | --- |
-| `validation_failed` | `422` | Any request with an invalid field; see [Field errors](#field-errors) |
-| `database_busy` | `503` | Any request while the database stays locked past its busy timeout; try again |
-| `meal_not_found` | `404` | [Meals](#meals) |
-| `ingredient_not_found` | `404` | [Ingredients](#ingredients) |
-| `ingredient_in_use` | `409` | Ingredients |
-| `same_ingredient` | `422` | [Merge ingredients](#merge-ingredients) |
-| `package_size_required` | `422` | Merge ingredients |
-| `menu_not_found` | `404` | [Menus](#menus), scheduled meal changes, shopping lists, and the shared checklist |
-| `menu_exists` | `409` | [Generate a menu](#generate-a-menu) |
-| `menu_in_past` | `409` | Generate a menu |
-| `insufficient_meals` | `422` | Generate a menu |
-| `slot_not_found` | `404` | [Scheduled meal changes](#errors) |
-| `stale_slot` | `409` | Scheduled meal changes |
-| `meal_already_scheduled` | `409` | Scheduled meal changes |
-| `invalid_swap` | `422` | Scheduled meal changes |
-| `incompatible_meal_type` | `422` | Scheduled meal changes |
-| `duplicate_daily_meal` | `422` | Scheduled meal changes |
-| `shopping_list_not_found` | `404` | [Shared shopping checklist](#shared-shopping-checklist) |
-| `shopping_list_item_not_found` | `404` | Shared shopping checklist |
-
-## Origins
-
-Browsers may call the API from `http://localhost` or `http://127.0.0.1` on any
-port. In development, `DEV_CLIENT_ORIGIN` adds an origin, which `bin/dev --lan`
-sets. In production, set `CLIENT_ORIGIN` to the client's exact origin, such as
-`https://meals.example.com`. These origins apply to both HTTP requests and
-Action Cable; in production Action Cable accepts only `CLIENT_ORIGIN`.
-Responses expose the `ETag` header to these origins, so a browser client can
-send it back as [`If-None-Match`](#shared-shopping-checklist).
-[CORS configuration](../config/initializers/cors.rb)

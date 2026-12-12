@@ -1,22 +1,22 @@
 # How menu generation works
 
-[Project documentation](../README.md)
+[Project documentation](../../README.md)
 
 This page explains how the server chooses a week's meals, for contributors who
 change the planner. The rules a client can rely on, such as which meals are
 eligible and the `insufficient_meals` error, are in
-[Generate a menu](api.md#generate-a-menu).
+[Generate a menu](../reference/api.md#generate-a-menu).
 
 The planner lives in two classes:
 
-- [`WeeklySchedulePlanner`](../app/services/weekly_schedule_planner.rb) turns
+- [`WeeklySchedulePlanner`](../../app/services/weekly_schedule_planner.rb) turns
   the recipe library and the planning rules into a network and reads the menu
   back out of the result. It works only on plain values, so its tests need no
   database.
-- [`MinCostFlow`](../app/services/min_cost_flow.rb) is a generic solver for
+- [`MinCostFlow`](../../app/services/min_cost_flow.rb) is a generic solver for
   that network. It knows nothing about meals.
 
-[`MenuGenerationService`](../app/services/menu_generation_service.rb) loads
+[`MenuGenerationService`](../../app/services/menu_generation_service.rb) loads
 the candidates and their recency, calls the planner, and saves the menu.
 
 ## The problem
@@ -41,7 +41,9 @@ tagged for breakfast and lunch, one tagged only for breakfast, and one only for
 dinner. If Monday's breakfast takes the shared meal, Monday's lunch has nothing
 left. The planner instead considers the whole week at once.
 
-## The week as a flow network
+## The model
+
+### The week as a flow network
 
 A min-cost flow problem sends units from a source to a sink through a network
 of edges. Each edge has a capacity, the most units it can carry, and a cost
@@ -72,7 +74,7 @@ Each kind of edge carries one rule:
 After the solver runs, every slot → meal edge that carries a unit is a choice
 in the menu: that meal fills that slot.
 
-## Cost tiers
+### Cost tiers
 
 Each preference is a cost, and the costs come in tiers. Each tier costs more
 than the largest possible total of every tier below it, so a lower tier only
@@ -92,7 +94,9 @@ uses the meal. When generation replaces a week, the meals of the menu it
 replaces count as zero weeks away and cost 4, so the new menu differs where
 the library allows.
 
-## How the solver finds the cheapest plan
+## How it works
+
+### How the solver finds the cheapest plan
 
 `MinCostFlow` sends one unit at a time along the cheapest path that still has
 capacity, using the Bellman-Ford shortest-path algorithm.
@@ -108,7 +112,7 @@ result is a cheapest complete week, not just a complete one.
 For a library of a few dozen meals the network has a few hundred nodes, and
 the solver finishes well under a second.
 
-## Ties and randomness
+### Ties and randomness
 
 Most libraries allow many weeks with the same total cost. The planner shuffles
 the candidates before building the network, so the order the solver sees them
@@ -116,7 +120,7 @@ in, and therefore the week it returns, changes between runs.
 `MenuGenerationService.new(random:)` accepts a seeded `Random`, which tests use
 to get the same week every time.
 
-## Checking that a week is possible
+### Checking that a week is possible
 
 Before building the network, `WeeklySchedulePlanner.shortfall` checks every
 set of meal types, single types first, then pairs, then all three. A set of
@@ -131,7 +135,9 @@ slots. Preferred weekdays never make a week impossible; they only add cost.
 
 Archived meals and meals without a meal type are not candidates.
 
-## Adding a preference
+## Extending it
+
+### Adding a preference
 
 A new preference is usually one more cost in `WeeklySchedulePlanner#cost`, the
 cost of a slot → meal edge. Before adding one, decide:

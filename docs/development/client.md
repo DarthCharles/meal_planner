@@ -1,21 +1,16 @@
 # Client guide
 
-[Project documentation](../README.md)
+[Project documentation](../../README.md)
 
 Comal is the Meal Planner client: a React, TypeScript, and Vite progressive web
 app in `client/`. It is laid out for phones first and widens for tablets and
 desktops. This guide covers how the client is built; the
-[feature guides](../README.md#feature-guides) describe what each screen does.
+[guides](../../README.md#guides) describe what each screen does.
 
 - [Commands](#commands)
-- [Routes](#routes)
-- [Navigation, previews, and editors](#navigation-previews-and-editors)
 - [Source layout](#source-layout)
-- [Server data and forms](#server-data-and-forms)
-- [Languages](#languages)
-- [Styling](#styling)
-- [PWA and hosting](#pwa-and-hosting)
-- [Browser tests](#browser-tests)
+- [Patterns](#patterns)
+- [Tests](#tests)
 
 ## Commands
 
@@ -35,9 +30,31 @@ Run from `client/` after `npm install`:
 
 The client calls the API at `VITE_API_URL`, default `http://127.0.0.1:3000`.
 Set it in `client/.env`; `client/.env.example` shows the format.
-[AGENTS.md](../AGENTS.md#verification-expectations) says when to run checks.
+[AGENTS.md](../../AGENTS.md#verification-expectations) says when to run checks.
 
-## Routes
+## Source layout
+
+| Location | Contents |
+| --- | --- |
+| `src/main.tsx` | Providers and service worker registration |
+| `src/App.tsx` | Shell and routes |
+| `src/api.ts` | Every HTTP request to the API, and the `ApiError` and `NetworkError` it throws |
+| `src/api/types/` | Response types generated from the API's serializers, imported as `@api/types`; see [Generated client types](backend.md#generated-client-types) |
+| `src/types.ts` | Request payloads, form values, and the warning and checklist event shapes the generator does not cover |
+| `src/queryClient.ts`, `src/queryKeys.ts` | React Query client and cache keys |
+| `src/features/menu/` | Home, Saved Menus, menu editing, and shopping lists |
+| `src/features/meals/` | My Meals, recipe previews, and the recipe form |
+| `src/features/ingredients/` | My Ingredients, the ingredient form with its buying fields, and merging |
+| `src/features/navigation/` | Previews, editor pages, and unsaved-change prompts |
+| `src/features/settings/` | Household settings |
+| `src/hooks/` | Shared React hooks, such as `useMediaQuery` |
+| `src/components/` | Shared components, including the dialog system in `components/dialog/` |
+| `src/i18n/` | Translations, locale helpers, and `apiMessages.ts`, which words API error codes, field errors, and warnings |
+| `src/demoData.ts` | Example data shown when the API cannot be reached |
+| `src/styles.css` | Tailwind and Greda setup |
+| `public/` | Web app manifests, icons, and the service worker |
+
+### Routes
 
 | Route | Screen |
 | --- | --- |
@@ -54,13 +71,15 @@ Any other path shows **Page not found** with a link to Home. Record IDs in
 paths and preview parameters are UUIDs; an editor path with any other ID shows
 the editor's missing-record message without requesting it.
 
-## Navigation, previews, and editors
+## Patterns
+
+### Navigation, previews, and editors
 
 The header's logo links to Home. Its **Menu** button opens navigation, **Add a
 meal**, and the language choice: as a bottom drawer below 641 px wide, and as a
 popover from 641 px.
 
-### Previews
+#### Previews
 
 Recipe and ingredient previews open over the current screen, as a bottom drawer
 below 760 px wide and as a centered dialog from 760 px. Swiping the drawer down
@@ -71,7 +90,7 @@ A preview is stored in the current route's query string (`meal`, `ingredient`,
 `ingredientName`, and `previewName`), so a link to it reopens it.
 `features/navigation/PreviewController.tsx` turns these parameters into dialogs.
 
-### Editors
+#### Editors
 
 Recipe and ingredient editors are full pages. Opened from another screen, the
 editor keeps that screen mounted underneath, so its filters, selected week,
@@ -81,29 +100,7 @@ returns to its library.
 
 With unsaved changes, leaving the editor or the page asks for confirmation.
 
-## Source layout
-
-| Location | Contents |
-| --- | --- |
-| `src/main.tsx` | Providers and service worker registration |
-| `src/App.tsx` | Shell and routes |
-| `src/api.ts` | Every HTTP request to the API, and the `ApiError` and `NetworkError` it throws |
-| `src/api/types/` | Response types generated from the API's serializers, imported as `@api/types`; see [Generated client types](development.md#generated-client-types) |
-| `src/types.ts` | Request payloads, form values, and the warning and checklist event shapes the generator does not cover |
-| `src/queryClient.ts`, `src/queryKeys.ts` | React Query client and cache keys |
-| `src/features/menu/` | Home, Saved Menus, menu editing, and shopping lists |
-| `src/features/meals/` | My Meals, recipe previews, and the recipe form |
-| `src/features/ingredients/` | My Ingredients, the ingredient form with its buying fields, and merging |
-| `src/features/navigation/` | Previews, editor pages, and unsaved-change prompts |
-| `src/features/settings/` | Household settings |
-| `src/hooks/` | Shared React hooks, such as `useMediaQuery` |
-| `src/components/` | Shared components, including the dialog system in `components/dialog/` |
-| `src/i18n/` | Translations, locale helpers, and `apiMessages.ts`, which words API error codes, field errors, and warnings |
-| `src/demoData.ts` | Example data shown when the API cannot be reached |
-| `src/styles.css` | Tailwind and Greda setup |
-| `public/` | Web app manifests, icons, and the service worker |
-
-## Server data and forms
+### Server data and forms
 
 React Query holds all server data in memory. Each feature's `queries.ts`
 defines its queries and mutations, and screens call them for the data they
@@ -119,12 +116,12 @@ Responses carry codes, never display text. `src/i18n/apiMessages.ts` words each
 error code, field error code, and warning in the current language, and falls
 back to a generic message for a code it does not know. A save that returns
 warnings keeps the editor open on the saved record and lists them; see
-[Recipes and ingredients](features/recipes-and-ingredients.md).
+[Recipes and ingredients](../guides/recipes-and-ingredients.md).
 
 When My Meals or the recipe form's reference data cannot be loaded, the screen
 shows labeled example data from `demoData.ts`.
 
-### Dialogs
+#### Dialogs
 
 `useDialog` opens dialogs and `DialogProvider` tracks them. `DialogHost`
 renders each one as a Greda `Drawer` below 760 px and a Greda `Dialog` from
@@ -132,7 +129,7 @@ renders each one as a Greda `Drawer` below 760 px and a Greda `Dialog` from
 content receives a `close` function bound to its own dialog, so a slow save
 cannot close a dialog opened after it.
 
-### Shared shopping list
+#### Shared shopping list
 
 The shopping list page reads the saved list and subscribes to
 `ShoppingListChannel` over Action Cable at `/cable` on the API's origin. A
@@ -150,7 +147,7 @@ version. `features/menu/shoppingSync.ts` holds these rules,
 `features/menu/useShoppingListSync.ts` the subscription and timer, and
 `features/menu/queries.ts` the reads and writes.
 
-## Languages
+### Languages
 
 The client is available in English and Spanish. The choice is stored in
 `localStorage` under `comal.locale` and applies to every open tab. Without a
@@ -163,24 +160,24 @@ plural forms. Dates and numbers are formatted for `en-US` or `es-MX`.
 The API returns codes, not text, so requests carry no language and cached data
 is shared across languages. User-entered text is never translated.
 
-### Dates
+#### Dates
 
 The API's dates are calendar dates (`YYYY-MM-DD`), shown as local dates. Home
 sends the device's local date to `GET /home`, and the API decides which weeks
 are current and next. Today, and the Upcoming, Current, and Past labels, compare
 those calendar dates with the device's local date.
 
-## Styling
+### Styling
 
 Components come from the Greda design system (`@darthcharles/greda`) with its
 Comal theme, styled with Tailwind CSS v4 utilities and Greda's semantic tokens.
 Comal supplies the font families and shared corner radii. The app stylesheet
 loads the font files and defines the responsive breakpoints.
 The client's breakpoints are `tablet` (641 px), `desktop` (760 px), and `wide`
-(901 px). [DESIGN.md](../DESIGN.md) records the visual design, and
-[client/AGENTS.md](../client/AGENTS.md) the implementation rules.
+(901 px). [DESIGN.md](../../DESIGN.md) records the visual design, and
+[client/AGENTS.md](../../client/AGENTS.md) the implementation rules.
 
-## PWA and hosting
+### PWA and hosting
 
 Production builds register `public/sw.js`. The service worker caches the app
 shell, both language manifests, and the icons. Requests go to the network
@@ -194,14 +191,16 @@ in each language.
 The icons in `public/` come from `comal-icon.svg`. After changing it, regenerate
 `apple-touch-icon.png` (180 px), `comal-icon-192.png`, and `comal-icon-512.png`.
 
-## Unit tests
+## Tests
+
+### Unit tests
 
 Vitest runs `src/**/*.test.ts` in Node, without a browser: quantity parsing and
 formatting, dates, shopping list grouping and sync rules, recipe and buying
 field payloads, and the message catalogs, including a message in both languages
 for every API error, field error, and warning code.
 
-## Browser tests
+### Browser tests
 
 The Playwright tests in `client/tests/` run against a Vite server that
 Playwright starts on port 4173, with the API URL pointed at port 4174, where
@@ -220,8 +219,8 @@ Tests run in UTC with the `en-US` locale and a clock fixed at noon on
 2026-12-09, the Wednesday of the fixture menu's week.
 
 `tests/fixtures/app.ts` answers the API as a small in-memory backend that
-follows [the API reference](api.md), seeded by `tests/fixtures/data.ts` from
-[`docs/fixtures/`](fixtures/). Its `api` fixture exposes that state and these
+follows [the API reference](../reference/api.md), seeded by `tests/fixtures/data.ts` from
+[`docs/fixtures/`](../fixtures/). Its `api` fixture exposes that state and these
 helpers:
 
 | Helper | Use |

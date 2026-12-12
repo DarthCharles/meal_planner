@@ -1,6 +1,6 @@
 # Database model
 
-[Project documentation](../README.md)
+[Project documentation](../../README.md)
 
 The API stores its data in SQLite. There are no users or ownership columns:
 every record is shared. `db/schema.rb` is the authoritative definition; this
@@ -13,7 +13,7 @@ page explains what each table means and how records depend on each other.
 | Production | `production.sqlite3`, plus `production_cable.sqlite3` for Action Cable messages, in `SQLITE_DATABASE_DIRECTORY` (default `db/`) |
 
 - [Diagram](#diagram)
-- [Keys and catalogs](#keys-and-catalogs)
+- [Conventions](#conventions)
 - [Recipes](#recipes)
 - [Ingredients](#ingredients)
 - [Menus](#menus)
@@ -131,7 +131,7 @@ tables, such as a `package` recipe row needing its ingredient's package size
 or a meal needing at least one meal type, are checked only by the
 application.
 
-## Keys and catalogs
+## Conventions
 
 Each `id` is a UUIDv7 string that the application assigns when it creates the
 record. The API accepts only whole, lowercase UUIDs as record IDs.

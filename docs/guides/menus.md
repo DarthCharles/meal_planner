@@ -13,7 +13,7 @@ Menus are shared by everyone using the same API.
 | Slot | One meal time on one day, such as Tuesday lunch. A slot keeps its meal time when its recipe changes. |
 | Meal time | A meal type, such as lunch. A recipe can fill a slot only if it is tagged with that meal time. |
 | Preferred days | Days a recipe should be planned on. Recipes without preferred days suit any day. |
-| People count | How many people the menu feeds. The shopping list scales recipes to it. A new menu starts with the [household](#household) count. |
+| People count | How many people the menu feeds. The shopping list scales recipes to it. A new menu starts with the [household](#set-the-household-size) count. |
 
 ## Plan next week
 
@@ -37,9 +37,7 @@ with a different recipe each day.
 Home sends the device's local date, and the API answers which week is current
 and which is next: next week starts on the Monday after the current week.
 
-[Generation rules](../api.md#generate-a-menu) · [Scheduled generation](../development.md#scheduled-generation)
-
-## Today and this week
+## See today and this week
 
 Home shows the menu that covers the device's local date:
 
@@ -52,7 +50,7 @@ When no menu covers today, Home offers **Browse saved menus** and, if next week
 is not planned yet, a button to add a recipe. With an empty recipe library,
 Home asks you to add your first recipe before planning.
 
-## Saved menus
+## Browse saved menus
 
 Saved Menus lists every menu, newest week first, labeled **Upcoming**,
 **Current**, or **Past** relative to the device's date. Selecting a week shows
@@ -96,13 +94,17 @@ started on keeps its saved items and offers to
 [update](shopping-lists.md#update-a-list-after-the-menu-changes) when the
 change affects them.
 
-[Scheduled meal changes API](../api.md#scheduled-meal-changes)
-
-## Household
+## Set the household size
 
 **Household** in the header's **Menu** sets **People in a new menu**, a whole
 number from 1 to 100. Each new menu, and so its shopping list, starts with this
 count; a menu's own count changes with **Adjust** on its
 [shopping list](shopping-lists.md).
 
-[Settings API](../api.md#settings)
+## Related
+
+- [How menu generation works](../concepts/menu-generation.md)
+- [Generate a menu API](../reference/api.md#generate-a-menu) and [scheduled generation](../development/backend.md#schedule-menu-generation)
+- [Scheduled meal changes API](../reference/api.md#scheduled-meal-changes)
+- [Settings API](../reference/api.md#settings)
+- [Menu tables](../reference/database.md#menus)

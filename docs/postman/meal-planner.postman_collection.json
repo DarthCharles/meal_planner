@@ -2,7 +2,7 @@
   "info": {
     "name": "Meal Planner API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "One request for each route of the Meal Planner API. No authentication. Set base_url and the ID variables a request uses. See docs/api.md for each request and response."
+    "description": "One request for each route of the Meal Planner API. No authentication. Set base_url and the ID variables a request uses. See docs/reference/api.md for each request and response."
   },
   "item": [
     {

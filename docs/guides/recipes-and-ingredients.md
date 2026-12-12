@@ -6,9 +6,9 @@ Recipes (called meals in the API) are what the planner puts on
 [menus](menus.md). Ingredients form one catalog shared by every recipe; the
 [shopping list](shopping-lists.md) adds them up for a week.
 
-## Recipes
+## Concepts
 
-A recipe has:
+A **recipe** has:
 
 | Field | Meaning |
 | --- | --- |
@@ -20,6 +20,16 @@ A recipe has:
 | Preferred days | Optional. A toggle for each day and **Clear all**; no days or all seven means any day. |
 | Ingredients | Optional rows of ingredient, quantity, unit, and note |
 
+An **ingredient** belongs to the catalog that every recipe shares:
+
+| Field | Meaning |
+| --- | --- |
+| Name | Unique, ignoring case, accents, and extra spaces. Renaming updates the name in every recipe and menu. |
+| Shopping category | The department the shopping list groups it under, such as **Fruit & vegetables** or **Pantry**. New ingredients start as **Uncategorized**. |
+| Buying fields | How you buy it; see [Buying fields](#buying-fields) |
+
+## Browse recipes
+
 **My Meals** groups active recipes by their first letter and shows their meal
 times. Combine name search and meal-time filters to narrow the list.
 Search ignores case and accents. **Archived** switches to
@@ -29,12 +39,14 @@ Select a recipe to open its preview in a phone drawer or desktop dialog.
 Choose **Edit meal** to load the current recipe into the editor. If the
 recipe cannot load, use **Try again**. Closing the preview returns to the same
 search, filters, and scroll position.
-**Add**, or **Add a meal** in the header's **Menu**, opens the editor
-for a new recipe.
+
+## Add or edit a recipe
+
+**Add** in My Meals, or **Add a meal** in the header's **Menu**, opens the
+editor for a new recipe. **Edit meal** in a recipe's preview opens the editor
+on that recipe.
 
 Editing a recipe changes it wherever it is used, including in past menus.
-
-[Meal API](../api.md#meals)
 
 ### Ingredient rows
 
@@ -58,11 +70,13 @@ a new tab, so the recipe draft stays open.
 
 Removing a row offers **Undo**.
 
-### Saving
+### When a save fails
 
 When the API rejects a field, its message appears beside that field, and a
 rejected ingredient row reads **Check this ingredient**; the draft stays as
 entered.
+
+### Recipe warnings
 
 A saved recipe can come back with warnings about likely mistakes: no
 ingredients, the same ingredient twice with the same unit and note, an unusual
@@ -71,9 +85,7 @@ the shopping list cannot convert to the unit the ingredient is bought in. The
 editor then stays open on the saved recipe and lists them, with a link to edit
 the ingredient a warning names. **Done** leaves the editor.
 
-[Recipe warnings API](../api.md#recipe-warnings)
-
-## Ingredients
+## Browse ingredients
 
 **My Ingredients** groups the catalog by shopping category, starting with
 **Uncategorized**. Each row shows its recipe count or **Unused**. Use name search
@@ -83,26 +95,18 @@ browse those ingredients, or select **Back to ingredients** to return to the ful
 catalog. Both views use the same search and category filters.
 Search ignores case and accents.
 
-Select an ingredient to preview the recipes using it. From the preview,
-choose **Edit ingredient** to change its category or other fields.
-**Choose category** on an uncategorized row opens the editor with focus on
-**Shopping category**.
-Closing the preview or cancelling the edit returns to the same search,
-filters, and scroll position. **Add** opens the editor for a new
-ingredient and keeps it open after the first save.
+Select an ingredient to preview the recipes using it. Closing the preview
+returns to the same search, filters, and scroll position.
 
-| Field | Meaning |
-| --- | --- |
-| Name | Unique, ignoring case, accents, and extra spaces. Renaming updates the name in every recipe and menu. |
-| Shopping category | The department the shopping list groups it under, such as **Fruit & vegetables** or **Pantry**. New ingredients start as **Uncategorized**. |
-| Buying fields | How you buy it; see below |
+## Add or edit an ingredient
+
+**Add** in My Ingredients opens the editor for a new ingredient and keeps it
+open after the first save. From an ingredient's preview, choose **Edit
+ingredient** to change its category or other fields. **Choose category** on an
+uncategorized row opens the editor with focus on **Shopping category**.
+Cancelling the edit returns to the same search, filters, and scroll position.
 
 **Save ingredient** saves every field at once.
-
-**Delete ingredient** appears only for ingredients no recipe uses; otherwise the
-editor offers merging instead.
-
-[Ingredient API](../api.md#ingredients)
 
 ### Buying fields
 
@@ -121,17 +125,24 @@ The amounts accept positive numbers up to 1,000,000. When recipe amounts
 cannot be converted to the unit the ingredient is counted in, the shopping
 list shows them separately and names the field that would combine them.
 
-[Buying fields API](../api.md#buying-fields) ·
-[How quantities are calculated](../api.md#how-quantities-are-calculated)
+## Merge or delete an ingredient
 
-### Merge ingredients
+**Delete ingredient** appears only for ingredients no recipe uses; otherwise the
+editor offers merging instead.
 
 **Merge into another ingredient** moves every recipe row of this ingredient to
 the ingredient chosen in **Ingredient to keep**, then deletes this one. After
 confirming, the editor opens the kept ingredient and lists any moved rows the
 shopping list cannot count yet, by recipe.
 
+### When a merge is refused
+
 Merging is refused when recipes measure this ingredient in packages and the
 ingredient to keep has no package size; the message names those recipes.
 
-[Merge API](../api.md#merge-ingredients)
+## Related
+
+- [Meal API](../reference/api.md#meals) and [recipe warnings](../reference/api.md#recipe-warnings)
+- [Ingredient API](../reference/api.md#ingredients), [buying fields](../reference/api.md#buying-fields), and [merging](../reference/api.md#merge-ingredients)
+- [How quantities are calculated](../reference/api.md#how-quantities-are-calculated)
+- [Recipe and ingredient tables](../reference/database.md#recipes)

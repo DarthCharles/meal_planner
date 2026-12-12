@@ -17,9 +17,10 @@ requires them.
   entry points, dependencies, and backend CI/setup files.
 - Before client work, read [client instructions](client/AGENTS.md), even when
   starting from the repository root. The client agent owns `client/` and
-  `docs/client.md`. Feature guides under `docs/features/` are shared: the
-  agent that changes a workflow updates its guide, and the coordinating agent
-  assigns them when both sides change.
+  `docs/development/client.md`. Feature guides under `docs/guides/`, pages in
+  `docs/concepts/`, and decision records in `docs/decisions/` are shared: the
+  agent whose change affects one updates it, and the coordinating agent assigns
+  them when both sides change.
 - For work spanning both sides, the coordinating agent defines the API contract
   and acceptance criteria, assigns backend and client work to their respective
   agents when delegating, and verifies the combined result. Give each agent
@@ -45,14 +46,17 @@ requires them.
 - `lib/tasks/`: custom Rake tasks, including menu generation.
 - `client/src/`: React screens, API client, TypeScript types, and styles.
 - `client/src/api/types/`: response types generated from `app/serializers/`
-  (see [Generated client types](docs/development.md#generated-client-types));
+  (see [Generated client types](docs/development/backend.md#generated-client-types));
   regenerate them, never edit by hand.
 - `client/tests/`: Playwright browser tests and shared API fixtures.
 - `client/playwright.config.ts`: browser projects and test server configuration.
-- `docs/`: development, API, Postman, database, and client guides at the top
-  level; workflow guides in `docs/features/`; implementation plans in
-  `docs/plans/`; agent instructions in `docs/agents/`; the Postman collection
-  in `docs/postman/`; shared API fixtures in `docs/fixtures/`.
+- `docs/`: laid out by the [documentation standard](docs/_templates/STANDARD.md):
+  setup, backend, client, and Postman guides in `docs/development/`; architecture and
+  menu generation in `docs/concepts/`; workflow guides in `docs/guides/`; the
+  API and database references in `docs/reference/`; decision records in
+  `docs/decisions/`; implementation plans in `docs/plans/`; backend agent
+  instructions in `docs/agents/`; the Postman collection in `docs/postman/`;
+  shared API fixtures in `docs/fixtures/`.
 
 ## Shared development guidelines
 
@@ -64,14 +68,21 @@ requires them.
 - Update the relevant file under `docs/` when changing routes, data models,
   or setup, or when adding or changing a workflow. Routine styling
   tweaks and behavior-preserving refactors require no documentation update.
-  When a route or request changes, update its `docs/api.md` section, the
+  When a route or request changes, update its `docs/reference/api.md` section, the
   affected feature guide, and the Postman collection together.
-- Write documentation as a reference, following
-  [Documentation style](#documentation-style). Start each page under `docs/`
-  with a link back to the [documentation index](README.md), and list new pages there.
-- Put a new feature's design in `docs/plans/` with a status line such as
-  **Status: proposed.** When the work lands, update the status with the
-  commits and point to the feature guide that now describes the behavior.
+- Write documentation following [Documentation style](#documentation-style):
+  put each page in the folder for its type, start it from that type's template
+  in `docs/_templates/`, and list it in the [documentation index](README.md).
+- Put a new feature's design in `docs/plans/`, following
+  `docs/plans/TEMPLATE.md`: name it `<kind>-<subject>.md` (such as
+  `feature-shared-shopping-list.md`), take an unused phase prefix, and list it
+  in `docs/plans/README.md` rather than the documentation index. Its status
+  line is one of `proposed`, `approved`, `in progress`, `done`, `shelved`, or
+  `superseded by <plan>`. When work lands, record the commits in the plan's
+  Phases table and Log. When the plan closes, point it to the feature guide
+  that now describes the behavior, record any decision a future reader would
+  question in `docs/decisions/`, and move the plan to `docs/plans/archive/`.
+  `docs/plans/` is ignored by Git, so tracked pages never link to a plan.
 - Do not commit secrets, local `.env` files, generated `client/dist/` output,
   `node_modules/`, or generated Playwright reports and test results.
 
@@ -103,28 +114,23 @@ before any reset or bulk edit.
 
 ## Documentation style
 
-Documentation describes what the system does now, for a reader who was not part
-of the conversation that produced it.
+Documentation follows the [documentation standard](docs/_templates/STANDARD.md):
+its layout, page types, templates, and writing rules. `docs/_templates/` is a
+copy of the standard's repository and is not edited here. These rules are
+specific to Meal Planner:
 
-- Describe current behavior in the present tense. Leave out how it used to work,
-  what was removed or renamed, and whether a change was breaking or needed a
-  migration; Git history and commit messages record that.
-- Leave out session reports: which checks ran or were skipped, what remains to
-  review, or what a collection or fixture was tested against. Report those in
-  the conversation or the commit message.
-- Use names a new reader can find in the code or the docs. Milestone labels
-  such as `BE2` or `FE1` belong only in `docs/plans/`.
-- State what the system does. Add a negative statement only when a reader would
-  otherwise reasonably expect the opposite, and do not answer questions nobody
-  reading the page would ask.
-- Keep one home for each fact. `docs/api.md` owns request and response
-  contracts and the rules that determine response values; feature guides own
-  user workflows; `docs/client.md` owns client structure; `docs/database.md`
-  owns the schema. Link instead of repeating.
-- In `docs/api.md`, document each endpoint with its method and path, request
-  fields, a response example, and its errors in tables. Add new coded errors to
-  the [error code table](docs/api.md#error-codes).
-- Verify every statement against the code before writing it.
+- Keep one home for each fact. `docs/reference/api.md` owns request and
+  response contracts and the rules that determine response values; guides in
+  `docs/guides/` own user workflows; `docs/development/client.md` owns client
+  structure; `docs/reference/database.md` owns the schema. Link instead of
+  repeating.
+- In `docs/reference/api.md`, document each endpoint with its method and path,
+  request fields, a response example, and its errors in tables. Add new coded
+  errors to the [error code table](docs/reference/api.md#error-codes).
+- `docs/plans/` is local and ignored by Git; its rules are in
+  `docs/plans/TEMPLATE.md`.
+- `docs/agents/backend.md` holds the backend agent's instructions, because the
+  backend spans several top-level folders.
 
 ## Verification expectations
 
@@ -166,14 +172,12 @@ CI passed based only on a local run.
 
 ## Documentation references
 
-The root `README.md` is the documentation index. It lists:
-
-- General guides: `docs/development.md` (setup, tests, scheduled generation),
-  `docs/api.md` (API reference), `docs/menu-generation.md` (how the planner
-  works), `docs/postman.md`, `docs/database.md` (data model and ER diagram),
-  and `docs/client.md` (client structure).
-- Feature guides in `docs/features/`: weekly menus, recipes and ingredients,
-  and shopping lists.
+The root `README.md` is the documentation index, grouped like `docs/`:
+Development, Concepts, Guides, Reference, and Decisions. A new contributor
+reads [Setup](docs/development/setup.md) and then
+[Architecture](docs/concepts/architecture.md).
 
 Run `/maintain-docs` to audit the documentation and the Postman collection
-against the code.
+against the code. The
+[standard's repository](https://github.com/DarthCharles/docs-standard)
+includes `viewer/docs-serve`, which serves these docs as a local website.

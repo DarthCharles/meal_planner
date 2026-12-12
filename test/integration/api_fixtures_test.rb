@@ -252,9 +252,9 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
     end.uniq
   end
 
-  # The error code table of docs/api.md.
+  # The error code table of docs/reference/api.md.
   def documented_errors
-    Rails.root.join("docs/api.md").read.scan(/^\| `([a-z_]+)` \| `(\d{3})` \|/).map { |code, status| [code, status.to_i] }
+    Rails.root.join("docs/reference/api.md").read.scan(/^\| `([a-z_]+)` \| `(\d{3})` \|/).map { |code, status| [code, status.to_i] }
   end
 
   def assert_fixture_file(file, entries)

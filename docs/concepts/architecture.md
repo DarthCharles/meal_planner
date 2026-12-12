@@ -1,0 +1,123 @@
+# Architecture
+
+[Project documentation](../../README.md)
+
+This page names the parts of Meal Planner, where each one's code lives, and
+how they work together. Read it after [Setup](../development/setup.md) and
+before the guide for the area you will change.
+
+## Overview
+
+Meal Planner is two applications in one repository: a Rails API that stores
+recipes, menus, and shopping lists in SQLite, and Comal, a React PWA that
+calls it over HTTP and Action Cable.
+
+```mermaid
+flowchart LR
+  Client["Comal PWA<br/>client/"] -- "HTTP JSON" --> API["Rails API<br/>app/"]
+  Client -- "Action Cable /cable" --> Channel["ShoppingListChannel"]
+  API --> DB[("SQLite<br/>application data")]
+  Channel --> CableDB[("SQLite<br/>Solid Cable messages")]
+  API -- "broadcast after commit" --> Channel
+  Task["bin/rake menu:generate"] --> API
+```
+
+## Components
+
+### Rails API
+
+- **Does:** validates requests, applies the planning and shopping rules, and
+  renders every response as `{ "data": … }`.
+- **Code:** controllers in `app/controllers/` call one service or query each;
+  services and queries in `app/services/`, whole-document input in
+  `app/forms/`, records and value objects in `app/models/`, response shapes in
+  `app/serializers/`, and `ApplicationError` in `app/errors/`.
+- **Talks to:** the application database, and `ShoppingListChannel` for
+  broadcasts.
+- **More:** the [backend guide](../development/backend.md#layers) defines
+  each layer's rules; the [API reference](../reference/api.md) defines every
+  route.
+
+### Menu planner
+
+- **Does:** fills each slot of a week with a recipe tagged for its meal time,
+  never repeating a recipe within a day, and prefers preferred days, fewer
+  repeats, and recipes not used in nearby weeks.
+- **Code:** `MenuGenerationService` loads candidates and saves the menu;
+  `WeeklySchedulePlanner` models the week as a min-cost flow network, which
+  `MinCostFlow` solves. All three are in `app/services/`.
+- **More:** [How menu generation works](menu-generation.md).
+
+### Shopping lists
+
+- **Does:** adds up a menu's ingredients into shopping lines, and keeps one
+  shared, checkable copy per menu once shopping starts.
+- **Code:** `ShoppingListCalculator` computes the lines for the live list;
+  `ShoppingListService` stores the shared list, raises its `version` on each
+  write, and broadcasts after the transaction commits. Both are in
+  `app/services/`.
+- **Talks to:** `ShoppingListChannel` in `app/channels/`, which streams one
+  menu's events to subscribed clients.
+- **More:** [Shopping lists](../guides/shopping-lists.md) and
+  [Shared shopping checklist](../reference/api.md#shared-shopping-checklist).
+
+### Databases
+
+- **Does:** SQLite holds application data in one database and Action Cable
+  messages, through Solid Cable, in another.
+- **Code:** `db/schema.rb`; units, weekdays, meal types, and shopping
+  categories are catalogs in Ruby, not tables.
+- **More:** [Database model](../reference/database.md).
+
+### Comal client
+
+- **Does:** the phone-first PWA for planning menus, editing recipes and
+  ingredients, and shopping.
+- **Code:** `client/src/`. `api.ts` makes every HTTP request; screens live in
+  `features/`, grouped by area; React Query caches server data.
+- **Talks to:** the API at `VITE_API_URL`, and `ShoppingListChannel` on the
+  shopping list page.
+- **More:** [Client guide](../development/client.md). The UI is built with the
+  Greda design system, recorded in [DESIGN.md](../../DESIGN.md).
+
+### Generated client types
+
+- **Does:** keeps the client's response types identical to the serializers.
+- **Code:** Typelizer writes `client/src/api/types/` from `app/serializers/`;
+  CI fails when the committed types differ.
+- **More:** [Generated client types](../development/backend.md#generated-client-types).
+
+### Scheduled generation
+
+- **Does:** creates next week's menu without a client, for a host scheduler
+  to run.
+- **Code:** the `menu:generate` task in `lib/tasks/`.
+- **More:** [Schedule menu generation](../development/backend.md#schedule-menu-generation).
+
+## Data flow
+
+A typical write, such as swapping two meals:
+
+1. A client screen calls a function in `client/src/api.ts`, which sends JSON
+   to the API.
+2. The controller reads the parameters and calls one service.
+3. The service looks up the records, checks the rules, and writes in a
+   transaction, or raises an `ApplicationError` that renders with its `code`.
+4. A serializer renders the result as `{ "data": … }`, and React Query
+   updates its cache.
+
+A shopping list check adds realtime: `ShoppingListService` broadcasts an
+`item_changed` event after commit, and every other device subscribed to the
+menu applies it or reads the list again.
+
+## Constraints
+
+- **No authentication.** Every client reads and writes the same data; a
+  deployment keeps the API and `/cable` behind its own access control.
+- **The client's date decides "today".** Requests that depend on today send
+  the device's date; the server clock is used only where no client exists.
+- **Reference data is code.** Catalogs live in Ruby, so a new database starts
+  empty and `db/seeds.rb` seeds nothing.
+- **One contract, two sides.** The API reference, the recorded fixtures in
+  `docs/fixtures/`, and the generated types describe the same responses, and
+  tests fail when they drift.

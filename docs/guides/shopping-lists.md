@@ -8,7 +8,14 @@ and from then on every device sees the same saved items and checkmarks.
 
 Open it with **Shopping list** on Home or on a week in Saved Menus.
 
-## Before shopping: the live list
+## Concepts
+
+- **Live list:** the list before shopping starts, calculated from the menu,
+  its recipes, and their ingredients each time it is shown.
+- **Saved list:** the list after **Start shopping**, with fixed items and
+  quantities and checkmarks shared by every device.
+
+## Review the live list
 
 The list shows one line per ingredient, grouped by shopping category. Each
 recipe's quantities are scaled from its servings to the menu's people count and
@@ -33,8 +40,6 @@ belongs to the menu, so it also applies to future visits.
 
 Changes to the menu, its recipes, or their ingredients update the live list.
 Selecting an ingredient name shows the menu's recipes that use it.
-
-[How quantities are calculated](../api.md#how-quantities-are-calculated)
 
 ## Start shopping
 
@@ -73,7 +78,7 @@ items stay available. When a check cannot be confirmed, for example offline,
 the item shows a retry button that sends the same check again; sending a check
 twice has the same effect as sending it once.
 
-## Stay in sync
+## Keep devices in sync
 
 An open list updates when another device checks an item, starts shopping, or
 updates the list. It also checks for changes when the device reconnects or the
@@ -83,5 +88,8 @@ app returns to the foreground, and every 60 seconds while the list is visible.
 If the list cannot be reloaded, it keeps showing the last confirmed checks with
 **Try again**.
 
-[Shared checklist API](../api.md#shared-shopping-checklist) ·
-[Checklist events](../api.md#checklist-events)
+## Related
+
+- [How quantities are calculated](../reference/api.md#how-quantities-are-calculated)
+- [Shared checklist API](../reference/api.md#shared-shopping-checklist) and [checklist events](../reference/api.md#checklist-events)
+- [Shopping list tables](../reference/database.md#shopping-lists)
