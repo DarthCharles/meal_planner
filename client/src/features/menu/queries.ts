@@ -12,7 +12,7 @@ import type {
   ShoppingListItemCheck,
 } from "@api/types";
 
-import { api, isApiError } from "../../api";
+import { api, getSignInRequired, isApiError } from "../../api";
 import { queryKeys } from "../../queryKeys";
 import type { ReplacePayload, ShoppingListEvent, SwapPayload } from "../../types";
 import { applyItem, eventAction, newerList } from "./shoppingSync";
@@ -266,7 +266,8 @@ function useSharedShoppingList(menuId: string, enabled: boolean) {
   return { query, read };
 }
 
-export type CheckIntent = { checked: boolean; phase: "pending" | "failed" };
+export type CheckIntent =
+  { checked: boolean; phase: "pending" } | { checked: boolean; phase: "failed"; error: unknown };
 
 export function useSharedShoppingFlow(menuId: string) {
   const client = useQueryClient();
@@ -294,6 +295,7 @@ export function useSharedShoppingFlow(menuId: string) {
 
   const onEvent = useCallback(
     (event: ShoppingListEvent) => {
+      if (getSignInRequired()) return;
       const action = eventAction(client.getQueryData<ShoppingList | null>(key), event);
       if (action.type === "apply") client.setQueryData(key, action.list);
       else if (action.type === "read") void read();
@@ -375,7 +377,7 @@ export function useSharedShoppingFlow(menuId: string) {
         finish();
         void read();
       } else {
-        finish({ checked, phase: "failed" });
+        finish({ checked, phase: "failed", error });
       }
     }
   }

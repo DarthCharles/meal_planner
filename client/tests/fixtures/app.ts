@@ -833,25 +833,27 @@ async function mockCable(page: Page): Promise<Cable> {
 
 export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
   api: [
-    async ({ page }, use) => {
+    async ({ context, page }, use) => {
       const api = createApi();
       // Dates and the default week come from this fixed local time.
       await page.clock.setFixedTime(new Date(`${data.today}T12:00:00`));
       // Browser tests must also work without access to Google Fonts.
-      await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
+      await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
+        route.abort(),
+      );
       const cable = await mockCable(page);
-      await page.route(`${API}/**`, async (route) => {
+      await context.route(`${API}/**`, async (route) => {
         const request = route.request();
         const cors = {
           "Access-Control-Allow-Origin": "*",
           "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type, If-None-Match",
+          "Access-Control-Allow-Headers": "Authorization, Content-Type, If-None-Match",
           "Access-Control-Expose-Headers": "ETag",
         };
         if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
         const url = new URL(request.url());
         const method = request.method();
-        const headers = request.headers();
+        const headers = await request.allHeaders();
         const body = request.postData() ? request.postDataJSON() : {};
         api.requests.push({ method, path: url.pathname, query: url.searchParams, headers, body });
         if (api.unavailable) return route.abort();

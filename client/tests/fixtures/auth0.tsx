@@ -1,0 +1,138 @@
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
+type AppState = { returnTo?: string };
+type LogoutOptions = { openUrl?: false; logoutParams?: { returnTo?: string } };
+type MockAuth = {
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  error?: Error;
+  getAccessTokenSilently: (options?: { cacheMode?: string }) => Promise<string>;
+  loginWithRedirect: (options: { appState: AppState }) => Promise<void>;
+  logout: (options?: LogoutOptions) => Promise<void>;
+};
+
+declare global {
+  interface Window {
+    mockAuth0: {
+      renewals: number;
+      holdRenewal: boolean;
+      releaseRenewal?: () => void;
+      renewalError?: string;
+      localLogouts: number;
+    };
+  }
+}
+
+const sessionKey = "mock-auth0-session";
+const transactionKey = "mock-auth0-transaction";
+const MockAuthContext = createContext<MockAuth | null>(null);
+window.mockAuth0 = { renewals: 0, holdRenewal: false, localLogouts: 0 };
+
+// Vite substitutes this module for the SDK in every Playwright project.
+export function Auth0Provider({
+  children,
+  authorizationParams,
+  onRedirectCallback,
+  skipRedirectCallback,
+}: {
+  children: ReactNode;
+  authorizationParams: { redirect_uri: string };
+  onRedirectCallback?: (appState?: AppState) => void;
+  skipRedirectCallback?: boolean;
+}) {
+  const [isLoading, setIsLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [error, setError] = useState<Error>();
+  const didInitialize = useRef(false);
+  const token = useRef("initial-token");
+
+  useEffect(() => {
+    if (didInitialize.current) return;
+    didInitialize.current = true;
+
+    const transaction = sessionStorage.getItem(transactionKey);
+    if (!skipRedirectCallback && new URLSearchParams(window.location.search).has("code")) {
+      sessionStorage.removeItem(transactionKey);
+      if (transaction) {
+        onRedirectCallback?.(JSON.parse(transaction));
+        sessionStorage.setItem(sessionKey, "signed-in");
+        setIsAuthenticated(true);
+      } else {
+        setError(new Error("Missing mock sign-in transaction"));
+      }
+    } else if (sessionStorage.getItem(sessionKey) !== "signed-out") {
+      setIsAuthenticated(true);
+    }
+    setIsLoading(false);
+  }, [onRedirectCallback, skipRedirectCallback]);
+
+  const getAccessTokenSilently = useCallback<MockAuth["getAccessTokenSilently"]>(
+    async (options) => {
+      if (sessionStorage.getItem(sessionKey) === "signed-out") {
+        throw Object.assign(new Error("Sign-in required"), { error: "login_required" });
+      }
+      if (options?.cacheMode === "off") {
+        const control = window.mockAuth0;
+        control.renewals += 1;
+        if (control.holdRenewal) {
+          await new Promise<void>((resolve) => {
+            control.releaseRenewal = resolve;
+          });
+        }
+        if (control.renewalError) {
+          throw Object.assign(new Error("Interaction required"), { error: control.renewalError });
+        }
+        token.current = `renewed-token-${control.renewals}`;
+      }
+      return token.current;
+    },
+    [],
+  );
+
+  const loginWithRedirect = useCallback<MockAuth["loginWithRedirect"]>(
+    async ({ appState }) => {
+      sessionStorage.setItem(transactionKey, JSON.stringify(appState));
+      const callback = new URL(authorizationParams.redirect_uri);
+      callback.search = "code=mock&state=mock";
+      window.location.assign(callback);
+    },
+    [authorizationParams.redirect_uri],
+  );
+
+  const logout = useCallback<MockAuth["logout"]>(async (options) => {
+    sessionStorage.setItem(sessionKey, "signed-out");
+    token.current = "initial-token";
+    setIsAuthenticated(false);
+    if (options?.openUrl === false) window.mockAuth0.localLogouts += 1;
+    else window.location.assign(options?.logoutParams?.returnTo ?? "/");
+  }, []);
+
+  return (
+    <MockAuthContext.Provider
+      value={{
+        isLoading,
+        isAuthenticated,
+        error,
+        getAccessTokenSilently,
+        loginWithRedirect,
+        logout,
+      }}
+    >
+      {children}
+    </MockAuthContext.Provider>
+  );
+}
+
+export function useAuth0() {
+  const context = useContext(MockAuthContext);
+  if (!context) throw new Error("Mock Auth0Provider is missing");
+  return context;
+}

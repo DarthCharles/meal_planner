@@ -263,7 +263,7 @@ export function EditMealPicker({
           </Notice>
         ) : menuFailed ? (
           <div className="space-y-xs">
-            <Notice>{t("menu.replace.refresh_failed")}</Notice>
+            <Notice>{errorMessage(menuError, "menu.replace.refresh_failed")}</Notice>
             <Button
               variant="outline"
               className="min-h-11"

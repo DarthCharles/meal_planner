@@ -38,6 +38,8 @@ export const en = {
     discard: "Discard your unsaved changes?",
   },
   errors: {
+    unauthenticated: "Your session couldn’t be verified. Try again.",
+    authentication_unavailable: "We couldn’t verify your session right now. Try again in a moment.",
     validation_failed: "Some fields need attention.",
     database_busy: "The server is busy. Try again in a moment.",
     meal_not_found: "This recipe no longer exists.",
@@ -111,6 +113,15 @@ export const en = {
     },
     title: "Comal — Meal planner",
     description: "Plan a delicious week, one meal at a time.",
+  },
+  auth: {
+    sign_in_title: "Sign in to Comal",
+    sign_in: "Sign in",
+    sign_in_failed: "Couldn’t sign in to Comal.",
+    insecure_origin:
+      "Sign-in requires HTTPS or localhost. On another device, open Comal’s HTTPS address.",
+    retry: "Try again",
+    sign_out: "Sign out",
   },
   app_header: {
     home: "Comal home",

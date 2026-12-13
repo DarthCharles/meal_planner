@@ -13,6 +13,7 @@ import { ChevronRight } from "@darthcharles/greda/icons";
 import type { ShoppingLine, ShoppingList, ShoppingListItem, ShoppingListPreview } from "@api/types";
 
 import { formatList, formatLocale, useI18n } from "../../i18n";
+import { errorMessage } from "../../i18n/apiMessages";
 import { formatAmount } from "../meals/quantity";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 import { formatMenuDateRange } from "./menuDates";
@@ -175,7 +176,7 @@ export function ShoppingReceipt({
                         {saved && checklist && intent?.phase === "failed" && (
                           <span className="mt-xs flex flex-wrap items-baseline gap-x-xs font-sans">
                             <span role="alert" className="text-caption text-destructive">
-                              {t("shopping_list.check_unsaved")}
+                              {errorMessage(intent.error, "shopping_list.check_unsaved")}
                             </span>
                             <Button
                               type="button"

@@ -28,9 +28,29 @@ Run from `client/` after `npm install`:
 | `npm run test:browser:ui` | Playwright's interactive runner |
 | `npx tsc -p tsconfig.tests.json` | Type-check the browser tests |
 
-The client calls the API at `VITE_API_URL`, default `http://127.0.0.1:3000`.
+In development, `VITE_API_URL` defaults to `http://127.0.0.1:3000`.
 Set it in `client/.env`; `client/.env.example` shows the format.
+For [phone development](setup.md#open-the-app-on-a-phone), `bin/dev --lan`
+launches Vite over HTTPS and sets `VITE_API_URL` to `/api`. Vite removes the
+prefix when forwarding HTTP requests and proxies `/cable` as a WebSocket to
+Rails on loopback. The browser uses the Vite origin for both connections.
+
+Set `VITE_AUTH0_DOMAIN` to the development Auth0 tenant hostname,
+`VITE_AUTH0_CLIENT_ID` to its single-page application client ID, and
+`VITE_AUTH0_AUDIENCE` to the API identifier registered in Auth0.
+`client/.env.example` uses placeholders for these values.
+
 [AGENTS.md](../../AGENTS.md#verification-expectations) says when to run checks.
+
+### Production API URL
+
+Set `VITE_API_URL` before building. For deployment, use an HTTPS base URL such
+as `https://api.example.com` or a root-relative path such as `/api` when the
+client host proxies API requests.
+
+For local builds, an explicitly configured HTTP URL at `localhost`,
+`127.0.0.1`, or `[::1]` also works. The build rejects missing values and HTTP
+URLs at any other host. CI sets `/api` for its build step.
 
 ## Source layout
 
@@ -38,6 +58,7 @@ Set it in `client/.env`; `client/.env.example` shows the format.
 | --- | --- |
 | `src/main.tsx` | Providers and service worker registration |
 | `src/App.tsx` | Shell and routes |
+| `src/auth/` | Auth0 configuration, sign-in gate, API bridge, and tab sign-out |
 | `src/api.ts` | Every HTTP request to the API, and the `ApiError` and `NetworkError` it throws |
 | `src/api/types/` | Response types generated from the API's serializers, imported as `@api/types`; see [Generated client types](backend.md#generated-client-types) |
 | `src/types.ts` | Request payloads, form values, and the warning and checklist event shapes the generator does not cover |
@@ -58,6 +79,7 @@ Set it in `client/.env`; `client/.env.example` shows the format.
 
 | Route | Screen |
 | --- | --- |
+| `/callback` | Auth0 sign-in callback |
 | `/` | Home: today's meals, this week, and next week's plan |
 | `/saved-menus` | Saved Menus |
 | `/menus/:menuId/shopping-list` | One menu's shopping list |
@@ -73,11 +95,41 @@ the editor's missing-record message without requesting it.
 
 ## Patterns
 
+### Authentication
+
+Sign-in requires HTTPS or a local loopback address. On insecure origins the
+client shows an explanation before starting Auth0. The provider initializes
+before the router mounts. The root route gate requires sign-in before mounting
+the app shell or any data screen. After
+sign-in, the callback replaces its URL with the original same-origin path,
+query string, and fragment carried in Auth0 `appState`.
+
+`ApiAuthBridge` registers the provider's token getter before mounting the
+router. Every API request uses an access token from that getter, including
+checklist reads with `If-None-Match`. Concurrent `401` responses share one
+forced renewal. GET requests replay once with the renewed token. A failed write
+returns its `401` so the user can resubmit it. If Auth0 requires interaction or
+the replay returns a second `401`, the route gate shows sign-in at the current
+URL. The API transport owns the sign-in-required state.
+
+An initialization error shows a sign-in retry. A `503 authentication_unavailable`
+shows a retry through the existing screen or form error handling. Authentication
+errors do not use the example-data fallback.
+
+Forced sign-in and sign-out both close the route gate, discard drafts, cancel
+queries, and clear the React Query cache. On sign-out, the initiating tab ends
+the Auth0 session and sends a `BroadcastChannel` message. Other open tabs
+receive the message, clear their app data, and log out locally without redirecting.
+
+For each client origin, register that origin plus `/callback` as an Allowed
+Callback URL in Auth0. Register the origin itself as an Allowed Logout URL
+and an Allowed Web Origin.
+
 ### Navigation, previews, and editors
 
 The header's logo links to Home. Its **Menu** button opens navigation, **Add a
-meal**, and the language choice: as a bottom drawer below 641 px wide, and as a
-popover from 641 px.
+meal**, **Sign out**, and the language choice. The menu appears as a bottom
+drawer below 641 px wide and a popover from 641 px.
 
 #### Previews
 
@@ -118,8 +170,10 @@ back to a generic message for a code it does not know. A save that returns
 warnings keeps the editor open on the saved record and lists them; see
 [Recipes and ingredients](../guides/recipes-and-ingredients.md).
 
-When My Meals or the recipe form's reference data cannot be loaded, the screen
-shows labeled example data from `demoData.ts`.
+The recipe form uses labeled example reference data from `demoData.ts` for
+eligible load failures. An open form keeps its draft through catalog failures
+and retries. Saving requires both catalogs to load. See
+[Authentication](#authentication) for auth errors.
 
 #### Dialogs
 
@@ -132,8 +186,9 @@ cannot close a dialog opened after it.
 #### Shared shopping list
 
 The shopping list page reads the saved list and subscribes to
-`ShoppingListChannel` over Action Cable at `/cable` on the API's origin. A
-connection or reconnection, a rejected subscription, and returning to the
+`ShoppingListChannel` over Action Cable at `/cable` on the resolved API origin.
+For a relative API URL, that is the browser's origin. A connection or
+reconnection, a rejected subscription, and returning to the
 foreground each trigger a read, and a 60-second timer reads while the page is
 visible. A read sends the cached list's `ETag` in `If-None-Match`, so an
 unchanged list costs a `304`.
@@ -180,9 +235,10 @@ The client's breakpoints are `tablet` (641 px), `desktop` (760 px), and `wide`
 ### PWA and hosting
 
 Production builds register `public/sw.js`. The service worker caches the app
-shell, both language manifests, and the icons. Requests go to the network
-first; when the network fails, page navigations fall back to the cached shell
-and other cached files are served from the cache. API responses are not cached.
+shell, both language manifests, and the icons. When the network fails, same-origin
+navigations fall back to the cached shell and requests for the listed public
+assets can use their cached copies. Authenticated requests bypass the worker's
+fallback.
 
 The host must serve `index.html` for every client route so deep links work.
 `manifest.webmanifest` and `manifest.es.webmanifest` describe the installed app
@@ -203,10 +259,12 @@ for every API error, field error, and warning code.
 ### Browser tests
 
 The Playwright tests in `client/tests/` run against a Vite server that
-Playwright starts on port 4173, with the API URL pointed at port 4174, where
-the tests answer every request with mocked responses. They need no Rails server
-and do not cover Rails, installation as a PWA, offline behavior, or browsers
-other than Chromium. Install the browser once with `npx playwright install chromium`.
+Playwright starts on port 4173 in `playwright` mode. This mode substitutes the
+Auth0 SDK with `tests/fixtures/auth0.tsx`. The API URL points at port 4174 and
+the tests answer requests with mocked responses. They need no Auth0 tenant or
+Rails server. Install Chromium once with `npx playwright install chromium`.
+Rails integration, real Auth0 sign-in, PWA installation, offline behavior, and
+other browser engines require separate verification.
 
 | Project | Viewport | Runs |
 | --- | --- | --- |

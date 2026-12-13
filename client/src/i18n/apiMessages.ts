@@ -1,10 +1,12 @@
 import type { FieldError } from "../api";
-import { ApiError, NetworkError } from "../api";
+import { AccessTokenError, ApiError, NetworkError } from "../api";
 import type { MergeWarning, RecipeWarning } from "../types";
 import { formatList, t, type TranslationKey } from ".";
 import { mealTypeLabel } from "./labels";
 
 export const errorCodes = [
+  "unauthenticated",
+  "authentication_unavailable",
   "validation_failed",
   "database_busy",
   "meal_not_found",
@@ -51,10 +53,13 @@ function known<T extends string>(codes: readonly T[], code: unknown): code is T 
   return typeof code === "string" && (codes as readonly string[]).includes(code);
 }
 
-/** The message for a failed request, worded from its code and details. */
-export function errorMessage(error: unknown): string {
-  if (error instanceof NetworkError) return t("errors.network");
-  if (!(error instanceof ApiError) || !known(errorCodes, error.code)) return t("errors.unknown");
+/** Use a screen's fallback for network failures and errors without a known code. */
+export function errorMessage(error: unknown, fallback?: TranslationKey): string {
+  if (error instanceof AccessTokenError) return t("errors.authentication_unavailable");
+  if (error instanceof NetworkError) return t(fallback ?? "errors.network");
+  if (!(error instanceof ApiError) || !known(errorCodes, error.code)) {
+    return t(fallback ?? "errors.unknown");
+  }
   const { code, details } = error;
   if (code === "insufficient_meals") {
     const types = Array.isArray(details.meal_types) ? details.meal_types.map(String) : [];

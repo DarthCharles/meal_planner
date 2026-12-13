@@ -1,4 +1,4 @@
-const CACHE_NAME = "comal-shell-v3";
+const CACHE_NAME = "comal-shell-v4";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -24,15 +24,23 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  const request = event.request;
+  const url = new URL(request.url);
+  if (
+    request.method !== "GET" ||
+    url.origin !== self.location.origin ||
+    request.headers.has("Authorization")
+  ) {
+    return;
+  }
+
+  const fallback = request.mode === "navigate" ? "/" : `${url.pathname}${url.search}`;
+  if (!APP_SHELL.includes(fallback)) return;
+
   event.respondWith(
-    fetch(event.request).catch(async (error) => {
-      if (event.request.mode === "navigate") {
-        return (await caches.match(event.request)) ?? (await caches.match("/")) ?? Response.error();
-      }
-      const cached = await caches.match(event.request);
-      if (cached) return cached;
-      throw error;
+    fetch(request).catch(async () => {
+      const cache = await caches.open(CACHE_NAME);
+      return (await cache.match(fallback)) ?? Response.error();
     }),
   );
 });

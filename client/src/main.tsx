@@ -2,30 +2,60 @@ import React from "react";
 
 import "./styles.css";
 
+import { type AppState, Auth0Provider } from "@auth0/auth0-react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 
 import App from "./App";
+import { ApiAuthBridge } from "./auth/ApiAuthBridge";
+import { AuthCallbackRoute, InsecureOriginScreen, SignedInRoute } from "./auth/AuthRoutes";
+import { auth0Config, authCallbackPath } from "./auth/config";
+import { safeReturnTo } from "./auth/returnTo";
+import { SignOutProvider } from "./auth/SignOutProvider";
 import { DialogProvider } from "./components/dialog/DialogProvider";
 import { queryClient } from "./queryClient";
 
 const router = createBrowserRouter([
+  { path: authCallbackPath, element: <AuthCallbackRoute /> },
   {
-    path: "*",
-    element: (
-      <DialogProvider>
-        <App />
-      </DialogProvider>
-    ),
+    element: <SignedInRoute />,
+    children: [
+      {
+        path: "*",
+        element: (
+          <DialogProvider>
+            <App />
+          </DialogProvider>
+        ),
+      },
+    ],
   },
 ]);
 
+function restoreReturnTo(appState?: AppState) {
+  void router.navigate(safeReturnTo(appState?.returnTo, window.location.origin), { replace: true });
+}
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    {window.isSecureContext ? (
+      <Auth0Provider
+        {...auth0Config}
+        onRedirectCallback={restoreReturnTo}
+        skipRedirectCallback={window.location.pathname !== authCallbackPath}
+      >
+        <SignOutProvider>
+          <ApiAuthBridge>
+            <QueryClientProvider client={queryClient}>
+              <RouterProvider router={router} />
+            </QueryClientProvider>
+          </ApiAuthBridge>
+        </SignOutProvider>
+      </Auth0Provider>
+    ) : (
+      <InsecureOriginScreen />
+    )}
   </React.StrictMode>,
 );
 

@@ -1,7 +1,10 @@
+import { useState } from "react";
+
 import { Button } from "@darthcharles/greda";
 
 import type { Meal } from "@api/types";
 
+import { isAuthenticationError } from "../../api";
 import { Notice } from "../../components/Notice";
 import { demoMealTypes, demoUnits } from "../../demoData";
 import { useI18n } from "../../i18n";
@@ -18,43 +21,65 @@ type MealDialogContentProps = {
 
 export function MealDialogContent({ initialMeal, onClose, onSaved }: MealDialogContentProps) {
   const { t } = useI18n();
+  const [formOpened, setFormOpened] = useState(false);
   const {
     data: types,
     isPending: loadingTypes,
-    isError: typesFailed,
+    isFetching: fetchingTypes,
     error: typesError,
+    refetch: retryTypes,
   } = useMealTypes();
   const {
     data: units,
     isPending: loadingUnits,
-    isError: unitsFailed,
+    isFetching: fetchingUnits,
     error: unitsError,
+    refetch: retryUnits,
   } = useUnits();
   const loading = loadingTypes || loadingUnits;
-  const optionsError =
-    (typesFailed && !types) || (unitsFailed && !units)
-      ? t("common.demo_mode")
-      : typesError || unitsError
-        ? errorMessage(typesError ?? unitsError)
-        : undefined;
+  const authError = [typesError, unitsError].find(isAuthenticationError);
+  const optionsError = authError ?? typesError ?? unitsError;
+  const catalogsUnavailable = !types || !units;
+  const showDemo = !authError && ((typesError && !types) || (unitsError && !units));
+  if (!formOpened && !loading && (!authError || !catalogsUnavailable)) setFormOpened(true);
+
   return (
     <>
-      {optionsError && <Notice>{optionsError}</Notice>}
-      {loading ? (
+      {optionsError && (
+        <Notice>{showDemo ? t("common.demo_mode") : errorMessage(optionsError)}</Notice>
+      )}
+      {(authError || (catalogsUnavailable && optionsError)) && (
+        <Button
+          variant="outline"
+          className="my-sm min-h-11"
+          disabled={fetchingTypes || fetchingUnits}
+          onClick={() => {
+            if (typesError) void retryTypes();
+            if (unitsError) void retryUnits();
+          }}
+        >
+          {t("common.try_again")}
+        </Button>
+      )}
+      {loading && (
         <>
           <p role="status" className="text-body text-muted-foreground">
             {t("meals.dialog.loading_options")}
           </p>
-          <Button variant="ghost" className="mt-md" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
+          {!formOpened && (
+            <Button variant="ghost" className="mt-md" onClick={onClose}>
+              {t("common.cancel")}
+            </Button>
+          )}
         </>
-      ) : (
+      )}
+      {formOpened && (
         <MealForm
-          mealTypes={types ?? demoMealTypes}
-          units={units ?? demoUnits}
+          mealTypes={types ?? (showDemo ? demoMealTypes : [])}
+          units={units ?? (showDemo ? demoUnits : [])}
           initialMeal={initialMeal}
           onSaved={onSaved}
+          submissionBlocked={catalogsUnavailable}
         />
       )}
     </>

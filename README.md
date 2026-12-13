@@ -7,8 +7,8 @@
 Meal Planner turns a personal recipe library into weekly menus and shopping lists.
 A Rails 8.1 API stores recipes, ingredients, menus, and saved checklists in SQLite.
 Comal, a mobile-first React, TypeScript, and Vite PWA in [`client/`](client/),
-adapts to desktop screens. There is no authentication yet, so data is shared by
-everyone using the same API.
+adapts to desktop screens. The API has no authentication yet, so data is shared
+by everyone using the same API.
 
 The [product brief](PRODUCT.md) describes who Comal is for and what it should do,
 and the [design system](DESIGN.md) records the client's visual decisions.
@@ -55,6 +55,7 @@ Agent instructions:
 
 ## Guides
 
+- [Sign in to Comal](docs/guides/sign-in.md) covers signing in, opening links, and signing out.
 - [Weekly menus](docs/guides/menus.md) covers generation, Home, Saved Menus, swaps, and replacement.
 - [Recipes and ingredients](docs/guides/recipes-and-ingredients.md) covers recipes, the ingredient catalog, buying preferences, and merging.
 - [Shopping lists](docs/guides/shopping-lists.md) covers the live list, starting shopping, checking items, and syncing devices.

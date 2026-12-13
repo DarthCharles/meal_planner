@@ -40,6 +40,9 @@ export const es: typeof en = {
     discard: "¿Descartar los cambios sin guardar?",
   },
   errors: {
+    unauthenticated: "No se pudo verificar tu sesión. Vuelve a intentarlo.",
+    authentication_unavailable:
+      "No pudimos verificar tu sesión en este momento. Vuelve a intentarlo en un momento.",
     validation_failed: "Algunos campos necesitan atención.",
     database_busy: "El servidor está ocupado. Intenta de nuevo en un momento.",
     meal_not_found: "Esta receta ya no existe.",
@@ -114,6 +117,15 @@ export const es: typeof en = {
     },
     title: "Comal — Planificador de comidas",
     description: "Planea una semana deliciosa, una comida a la vez.",
+  },
+  auth: {
+    sign_in_title: "Inicia sesión en Comal",
+    sign_in: "Iniciar sesión",
+    sign_in_failed: "No se pudo iniciar sesión en Comal.",
+    insecure_origin:
+      "Para iniciar sesión, necesitas HTTPS o localhost. En otro dispositivo, abre la dirección HTTPS de Comal.",
+    retry: "Volver a intentar",
+    sign_out: "Cerrar sesión",
   },
   app_header: {
     home: "Inicio de Comal",

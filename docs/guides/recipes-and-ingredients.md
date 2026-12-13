@@ -6,6 +6,9 @@ Recipes (called meals in the API) are what the planner puts on
 [menus](menus.md). Ingredients form one catalog shared by every recipe; the
 [shopping list](shopping-lists.md) adds them up for a week.
 
+A link to a recipe or ingredient preview or editor reopens it after you
+[sign in](sign-in.md).
+
 ## Concepts
 
 A **recipe** has:

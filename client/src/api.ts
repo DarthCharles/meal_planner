@@ -25,7 +25,9 @@ import type {
   SwapPayload,
 } from "./types";
 
-export const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:3000";
+export const API_URL = (
+  import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://127.0.0.1:3000" : "")
+).replace(/\/+$/, "");
 
 export type FieldErrors = NonNullable<ApplicationError["fields"]>;
 export type FieldError = FieldErrors[string][number];
@@ -51,17 +53,155 @@ export class NetworkError extends Error {
   }
 }
 
+/** The request could not obtain a token for the active session. */
+export class AccessTokenError extends Error {
+  constructor(readonly cause?: unknown) {
+    super("access_token_unavailable");
+    this.name = "AccessTokenError";
+  }
+}
+
 export function isApiError(error: unknown, ...codes: string[]): error is ApiError {
   return error instanceof ApiError && (!codes.length || codes.includes(error.code));
+}
+
+export function isAuthenticationError(error: unknown) {
+  return (
+    error instanceof AccessTokenError ||
+    (error instanceof ApiError &&
+      (error.status === 401 || error.code === "authentication_unavailable"))
+  );
 }
 
 type Envelope<T> = { data: T };
 export type Saved<T, W> = { data: T; warnings: W[] };
 
+type TokenOptions = { cacheMode: "off" };
+type GetAccessToken = (options?: TokenOptions) => Promise<string | undefined>;
+type RenewedToken = { rejectedToken: string; token: string };
+type ApiAuth = {
+  getAccessToken: GetAccessToken;
+  renewal?: Promise<string>;
+  lastRenewal?: RenewedToken;
+};
+
+let auth: ApiAuth | undefined;
+let signInRequired = false;
+const signInListeners = new Set<() => void>();
+
+export function registerAccessTokenGetter(getAccessToken: GetAccessToken) {
+  if (signInRequired || auth?.getAccessToken === getAccessToken) return;
+  auth = { getAccessToken };
+}
+
+export function getSignInRequired() {
+  return signInRequired;
+}
+
+export function subscribeToSignInRequired(listener: () => void) {
+  signInListeners.add(listener);
+  return () => {
+    signInListeners.delete(listener);
+  };
+}
+
+export function requireSignIn() {
+  if (signInRequired) return;
+  signInRequired = true;
+  auth = undefined;
+  signInListeners.forEach((listener) => listener());
+}
+
+function checkSession(session: ApiAuth, signal?: AbortSignal | null) {
+  signal?.throwIfAborted();
+  if (signInRequired || session !== auth) throw new AccessTokenError();
+}
+
+async function accessToken(session: ApiAuth, options?: TokenOptions) {
+  checkSession(session);
+  let token: string | undefined;
+  try {
+    token = await (options ? session.getAccessToken(options) : session.getAccessToken());
+  } catch (error) {
+    if (
+      session === auth &&
+      typeof error === "object" &&
+      error !== null &&
+      "error" in error &&
+      (error.error === "login_required" ||
+        error.error === "consent_required" ||
+        error.error === "interaction_required")
+    ) {
+      requireSignIn();
+    }
+    throw new AccessTokenError(error);
+  }
+  checkSession(session);
+  if (!token) throw new AccessTokenError();
+  return token;
+}
+
+function tokenForRequest(session: ApiAuth, sdkToken: string) {
+  const renewalAtSend = session.lastRenewal;
+  // A lookup that overlaps renewal can return the rejected token, even after renewal completes.
+  const token = renewalAtSend?.rejectedToken === sdkToken ? renewalAtSend.token : sdkToken;
+  return { token, renewalAtSend };
+}
+
+function renewAccessToken(session: ApiAuth, rejectedToken: string, renewalAtSend?: RenewedToken) {
+  // Concurrent 401s wait on the same forced renewal.
+  if (session.renewal) return session.renewal;
+  // A late 401 reuses the renewal that completed after its request was sent.
+  if (session.lastRenewal && session.lastRenewal !== renewalAtSend) {
+    return Promise.resolve(session.lastRenewal.token);
+  }
+
+  session.renewal = accessToken(session, { cacheMode: "off" })
+    .then((token) => {
+      checkSession(session);
+      session.lastRenewal = { rejectedToken, token };
+      return token;
+    })
+    .finally(() => {
+      session.renewal = undefined;
+    });
+  return session.renewal;
+}
+
 async function send(path: string, options?: RequestInit) {
+  const session = auth;
+  if (!session) throw new AccessTokenError();
+  const signal = options?.signal;
+  checkSession(session, signal);
+
+  const sdkToken = await (session.renewal ?? accessToken(session));
+  const { token, renewalAtSend } = tokenForRequest(session, sdkToken);
+
+  const response = await sendWithToken(session, path, token, options);
+  signal?.throwIfAborted();
+  if (response.status !== 401 || signInRequired) return response;
+
+  const isRead = (options?.method ?? "GET").toUpperCase() === "GET";
+  if (!isRead) {
+    await renewAccessToken(session, token, renewalAtSend).catch(() => undefined);
+    return response;
+  }
+
+  const renewed = await renewAccessToken(session, token, renewalAtSend);
+  const replay = await sendWithToken(session, path, renewed, options);
+  if (replay.status === 401 && session === auth) requireSignIn();
+  return replay;
+}
+
+async function sendWithToken(session: ApiAuth, path: string, token: string, options?: RequestInit) {
+  checkSession(session, options?.signal);
+  const headers = new Headers(options?.headers);
+  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  headers.set("Authorization", `Bearer ${token}`);
+
   return fetch(`${API_URL}${path}`, {
     ...options,
-    headers: { "Content-Type": "application/json", ...options?.headers },
+    headers,
   }).catch((error: unknown) => {
     if (options?.signal?.aborted) throw error;
     throw new NetworkError();
@@ -69,8 +209,7 @@ async function send(path: string, options?: RequestInit) {
 }
 
 async function parse<T>(response: Response): Promise<T> {
-  if (response.status === 204) return undefined as T;
-  const body = await response.json().catch(() => undefined);
+  const body = response.status === 204 ? undefined : await response.json().catch(() => undefined);
   if (!response.ok) {
     const error: Partial<ApplicationError> | undefined = body?.error;
     throw new ApiError(
@@ -80,6 +219,7 @@ async function parse<T>(response: Response): Promise<T> {
       error?.details ?? {},
     );
   }
+  if (signInRequired) throw new AccessTokenError();
   return body as T;
 }
 
@@ -160,7 +300,7 @@ export const api = {
     request<ShoppingListPreview>(`/menus/${menuId}/shopping_preview`, { signal }),
   async getShoppingList(
     menuId: string,
-    cached: ShoppingList | null | undefined,
+    cached: Pick<ShoppingList, "version" | "stale"> | null | undefined,
     signal?: AbortSignal,
   ): Promise<ShoppingListRead> {
     const response = await send(shoppingListPath(menuId), {
@@ -168,7 +308,10 @@ export const api = {
       cache: "no-store",
       headers: cached ? { "If-None-Match": shoppingListEtag(cached) } : {},
     });
-    if (response.status === 304) return { notModified: true };
+    if (response.status === 304) {
+      if (signInRequired) throw new AccessTokenError();
+      return { notModified: true };
+    }
     const body = await parse<Envelope<ShoppingList | null>>(response);
     return { notModified: false, list: body.data };
   },

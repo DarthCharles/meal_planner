@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ApiError, NetworkError } from "../api";
+import { AccessTokenError, ApiError, NetworkError } from "../api";
 import { setLocale, t, type TranslationKey, unitLabel } from ".";
 import {
   errorCodes,
@@ -71,6 +71,16 @@ describe("catalogs", () => {
 });
 
 describe("API messages", () => {
+  it.each(["en", "es"] as const)("words authentication failures in %s", (locale) => {
+    setLocale(locale);
+    const messages = (locale === "en" ? en : es).errors;
+    expect(errorMessage(new ApiError(401, "unauthenticated"))).toBe(messages.unauthenticated);
+    expect(errorMessage(new ApiError(503, "authentication_unavailable"))).toBe(
+      messages.authentication_unavailable,
+    );
+    expect(errorMessage(new AccessTokenError())).toBe(messages.authentication_unavailable);
+  });
+
   it("words a coded error, a network failure, and anything else", () => {
     expect(errorMessage(new ApiError(404, "menu_not_found", {}, {}))).toBe(
       "This menu no longer exists.",
@@ -79,6 +89,15 @@ describe("API messages", () => {
     expect(errorMessage(new Error("boom"))).toBe("Something went wrong. Please try again.");
     expect(errorMessage(new ApiError(500, "something_new", {}, {}))).toBe(
       "Something went wrong. Please try again.",
+    );
+  });
+
+  it("uses the caller's fallback while preserving coded authentication messages", () => {
+    const fallback = "shopping_list.check_unsaved";
+    expect(errorMessage(new NetworkError(), fallback)).toBe(t(fallback));
+    expect(errorMessage(new ApiError(500, "something_new"), fallback)).toBe(t(fallback));
+    expect(errorMessage(new ApiError(503, "authentication_unavailable"), fallback)).toBe(
+      t("errors.authentication_unavailable"),
     );
   });
 

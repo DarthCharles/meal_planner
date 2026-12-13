@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
+import { errorMessage } from "../../i18n/apiMessages";
 import { useMealDialog } from "../meals/useMealDialog";
 import { localDateKey } from "./menuDates";
 import { MenuHero } from "./MenuHero";
@@ -19,6 +20,7 @@ export function MenuScreen() {
     data: home,
     isPending: loading,
     isError,
+    error,
     isFetching,
     fetchStatus,
     refetch,
@@ -34,7 +36,9 @@ export function MenuScreen() {
       {showMissingMenuNotice && <Notice>{t("menu.edit.menu_not_found")}</Notice>}
       {isError && (
         <div className="my-sm space-y-sm">
-          <Notice>{t(home ? "menu.screen.refresh_error" : "menu.screen.load_error")}</Notice>
+          <Notice>
+            {errorMessage(error, home ? "menu.screen.refresh_error" : "menu.screen.load_error")}
+          </Notice>
           <Button
             variant="outline"
             className="min-h-11"

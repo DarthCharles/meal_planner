@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useContext, useRef, useState } from "react";
 
 import {
   Button,
@@ -19,12 +19,14 @@ import {
   CalendarDays,
   Carrot,
   CookingPot,
+  LogOut,
   Menu as MenuIcon,
   Plus,
   Users,
 } from "@darthcharles/greda/icons";
 import { NavLink, useLocation, useNavigate } from "react-router";
 
+import { SignOutContext } from "../auth/SignOutProvider";
 import { useMealDialog } from "../features/meals/useMealDialog";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { type Locale, useI18n } from "../i18n";
@@ -33,6 +35,7 @@ export function AppHeaderMenu() {
   // Match the tablet breakpoint in styles.css.
   const isMobile = useMediaQuery("(width < 641px)");
   const { t, locale, setLocale } = useI18n();
+  const signOut = useContext(SignOutContext);
   const { openCreateMeal } = useMealDialog();
   const navigate = useNavigate();
   const location = useLocation();
@@ -130,6 +133,10 @@ export function AppHeaderMenu() {
       >
         <Plus aria-hidden="true" />
         {t("app_header.add_meal_action")}
+      </Button>
+      <Button variant="ghost" className="min-h-11 w-full justify-start" onClick={() => signOut?.()}>
+        <LogOut aria-hidden="true" />
+        {t("auth.sign_out")}
       </Button>
       <hr className="my-2xs border-t border-primary" />
       <ToggleGroup

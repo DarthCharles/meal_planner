@@ -12,7 +12,7 @@ case "$#:${1:-}" in
   0:|1:--lan) ;;
   1:--help|1:-h)
     echo "Usage: bin/dev [--lan]"
-    echo "  --lan  Allow access from devices on the same local network."
+    echo "  --lan  Serve the client over HTTPS to devices on the same local network."
     exit 0
     ;;
   *)
@@ -20,6 +20,11 @@ case "$#:${1:-}" in
     exit 1
     ;;
 esac
+
+if [ "${1:-}" = "--lan" ] && ! command -v mkcert >/dev/null 2>&1; then
+  echo "Error: bin/dev --lan requires mkcert. Run 'brew install mkcert' and then 'mkcert -install'." >&2
+  exit 1
+fi
 
 if ! command -v bundle >/dev/null 2>&1; then
   echo "Error: Bundler is not installed or is not available in PATH." >&2
@@ -55,15 +60,37 @@ if [ "${1:-}" = "--lan" ]; then
     ')" || exit 1
   fi
 
-  if [ -z "$LAN_IP" ]; then
-    echo "Error: No local IPv4 address found. Set LAN_IP to your local IPv4 address." >&2
+  if [[ ! "$LAN_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+    echo "Error: Set LAN_IP to the computer's local IPv4 address." >&2
     exit 1
   fi
 
-  API_HOST="$LAN_IP"
+  API_HOST="127.0.0.1"
   CLIENT_HOST="$LAN_IP"
-  export DEV_CLIENT_ORIGIN="http://${CLIENT_HOST}:${CLIENT_PORT}"
-  export VITE_API_URL="http://${API_HOST}:${API_PORT}"
+  export DEV_CLIENT_ORIGIN="https://${CLIENT_HOST}:${CLIENT_PORT}"
+  export VITE_API_URL="/api"
+  export DEV_LAN_API_TARGET="http://${API_HOST}:${API_PORT}"
+
+  cert_dir="$ROOT_DIR/tmp/dev-certificates"
+  export DEV_LAN_CERT="$cert_dir/${LAN_IP}.pem"
+  export DEV_LAN_KEY="$cert_dir/${LAN_IP}-key.pem"
+
+  ca_dir="$(mkcert -CAROOT)" || exit 1
+  if [ ! -s "$ca_dir/rootCA.pem" ]; then
+    echo "Error: mkcert's root certificate is missing. Run 'mkcert -install'." >&2
+    exit 1
+  fi
+
+  if [ ! -s "$DEV_LAN_CERT" ] || [ ! -s "$DEV_LAN_KEY" ]; then
+    (
+      umask 077
+      mkdir -p "$cert_dir" &&
+        mkcert -cert-file "$DEV_LAN_CERT" -key-file "$DEV_LAN_KEY" "$LAN_IP"
+    ) || exit 1
+  fi
+  client_url="$DEV_CLIENT_ORIGIN"
+else
+  client_url="http://${CLIENT_HOST}:${CLIENT_PORT}"
 fi
 
 find_listeners() {
@@ -155,7 +182,7 @@ echo "Starting Rails API at http://${API_HOST}:${API_PORT}"
 ) &
 api_pid=$!
 
-echo "Starting Vite client at http://${CLIENT_HOST}:${CLIENT_PORT}"
+echo "Starting Vite client at ${client_url}"
 (
   cd "$ROOT_DIR/client" || exit 1
   exec npm run dev -- --host "$CLIENT_HOST" --port "$CLIENT_PORT" --strictPort

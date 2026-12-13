@@ -125,15 +125,50 @@ Without an interactive terminal, an occupied port stops startup.
 
 #### Open the app on a phone
 
+Install mkcert on the development computer and set up its local certificate
+authority.
+
+```bash
+brew install mkcert
+mkcert -install
+```
+
+Find the public root certificate at `rootCA.pem` in the directory printed by
+`mkcert -CAROOT`. Transfer that certificate to your phone. Keep
+`rootCA-key.pem` on the development computer. See the
+[mkcert mobile setup](https://github.com/FiloSottile/mkcert#mobile-devices).
+
+- **iPhone** — Open the certificate and install the downloaded profile in
+  Settings. Then open **General → About → Certificate Trust Settings** and turn
+  on full trust for the mkcert root. [Apple instructions](https://support.apple.com/en-us/102390)
+- **Android** — In Settings, search for **Install a certificate**. Under
+  **Encryption & credentials**, choose **CA certificate** and select the mkcert
+  root certificate. Menu names vary by device. [Pixel instructions](https://support.google.com/pixelphone/answer/2844832)
+
+Connect the phone to the same Wi-Fi as the development computer and start
+the servers.
+
 ```bash
 bin/dev --lan
 ```
 
-`--lan` binds both servers to the computer's private IPv4 address, points the
-client at the API on that address, and allows that client origin in Rails. Open
-the printed URL on a phone connected to the same Wi-Fi. If the detected address
-is wrong, for example on a computer with several network interfaces, set
-`LAN_IP` to the Wi-Fi address.
+`--lan` prints an HTTPS URL such as `https://192.168.1.73:5173`. Vite serves
+that origin, proxies API and WebSocket requests to Rails on `127.0.0.1`, and
+reuses the certificate and key in `tmp/dev-certificates/` for that IP address.
+If the detected address is wrong, set `LAN_IP` to the computer's Wi-Fi address.
+
+In the development Auth0 application's settings, add the exact LAN URLs while
+keeping the local desktop entries. For the example origin above, use these values.
+
+| Auth0 setting | Example value |
+| --- | --- |
+| Allowed Callback URLs | `https://192.168.1.73:5173/callback` |
+| Allowed Logout URLs | `https://192.168.1.73:5173` |
+| Allowed Web Origins | `https://192.168.1.73:5173` |
+
+Open the printed HTTPS URL on the phone. If the LAN address or Vite port
+changes, update the Auth0 entries to match. See
+[Auth0's callback URL guidance](https://support.auth0.com/center/s/article/Callback-URL-Mismatch-Error-Is-Not-in-the-List-of-Allowed-Callback-URLs).
 
 ### Browse the docs
 
@@ -188,6 +223,9 @@ RAILS_ENV=production bin/rails db:prepare
 This applies application migrations and creates the Cable database.
 
 ### Origins and realtime
+
+Set `VITE_API_URL` when building the client. See the
+[production API URL requirements](client.md#production-api-url).
 
 Serve the API over HTTPS and route WebSocket upgrades at `/cable` to Rails. If
 the client is served from another origin, set `CLIENT_ORIGIN` to its exact

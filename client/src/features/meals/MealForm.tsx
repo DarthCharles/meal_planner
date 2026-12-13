@@ -41,11 +41,13 @@ export function MealForm({
   units,
   initialMeal,
   onSaved,
+  submissionBlocked,
 }: {
   initialMeal: Meal | null;
   onSaved: (meal: Meal, warnings: RecipeWarning[]) => void;
   mealTypes: MealTypeCatalog[];
   units: UnitCatalog[];
+  submissionBlocked: boolean;
 }) {
   const { t } = useI18n();
   const methods = useForm<MealFormValues>({ defaultValues: initialValues(initialMeal) });
@@ -67,7 +69,7 @@ export function MealForm({
   const error = validationError ?? (saveError ? errorMessage(saveError) : undefined);
 
   const submit = (form: MealFormValues) => {
-    if (saving) return;
+    if (saving || submissionBlocked) return;
     resetSave();
     const { ingredients, formIndexes } = recipeRows(form.ingredients);
     saveMeal(
@@ -237,7 +239,13 @@ export function MealForm({
               {error}
             </p>
           )}
-          <Button type="submit" variant="default" className="min-h-11" loading={saving}>
+          <Button
+            type="submit"
+            variant="default"
+            className="min-h-11"
+            loading={saving}
+            disabled={submissionBlocked}
+          >
             {saving
               ? t("common.saving")
               : initialMeal

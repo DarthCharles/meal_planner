@@ -16,6 +16,7 @@
     "test:unit": "vitest run"
   },
   "dependencies": {
+    "@auth0/auth0-react": "^2.31.0",
     "@darthcharles/greda": "4.1.0",
     "@rails/actioncable": "^8.1.401",
     "@tanstack/react-query": "^5.104.5",
