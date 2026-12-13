@@ -9,9 +9,10 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 
 import App from "./App";
 import { ApiAuthBridge } from "./auth/ApiAuthBridge";
-import { AuthCallbackRoute, InsecureOriginScreen, SignedInRoute } from "./auth/AuthRoutes";
+import { AuthCallbackRoute, SignedInRoute } from "./auth/AuthRoutes";
 import { auth0Config, authCallbackPath } from "./auth/config";
 import { safeReturnTo } from "./auth/returnTo";
+import { SignInPage } from "./auth/SignInPage";
 import { SignOutProvider } from "./auth/SignOutProvider";
 import { DialogProvider } from "./components/dialog/DialogProvider";
 import { queryClient } from "./queryClient";
@@ -54,7 +55,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         </SignOutProvider>
       </Auth0Provider>
     ) : (
-      <InsecureOriginScreen />
+      <SignInPage state="insecure" />
     )}
   </React.StrictMode>,
 );

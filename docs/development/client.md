@@ -58,7 +58,7 @@ URLs at any other host. CI sets `/api` for its build step.
 | --- | --- |
 | `src/main.tsx` | Providers and service worker registration |
 | `src/App.tsx` | Shell and routes |
-| `src/auth/` | Auth0 configuration, sign-in gate, API bridge, and tab sign-out |
+| `src/auth/` | Auth0 configuration, sign-in gate and screens, API bridge, and tab sign-out |
 | `src/api.ts` | Every HTTP request to the API, and the `ApiError` and `NetworkError` it throws |
 | `src/api/types/` | Response types generated from the API's serializers, imported as `@api/types`; see [Generated client types](backend.md#generated-client-types) |
 | `src/types.ts` | Request payloads, form values, and the warning and checklist event shapes the generator does not cover |
@@ -103,6 +103,11 @@ before the router mounts. The root route gate requires sign-in before mounting
 the app shell or any data screen. After
 sign-in, the callback replaces its URL with the original same-origin path,
 query string, and fragment carried in Auth0 `appState`.
+
+Once the authenticated route gate opens, the client sets a browser-local
+`comal.hasSignedIn` flag. The flag contains no account data, survives sign-out,
+and selects the returning sign-in screen. If browser storage is unavailable,
+the sign-in screen uses Welcome.
 
 `ApiAuthBridge` registers the provider's token getter before mounting the
 router. Every API request uses an access token from that getter, including

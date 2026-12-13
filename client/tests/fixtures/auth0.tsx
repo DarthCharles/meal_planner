@@ -26,6 +26,8 @@ declare global {
       holdRenewal: boolean;
       releaseRenewal?: () => void;
       renewalError?: string;
+      holdLogin: boolean;
+      rejectLogin?: () => void;
       localLogouts: number;
     };
   }
@@ -34,7 +36,7 @@ declare global {
 const sessionKey = "mock-auth0-session";
 const transactionKey = "mock-auth0-transaction";
 const MockAuthContext = createContext<MockAuth | null>(null);
-window.mockAuth0 = { renewals: 0, holdRenewal: false, localLogouts: 0 };
+window.mockAuth0 = { renewals: 0, holdRenewal: false, holdLogin: false, localLogouts: 0 };
 
 // Vite substitutes this module for the SDK in every Playwright project.
 export function Auth0Provider({
@@ -99,6 +101,11 @@ export function Auth0Provider({
 
   const loginWithRedirect = useCallback<MockAuth["loginWithRedirect"]>(
     async ({ appState }) => {
+      if (window.mockAuth0.holdLogin) {
+        await new Promise<never>((_resolve, reject) => {
+          window.mockAuth0.rejectLogin = () => reject(new Error("Mock sign-in redirect failed"));
+        });
+      }
       sessionStorage.setItem(transactionKey, JSON.stringify(appState));
       const callback = new URL(authorizationParams.redirect_uri);
       callback.search = "code=mock&state=mock";

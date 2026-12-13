@@ -1,5 +1,8 @@
 import type { Page } from "@playwright/test";
 
+import { ticketProducts } from "../src/auth/ticketProducts";
+import { en } from "../src/i18n/en";
+import { es } from "../src/i18n/es";
 import { editorScreen, expect, navigateTo, test } from "./fixtures/app";
 import { mealNamed } from "./fixtures/data";
 
@@ -10,17 +13,22 @@ function signIn(page: Page) {
   return page.getByRole("button", { name: "Sign in", exact: true });
 }
 
+async function startSignedOut(page: Page, returning = false) {
+  await page.addInitScript((knownDevice) => {
+    if (!sessionStorage.getItem("mock-auth0-session")) {
+      sessionStorage.setItem("mock-auth0-session", "signed-out");
+    }
+    if (knownDevice) localStorage.setItem("comal.hasSignedIn", "1");
+  }, returning);
+}
+
 for (const { label, path } of [
   { label: "saved menus", path: "/saved-menus#weeks" },
   { label: "an editor", path: `/meals/${meal.id}/edit?from=bookmark#ingredients` },
   { label: "a preview", path: `/saved-menus?meal=${meal.id}#preview` },
 ]) {
   test(`returns to ${label} after sign-in`, async ({ page, api }) => {
-    await page.addInitScript(() => {
-      if (!sessionStorage.getItem("mock-auth0-session")) {
-        sessionStorage.setItem("mock-auth0-session", "signed-out");
-      }
-    });
+    await startSignedOut(page);
     await page.goto(path);
     await expect(signIn(page)).toBeVisible();
     expect(api.requests).toHaveLength(0);
@@ -41,7 +49,7 @@ for (const { label, path } of [
 
 test("shows an initialization failure and permits a fresh sign-in", async ({ page, api }) => {
   await page.goto("/callback?code=mock&state=mock");
-  await expect(page.getByRole("alert")).toHaveText("Couldn’t sign in to Comal.");
+  await expect(page.getByRole("alert")).toHaveText("Sign-in didn’t finish.");
   expect(api.requests).toHaveLength(0);
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
@@ -60,13 +68,234 @@ test("replaces an unsafe callback destination with Home", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
 });
 
-test("the sign-in button fits the viewport", { tag: "@responsive" }, async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem("mock-auth0-session", "signed-out"));
+test("holds the sign-in action while redirecting and retries after a rejected redirect", async ({
+  page,
+}) => {
+  await startSignedOut(page);
   await page.goto("/");
-  await expect(signIn(page)).toBeInViewport({ ratio: 1 });
-  const height = await signIn(page).evaluate((button) => button.getBoundingClientRect().height);
-  expect(height).toBeGreaterThanOrEqual(44);
+  const welcome = page.getByText("Plan a delicious week, one meal at a time.");
+  await expect(welcome).toBeVisible();
+  await page.evaluate(() => {
+    window.mockAuth0.holdLogin = true;
+  });
+  await signIn(page).click();
+  await expect(signIn(page)).toBeDisabled();
+  await expect(signIn(page)).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(welcome).toBeVisible();
+
+  await page.evaluate(() => {
+    window.mockAuth0.holdLogin = false;
+    window.mockAuth0.rejectLogin?.();
+  });
+  await expect(page.getByRole("alert")).toHaveText("Sign-in didn’t finish.");
+  await expect(welcome).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("comal.hasSignedIn"))).toBeNull();
+
+  await page.getByRole("radio", { name: "Español" }).click();
+  await expect(page.getByRole("alert")).toHaveText("No se completó el inicio de sesión.");
+  await page.getByRole("button", { name: "Volver a intentar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Menú", exact: true })).toBeVisible();
 });
+
+test("disables sign-in offline and restores it when the connection returns", async ({
+  page,
+  context,
+}) => {
+  await startSignedOut(page, true);
+  await page.goto("/");
+  await page.locator("html").evaluate((html) => html.setAttribute("data-color-scheme", "dark"));
+  await expect(signIn(page)).toBeEnabled();
+  await expect(page.getByRole("status")).toBeEmpty();
+  const buttonPosition = await signIn(page).boundingBox();
+
+  await context.setOffline(true);
+  await expect(page.getByRole("status")).toHaveText("You’re offline. Connect to sign in.");
+  await expect(signIn(page)).toBeDisabled();
+  await expect(page.getByText("Shopping list", { exact: true })).toBeVisible();
+  expect(await signIn(page).boundingBox()).toEqual(buttonPosition);
+
+  await page.getByRole("radio", { name: "Español" }).click();
+  const button = page.getByRole("button", { name: "Iniciar sesión", exact: true });
+  await expect(page.getByRole("status")).toHaveText("Sin conexión. Conéctate para iniciar sesión.");
+  await expect(button).toBeDisabled();
+
+  await context.setOffline(false);
+  await expect(page.getByRole("status")).toBeEmpty();
+  await expect(button).toBeEnabled();
+});
+
+test("keeps Welcome in an insecure context and shows only the connection alert", async ({
+  page,
+}) => {
+  await startSignedOut(page, true);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "isSecureContext", { value: false });
+  });
+  await page.goto("/");
+  const brand = page.getByRole("heading", { level: 1, name: "Comal" });
+  const alert = page.getByRole("alert");
+  await expect(brand).toBeVisible();
+  await expect(page.getByText("Plan a delicious week, one meal at a time.")).toBeVisible();
+  await expect(alert).toHaveText(/Sign-in requires HTTPS or localhost/);
+  await expect(page.getByRole("button")).toHaveCount(0);
+  await expect(page.getByText(/continue on Auth0/)).toHaveCount(0);
+
+  await page.getByRole("radio", { name: "Español" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Idioma" })).toBeVisible();
+  await expect(alert).toHaveText(/Para iniciar sesión, necesitas HTTPS o localhost/);
+
+  const { width } = page.viewportSize()!;
+  if (width >= 901) {
+    const brandBounds = (await brand.boundingBox())!;
+    expect(brandBounds.x + brandBounds.width).toBeLessThanOrEqual(width / 2);
+    expect((await alert.boundingBox())!.x).toBeGreaterThan(width / 2);
+  }
+});
+
+test("uses Welcome when storage access is blocked", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem("mock-auth0-session")) {
+      sessionStorage.setItem("mock-auth0-session", "signed-out");
+    }
+    localStorage.setItem("comal.hasSignedIn", "1");
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Storage is blocked", "SecurityError");
+      },
+    });
+  });
+  await page.goto("/");
+  await expect(page.getByText("Plan a delicious week, one meal at a time.")).toBeVisible();
+  await signIn(page).click();
+  await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByText("Plan a delicious week, one meal at a time.")).toBeVisible();
+});
+
+test.describe("sign-in date in the device time zone", () => {
+  test.use({ timezoneId: "America/Hermosillo" });
+
+  test("switches languages on both compositions and returns to the ticket after signing out", async ({
+    page,
+  }) => {
+    await startSignedOut(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.setFixedTime(new Date("2026-12-13T01:00:00Z"));
+    await page.goto("/");
+    await expect(page.getByText("Plan a delicious week, one meal at a time.")).toBeVisible();
+    await expect(page.getByRole("radiogroup", { name: "Language" })).toBeVisible();
+    await expect(page.getByText("You’ll continue on Auth0, then come right back.")).toBeVisible();
+    await page.getByRole("radio", { name: "Español" }).press("Space");
+    await expect(page.getByText("Planea una semana deliciosa, una comida a la vez.")).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Español" })).toBeChecked();
+    await page.getByRole("radio", { name: "English" }).click();
+
+    await signIn(page).click();
+    await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(page.getByText("Your menu and your list are waiting.")).toBeVisible();
+    const heading = page.getByText(/^(Shopping list|Lista del súper)$/);
+    const ticket = page.locator('[aria-hidden="true"]').filter({ has: heading });
+    await expect(ticket.getByText("Shopping list", { exact: true })).toBeVisible();
+    await expect(page.getByText("Sat, Dec 12, 2026", { exact: true })).toBeVisible();
+    await expect(page.getByText("You’ll continue on Auth0, then come right back.")).toBeVisible();
+    await expect(ticket.getByText("3 of 3 in the cart", { exact: true })).toBeVisible();
+
+    const rows = ticket.locator("li");
+    await expect(rows).toHaveCount(3);
+    const products = await Promise.all(
+      (await rows.all()).map(async (row) => {
+        const [name, quantity] = await row.locator("span").allTextContents();
+        const key = ticketProducts.find((key) => {
+          const sample = en.auth.ticket_products[key];
+          return sample.name === name && sample.quantity === quantity;
+        });
+        if (!key) throw new Error(`Unexpected ticket product ${name} (${quantity})`);
+        return key;
+      }),
+    );
+    expect(new Set(products).size).toBe(3);
+
+    await page.getByRole("radio", { name: "Español" }).click();
+    await expect(page.getByText("Tu menú y tu lista te esperan.")).toBeVisible();
+    await expect(ticket.getByText("Lista del súper", { exact: true })).toBeVisible();
+    await expect(ticket.getByText("3 de 3 en el carrito", { exact: true })).toBeVisible();
+    for (const [index, key] of products.entries()) {
+      const product = es.auth.ticket_products[key];
+      await expect(rows.nth(index).getByText(product.name, { exact: true })).toBeVisible();
+      await expect(rows.nth(index).getByText(product.quantity, { exact: true })).toBeVisible();
+    }
+    await expect(page.getByText(/sáb\.?[ ,]+12(?: de)?\s+dic\.?(?: de)?\s+2026/i)).toBeVisible();
+    await expect(page.getByText("Irás a Auth0 y después volverás a Comal.")).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("radio", { name: "Español" })).toBeChecked();
+    await expect(page.getByText("Tu menú y tu lista te esperan.")).toBeVisible();
+    await page.evaluate(() => localStorage.removeItem("comal.hasSignedIn"));
+    await page.reload();
+    await expect(page.getByText("Planea una semana deliciosa, una comida a la vez.")).toBeVisible();
+  });
+});
+
+for (const { returning, composition, line } of [
+  {
+    returning: false,
+    composition: "Welcome",
+    line: "Planea una semana deliciosa, una comida a la vez.",
+  },
+  { returning: true, composition: "Returning", line: "Tu menú y tu lista te esperan." },
+]) {
+  test(
+    `${composition} fits the viewport and places the action for the screen width`,
+    { tag: "@responsive" },
+    async ({ page }) => {
+      await startSignedOut(page, returning);
+      await page.goto("/");
+      await page.getByRole("radio", { name: "Español" }).click();
+      const brand = page.getByRole("heading", { level: 1, name: "Comal" });
+      const intro = page.getByText(line);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+      await expect(brand).toBeInViewport({ ratio: 1 });
+      await expect(intro).toBeInViewport({ ratio: 1 });
+      await expect(page.getByText("Irás a Auth0 y después volverás a Comal.")).toBeInViewport({
+        ratio: 1,
+      });
+
+      const button = page.getByRole("button", { name: "Iniciar sesión", exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      const viewport = page.viewportSize()!;
+      const bounds = (await button.boundingBox())!;
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+      if (viewport.width < 901) {
+        expect(bounds.y).toBeGreaterThan(viewport.height * 0.7);
+      } else {
+        const midpoint = viewport.width / 2;
+        const left = returning ? page.getByText("Lista del súper", { exact: true }) : brand;
+        const leftBounds = (await left.boundingBox())!;
+        expect(leftBounds.x + leftBounds.width).toBeLessThanOrEqual(midpoint);
+        expect((await intro.boundingBox())!.x).toBeGreaterThan(midpoint);
+        expect(bounds.x).toBeGreaterThan(midpoint);
+        expect(bounds.width).toBeLessThanOrEqual(400);
+      }
+      for (const label of ["English", "Español"]) {
+        const option = page.getByRole("radio", { name: label });
+        await expect(option).toBeInViewport({ ratio: 1 });
+        const target = (await option.boundingBox())!;
+        expect(target.width).toBeGreaterThanOrEqual(44);
+        expect(target.height).toBeGreaterThanOrEqual(44);
+      }
+
+      const overflow = await page.locator("main").evaluate((main) => ({
+        horizontal: document.documentElement.scrollWidth > window.innerWidth,
+        vertical: main.getBoundingClientRect().bottom > window.innerHeight,
+      }));
+      expect(overflow).toEqual({ horizontal: false, vertical: false });
+    },
+  );
+}
 
 test("concurrent expired reads share one renewal and replay with the fresh token", async ({
   page,

@@ -149,7 +149,8 @@ Greda's semantic utilities, never these values directly.
 - Pale tan stone supporting surfaces, warm charcoal text, and subdued boundaries.
 - Clear DM Sans text and controls, Fraunces headings, and generous handmade corners.
 - Labeled, noninteractive meal-time badges that keep their fill on hover.
-- A supermarket receipt reserved for the shopping list.
+- A supermarket receipt reserved for the shopping list, with one exception: the
+  returning sign-in screen shows a small sample receipt.
 
 ## Colors
 
@@ -217,7 +218,8 @@ and DM Sans 400, 500, 600, and 700.
   metadata, and meal-time labels.
 - **Eyebrow** (DM Sans 700, 10px, uppercase, 0.13em): small kickers above dialog
   and page titles.
-- **Receipt** (monospace, 14px, relaxed leading): the shopping receipt only.
+- **Receipt** (monospace, 14px, relaxed leading): the shopping receipt and the
+  returning sign-in ticket only.
   Quantities use tabular numerals.
 
 **The Greda Type Rule.** Apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for supporting text, instead of composing sizes by hand.
@@ -335,6 +337,13 @@ drag handle, and in Greda's centered `Dialog` from 760px. One preview shows at a
 time; Back moves through previews and Close dismisses them all. Previews never
 stack, and full editing happens on editor pages, not in dialogs. An eyebrow can
 sit above a dialog title; the close control is a 44px round icon button.
+
+### Sign-in Ticket
+
+The returning sign-in screen borrows the receipt as a decorative sample: the
+same paper, monospace, dashed rules, and torn edge (`ReceiptTear`), holding
+three sample products that strike through in a slow loop. It is hidden from
+assistive technology and is the only receipt outside the shopping list.
 
 ### Shopping Receipt
 

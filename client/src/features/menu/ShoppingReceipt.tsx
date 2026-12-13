@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { useId } from "react";
 
 import {
   Button,
@@ -12,6 +11,7 @@ import { ChevronRight } from "@darthcharles/greda/icons";
 
 import type { ShoppingLine, ShoppingList, ShoppingListItem, ShoppingListPreview } from "@api/types";
 
+import { ReceiptTear } from "../../components/ReceiptTear";
 import { formatList, formatLocale, useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { formatAmount } from "../meals/quantity";
@@ -240,21 +240,13 @@ function LineNotes({ item, checked }: { item: ShoppingLine | ShoppingListItem; c
 }
 
 function ReceiptPaper({ children, label }: { children: ReactNode; label: string }) {
-  const tearId = useId();
   return (
     <section
       aria-label={label}
       className="relative mx-auto mb-xl w-full min-w-0 bg-card px-md pt-md pb-lg font-mono text-sm leading-relaxed shadow-md tablet:px-lg"
     >
       {children}
-      <svg aria-hidden="true" className="absolute top-full left-0 h-3 w-full text-card">
-        <defs>
-          <pattern id={tearId} width="20" height="12" patternUnits="userSpaceOnUse">
-            <path fill="currentColor" d="M0 0H20V2L10 12 0 2Z" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill={`url(#${tearId})`} />
-      </svg>
+      <ReceiptTear />
     </section>
   );
 }
