@@ -59,7 +59,7 @@ URLs at any other host. CI sets `/api` for its build step.
 | `src/main.tsx` | Providers and service worker registration |
 | `src/App.tsx` | Shell and routes |
 | `src/auth/` | Auth0 configuration, sign-in gate and screens, API bridge, and tab sign-out |
-| `src/api.ts` | Every HTTP request to the API, and the `ApiError` and `NetworkError` it throws |
+| `src/api/` | Every HTTP request to the API: one module per domain (`meals.ts`, `menus.ts`, `shoppingList.ts`, and so on), the authenticated transport in `client.ts` and `session.ts`, and the errors it throws in `errors.ts`; import from `src/api` |
 | `src/api/types/` | Response types generated from the API's serializers, imported as `@api/types`; see [Generated client types](backend.md#generated-client-types) |
 | `src/types.ts` | Request payloads, form values, and the warning and checklist event shapes the generator does not cover |
 | `src/queryClient.ts`, `src/queryKeys.ts` | React Query client and cache keys |

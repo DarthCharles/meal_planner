@@ -4,7 +4,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 
 import type { Home, Meal, Menu } from "@api/types";
 
-import { api } from "../../api";
+import { catalogsApi, ingredientsApi, mealsApi } from "../../api";
 import { queryKeys } from "../../queryKeys";
 import type { MealPayload } from "../../types";
 import { updateCachedMenus } from "../menu/queries";
@@ -12,7 +12,7 @@ import { updateCachedMenus } from "../menu/queries";
 export function useMeals({ enabled = true } = {}) {
   return useQuery({
     queryKey: queryKeys.meals,
-    queryFn: ({ signal }) => api.getMeals(signal),
+    queryFn: ({ signal }) => mealsApi.getMeals(signal),
     enabled,
   });
 }
@@ -20,7 +20,7 @@ export function useMeals({ enabled = true } = {}) {
 export function useArchivedMeals({ enabled = true } = {}) {
   return useQuery({
     queryKey: queryKeys.archivedMeals,
-    queryFn: ({ signal }) => api.getArchivedMeals(signal),
+    queryFn: ({ signal }) => mealsApi.getArchivedMeals(signal),
     enabled,
   });
 }
@@ -28,7 +28,7 @@ export function useArchivedMeals({ enabled = true } = {}) {
 function mealDetails(id: string) {
   return queryOptions({
     queryKey: queryKeys.meal(id),
-    queryFn: ({ signal }) => api.getMeal(id, signal),
+    queryFn: ({ signal }) => mealsApi.getMeal(id, signal),
   });
 }
 
@@ -82,7 +82,7 @@ export function useMealForEditing(id: string, enabled: boolean) {
 export function useMealTypes() {
   return useQuery({
     queryKey: queryKeys.mealTypes,
-    queryFn: ({ signal }) => api.getMealTypes(signal),
+    queryFn: ({ signal }) => catalogsApi.getMealTypes(signal),
     staleTime: Infinity,
   });
 }
@@ -90,7 +90,7 @@ export function useMealTypes() {
 export function useUnits({ enabled = true } = {}) {
   return useQuery({
     queryKey: queryKeys.units,
-    queryFn: ({ signal }) => api.getUnits(signal),
+    queryFn: ({ signal }) => catalogsApi.getUnits(signal),
     enabled,
     staleTime: Infinity,
   });
@@ -99,7 +99,7 @@ export function useUnits({ enabled = true } = {}) {
 export function useIngredients({ enabled = true } = {}) {
   return useQuery({
     queryKey: queryKeys.ingredients,
-    queryFn: ({ signal }) => api.getIngredients(signal),
+    queryFn: ({ signal }) => ingredientsApi.getIngredients(signal),
     enabled,
     staleTime: 5 * 60_000,
   });
@@ -152,7 +152,7 @@ export function useSaveMeal() {
   const syncSavedMeal = useSyncSavedMeal();
   return useMutation({
     mutationFn: ({ id, meal }: { id?: string; meal: MealPayload }) =>
-      id ? api.updateMeal(id, meal) : api.createMeal(meal),
+      id ? mealsApi.updateMeal(id, meal) : mealsApi.createMeal(meal),
     onSuccess: ({ data }) => syncSavedMeal(data),
   });
 }

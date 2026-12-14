@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Ingredient, Meal } from "@api/types";
 
-import { api, type Saved } from "../../api";
+import { catalogsApi, ingredientsApi, type Saved } from "../../api";
 import { queryKeys } from "../../queryKeys";
 import type { IngredientPayload, MergeWarning } from "../../types";
 import { updateCachedMenus } from "../menu/queries";
@@ -11,7 +11,7 @@ import { updateCachedMenus } from "../menu/queries";
 export function useShoppingCategories() {
   return useQuery({
     queryKey: queryKeys.shoppingCategories,
-    queryFn: ({ signal }) => api.getShoppingCategories(signal),
+    queryFn: ({ signal }) => catalogsApi.getShoppingCategories(signal),
     staleTime: Infinity,
   });
 }
@@ -38,7 +38,9 @@ export function useSaveIngredient() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, values }: { id?: string; values: IngredientPayload }) =>
-      id === undefined ? api.createIngredient(values) : api.updateIngredient(id, values),
+      id === undefined
+        ? ingredientsApi.createIngredient(values)
+        : ingredientsApi.updateIngredient(id, values),
     onSuccess: async (ingredient) => {
       await Promise.all([
         client.cancelQueries({ queryKey: queryKeys.ingredients }),
@@ -77,7 +79,7 @@ export function useSaveIngredient() {
 export function useDeleteIngredient(onDeleted?: () => void) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: api.deleteIngredient,
+    mutationFn: ingredientsApi.deleteIngredient,
     onSuccess: async (_, id) => {
       // Leave a live editor before removing the catalog entry that supplies its draft.
       onDeleted?.();
@@ -96,7 +98,7 @@ export function useMergeIngredient(
 ) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (intoId: string) => api.mergeIngredient(sourceId, intoId),
+    mutationFn: (intoId: string) => ingredientsApi.mergeIngredient(sourceId, intoId),
     onSuccess: async (result) => {
       const target = result.data;
       // Move the editor to the target before the source leaves the catalog.

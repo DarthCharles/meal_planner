@@ -4,11 +4,11 @@ const unauthorized = () => Response.json({ error: { code: "unauthenticated" } },
 const ok = () => Response.json({ data: [] });
 
 describe("API authentication", () => {
-  let transport: typeof import("./api");
+  let transport: typeof import(".");
 
   beforeEach(async () => {
     vi.resetModules();
-    transport = await import("./api");
+    transport = await import(".");
   });
 
   afterEach(() => {
@@ -32,7 +32,7 @@ describe("API authentication", () => {
     vi.stubGlobal("fetch", fetch);
 
     await expect(
-      transport.api.getShoppingList("menu", { version: 3, stale: false }),
+      transport.shoppingListApi.getShoppingList("menu", { version: 3, stale: false }),
     ).resolves.toEqual({ notModified: true });
     expect(getter.mock.calls).toEqual([[], [{ cacheMode: "off" }]]);
     expect(
@@ -47,12 +47,12 @@ describe("API authentication", () => {
   });
 
   it.each([
-    ["POST", () => transport.api.createMenu("2026-12-14")],
-    ["PATCH", () => transport.api.updateMenuPeople("menu", 3)],
+    ["POST", () => transport.menusApi.createMenu("2026-12-14")],
+    ["PATCH", () => transport.menusApi.updateMenuPeople("menu", 3)],
     [
       "PUT",
       () =>
-        transport.api.updateMeal("meal", {
+        transport.mealsApi.updateMeal("meal", {
           name: "Soup",
           servings: 2,
           instructions: null,
@@ -62,7 +62,7 @@ describe("API authentication", () => {
           ingredients: [],
         }),
     ],
-    ["DELETE", () => transport.api.deleteIngredient("ingredient")],
+    ["DELETE", () => transport.ingredientsApi.deleteIngredient("ingredient")],
   ] as const)("renews and returns the original 401 for %s", async (method, write) => {
     const getter = vi.fn().mockResolvedValueOnce("old").mockResolvedValueOnce("new");
     const fetch = vi.fn().mockResolvedValueOnce(unauthorized());
@@ -88,8 +88,8 @@ describe("API authentication", () => {
     transport.registerAccessTokenGetter(getter);
     vi.stubGlobal("fetch", fetch);
 
-    const olderRead = transport.api.getUnits();
-    await expect(transport.api.getMealTypes()).resolves.toEqual([]);
+    const olderRead = transport.catalogsApi.getUnits();
+    await expect(transport.catalogsApi.getMealTypes()).resolves.toEqual([]);
     releaseLateResponse(unauthorized());
     await expect(olderRead).resolves.toEqual([]);
     expect(getter.mock.calls.filter(([options]) => options)).toEqual([[{ cacheMode: "off" }]]);
@@ -121,8 +121,8 @@ describe("API authentication", () => {
     transport.registerAccessTokenGetter(getter);
     vi.stubGlobal("fetch", fetch);
 
-    const heldRead = transport.api.getUnits();
-    await expect(transport.api.getMealTypes()).resolves.toEqual([]);
+    const heldRead = transport.catalogsApi.getUnits();
+    await expect(transport.catalogsApi.getMealTypes()).resolves.toEqual([]);
     finishLookup(lookupToken);
     await expect(heldRead).resolves.toEqual([]);
 
@@ -141,7 +141,9 @@ describe("API authentication", () => {
       transport.registerAccessTokenGetter(getter);
       vi.stubGlobal("fetch", fetch);
 
-      await expect(transport.api.getUnits()).rejects.toBeInstanceOf(transport.AccessTokenError);
+      await expect(transport.catalogsApi.getUnits()).rejects.toBeInstanceOf(
+        transport.AccessTokenError,
+      );
       expect(transport.getSignInRequired()).toBe(true);
       expect(fetch).toHaveBeenCalledTimes(1);
     },
@@ -154,9 +156,11 @@ describe("API authentication", () => {
     const listener = vi.fn();
     const unsubscribe = transport.subscribeToSignInRequired(listener);
 
-    await expect(transport.api.getUnits()).rejects.toMatchObject({ status: 401 });
+    await expect(transport.catalogsApi.getUnits()).rejects.toMatchObject({ status: 401 });
     expect(transport.getSignInRequired()).toBe(true);
-    await expect(transport.api.getMealTypes()).rejects.toBeInstanceOf(transport.AccessTokenError);
+    await expect(transport.catalogsApi.getMealTypes()).rejects.toBeInstanceOf(
+      transport.AccessTokenError,
+    );
     expect(listener).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledTimes(2);
     unsubscribe();

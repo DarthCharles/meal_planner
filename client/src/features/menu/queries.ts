@@ -12,7 +12,7 @@ import type {
   ShoppingListItemCheck,
 } from "@api/types";
 
-import { api, getSignInRequired, isApiError } from "../../api";
+import { getSignInRequired, isApiError, menusApi, shoppingListApi } from "../../api";
 import { queryKeys } from "../../queryKeys";
 import type { ReplacePayload, ShoppingListEvent, SwapPayload } from "../../types";
 import { applyItem, eventAction, newerList } from "./shoppingSync";
@@ -21,21 +21,21 @@ import { useShoppingListSync } from "./useShoppingListSync";
 export function useHome(today: string) {
   return useQuery({
     queryKey: queryKeys.home(today),
-    queryFn: ({ signal }) => api.getHome(today, signal),
+    queryFn: ({ signal }) => menusApi.getHome(today, signal),
   });
 }
 
 export function useMenuSummaries() {
   return useQuery({
     queryKey: queryKeys.menuSummaries,
-    queryFn: ({ signal }) => api.getMenus(signal),
+    queryFn: ({ signal }) => menusApi.getMenus(signal),
   });
 }
 
 export function useMenu(id: string | undefined) {
   return useQuery({
     queryKey: queryKeys.menu(id ?? ""),
-    queryFn: ({ signal }) => api.getMenu(id!, signal),
+    queryFn: ({ signal }) => menusApi.getMenu(id!, signal),
     enabled: !!id,
   });
 }
@@ -44,7 +44,8 @@ export function useMenu(id: string | undefined) {
 export function useEditedMenu(menuId: string, today?: string) {
   return useQuery<Menu | Home, Error, Menu | null>({
     queryKey: today ? queryKeys.home(today) : queryKeys.menu(menuId),
-    queryFn: ({ signal }) => (today ? api.getHome(today, signal) : api.getMenu(menuId, signal)),
+    queryFn: ({ signal }) =>
+      today ? menusApi.getHome(today, signal) : menusApi.getMenu(menuId, signal),
     refetchOnMount: false,
     select: (data) => {
       const menu = "current_menu" in data ? data.current_menu : data;
@@ -56,7 +57,7 @@ export function useEditedMenu(menuId: string, today?: string) {
 export function useSlotOptions(menuId: string, slotId: string, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.slotOption(menuId, slotId),
-    queryFn: ({ signal }) => api.getSlotOptions(menuId, slotId, signal),
+    queryFn: ({ signal }) => menusApi.getSlotOptions(menuId, slotId, signal),
     enabled,
     staleTime: 0,
   });
@@ -130,8 +131,8 @@ export function useSlotChange(menuId: string, setMissingMenuId?: (id: string | u
     onMutate: () => setMissingMenuId?.(undefined),
     mutationFn: (change: SlotChange) =>
       change.kind === "replace"
-        ? api.replaceSlotMeal(menuId, change.slotId, change.payload)
-        : api.swapSlots(menuId, change.payload),
+        ? menusApi.replaceSlotMeal(menuId, change.slotId, change.payload)
+        : menusApi.swapSlots(menuId, change.payload),
     onSuccess: async (menu) => {
       await storeMenu(client, menu);
       void client.invalidateQueries({
@@ -189,8 +190,8 @@ export function usePlanWeek() {
     mutationKey,
     mutationFn: (plan: { weekStart: string } | { menuId: string; today: string }) =>
       "weekStart" in plan
-        ? api.createMenu(plan.weekStart)
-        : api.regenerateMenu(plan.menuId, plan.today),
+        ? menusApi.createMenu(plan.weekStart)
+        : menusApi.regenerateMenu(plan.menuId, plan.today),
     onSuccess: async (menu) => {
       // An older GET response must not overwrite the planned menu.
       await client.cancelQueries({ queryKey: queryKeys.menus });
@@ -219,7 +220,7 @@ export function usePlanWeek() {
 export function useUpdateMenuPeople(menuId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (people: number) => api.updateMenuPeople(menuId, people),
+    mutationFn: (people: number) => menusApi.updateMenuPeople(menuId, people),
     onSuccess: async (menu) => {
       await updateCachedMenus(client, (item) =>
         item.id === menu.id ? { ...item, people_count: menu.people_count } : item,
@@ -237,7 +238,7 @@ export function useUpdateMenuPeople(menuId: string) {
 export function useShoppingPreview(menuId: string, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.shoppingPreview(menuId),
-    queryFn: ({ signal }) => api.getShoppingPreview(menuId, signal),
+    queryFn: ({ signal }) => shoppingListApi.getShoppingPreview(menuId, signal),
     enabled,
     staleTime: 0,
   });
@@ -251,7 +252,7 @@ function useSharedShoppingList(menuId: string, enabled: boolean) {
     queryKey: key,
     queryFn: async ({ signal }) => {
       const cached = client.getQueryData<ShoppingList | null>(key);
-      const result = await api.getShoppingList(menuId, cached, signal);
+      const result = await shoppingListApi.getShoppingList(menuId, cached, signal);
       if (result.notModified) return cached ?? null;
       return newerList(client.getQueryData<ShoppingList | null>(key), result.list);
     },
@@ -322,7 +323,7 @@ export function useSharedShoppingFlow(menuId: string) {
     isPending: isStarting,
   } = useMutation({
     networkMode: "always",
-    mutationFn: () => api.startShopping(menuId),
+    mutationFn: () => shoppingListApi.startShopping(menuId),
     onSuccess: storeList,
     onError: failedForMenu,
   });
@@ -332,7 +333,7 @@ export function useSharedShoppingFlow(menuId: string) {
     isPending: isRefreshing,
   } = useMutation({
     networkMode: "always",
-    mutationFn: () => api.refreshShoppingList(menuId),
+    mutationFn: () => shoppingListApi.refreshShoppingList(menuId),
     onSuccess: storeList,
     onError: (error) => {
       if (!failedForMenu(error) && isApiError(error, "shopping_list_not_found")) void read();
@@ -368,7 +369,7 @@ export function useSharedShoppingFlow(menuId: string) {
     };
     try {
       // Checking is an idempotent set, so retrying after a lost response is safe.
-      applyCheck(await api.checkShoppingItem(menuId, id, checked));
+      applyCheck(await shoppingListApi.checkShoppingItem(menuId, id, checked));
       finish();
     } catch (error) {
       if (failedForMenu(error)) return;

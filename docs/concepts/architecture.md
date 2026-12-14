@@ -73,7 +73,7 @@ flowchart LR
 
 - **Does:** the phone-first PWA for planning menus, editing recipes and
   ingredients, and shopping.
-- **Code:** `client/src/`. `api.ts` makes every HTTP request; screens live in
+- **Code:** `client/src/`. `api/` makes every HTTP request, one module per domain; screens live in
   `features/`, grouped by area; React Query caches server data.
 - **Talks to:** the API at `VITE_API_URL`, and `ShoppingListChannel` on the
   shopping list page.
@@ -98,7 +98,7 @@ flowchart LR
 
 A typical write, such as swapping two meals:
 
-1. A client screen calls a function in `client/src/api.ts`, which sends JSON
+1. A client screen calls a function in `client/src/api/`, which sends JSON
    to the API.
 2. The controller reads the parameters and calls one service.
 3. The service looks up the records, checks the rules, and writes in a

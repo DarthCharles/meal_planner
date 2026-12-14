@@ -39,7 +39,7 @@ The client uses `VITE_API_URL` when set, and otherwise targets
 - Import response types from `@api/types`. They are generated from the API's
   serializers into `src/api/types/`; regenerate them, never edit them. Keep
   request payloads, form values, and response shapes the generator does not
-  cover in `client/src/types.ts`, and HTTP calls in `client/src/api.ts`.
+  cover in `client/src/types.ts`, and HTTP calls in the domain modules of `client/src/api/`.
 - Responses carry codes, not text. Word every error code, field error, and
   warning in `src/i18n/apiMessages.ts` and both catalogs; leave rules the API
   owns, such as week boundaries and which meals can fill a slot, to the API.
