@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Comal · Offline</title>
+    <style>
+      @font-face {
+        font-family: Fraunces;
+        font-style: normal;
+        font-weight: 600;
+        font-display: swap;
+        src: url("/fonts/fraunces-latin-600.woff2") format("woff2");
+      }
+
+      @font-face {
+        font-family: "DM Sans";
+        font-style: normal;
+        font-weight: 400 600;
+        font-display: swap;
+        src: url("/fonts/dm-sans-latin-400-600.woff2") format("woff2");
+      }
+
+      :root {
+        color-scheme: light;
+        --cream: hsl(32 32% 94%);
+        --ink: hsl(26 20% 16%);
+        --ink2: hsl(28 13% 27%);
+        --terracotta: hsl(18 68% 31%);
+        --font-sans: "DM Sans", system-ui, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--cream);
+        color: var(--ink);
+        font: 400 17px/1.5 var(--font-sans);
+      }
+
+      main {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        min-height: 100dvh;
+        max-width: 28rem;
+        margin-inline: auto;
+        padding: env(safe-area-inset-top) max(28px, calc(env(safe-area-inset-right) + 12px))
+          max(44px, calc(env(safe-area-inset-bottom) + 12px))
+          max(28px, calc(env(safe-area-inset-left) + 12px));
+        text-align: center;
+      }
+
+      .message {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        padding-block: 24px;
+      }
+
+      .mark {
+        width: 176px;
+        height: 176px;
+        margin-bottom: 12px;
+      }
+
+      h1 {
+        margin: 0;
+        font:
+          600 34px/1.05 Fraunces,
+          Georgia,
+          serif;
+        letter-spacing: -0.015em;
+      }
+
+      .description {
+        max-width: 30ch;
+        margin: 0;
+        color: var(--ink2);
+      }
+
+      button {
+        width: 100%;
+        min-height: 52px;
+        padding: 12px 16px;
+        border: 0;
+        border-radius: 9999px;
+        background: var(--terracotta);
+        color: var(--cream);
+        font: 600 17px/1 var(--font-sans);
+        cursor: pointer;
+      }
+
+      button:focus-visible {
+        outline: 2px solid var(--terracotta);
+        outline-offset: 4px;
+      }
+
+      button:disabled {
+        cursor: wait;
+      }
+
+      .caption {
+        margin: 12px 0 0;
+        color: var(--ink2);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="message">
+        <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+          <g fill="hsl(32 18% 80%)">
+            <circle cx="20" cy="8.5" r="4.14" />
+            <circle cx="30.005" cy="14.25" r="4.14" />
+            <circle cx="30.005" cy="25.75" r="4.14" />
+            <circle cx="20" cy="31.5" r="4.14" />
+            <circle cx="9.995" cy="25.75" r="4.14" />
+            <circle cx="9.995" cy="14.25" r="4.14" />
+          </g>
+          <circle cx="20" cy="20" r="6.325" fill="hsl(90 8% 66%)" />
+        </svg>
+        <h1 id="heading">Can't connect to Comal</h1>
+        <p class="description" id="description">
+          The server isn't responding. Check your connection and try again.
+        </p>
+      </div>
+      <button type="button" id="retry">Try again</button>
+      <p class="caption" id="caption">Comal will open as soon as the server responds.</p>
+      <span id="retry-status" class="visually-hidden" role="status"></span>
+    </main>
+    <script>
+      const isSpanish = navigator.language.toLowerCase().startsWith("es");
+      const retry = document.getElementById("retry");
+      const retryStatus = document.getElementById("retry-status");
+
+      if (isSpanish) {
+        document.documentElement.lang = "es";
+        document.title = "Comal · sin conexión";
+        document.getElementById("heading").textContent = "No se puede conectar con Comal";
+        document.getElementById("description").textContent =
+          "El servidor no responde. Revisa tu conexión e inténtalo de nuevo.";
+        retry.textContent = "Reintentar";
+        document.getElementById("caption").textContent =
+          "Comal se abrirá en cuanto el servidor responda.";
+      }
+
+      retry.addEventListener("click", () => {
+        const busyLabel = isSpanish ? "Reintentando…" : "Trying again…";
+        retry.disabled = true;
+        retry.textContent = busyLabel;
+        retryStatus.textContent = busyLabel;
+
+        // Give the browser a frame to paint the busy state before navigating.
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => location.reload());
+        });
+      });
+    </script>
+  </body>
+</html>

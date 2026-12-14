@@ -73,7 +73,7 @@ URLs at any other host. CI sets `/api` for its build step.
 | `src/i18n/` | Translations, locale helpers, and `apiMessages.ts`, which words API error codes, field errors, and warnings |
 | `src/demoData.ts` | Example data shown when the API cannot be reached |
 | `src/styles.css` | Tailwind and Greda setup |
-| `public/` | Web app manifests, icons, and the service worker |
+| `public/` | Web app manifests, icons, offline page and fonts, and the service worker |
 
 ### Routes
 
@@ -239,11 +239,13 @@ The client's breakpoints are `tablet` (641 px), `desktop` (760 px), and `wide`
 
 ### PWA and hosting
 
-Production builds register `public/sw.js`. The service worker caches the app
-shell, both language manifests, and the icons. When the network fails, same-origin
-navigations fall back to the cached shell and requests for the listed public
-assets can use their cached copies. Authenticated requests bypass the worker's
-fallback.
+Production builds register `public/sw.js`. After one successful visit on the same
+origin has installed and activated the service worker, a same-origin navigation
+that fails to reach the server shows the cached offline page. The page uses
+local fonts and the browser's language, with Spanish for `es` locales and English
+otherwise. Its retry button reloads the original URL. Requests for precached
+public assets can use their cached copies. The fallback applies only to same-origin
+GET requests without an `Authorization` header.
 
 The host must serve `index.html` for every client route so deep links work.
 `manifest.webmanifest` and `manifest.es.webmanifest` describe the installed app

@@ -1,6 +1,9 @@
-const CACHE_NAME = "comal-shell-v4";
+const CACHE_NAME = "comal-shell-v5";
+const OFFLINE_PAGE = "/offline.html";
 const APP_SHELL = [
-  "/",
+  OFFLINE_PAGE,
+  "/fonts/fraunces-latin-600.woff2",
+  "/fonts/dm-sans-latin-400-600.woff2",
   "/manifest.webmanifest",
   "/manifest.es.webmanifest",
   "/comal-icon.svg",
@@ -34,7 +37,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const fallback = request.mode === "navigate" ? "/" : `${url.pathname}${url.search}`;
+  const fallback = request.mode === "navigate" ? OFFLINE_PAGE : `${url.pathname}${url.search}`;
   if (!APP_SHELL.includes(fallback)) return;
 
   event.respondWith(
