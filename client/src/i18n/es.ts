@@ -133,6 +133,8 @@ export const es: typeof en = {
       cheese: { name: "Queso fresco", quantity: "250 g" },
     },
     ticket_total: "%{done} de %{total} en el carrito",
+    ticket_offline: "Sin conexión.",
+    ticket_failed: "No se completó.",
     auth0_caption: "Irás a Auth0 y después volverás a Comal.",
     offline: "Sin conexión. Conéctate para iniciar sesión.",
     sign_in: "Iniciar sesión",

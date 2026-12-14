@@ -129,6 +129,8 @@ export const en = {
       cheese: { name: "Fresh cheese", quantity: "250 g" },
     },
     ticket_total: "%{done} of %{total} in the cart",
+    ticket_offline: "You’re offline.",
+    ticket_failed: "Sign-in didn’t finish.",
     auth0_caption: "You’ll continue on Auth0, then come right back.",
     offline: "You’re offline. Connect to sign in.",
     sign_in: "Sign in",

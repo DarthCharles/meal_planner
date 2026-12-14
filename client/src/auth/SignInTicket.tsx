@@ -10,6 +10,7 @@ const strikeDuration = 700;
 const strikeStagger = 900;
 const holdDuration = 2000;
 const fadeDuration = 600;
+const dimDuration = 250;
 const restDuration = 400;
 const emptyProgress = { started: 0, done: 0, fading: false };
 
@@ -21,6 +22,7 @@ export function SignInTicket({ status }: { status: ReactNode }) {
   const started = reducedMotion ? products.length : progress.started;
   const done = reducedMotion ? products.length : progress.done;
   const fading = !reducedMotion && progress.fading;
+  const colorDuration = reducedMotion ? 0 : fading ? fadeDuration : dimDuration;
 
   useEffect(() => {
     if (reducedMotion) {
@@ -70,7 +72,7 @@ export function SignInTicket({ status }: { status: ReactNode }) {
   }, [reducedMotion, products.length]);
 
   return (
-    <div className="relative mx-auto mt-xl w-full max-w-[19rem] bg-card px-md pt-lg pb-md font-mono text-sm leading-relaxed text-card-foreground shadow-md min-[390px]:px-lg wide:mt-0 wide:max-w-[21.25rem] wide:self-center">
+    <div className="relative mx-auto mt-xl w-full max-w-[19rem] bg-card px-md pt-lg pb-xs font-mono text-sm leading-relaxed text-card-foreground shadow-md min-[390px]:px-lg wide:mt-0 wide:max-w-[21.25rem] wide:self-center">
       <div aria-hidden="true">
         <p className="m-0 text-center font-bold tracking-widest uppercase">
           {t("auth.ticket_heading")}
@@ -87,7 +89,7 @@ export function SignInTicket({ status }: { status: ReactNode }) {
               <li
                 key={product}
                 className={`relative flex items-center justify-between gap-xs border-t border-dashed border-primary py-xs ease-out motion-safe:transition-[color] ${struck ? "text-muted" : ""}`}
-                style={{ transitionDuration: `${fading ? fadeDuration : 0}ms` }}
+                style={{ transitionDuration: `${colorDuration}ms` }}
               >
                 <span>{t(`auth.ticket_products.${product}.name`)}</span>
                 <span className="shrink-0 tabular-nums">
@@ -106,7 +108,7 @@ export function SignInTicket({ status }: { status: ReactNode }) {
             );
           })}
         </ul>
-        <p className="mt-sm mb-xs text-center font-bold tabular-nums uppercase">
+        <p className="mt-sm text-center font-bold tabular-nums uppercase">
           {t("auth.ticket_total", { done, total: products.length })}
         </p>
       </div>

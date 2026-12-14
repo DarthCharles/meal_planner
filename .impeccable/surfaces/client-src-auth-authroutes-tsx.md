@@ -9,7 +9,7 @@ related_targets: ["client/src/auth/SignInPage.tsx"]
 
 **Mode** Operate. **Scope** Signed-out entry and its states. **Audience** Primarily returning household members, plus first-time and invited visitors.
 
-**Constraints** Keep the existing Auth0 handoff and return path. Support EN/ES, light and dark, and widths from 320 px. Treat the ticket artwork and copy as decorative and expose the status to assistive technology. Returning’s receipt monospace and torn edge are an approved exception to the shopping-list-only rule. Record the exception in `DESIGN.md` at finish.
+**Constraints** Keep the existing Auth0 handoff and return path. Support EN/ES and widths from 320 px. Light only, like the rest of the app. Treat the ticket artwork and copy as decorative and expose the status to assistive technology. Returning’s receipt monospace and torn edge are an approved exception to the shopping-list-only rule. Record the exception in `DESIGN.md` at finish.
 
 **States** Default, redirecting, offline, sign-in failed or Auth0 unavailable, and insecure origin. On insecure origins, use Welcome and show `auth.insecure_origin` as an alert in the status slot. The alert is the only content in the action area.
 

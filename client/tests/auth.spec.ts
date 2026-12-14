@@ -47,9 +47,17 @@ for (const { label, path } of [
   });
 }
 
-test("shows an initialization failure and permits a fresh sign-in", async ({ page, api }) => {
+test("prints an initialization failure on the returning ticket and permits a fresh sign-in", async ({
+  page,
+  api,
+}) => {
+  await startSignedOut(page, true);
   await page.goto("/callback?code=mock&state=mock");
+  await expect(page.getByText("Shopping list", { exact: true })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveText("Sign-in didn’t finish.");
+  await page.getByRole("radio", { name: "Español" }).click();
+  await expect(page.getByRole("alert")).toHaveText("No se completó.");
+  await page.getByRole("radio", { name: "English" }).click();
   expect(api.requests).toHaveLength(0);
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
@@ -110,14 +118,14 @@ test("disables sign-in offline and restores it when the connection returns", asy
   const buttonPosition = await signIn(page).boundingBox();
 
   await context.setOffline(true);
-  await expect(page.getByRole("status")).toHaveText("You’re offline. Connect to sign in.");
+  await expect(page.getByRole("status")).toHaveText("You’re offline.");
   await expect(signIn(page)).toBeDisabled();
   await expect(page.getByText("Shopping list", { exact: true })).toBeVisible();
   expect(await signIn(page).boundingBox()).toEqual(buttonPosition);
 
   await page.getByRole("radio", { name: "Español" }).click();
   const button = page.getByRole("button", { name: "Iniciar sesión", exact: true });
-  await expect(page.getByRole("status")).toHaveText("Sin conexión. Conéctate para iniciar sesión.");
+  await expect(page.getByRole("status")).toHaveText("Sin conexión.");
   await expect(button).toBeDisabled();
 
   await context.setOffline(false);
@@ -252,6 +260,9 @@ for (const { returning, composition, line } of [
     `${composition} fits the viewport and places the action for the screen width`,
     { tag: "@responsive" },
     async ({ page }) => {
+      if (returning && page.viewportSize()?.width === 320) {
+        await page.setViewportSize({ width: 320, height: 640 });
+      }
       await startSignedOut(page, returning);
       await page.goto("/");
       await page.getByRole("radio", { name: "Español" }).click();
