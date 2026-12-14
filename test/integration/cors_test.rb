@@ -3,11 +3,12 @@
 require "test_helper"
 
 class CorsTest < ActionDispatch::IntegrationTest
+  include AuthenticatedRequests
   test "CORS preflight permits the local React client" do
     process :options, "/meals", headers: {
       "Origin" => "http://127.0.0.1:5173",
       "Access-Control-Request-Method" => "PUT",
-      "Access-Control-Request-Headers" => "content-type"
+      "Access-Control-Request-Headers" => "authorization,content-type"
     }
     assert_response :success
     assert_equal "http://127.0.0.1:5173", response.headers["Access-Control-Allow-Origin"]
@@ -21,7 +22,7 @@ class CorsTest < ActionDispatch::IntegrationTest
     assert_equal "http://localhost:5173", response.headers["Access-Control-Allow-Origin"]
     assert_equal "ETag", response.headers["Access-Control-Expose-Headers"]
 
-    get "/menus/#{menu.id}/shopping_list", headers: { "Origin" => "https://example.com" }
+    get "/menus/#{menu.id}/shopping_list", headers: { "Origin" => "https://evil.example" }
     assert_nil response.headers["Access-Control-Allow-Origin"]
   end
 end

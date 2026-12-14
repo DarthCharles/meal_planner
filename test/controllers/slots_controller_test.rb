@@ -1,6 +1,7 @@
 require "test_helper"
 
 class SlotsControllerTest < ActionDispatch::IntegrationTest
+  include AuthenticatedRequests
   setup do
     @menu = create_menu(Date.new(2026, 11, 16))
     @rice = create_meal("Rice", :breakfast, :lunch)

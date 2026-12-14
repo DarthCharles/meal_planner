@@ -1,6 +1,7 @@
 require "test_helper"
 
 class SettingsControllerTest < ActionDispatch::IntegrationTest
+  include AuthenticatedRequests
   test "reads and updates the household's default people count" do
     get "/settings", as: :json
     assert_response :ok

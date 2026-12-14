@@ -1,4 +1,5 @@
 Rails.application.routes.draw do
+  get "me", to: "me#show"
   resources :meals, only: %i[index show create destroy]
   put "meals/:id", to: "meals#update"
   get "home", to: "home#show"

@@ -6,9 +6,27 @@ class ApplicationController < ActionController::API
   rescue_from ActiveRecord::RecordInvalid, with: :render_record_invalid
   rescue_from ApplicationError, with: :render_error
 
+  before_action :authenticate_request!
+
   private
 
+  attr_reader :current_user
+
+  def authenticate_request!
+    no_store
+    identity = AuthenticationService.new.call(token: bearer_token)
+    @current_user = UserSyncService.new.call(identity: identity)
+  end
+
+  def bearer_token
+    request.get_header("HTTP_AUTHORIZATION").to_s[/\ABearer +([^\s].*)\z/i, 1]
+  end
+
   def render_error(error)
+    if error.kind == :unauthenticated
+      response.headers["WWW-Authenticate"] =
+        bearer_token ? 'Bearer error="invalid_token"' : "Bearer"
+    end
     render json: { error: ApplicationErrorSerializer.call(error) }, status: error.status
   end
 

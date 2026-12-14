@@ -3,6 +3,7 @@
 require "test_helper"
 
 class ReferenceDataControllerTest < ActionDispatch::IntegrationTest
+  include AuthenticatedRequests
   test "reference endpoints return catalog codes and positions" do
     get "/meal_types", as: :json
     assert_response :ok

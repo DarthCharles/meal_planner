@@ -7,8 +7,7 @@ using Postman's **Import → Files**. The collection uses the v2.1 format, keeps
 all configuration in collection variables, and requires no separate environment.
 Start the Rails server separately after `bin/rails db:prepare`.
 
-The collection holds one request for each route, grouped by resource: reference
-data, settings, meals, ingredients, menus, menu slots, and shopping. Requests
+The collection groups requests by resource. Requests
 run independently and have no scripts. Set `base_url` (default
 `http://127.0.0.1:3000`) and the ID variables a request uses, such as
 `meal_id`, `menu_id`, or `slot_id`, from earlier responses. `date` and
@@ -17,3 +16,31 @@ run independently and have no scripts. Set `base_url` (default
 Keep the collection's defaults local and its examples synthetic. Update it
 alongside changes to routes and request bodies. The [API reference](../reference/api.md)
 defines each request and response.
+
+## Get a development access token
+
+Create a separate public Auth0 application in the [same tenant](setup.md#configure-auth0).
+Use token endpoint authentication method **None**, enable the Authorization Code
+grant and the same social connections as the SPA, and register the exact callback
+URL shown in Postman. Set its client ID as `AUTH0_POSTMAN_CLIENT_ID` for Rails.
+
+Set the collection variables `auth0_tenant` (the tenant hostname),
+`auth0_client_id`, and `auth0_audience`. Open the collection's
+**Authorization** tab and check these OAuth 2.0 settings.
+
+| Setting | Value |
+| --- | --- |
+| Grant Type | Authorization Code (With PKCE) |
+| Authorize using browser | On |
+| Callback URL | The exact callback URL registered in Auth0. |
+| Auth URL | `https://{{auth0_tenant}}/authorize?audience={{auth0_audience}}` |
+| Access Token URL | `https://{{auth0_tenant}}/oauth/token` |
+| Client ID | Postman application's client ID. |
+| Code Challenge Method | SHA-256 |
+| Scope | `openid profile email` |
+
+Select **Get New Access Token**, sign in with an allowlisted social account,
+then select **Use Token**. Requests inherit the collection's authorization
+and send the access token as a Bearer header. Run **Get signed-in user** and
+check `data.user` for your profile.
+[Postman OAuth 2.0 settings](https://learning.postman.com/latest-v-12/docs/use/send-requests/authorization/oauth-20)

@@ -83,7 +83,7 @@ morning.
 | `app/serializers/` | One Alba serializer per response shape |
 | `app/errors/` | `ApplicationError` |
 | `app/channels/` | `ShoppingListChannel` |
-| `config/initializers/` | CORS, parameter filtering, and Typelizer |
+| `config/initializers/` | Auth0, CORS, parameter filtering, and Typelizer |
 | `db/migrate/`, `db/schema.rb` | Migrations and the schema they produce; `db/cable_schema.rb` is the Solid Cable database |
 | `lib/tasks/` | `menu:generate` and `db:backup` |
 | `test/` | Tests by layer, with helpers in `test/support/` |
@@ -106,6 +106,16 @@ morning.
 Every backend change follows these patterns, so new code reads like the code
 around it. Extend the class that owns a concept instead of adding a parallel
 one.
+
+### Authentication
+
+- `ApplicationController` authenticates before resource lookups.
+  `AuthenticationService` verifies the bearer token using `Auth0KeyCache`.
+  `UserSyncService` converts the verified identity into the controller's
+  `current_user`, saving new users and profile changes.
+- Include `AuthenticatedRequests` in Rails request tests to sign local access
+  tokens and stub JWKS. Pass a nil Authorization header to exercise a request
+  without a token.
 
 ### Requests and responses
 
@@ -146,7 +156,8 @@ one.
 ### Errors
 
 - Raise `ApplicationError` through its constructors (`not_found`, `conflict`,
-  `invalid`, `unavailable`, `validation_failed`, `invalid_field`), and let
+  `invalid`, `unauthenticated`, `unavailable`, `validation_failed`,
+  `invalid_field`), and let
   `RecordInvalid` and `RecordNotFound` propagate. Only `ApplicationController`
   renders errors.
 - Errors carry codes and data, never display text. Field codes are Rails

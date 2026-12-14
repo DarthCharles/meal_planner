@@ -1,6 +1,7 @@
 require "test_helper"
 
 class MealsControllerTest < ActionDispatch::IntegrationTest
+  include AuthenticatedRequests
   test "meal list and detail return fields, canonical quantities, and rows in order" do
     meal = create_meal("Oatmeal", :breakfast, instructions: "Con leche")
     apple = add_recipe_row(meal, "Apple", 1, :piece)

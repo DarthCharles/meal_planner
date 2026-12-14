@@ -1199,6 +1199,7 @@
   },
   "realtime": {
     "path": "/cable",
+    "connection_accepted": false,
     "subscription": {
       "channel": "ShoppingListChannel",
       "menu_id": "0193a1f2-0000-7000-8000-000000000028"

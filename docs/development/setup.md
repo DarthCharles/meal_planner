@@ -63,6 +63,42 @@ The development database holds the household's recipes;
 [back it up](backend.md#back-up-and-restore-the-database) before resetting or
 bulk-editing it.
 
+### Configure Auth0
+
+Use one Auth0 tenant for development and production. Create a custom API with
+RS256 and the standard Auth0 access-token profile. Use its identifier as the
+audience in both Rails and the SPA. Create a Single Page Application, enable
+its social connections, and disable the database connection. Add the exact
+callback, logout, and web-origin URLs for the SPA. See
+[phone testing](#open-the-app-on-a-phone) for the LAN URLs.
+
+Deploy a post-login Action and add it to the Login flow. Store the email
+allowlist in an Action secret. Call `api.access.deny` when the user's email
+is unverified or absent from the allowlist. For allowed users, call
+`api.accessToken.setCustomClaim` for `<namespace>/email` and
+`<namespace>/email_verified`, using the user's email and a boolean. Set
+`<namespace>/name` as well if the API should return the social profile name.
+[Auth0 Action claims](https://support.auth0.com/center/s/article/Set-ID-token-claims-using-actions)
+
+Set these variables in the Rails process environment before starting the
+server. Rails also accepts matching lowercase keys under `auth0` in Rails
+encrypted credentials, with environment variables taking precedence.
+
+| Variable | Value |
+| --- | --- |
+| `AUTH0_ISSUER` | Exact issuer, including the trailing slash, such as `https://your-tenant.auth0.com/`. |
+| `AUTH0_AUDIENCE` | Custom API identifier, matching `VITE_AUTH0_AUDIENCE`. |
+| `AUTH0_SPA_CLIENT_ID` | SPA client ID, matching `VITE_AUTH0_CLIENT_ID`. |
+| `AUTH0_CLAIMS_NAMESPACE` | Action's claim prefix. Defaults to `https://comal.app/claims`. |
+| `AUTH0_POSTMAN_CLIENT_ID` | Optional [Postman application](postman.md) client ID, accepted in Rails development. |
+
+Production requires the issuer, audience, SPA client ID, and `CLIENT_ORIGIN`
+at boot.
+Development needs network access to Auth0 to sign in and fetch signing keys.
+Development and test allow direct browser requests from `http://localhost`
+and `http://127.0.0.1` on any port. Set `DEV_CLIENT_ORIGIN` to allow an
+additional origin. `bin/dev --lan` sets this automatically for phone testing.
+
 ### Set up the client
 
 ```bash
@@ -245,15 +281,7 @@ This applies application migrations and creates the Cable database.
 Set `VITE_API_URL` when building the client. See the
 [production API URL requirements](client.md#production-api-url).
 
-Serve the API over HTTPS and route WebSocket upgrades at `/cable` to Rails. If
-the client is served from another origin, set `CLIENT_ORIGIN` to its exact
-origin, such as `https://meals.example.com`. Rails uses it for CORS and for
-Action Cable's origin check. Development and production both use Solid Cable,
-so broadcasts from any server process reach connected clients. [Origins](../reference/api.md#origins)
-
-The API has no login. Keep both the HTTP endpoints and `/cable` behind the
-deployment's own access control.
-
-To check realtime after deploying, connect from the client's origin over mobile
-data and confirm a `101 Switching Protocols` response and a confirmed
-subscription to an existing menu. [Checklist events](../reference/api.md#checklist-events)
+Serve the API over HTTPS and set `CLIENT_ORIGIN` to the client's exact
+origin, such as `https://meals.example.com`, for cross-origin API requests.
+HTTP requests require an Auth0 bearer access token. Realtime checklist sync
+is off until ticket-based Cable authentication is available.

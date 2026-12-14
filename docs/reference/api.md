@@ -2,16 +2,17 @@
 
 [Project documentation](../../README.md) · [Setup](../development/setup.md) · [Postman](../development/postman.md)
 
-The Rails API serves JSON at `http://127.0.0.1:3000` in development. It has no
-authentication: every client reads and writes the same data.
+The Rails API serves JSON at `http://127.0.0.1:3000` in development.
+Authenticated users currently share the same recipe and menu data.
 
-[`docs/fixtures/`](../fixtures/) holds a recorded request and response for every
-route and error code, one file per area of this page. Their IDs and
+[`docs/fixtures/`](../fixtures/) holds recorded request and response examples by area. Their IDs and
 timestamps are placeholders; [API fixtures](../development/backend.md#api-fixtures)
 explains how they are generated and checked.
 
 - [Conventions](#conventions)
+- [Authentication](#authentication)
 - [Error codes](#error-codes)
+- [Signed-in user](#signed-in-user)
 - [Reference data](#reference-data)
 - [Meals](#meals)
 - [Ingredients](#ingredients)
@@ -25,7 +26,7 @@ explains how they are generated and checked.
 
 ### Envelope
 
-A successful response puts its payload under `data`; a meal save and an
+A successful response puts its payload under `data`. A meal save and an
 ingredient merge also return [`warnings`](#recipe-warnings) beside it. A
 `204 No Content` response has no body. A failed response puts an `error`
 object in place of `data`:
@@ -96,19 +97,36 @@ exceed `1000000`. Scientific notation is rejected.
 
 ### Origins
 
-Browsers may call the API from `http://localhost` or `http://127.0.0.1` on any
-port. In development, `DEV_CLIENT_ORIGIN` adds an origin, which `bin/dev --lan`
-sets. In production, set `CLIENT_ORIGIN` to the client's exact origin, such as
-`https://meals.example.com`. These origins apply to both HTTP requests and
-Action Cable; in production Action Cable accepts only `CLIENT_ORIGIN`.
+In development and test, browsers may call the API from `http://localhost`
+or `http://127.0.0.1` on any port. `DEV_CLIENT_ORIGIN` adds an exact origin,
+which `bin/dev --lan` sets for phone testing. In production, browsers may
+call the API from the single exact origin in `CLIENT_ORIGIN`. CORS
+preflights can run without a bearer token.
 Responses expose the `ETag` header to these origins, so a browser client can
 send it back as [`If-None-Match`](#shared-shopping-checklist).
 [CORS configuration](../../config/initializers/cors.rb)
+
+## Authentication
+
+Send an Auth0 API access token as `Authorization: Bearer <token>` on every
+API request. CORS preflights do not require a token. See
+[Auth0 setup](../development/setup.md#configure-auth0) and the
+[Postman token flow](../development/postman.md#get-a-development-access-token).
+
+A `401 unauthenticated` response sends `WWW-Authenticate: Bearer` when
+no Bearer token was presented, or `WWW-Authenticate: Bearer error="invalid_token"`
+when a Bearer token was rejected. The API returns
+`503 authentication_unavailable` when Auth0's signing keys are unavailable
+and Rails lacks the key needed for the token. Retry after the key service
+recovers. Authenticated responses and authentication errors carry
+`Cache-Control: no-store`.
 
 ## Error codes
 
 | `code` | Status | Where |
 | --- | --- | --- |
+| `unauthenticated` | `401` | Missing or invalid bearer access token |
+| `authentication_unavailable` | `503` | The signing key is uncached and Auth0's key service is unavailable |
 | `validation_failed` | `422` | Any request with an invalid field; see [Field errors](#field-errors) |
 | `database_busy` | `503` | Any request while the database stays locked past its busy timeout; try again |
 | `meal_not_found` | `404` | [Meals](#meals) |
@@ -128,6 +146,34 @@ send it back as [`If-None-Match`](#shared-shopping-checklist).
 | `duplicate_daily_meal` | `422` | Scheduled meal changes |
 | `shopping_list_not_found` | `404` | [Shared shopping checklist](#shared-shopping-checklist) |
 | `shopping_list_item_not_found` | `404` | Shared shopping checklist |
+
+## Signed-in user
+
+### `GET /me`
+
+Returns the signed-in user's profile. Takes no request fields. The
+`household` field is currently `null`. The `name` and `email` fields
+can be `null` when the access token omits them.
+
+```json
+{
+  "data": {
+    "user": {
+      "id": "0193a1f2-0000-7000-8000-000000000000",
+      "name": "Test Cook",
+      "email": "cook@example.test",
+      "email_verified": true
+    },
+    "household": null
+  }
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
+| `503` | `authentication_unavailable` | The key needed to verify the token could not be fetched and is uncached. |
+| `503` | `database_busy` | The database lock timed out while saving the profile. |
 
 ## Reference data
 
@@ -962,18 +1008,11 @@ that is not stale changes nothing and sends no event.
 
 ### Checklist events
 
-Clients can follow a menu's checklist over Action Cable at `/cable` on the API
-origin. Subscribe with:
+Rails rejects Action Cable connections. Clients can poll the checklist
+endpoint with the last ETag to pick up changes.
 
-```json
-{ "channel": "ShoppingListChannel", "menu_id": "0193a1f3-1b2c-7a8d-9e0f-1a2b3c4d5e6f" }
-```
-
-`menu_id` must be the UUID of an existing menu; otherwise the subscription is
-rejected. A menu accepts subscriptions before shopping starts.
-
-After a change commits, the channel sends an event with its `type` and
-`menu_id`; some events carry the list's new `version`:
+The server still produces checklist events internally. The event payloads
+carry a `type` and `menu_id`. Some events also carry the new list `version`.
 
 ```json
 { "type": "item_changed", "menu_id": "0193a1f3-1b2c-7a8d-9e0f-1a2b3c4d5e6f", "version": 3, "item": { "id": "0193a1f4-0a0c-7001-8000-000000000001", "checked_at": null } }

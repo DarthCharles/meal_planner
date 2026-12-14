@@ -2,9 +2,9 @@
 
 [Project documentation](../../README.md)
 
-The API stores its data in SQLite. There are no users or ownership columns:
-every record is shared. `db/schema.rb` is the authoritative definition; this
-page explains what each table means and how records depend on each other.
+The API stores its data in SQLite. The `users` table stores Auth0 identities.
+Recipe and menu records are shared among authenticated users.
+`db/schema.rb` is the authoritative definition.
 
 | Environment | Database file |
 | --- | --- |
@@ -19,6 +19,7 @@ page explains what each table means and how records depend on each other.
 - [Menus](#menus)
 - [Shopping lists](#shopping-lists)
 - [Household settings](#household-settings)
+- [Users](#users)
 - [Deleting records](#deleting-records)
 
 ## Diagram
@@ -272,6 +273,12 @@ One row, created on first use.
 | Column | Rules |
 | --- | --- |
 | `default_people_count` | Integer from 1 to 100, default 1. A newly generated menu takes this count. |
+
+## Users
+
+`users` stores Auth0 identities with a UUIDv7 `id` and timestamps. The
+required, non-blank `issuer` and `subject` columns form a unique index. `email` and
+`name` are nullable. `email_verified` is required and defaults to false.
 
 ## Deleting records
 

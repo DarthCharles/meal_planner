@@ -1,6 +1,7 @@
 require "test_helper"
 
 class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
+  include AuthenticatedRequests
   test "selects ingredients by id, matches names by folded identity, and creates new names once" do
     egg = create_ingredient("Egg", buy_by: "piece")
     tuna = create_ingredient("Tuna", buy_by: "package", package_name: "can", package_size: 140, package_size_unit: "g")

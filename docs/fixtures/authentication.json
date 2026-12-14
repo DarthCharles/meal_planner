@@ -1,0 +1,60 @@
+{
+  "unauthenticated": {
+    "request": {
+      "method": "GET",
+      "path": "/me"
+    },
+    "response": {
+      "status": 401,
+      "headers": {
+        "WWW-Authenticate": "Bearer",
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": {
+          "code": "unauthenticated"
+        }
+      }
+    }
+  },
+  "authenticationUnavailable": {
+    "request": {
+      "method": "GET",
+      "path": "/me"
+    },
+    "response": {
+      "status": 503,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": {
+          "code": "authentication_unavailable"
+        }
+      }
+    }
+  },
+  "me": {
+    "request": {
+      "method": "GET",
+      "path": "/me"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "data": {
+          "user": {
+            "id": "0193a1f2-0000-7000-8000-000000000000",
+            "name": "Test Cook",
+            "email": "cook@example.test",
+            "email_verified": true
+          },
+          "household": null
+        }
+      }
+    }
+  }
+}

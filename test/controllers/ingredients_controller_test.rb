@@ -1,6 +1,7 @@
 require "test_helper"
 
 class IngredientsControllerTest < ActionDispatch::IntegrationTest
+  include AuthenticatedRequests
   test "creates an ingredient with a cleaned name and its buying fields" do
     assert_difference "Ingredient.count", 1 do
       post "/ingredients", params: { name: "  Crème   fraîche ", shopping_category: "pantry", buy_by: "package",

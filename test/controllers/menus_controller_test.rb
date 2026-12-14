@@ -3,6 +3,7 @@
 require "test_helper"
 
 class MenusControllerTest < ActionDispatch::IntegrationTest
+  include AuthenticatedRequests
   test "creating a menu returns 422 when a meal type has no meals" do
     create_generation_pool(dinner: 0)
     travel_to Time.utc(2026, 11, 15, 12) do

@@ -2,9 +2,77 @@
   "info": {
     "name": "Meal Planner API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "One request for each route of the Meal Planner API. No authentication. Set base_url and the ID variables a request uses. See docs/reference/api.md for each request and response."
+    "description": "Authenticated requests for the Meal Planner API. Set the Auth0 collection variables and follow docs/development/postman.md to obtain an access token. See docs/reference/api.md for each request and response."
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {
+        "key": "grant_type",
+        "value": "authorization_code_with_pkce",
+        "type": "string"
+      },
+      {
+        "key": "authUrl",
+        "value": "https://{{auth0_tenant}}/authorize?audience={{auth0_audience}}",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "https://{{auth0_tenant}}/oauth/token",
+        "type": "string"
+      },
+      {
+        "key": "clientId",
+        "value": "{{auth0_client_id}}",
+        "type": "string"
+      },
+      {
+        "key": "redirect_uri",
+        "value": "https://oauth.pstmn.io/v1/browser-callback",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "openid profile email",
+        "type": "string"
+      },
+      {
+        "key": "challengeAlgorithm",
+        "value": "S256",
+        "type": "string"
+      },
+      {
+        "key": "client_authentication",
+        "value": "body",
+        "type": "string"
+      },
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      },
+      {
+        "key": "useBrowser",
+        "value": true,
+        "type": "boolean"
+      }
+    ]
   },
   "item": [
+    {
+      "name": "Get signed-in user",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/me"
+      }
+    },
     {
       "name": "Reference data",
       "item": [
@@ -596,6 +664,18 @@
     {
       "key": "base_url",
       "value": "http://127.0.0.1:3000"
+    },
+    {
+      "key": "auth0_tenant",
+      "value": ""
+    },
+    {
+      "key": "auth0_client_id",
+      "value": ""
+    },
+    {
+      "key": "auth0_audience",
+      "value": ""
     },
     {
       "key": "date",

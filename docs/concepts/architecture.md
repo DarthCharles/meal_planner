@@ -10,15 +10,14 @@ before the guide for the area you will change.
 
 Meal Planner is two applications in one repository: a Rails API that stores
 recipes, menus, and shopping lists in SQLite, and Comal, a React PWA that
-calls it over HTTP and Action Cable.
+calls it over HTTP with an Auth0 bearer access token.
 
 ```mermaid
 flowchart LR
-  Client["Comal PWA<br/>client/"] -- "HTTP JSON" --> API["Rails API<br/>app/"]
-  Client -- "Action Cable /cable" --> Channel["ShoppingListChannel"]
+  Client["Comal PWA<br/>client/"] -- "Authenticated HTTP JSON" --> API["Rails API<br/>app/"]
   API --> DB[("SQLite<br/>application data")]
   Channel --> CableDB[("SQLite<br/>Solid Cable messages")]
-  API -- "broadcast after commit" --> Channel
+  API -- "broadcast after commit" --> Channel["ShoppingListChannel"]
   Task["bin/rake menu:generate"] --> API
 ```
 
@@ -106,14 +105,13 @@ A typical write, such as swapping two meals:
 4. A serializer renders the result as `{ "data": … }`, and React Query
    updates its cache.
 
-A shopping list check adds realtime: `ShoppingListService` broadcasts an
-`item_changed` event after commit, and every other device subscribed to the
-menu applies it or reads the list again.
+`ShoppingListService` publishes `item_changed` after commit. Rails rejects
+Cable connections until ticket-based authentication is available.
 
 ## Constraints
 
-- **No authentication.** Every client reads and writes the same data; a
-  deployment keeps the API and `/cable` behind its own access control.
+- **Authenticated access.** Rails verifies Auth0 API access tokens. Signed-in
+  users share the same recipe and menu data.
 - **The client's date decides "today".** Requests that depend on today send
   the device's date; the server clock is used only where no client exists.
 - **Reference data is code.** Catalogs live in Ruby, so a new database starts

@@ -3,6 +3,7 @@
 # the field codes, so no error carries display text.
 class ApplicationError < StandardError
   STATUSES = {
+    unauthenticated: :unauthorized,
     not_found: :not_found,
     conflict: :conflict,
     invalid: :unprocessable_content,
@@ -21,6 +22,7 @@ class ApplicationError < StandardError
     super(@code)
   end
 
+  def self.unauthenticated(code) = new(code, kind: :unauthenticated)
   def self.not_found(code, **details) = new(code, kind: :not_found, details: details)
   def self.conflict(code, **details) = new(code, kind: :conflict, details: details)
   def self.invalid(code, **details) = new(code, kind: :invalid, details: details)

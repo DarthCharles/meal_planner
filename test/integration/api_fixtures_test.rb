@@ -9,6 +9,7 @@ require "minitest/mock"
 # the same scenario always gives the same files. Run with FIXTURES=write to
 # rewrite them after an intended contract change.
 class ApiFixturesTest < ActionDispatch::IntegrationTest
+  include AuthenticatedRequests
   include ActionCable::TestHelper
 
   DIRECTORY = Rails.root.join("docs/fixtures")
@@ -24,6 +25,8 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   end
 
   test "every route and error code has a fixture that matches the API" do
+    authentication
+
     SecureRandom.stub(:uuid_v7, -> { format(ID_FORMAT, @next_id += 1) }) { build_scenario }
 
     assert_empty documented_routes - @routes.to_a, "routes without a fixture"
@@ -41,6 +44,21 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def authentication
+    example "authentication.json", "unauthenticated", :get, "/me",
+      headers: { "Authorization" => nil }, keep_headers: %w[WWW-Authenticate Cache-Control]
+
+    @jwks_offline = true
+    example "authentication.json", "authenticationUnavailable", :get, "/me", keep_headers: %w[Cache-Control]
+    @jwks_offline = false
+    @jwks_time = 1031
+
+    # Give the user a separate placeholder without shifting the recipe IDs.
+    SecureRandom.stub(:uuid_v7, format(ID_FORMAT, 0)) do
+      example "authentication.json", "me", :get, "/me", keep_headers: %w[Cache-Control]
+    end
+  end
 
   def build_scenario
     reference_data
@@ -210,7 +228,7 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
       keep_headers: %w[ETag Cache-Control]
     example "shared-shopping-list.json", "refresh", :post, "#{path}/refresh", keep_headers: %w[ETag]
     @fixtures["shared-shopping-list.json"]["realtime"] = JSON.parse({
-      path: "/cable", subscription: { channel: "ShoppingListChannel", menu_id: menu }, events: @events
+      path: "/cable", connection_accepted: false, subscription: { channel: "ShoppingListChannel", menu_id: menu }, events: @events
     }.to_json)
   end
 
@@ -220,7 +238,7 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
     raise ArgumentError, "#{file} #{key} is recorded twice" if @fixtures[file].key?(key)
 
     parsed = call(method, path, body: body, headers: headers)
-    request_headers = body.nil? ? headers : { "Content-Type" => "application/json", **headers }
+    request_headers = body.nil? ? headers.compact : { "Content-Type" => "application/json", **headers.compact }
     entry = {
       request: { method: method.to_s.upcase, path: path, headers: request_headers.presence, body: body }.compact,
       response: { status: response.status, headers: keep_headers.to_h { |name| [name, response.headers[name]] }.compact.presence, body: parsed }.compact

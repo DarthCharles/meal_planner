@@ -2,7 +2,6 @@
 # list's version and stale flag, so a matching If-None-Match returns 304.
 class ShoppingListsController < ApplicationController
   def show
-    no_store
     result = service.read(menu_id: params[:menu_id])
     return render(json: { data: nil }) unless result
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
   create_table "household_settings", id: :string, force: :cascade do |t|
     t.integer "default_people_count", default: 1, null: false
     t.datetime "created_at", null: false
@@ -155,6 +155,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_120000) do
     t.check_constraint "json_type(meals_without_ingredients) = 'array'", name: "shopping_lists_missing_meals_array"
     t.check_constraint "typeof(people_count) = 'integer' AND people_count BETWEEN 1 AND 100", name: "shopping_lists_people_count_range"
     t.check_constraint "typeof(version) = 'integer' AND version > 0", name: "shopping_lists_version_positive"
+  end
+
+  create_table "users", id: :string, force: :cascade do |t|
+    t.string "issuer", null: false
+    t.string "subject", null: false
+    t.string "email"
+    t.boolean "email_verified", default: false, null: false
+    t.string "name"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issuer", "subject"], name: "index_users_on_issuer_and_subject", unique: true
+    t.check_constraint "length(trim(issuer)) > 0", name: "users_issuer_present"
+    t.check_constraint "length(trim(subject)) > 0", name: "users_subject_present"
   end
 
   add_foreign_key "meal_ingredients", "ingredients", on_delete: :restrict

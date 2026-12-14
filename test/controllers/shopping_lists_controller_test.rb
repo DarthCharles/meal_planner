@@ -2,6 +2,7 @@ require "test_helper"
 require "minitest/mock"
 
 class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
+  include AuthenticatedRequests
   setup do
     @menu = create_menu(Date.new(2026, 12, 7), people_count: 2)
     @meal = create_meal("Lunch", :lunch, servings: 2)
@@ -71,6 +72,7 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
 
     get @path, headers: { "If-None-Match" => %("1") }
     assert_response :not_modified
+    assert_equal "no-store", response.headers["Cache-Control"]
     assert_empty response.body
     assert_equal %("1"), response.headers.fetch("ETag")
     get @path, headers: { "If-None-Match" => %(W/"1", "0") }

@@ -11,6 +11,7 @@ gem "solid_cable", "~> 3.0.12"
 gem "bootsnap", ">= 1.4.2", require: false
 # Cross-origin requests from the client.
 gem "rack-cors"
+gem "jwt", "~> 3.1"
 # JSON serializers in app/serializers.
 gem "alba", "~> 4.0"
 # Generates the client's response types from app/serializers.

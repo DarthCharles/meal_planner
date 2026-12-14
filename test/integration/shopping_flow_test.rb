@@ -6,6 +6,7 @@ require "test_helper"
 # generated menu, the shared list, a slot change that makes it stale, and a
 # refresh that keeps the checks.
 class ShoppingFlowTest < ActionDispatch::IntegrationTest
+  include AuthenticatedRequests
   setup { travel_to Time.utc(2026, 11, 13, 12) } # Friday; the next week starts 2026-11-16
 
   test "recipes and buying fields drive a generated menu's shared list through a slot change and a refresh" do

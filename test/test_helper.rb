@@ -9,3 +9,11 @@ class ActiveSupport::TestCase
 
   include Builders
 end
+
+Rails.application.config.x.auth0.tap do |settings|
+  settings.issuer = AuthenticatedRequests::ISSUER
+  settings.audience = AuthenticatedRequests::AUDIENCE
+  settings.spa_client_id = AuthenticatedRequests::SPA
+  settings.postman_client_id = AuthenticatedRequests::POSTMAN
+  settings.claims_namespace = AuthenticatedRequests::NAMESPACE
+end

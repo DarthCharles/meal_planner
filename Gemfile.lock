@@ -106,6 +106,8 @@ GEM
       rdoc (>= 4.0.0)
       reline (>= 0.4.2)
     json (3.1.0)
+    jwt (3.4.0)
+      base64
     listen (3.10.1)
       logger
       rb-fsevent (~> 0.10, >= 0.10.3)
@@ -259,6 +261,7 @@ PLATFORMS
 DEPENDENCIES
   alba (~> 4.0)
   bootsnap (>= 1.4.2)
+  jwt (~> 3.1)
   listen (~> 3.2)
   pry-rails
   puma (~> 7.0)
