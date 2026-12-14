@@ -245,6 +245,8 @@ test.describe("sign-in date in the device time zone", () => {
     await page.evaluate(() => localStorage.removeItem("comal.hasSignedIn"));
     await page.reload();
     await expect(page.getByText("Planea una semana deliciosa, una comida a la vez.")).toBeVisible();
+    await expect(page.getByText(es.auth.menu_deck.day_1.dinner, { exact: true })).toBeVisible();
+    await expect(page.getByText("Lista del súper", { exact: true })).toHaveCount(0);
   });
 });
 

@@ -116,6 +116,23 @@ export const en = {
   },
   auth: {
     returning_line: "Your menu and your list are waiting.",
+    menu_deck: {
+      day_1: {
+        breakfast: "Green chilaquiles",
+        lunch: "Noodle soup and milanesa",
+        dinner: "Squash blossom quesadillas",
+      },
+      day_2: {
+        breakfast: "Molletes with pico de gallo",
+        lunch: "Swiss enchiladas",
+        dinner: "Chicken soup",
+      },
+      day_3: {
+        breakfast: "Huevos rancheros",
+        lunch: "Chicken tinga tostadas",
+        dinner: "Bean sopes",
+      },
+    },
     ticket_heading: "Shopping list",
     ticket_products: {
       tomatoes: { name: "Tomatoes", quantity: "1 kg" },

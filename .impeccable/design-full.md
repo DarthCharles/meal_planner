@@ -224,6 +224,8 @@ and DM Sans 400, 500, 600, and 700.
 
 **The Greda Type Rule.** Apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for supporting text, instead of composing sizes by hand.
 
+**The One Receipt Rule.** The receipt's monospace, dashed rules, and torn edge belong to the shopping list. The returning sign-in ticket is the one approved exception; no other surface borrows them.
+
 ## Layout
 
 The app is mobile-first, supports a minimum width of 320px, and centers in a
@@ -246,6 +248,16 @@ Spacing uses Greda's named scale from `3xs` (2px) to `3xl` (64px): `gap-xs`
   beside it.
 - **Editors.** Recipe and ingredient editors are full pages in the same centered
   container, with no narrower width of their own.
+- **Sign-in.** Welcome and Returning share one frame, light scheme only. On
+  phones the column is at most 448px: brand mark and Fraunces wordmark top
+  left, the pill-shaped EN/ES toggle top right, the artifact centered below,
+  a Fraunces line under it (24px), and the full-width action with its Auth0
+  caption in the thumb zone. From 901px the page splits into two full-height
+  columns: a warm tan panel with 30px corners holds the brand and artifact on
+  the left, and the right column centers the line (34px, semibold,
+  left-aligned) and the action group at most 400px wide, with EN/ES at the top
+  right of the page. Space for status messages is reserved so they never
+  shift the action.
 - **Touch.** Interactive targets are at least 44px tall. Translated labels and
   long names wrap rather than truncate.
 
@@ -338,12 +350,27 @@ time; Back moves through previews and Close dismisses them all. Previews never
 stack, and full editing happens on editor pages, not in dialogs. An eyebrow can
 sit above a dialog title; the close control is a 44px round icon button.
 
-### Sign-in Ticket
+### Sign-in Compositions
 
-The returning sign-in screen borrows the receipt as a decorative sample: the
-same paper, monospace, dashed rules, and torn edge (`ReceiptTear`), holding
-three sample products that strike through in a slow loop. It is hidden from
-assistive technology and is the only receipt outside the shopping list.
+The signed-out screen shows one of two decorative artifacts from the app itself,
+both hidden from assistive technology, in the shared frame described in Layout.
+The action is a large primary button (52px minimum, body-size semibold text)
+that shows a spinner while redirecting and is disabled offline.
+
+- **Welcome** (before this device's first sign-in) shows a still fan of three
+  menu day cards (today in front; tomorrow shifted right and rotated 10°
+  behind it, the day after shifted left and rotated −10°, slightly scaled
+  down), drawn as the weekly menu draws them: raised
+  cream, 20px corners, subtle shadow, a Fraunces 23px weekday title with Today
+  and the date as a muted caption, and sample breakfast, lunch, and dinner
+  dishes under the colored meal-type labels (sage, tan, dark brown) in 57px
+  rows. Only today's card carries the action-colored border. Status appears
+  above the action.
+- **Returning** (after a sign-in on this device) shows the shopping receipt
+  ticket, the approved exception to The One Receipt Rule: the same paper,
+  monospace, dashed rules, raised shadow, and torn edge (`ReceiptTear`),
+  holding three sample products that strike through in a slow loop and stay
+  struck, without motion, under reduced motion. Status prints on the ticket.
 
 ### Shopping Receipt
 
@@ -377,7 +404,7 @@ and refresh errors keep the last loaded content visible.
 - **Do** retain labeled categories, visible keyboard focus, and explicit field errors.
 - **Do** use Fraunces for headings and DM Sans for general text and controls.
 - **Do** keep supporting text and field boundaries readable in both color schemes.
-- **Do** keep the receipt's monospace and torn-paper treatment within shopping lists.
+- **Do** keep the receipt's monospace and torn-paper treatment within shopping lists; the returning sign-in ticket is the one approved exception.
 
 ### Don't:
 

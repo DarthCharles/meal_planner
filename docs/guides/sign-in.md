@@ -10,10 +10,10 @@ Sign in to open your menus, recipes, ingredients, and shopping lists.
 
 ## Sign in
 
-On a new browser, Comal opens with a terracotta welcome. After your first
-successful sign-in, this browser shows a welcome-back ticket with today's date
-the next time you need to sign in. Choose **EN** or **ES** at the top to change
-Comal's language.
+On a new browser, Comal opens with a welcome that fans out sample menus for
+today and the next two days. After your first successful sign-in, this
+browser shows a welcome-back ticket with today's date the next time you need
+to sign in. Choose **EN** or **ES** at the top to change Comal's language.
 
 Choose **Sign in** to continue to Auth0. After you finish signing in, Auth0
 returns you to Comal. If you opened a link to a saved menu, shopping list,

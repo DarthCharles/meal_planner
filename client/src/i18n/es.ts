@@ -120,6 +120,23 @@ export const es: typeof en = {
   },
   auth: {
     returning_line: "Tu menú y tu lista te esperan.",
+    menu_deck: {
+      day_1: {
+        breakfast: "Chilaquiles verdes",
+        lunch: "Sopa de fideo y milanesa",
+        dinner: "Quesadillas de flor de calabaza",
+      },
+      day_2: {
+        breakfast: "Molletes con pico de gallo",
+        lunch: "Enchiladas suizas",
+        dinner: "Caldo de pollo",
+      },
+      day_3: {
+        breakfast: "Huevos rancheros",
+        lunch: "Tostadas de tinga",
+        dinner: "Sopes de frijol",
+      },
+    },
     ticket_heading: "Lista del súper",
     ticket_products: {
       tomatoes: { name: "Tomate", quantity: "1 kg" },

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T06:04:13+00:00",
+  "generatedAt": "2026-12-14T03:33:20+00:00",
   "title": "Design System: Comal",
   "extensions": {
     "colorMeta": {
@@ -361,7 +361,7 @@
       "Pale tan stone supporting surfaces, warm charcoal text, and subdued boundaries.",
       "Clear DM Sans text and controls, Fraunces headings, and generous handmade corners.",
       "Labeled, noninteractive meal-time badges that keep their fill on hover.",
-      "A supermarket receipt reserved for the shopping list."
+      "A supermarket receipt reserved for the shopping list, with one exception: the returning sign-in screen shows a small sample receipt."
     ],
     "rules": [
       {
@@ -383,6 +383,11 @@
         "name": "The Today Border Rule",
         "body": "Today's day card uses the action-colored border and keeps the same raised cream fill and subtle shadow as the other day cards, which use the neutral border.",
         "section": "elevation"
+      },
+      {
+        "name": "The One Receipt Rule",
+        "body": "The receipt's monospace, dashed rules, and torn edge belong to the shopping list. The returning sign-in ticket is the one approved exception; no other surface borrows them.",
+        "section": "typography"
       }
     ],
     "dos": [
@@ -392,7 +397,7 @@
       "Do retain labeled categories, visible keyboard focus, and explicit field errors.",
       "Do use Fraunces for headings and DM Sans for general text and controls.",
       "Do keep supporting text and field boundaries readable in both color schemes.",
-      "Do keep the receipt's monospace and torn-paper treatment within shopping lists."
+      "Do keep the receipt's monospace and torn-paper treatment within shopping lists; the returning sign-in ticket is the one approved exception."
     ],
     "donts": [
       "Don't copy this palette into a second application theme or add UI colors without discussion.",
