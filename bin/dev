@@ -8,20 +8,30 @@ API_PORT="${API_PORT:-3000}"
 CLIENT_HOST="${CLIENT_HOST:-127.0.0.1}"
 CLIENT_PORT="${CLIENT_PORT:-5173}"
 
-case "$#:${1:-}" in
-  0:|1:--lan) ;;
-  1:--help|1:-h)
-    echo "Usage: bin/dev [--lan]"
-    echo "  --lan  Serve the client over HTTPS to devices on the same local network."
-    exit 0
-    ;;
-  *)
-    echo "Usage: bin/dev [--lan]" >&2
-    exit 1
-    ;;
-esac
+usage() {
+  echo "Usage: bin/dev [--lan] [--preview]"
+}
 
-if [ "${1:-}" = "--lan" ] && ! command -v mkcert >/dev/null 2>&1; then
+lan=false
+preview=false
+for arg in "$@"; do
+  case "$arg" in
+    --lan) lan=true ;;
+    --preview) preview=true ;;
+    --help|-h)
+      usage
+      echo "  --lan      Serve the client over HTTPS to devices on the same local network."
+      echo "  --preview  Build the client for production and serve the build instead of the Vite dev server."
+      exit 0
+      ;;
+    *)
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
+if $lan && ! command -v mkcert >/dev/null 2>&1; then
   echo "Error: bin/dev --lan requires mkcert. Run 'brew install mkcert' and then 'mkcert -install'." >&2
   exit 1
 fi
@@ -48,7 +58,7 @@ for port in "$API_PORT" "$CLIENT_PORT"; do
   fi
 done
 
-if [ "${1:-}" = "--lan" ]; then
+if $lan; then
   if [ -z "${LAN_IP:-}" ]; then
     LAN_IP="$(ruby -rsocket -e '
       addresses = Socket.ip_address_list.select do |address|
@@ -182,14 +192,23 @@ echo "Starting Rails API at http://${API_HOST}:${API_PORT}"
 ) &
 api_pid=$!
 
-echo "Starting Vite client at ${client_url}"
+if $preview; then
+  echo "Building the client, then serving the production build at ${client_url}"
+  client_script="preview"
+else
+  echo "Starting Vite client at ${client_url}"
+  client_script="dev"
+fi
 (
   cd "$ROOT_DIR/client" || exit 1
-  exec npm run dev -- --host "$CLIENT_HOST" --port "$CLIENT_PORT" --strictPort
+  if $preview; then
+    npm run build || exit 1
+  fi
+  exec npm run "$client_script" -- --host "$CLIENT_HOST" --port "$CLIENT_PORT" --strictPort
 ) &
 client_pid=$!
 
-if [ "${1:-}" = "--lan" ]; then
+if $lan; then
   echo "On your phone, connect to the same Wi-Fi and open ${DEV_CLIENT_ORIGIN}/"
 fi
 echo "Servers are running. Press Ctrl+C to stop both."

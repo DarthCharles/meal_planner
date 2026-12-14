@@ -170,6 +170,24 @@ Open the printed HTTPS URL on the phone. If the LAN address or Vite port
 changes, update the Auth0 entries to match. See
 [Auth0's callback URL guidance](https://support.auth0.com/center/s/article/Callback-URL-Mismatch-Error-Is-Not-in-the-List-of-Allowed-Callback-URLs).
 
+#### Serve a production build
+
+The service worker and the offline page run only in production builds. To try
+them, add `--preview`, alone or with `--lan`:
+
+```bash
+bin/dev --lan --preview
+```
+
+`--preview` runs `npm run build` and then serves the build with `vite preview`
+on the same host and port, so the URL and Auth0 entries stay the same. With
+`--lan`, the preview server uses the same certificate and API proxy. Restart
+`bin/dev` to pick up client changes; the build does not reload.
+
+The service worker stays installed for the origin after you return to the Vite
+dev server. To remove it on an iPhone, open **Settings → Apps → Safari →
+Advanced → Website Data** and delete the entry for the development address.
+
 ### Browse the docs
 
 ```bash
