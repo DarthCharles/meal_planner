@@ -10,12 +10,21 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   create_table "household_settings", id: :string, force: :cascade do |t|
     t.integer "default_people_count", default: 1, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "household_id", null: false
+    t.index ["household_id"], name: "index_household_settings_on_household_id", unique: true
     t.check_constraint "typeof(default_people_count) = 'integer' AND default_people_count BETWEEN 1 AND 100", name: "household_settings_default_people_count_range"
+  end
+
+  create_table "households", id: :string, force: :cascade do |t|
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.check_constraint "length(trim(name)) > 0", name: "households_name_present"
   end
 
   create_table "ingredients", id: :string, force: :cascade do |t|
@@ -31,7 +40,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
     t.boolean "omit_from_shopping_list", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["normalized_name"], name: "index_ingredients_on_normalized_name", unique: true
+    t.string "household_id", null: false
+    t.index ["household_id", "normalized_name"], name: "index_ingredients_on_household_id_and_normalized_name", unique: true
     t.check_constraint "(package_size IS NULL) = (package_size_unit IS NULL)", name: "ingredients_package_size_pair"
     t.check_constraint "buy_by <> 'package' OR package_name IS NOT NULL", name: "ingredients_package_named"
     t.check_constraint "buy_by IN ('piece', 'weight', 'volume', 'package')", name: "ingredients_known_buy_by"
@@ -81,11 +91,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
     t.datetime "archived_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["normalized_name"], name: "index_meals_on_normalized_name", unique: true, where: "archived_at IS NULL"
+    t.string "household_id", null: false
+    t.index ["household_id", "normalized_name"], name: "index_meals_on_household_id_and_normalized_name", unique: true, where: "archived_at IS NULL"
     t.check_constraint "instructions IS NULL OR trim(instructions) <> ''", name: "meals_instructions_not_blank"
     t.check_constraint "length(trim(name)) BETWEEN 1 AND 120", name: "meals_name_length"
     t.check_constraint "recipe_url IS NULL OR ((recipe_url LIKE 'http://_%' OR recipe_url LIKE 'https://_%') AND length(recipe_url) <= 2048)", name: "meals_recipe_url_http"
     t.check_constraint "typeof(servings) = 'integer' AND servings BETWEEN 1 AND 100", name: "meals_servings_range"
+  end
+
+  create_table "memberships", id: :string, force: :cascade do |t|
+    t.string "household_id", null: false
+    t.string "user_id", null: false
+    t.string "role", null: false
+    t.datetime "joined_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id"], name: "index_memberships_on_household_id"
+    t.index ["household_id"], name: "index_memberships_on_one_owner", unique: true, where: "role = 'owner'"
+    t.index ["user_id"], name: "index_memberships_on_user_id", unique: true
+    t.check_constraint "role IN ('owner', 'member')", name: "memberships_known_role"
   end
 
   create_table "menu_slots", id: :string, force: :cascade do |t|
@@ -105,7 +129,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
     t.integer "people_count", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["week_start"], name: "index_menus_on_week_start", unique: true
+    t.string "household_id", null: false
+    t.index ["household_id", "week_start"], name: "index_menus_on_household_id_and_week_start", unique: true
     t.check_constraint "strftime('%w', week_start) = '1'", name: "menus_week_starts_monday"
     t.check_constraint "typeof(people_count) = 'integer' AND people_count BETWEEN 1 AND 100", name: "menus_people_count_range"
   end
@@ -170,12 +195,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_120000) do
     t.check_constraint "length(trim(subject)) > 0", name: "users_subject_present"
   end
 
+  add_foreign_key "household_settings", "households"
+  add_foreign_key "ingredients", "households"
   add_foreign_key "meal_ingredients", "ingredients", on_delete: :restrict
   add_foreign_key "meal_ingredients", "meals", on_delete: :cascade
   add_foreign_key "meal_meal_types", "meals", on_delete: :cascade
   add_foreign_key "meal_preferred_weekdays", "meals", on_delete: :cascade
+  add_foreign_key "meals", "households"
+  add_foreign_key "memberships", "households"
+  add_foreign_key "memberships", "users"
   add_foreign_key "menu_slots", "meals", on_delete: :restrict
   add_foreign_key "menu_slots", "menus", on_delete: :cascade
+  add_foreign_key "menus", "households"
   add_foreign_key "shopping_list_items", "ingredients", on_delete: :nullify
   add_foreign_key "shopping_list_items", "shopping_lists", on_delete: :cascade
   add_foreign_key "shopping_lists", "menus", on_delete: :cascade

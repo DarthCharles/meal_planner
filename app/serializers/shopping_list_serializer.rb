@@ -4,6 +4,13 @@
 class ShoppingListSerializer < ApplicationResource
   extend WeekFields
 
+  def self.call(result, household:)
+    list = result.list
+    ids = list.meals_without_ingredients + list.items.flat_map(&:meal_ids)
+    meals = household.meals.where(id: ids).select(:id, :name).index_by(&:id)
+    new(result, params: { meals: meals, meal_ids: meals.keys.to_set }).serializable_hash
+  end
+
   typelize :string
   attribute(:id) { |result| result.list.id }
   typelize :string
@@ -17,9 +24,7 @@ class ShoppingListSerializer < ApplicationResource
   attributes :stale
   many :categories, resource: ShoppingCategoryCatalogSerializer, source: proc { ShoppingCategory.catalog }
   many :items, resource: ShoppingListItemSerializer, source: proc { ShoppingCategory.sort_lines(list.items) }
-  many :meals_without_ingredients, resource: MealReferenceSerializer, source: proc {
-    ids = list.meals_without_ingredients
-    meals = Meal.where(id: ids).select(:id, :name).index_by(&:id)
-    ids.filter_map { |id| meals[id] }
+  many :meals_without_ingredients, resource: MealReferenceSerializer, source: proc { |params|
+    list.meals_without_ingredients.filter_map { |id| params.fetch(:meals)[id] }
   }
 end

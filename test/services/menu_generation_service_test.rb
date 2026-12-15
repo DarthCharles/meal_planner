@@ -45,7 +45,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
   end
 
   test "a new menu takes the household default unless the request sets a people count" do
-    HouseholdSetting.current.update!(default_people_count: 2)
+    household.setting.update!(default_people_count: 2)
     assert_equal 2, create.people_count
     assert_equal 3, create(week_start: WEEK.following.start, people_count: 3).people_count
   end
@@ -75,7 +75,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     regenerated = nil
     messages = capture_broadcasts(stream) do
       Menu.transaction(requires_new: true) do
-        regenerated = MenuGenerationService.new.regenerate(menu_id: existing.id, date: TODAY)
+        regenerated = MenuGenerationService.new.regenerate(household: household, menu_id: existing.id, date: TODAY)
         assert_no_broadcasts stream
       end
     end
@@ -84,24 +84,24 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     assert_equal [existing.id, 4, 21], [regenerated.id, regenerated.people_count, regenerated.slots.size]
     assert_equal [existing.id], Menu.where(week_start: WEEK.start).pluck(:id)
     assert_equal list.id, item.reload.shopping_list_id
-    assert_equal 6, MenuGenerationService.new.regenerate(menu_id: existing.id, date: TODAY, people_count: 6).people_count
+    assert_equal 6, MenuGenerationService.new.regenerate(household: household, menu_id: existing.id, date: TODAY, people_count: 6).people_count
   end
 
   test "regenerating counts the menu's own meals as used, so the new plan differs where it can" do
     7.times { |index| create_meal("Extra lunch #{index}", :lunch) }
     lunch_ids = ->(menu) { menu.slots.select { |slot| slot.meal_type == "lunch" }.map(&:meal_id) }
     menu = create(random: Random.new(1))
-    regenerated = MenuGenerationService.new(random: Random.new(1)).regenerate(menu_id: menu.id, date: TODAY)
+    regenerated = MenuGenerationService.new(random: Random.new(1)).regenerate(household: household, menu_id: menu.id, date: TODAY)
     assert_empty lunch_ids.call(menu) & lunch_ids.call(regenerated)
   end
 
   test "regenerating refuses past weeks and missing menus" do
     menu = create
-    error = assert_raises(ApplicationError) { MenuGenerationService.new.regenerate(menu_id: menu.id, date: WEEK.end_date + 1) }
+    error = assert_raises(ApplicationError) { MenuGenerationService.new.regenerate(household: household, menu_id: menu.id, date: WEEK.end_date + 1) }
     assert_equal ["menu_in_past", :conflict], [error.code, error.kind]
-    assert_equal menu.id, MenuGenerationService.new.regenerate(menu_id: menu.id, date: WEEK.end_date).id
+    assert_equal menu.id, MenuGenerationService.new.regenerate(household: household, menu_id: menu.id, date: WEEK.end_date).id
 
-    error = assert_raises(ApplicationError) { MenuGenerationService.new.regenerate(menu_id: SecureRandom.uuid_v7, date: TODAY) }
+    error = assert_raises(ApplicationError) { MenuGenerationService.new.regenerate(household: household, menu_id: SecureRandom.uuid_v7, date: TODAY) }
     assert_equal "menu_not_found", error.code
   end
 
@@ -115,7 +115,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
       WeeklySchedulePlanner.stub(:new, ->(*_args, **_options) { planner }) do
         assert_raises(ActiveRecord::RecordInvalid) do
           # A savepoint, so the test's own transaction does not absorb the rollback.
-          Menu.transaction(requires_new: true) { MenuGenerationService.new.regenerate(menu_id: menu.id, date: TODAY) }
+          Menu.transaction(requires_new: true) { MenuGenerationService.new.regenerate(household: household, menu_id: menu.id, date: TODAY) }
         end
       end
     end
@@ -160,7 +160,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
     MealMealType.where(meal_type: "lunch").delete_all
     assert_no_difference ["Menu.count", "MenuSlot.count"] do
       [-> { create(week_start: WEEK.following.start) },
-        -> { MenuGenerationService.new.regenerate(menu_id: existing.id, date: TODAY) }].each do |attempt|
+        -> { MenuGenerationService.new.regenerate(household: household, menu_id: existing.id, date: TODAY) }].each do |attempt|
         error = assert_raises(ApplicationError) { attempt.call }
         assert_equal ["insufficient_meals", { meal_types: ["lunch"], available: 0 }], [error.code, error.details]
       end
@@ -179,7 +179,7 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
   private
 
   def create(week_start: WEEK.start, today: TODAY, random: Random.new, **options)
-    MenuGenerationService.new(random: random).create(week_start: week_start, today: today, **options)
+    MenuGenerationService.new(random: random).create(household: household, week_start: week_start, today: today, **options)
   end
 
   def assert_field_rejected(field, code)

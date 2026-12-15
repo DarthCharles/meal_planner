@@ -6,8 +6,8 @@ Meal Planner is a Rails 8.1 API with a SQLite database and a React/TypeScript/Vi
 responsive PWA in `client/`. The application manages meals, meal types, days,
 and generated weekly menus.
 
-The API authenticates requests with Auth0 bearer access tokens. Data is shared
-among authenticated users. Introduce ownership or authorization rules only
+The API authenticates requests with Auth0 bearer access tokens. Each user’s data is scoped
+to their household, and reference catalogs stay shared. Introduce ownership or authorization rules only
 when the task explicitly requires them.
 
 ## Agent responsibilities

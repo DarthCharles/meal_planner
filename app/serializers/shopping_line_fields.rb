@@ -15,8 +15,7 @@ module ShoppingLineFields
     typelize needed_unit: CodeTypes.nullable(CodeTypes::SHOPPING_UNIT)
     attributes :needed_unit
     many :leftovers, resource: ShoppingLeftoverSerializer, source: proc { self[:leftovers].map(&:symbolize_keys) }
-    typelize status: CodeTypes::LINE_STATUS, missing_equivalence: CodeTypes.nullable(CodeTypes::MISSING_EQUIVALENCE),
-      meal_ids: "string[]"
-    attributes :status, :missing_equivalence, :meal_ids
+    typelize status: CodeTypes::LINE_STATUS, missing_equivalence: CodeTypes.nullable(CodeTypes::MISSING_EQUIVALENCE)
+    attributes :status, :missing_equivalence
   end
 end

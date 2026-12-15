@@ -10,7 +10,8 @@ class MealForm
 
   attr_reader :meal, :rows
 
-  def initialize(meal, attributes)
+  def initialize(household:, meal:, attributes:)
+    @household = household
     @meal = meal
     @attributes = attributes
   end
@@ -31,12 +32,18 @@ class MealForm
   # Writes the validated document: the meal, its types and weekdays, new
   # ingredients, and rows replaced in array order.
   def save!
-    @meal.save!
+    begin
+      @meal.save!
+    rescue ActiveRecord::RecordNotUnique
+      raise unless @meal.name_conflict?
+
+      raise ApplicationError.from_errors(@meal.errors)
+    end
     MealMealType.where(meal_id: @meal.id).delete_all
     @meal_types.each { |code| @meal.meal_meal_types.create!(meal_type: code) }
     MealPreferredWeekday.where(meal_id: @meal.id).delete_all
     @weekdays.each { |weekday| @meal.meal_preferred_weekdays.create!(weekday: weekday) }
-    @rows.select(&:creates_ingredient).each { |row| row.ingredient.save! }
+    @rows.select(&:creates_ingredient).each { |row| save_ingredient!(row) }
     MealIngredient.where(meal_id: @meal.id).delete_all
     @rows.each do |row|
       @meal.meal_ingredients.create!(ingredient: row.ingredient, quantity: row.quantity, unit: row.unit,
@@ -45,6 +52,15 @@ class MealForm
   end
 
   private
+
+  def save_ingredient!(row)
+    row.ingredient.save!
+  rescue ActiveRecord::RecordNotUnique
+    raise unless row.ingredient.name_conflict?
+
+    row.add_ingredient_errors(row.ingredient.errors)
+    raise ApplicationError.validation_failed(row.errors)
+  end
 
   def add(field, code) = (@fields[field.to_s] ||= []) << { code: code.to_s }
 
@@ -95,8 +111,8 @@ class MealForm
   # the name share. The meal save never changes an existing ingredient.
   def resolve_ingredients(rows)
     ids = rows.map(&:ingredient_id).select { |id| ApplicationRecord.uuid?(id) }
-    by_id = Ingredient.where(id: ids).index_by(&:id)
-    by_name = Ingredient.where(normalized_name: rows.filter_map(&:normalized_name)).index_by(&:normalized_name)
+    by_id = @household.ingredients.where(id: ids).index_by(&:id)
+    by_name = @household.ingredients.where(normalized_name: rows.filter_map(&:normalized_name)).index_by(&:normalized_name)
     rows.each do |row|
       if row.ingredient_id
         row.ingredient = by_id[row.ingredient_id]
@@ -112,7 +128,7 @@ class MealForm
   def new_ingredient(row)
     row.creates_ingredient = true
     category = row.shopping_category.nil? ? {} : { shopping_category: row.shopping_category }
-    ingredient = Ingredient.new(name: row.name, **category)
+    ingredient = @household.ingredients.build(name: row.name, **category)
     # Without a usable unit there is no buy_by; the row already reports the unit.
     return ingredient unless row.unit_valid? && row.unit != "package"
 

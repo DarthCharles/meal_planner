@@ -10,6 +10,8 @@ require "minitest/mock"
 # rewrite them after an intended contract change.
 class ApiFixturesTest < ActionDispatch::IntegrationTest
   include AuthenticatedRequests
+
+  def authenticated_member? = false
   include ActionCable::TestHelper
 
   DIRECTORY = Rails.root.join("docs/fixtures")
@@ -57,6 +59,12 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
     # Give the user a separate placeholder without shifting the recipe IDs.
     SecureRandom.stub(:uuid_v7, format(ID_FORMAT, 0)) do
       example "authentication.json", "me", :get, "/me", keep_headers: %w[Cache-Control]
+    end
+    example "authentication.json", "householdRequired", :get, "/meals", keep_headers: %w[Cache-Control]
+    account_id = 900
+    SecureRandom.stub(:uuid_v7, -> { format(ID_FORMAT, account_id += 1) }) do
+      create_authenticated_member(household: household)
+      example "authentication.json", "meWithHousehold", :get, "/me", keep_headers: %w[Cache-Control]
     end
   end
 

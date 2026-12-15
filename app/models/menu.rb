@@ -1,4 +1,6 @@
 class Menu < ApplicationRecord
+  belongs_to :household
+
   PEOPLE_COUNT = 1..100
 
   # Slots and the shopping list are deleted by the database with the menu.

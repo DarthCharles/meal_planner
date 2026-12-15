@@ -8,7 +8,7 @@ class MenuSlotRules
   attr_reader :slots
 
   # The menu's slots with their meals' types and preferred weekdays.
-  def self.for(menu) = new(menu.slots.preload(meal: Meal::TAGS).to_a)
+  def self.for(menu:) = new(menu.slots.preload(meal: Meal::TAGS).to_a)
 
   def initialize(slots)
     @slots = slots

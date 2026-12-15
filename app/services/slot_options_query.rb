@@ -11,16 +11,16 @@ class SlotOptionsQuery
   # `current_meal_outside_preferred_days`: this slot's meal in the partner.
   Swap = Data.define(:slot, :outside_preferred_days, :current_meal_outside_preferred_days)
 
-  def call(menu_id:, slot_id:)
-    rules = MenuSlotRules.for(Menu.find_uuid!(menu_id))
+  def call(household:, menu_id:, slot_id:)
+    rules = MenuSlotRules.for(menu: household.menus.find_uuid!(menu_id))
     slot = rules.slot!(slot_id)
-    Result.new(slot: slot, replacements: replacements(rules, slot), swaps: swaps(rules, slot))
+    Result.new(slot: slot, replacements: replacements(household: household, rules: rules, slot: slot), swaps: swaps(rules, slot))
   end
 
   private
 
-  def replacements(rules, slot)
-    Meal.active.tagged(slot.meal_type).with_tags.by_name
+  def replacements(household:, rules:, slot:)
+    household.meals.active.tagged(slot.meal_type).with_tags.by_name
       .select { |meal| rules.replacement?(slot, meal) }
       .map { |meal| Replacement.new(meal: meal, outside_preferred_days: meal.outside_preferred_days?(slot.weekday)) }
   end

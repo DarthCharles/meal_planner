@@ -70,7 +70,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/me"
+        "url": "{{base_url}}/me",
+        "description": "Returns the signed-in profile and household membership. The household is null until this user has a membership. Every other API request requires one."
       }
     },
     {

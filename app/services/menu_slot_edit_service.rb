@@ -7,8 +7,8 @@
 # rendering and broadcasts `menu_changed` after commit.
 class MenuSlotEditService
   # Exchanges the meals of slots `a` and `b`, each `{id:, expected_meal_id:}`.
-  def swap(menu_id:, a:, b:)
-    edit(menu_id) do |rules|
+  def swap(household:, menu_id:, a:, b:)
+    edit(household: household, menu_id: menu_id) do |rules|
       first, second = [a, b].map { |ref| rules.slot!(ref[:id]) }
       check_fresh!(first, a[:expected_meal_id])
       check_fresh!(second, b[:expected_meal_id])
@@ -22,11 +22,11 @@ class MenuSlotEditService
   end
 
   # Puts an unused meal into the slot; the slot keeps its id and type.
-  def replace(menu_id:, slot_id:, expected_meal_id:, meal_id:)
-    edit(menu_id) do |rules|
+  def replace(household:, menu_id:, slot_id:, expected_meal_id:, meal_id:)
+    edit(household: household, menu_id: menu_id) do |rules|
       slot = rules.slot!(slot_id)
       check_fresh!(slot, expected_meal_id)
-      meal = Meal.with_tags.find_uuid(meal_id)
+      meal = household.meals.with_tags.find_uuid(meal_id)
       error = rules.replacement_error(slot, meal)
       raise error if error
 
@@ -36,15 +36,15 @@ class MenuSlotEditService
 
   private
 
-  def edit(menu_id)
+  def edit(household:, menu_id:)
     # The SQLite adapter starts this transaction in immediate mode before reading the slots.
     menu = Menu.transaction do |transaction|
-      menu = Menu.find_uuid!(menu_id)
-      yield MenuSlotRules.for(menu)
+      menu = household.menus.find_uuid!(menu_id)
+      yield MenuSlotRules.for(menu: menu)
       transaction.after_commit { ShoppingListChannel.broadcast_menu_changed(menu.id) }
       menu
     end
-    Menu.with_recipe_details.find(menu.id)
+    household.menus.with_recipe_details.find(menu.id)
   end
 
   def check_fresh!(slot, expected_meal_id)

@@ -2,7 +2,7 @@
 class ShoppingListItemsController < ApplicationController
   def update
     checked = boolean_param!(:checked)
-    check = ShoppingListService.new.check(menu_id: params[:menu_id], item_id: params[:id], checked: checked)
-    render json: { data: ShoppingListItemCheckSerializer.call(check) }
+    check = ShoppingListService.new.check(household: current_household, menu_id: params[:menu_id], item_id: params[:id], checked: checked)
+    render json: { data: ShoppingListItemCheckSerializer.call(check, household: current_household) }
   end
 end

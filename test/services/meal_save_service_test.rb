@@ -27,7 +27,7 @@ class MealSaveServiceTest < ActiveSupport::TestCase
 
   test "a new ingredient's own errors are reported under the row that names it" do
     error = assert_raises(ApplicationError) do
-      save(Meal.new, ingredients: [{ name: "Shrimp", quantity: 1, unit: "g", shopping_category: "seafood" },
+      save(household.meals.build, ingredients: [{ name: "Shrimp", quantity: 1, unit: "g", shopping_category: "seafood" },
         { name: "shrimp", quantity: 1, unit: "package" }])
     end
     assert_equal [{ code: "inclusion" }], error.fields.fetch("ingredients[0].shopping_category")
@@ -44,13 +44,13 @@ class MealSaveServiceTest < ActiveSupport::TestCase
   end
 
   test "a recipe without rows warns no_ingredients and saves" do
-    result = save(Meal.new, ingredients: [])
+    result = save(household.meals.build, ingredients: [])
     assert result.meal.persisted?
     assert_equal [{ code: "no_ingredients" }], result.warnings
   end
 
   test "rows of one ingredient warn when neither unit nor note tells them apart" do
-    warnings = save(Meal.new, ingredients: [
+    warnings = save(household.meals.build, ingredients: [
       row(@onion, 100), row(@onion, 50, note: " "), row(@onion, 1, unit: "piece"), row(@onion, 20, note: "for the sauce"),
       { name: "Ajo", quantity: 1, unit: "piece" }, { name: "ajo", quantity: 2, unit: "piece" }
     ]).warnings
@@ -60,14 +60,14 @@ class MealSaveServiceTest < ActiveSupport::TestCase
 
   test "amounts outside the unit's likely range warn unlikely_amount" do
     amounts = [["0.5", "g"], ["1", "g"], ["5", "kg"], ["6", "kg"], ["20", "cup"], ["21", "tablespoon"], ["51", "piece"]]
-    warnings = save(Meal.new, ingredients: amounts.map { |quantity, unit| row(@onion, quantity, unit: unit) }).warnings
+    warnings = save(household.meals.build, ingredients: amounts.map { |quantity, unit| row(@onion, quantity, unit: unit) }).warnings
     assert_equal [0, 3, 5, 6], warnings.select { |warning| warning[:code] == "unlikely_amount" }.pluck(:row)
   end
 
   test "a new ingredient whose name extends or is extended by a catalog name as whole words warns" do
     red_onion = create_ingredient("Cebolla morada")
     create_ingredient("Cebollín")
-    warnings = save(Meal.new, ingredients: [
+    warnings = save(household.meals.build, ingredients: [
       { name: "Cebolla blanca", quantity: 1, unit: "piece" },
       { name: "Cebolla blanca", quantity: 2, unit: "piece", note: "picada" },
       { name: "Cebolla morada grande", quantity: 1, unit: "piece" },
@@ -79,27 +79,28 @@ class MealSaveServiceTest < ActiveSupport::TestCase
       { code: "similar_ingredient_created", row: 2, ingredient_ids: [@onion.id, red_onion.id] }
     ], warnings.select { |warning| warning[:code] == "similar_ingredient_created" }
 
-    blank = save(Meal.new, name: "Salad", ingredients: [{ name: "Cebolla roja", quantity: 1, unit: "piece" }])
+    blank = save(household.meals.build, name: "Salad", ingredients: [{ name: "Cebolla roja", quantity: 1, unit: "piece" }])
     assert_equal [@onion.id], blank.warnings.sole.fetch(:ingredient_ids)
   end
 
   test "rows a shopping list cannot count in the buying unit warn cannot_convert" do
     milk = create_ingredient("Leche", buy_by: "volume")
     salt = create_ingredient("Sal", omit_from_shopping_list: true)
-    warnings = save(Meal.new, ingredients: [
+    warnings = save(household.meals.build, ingredients: [
       row(@onion, 1, unit: "piece"), row(milk, 1, unit: "cup"), row(milk, 100, unit: "g"), row(salt, 1, unit: "piece"),
       { name: "Papa", quantity: 1, unit: "kg" }, { name: "papa", quantity: 2, unit: "piece" }
     ]).warnings
     assert_equal [0, 2, 5], warnings.select { |warning| warning[:code] == "cannot_convert" }.pluck(:row)
 
     @onion.update!(grams_per_piece: 150)
-    assert_empty save(Meal.new, name: "Other", ingredients: [row(@onion, 1, unit: "piece")]).warnings
+    assert_empty save(household.meals.build, name: "Other", ingredients: [row(@onion, 1, unit: "piece")]).warnings
   end
 
   private
 
   def save(meal, **document)
-    MealSaveService.new.call(meal, DOCUMENT.merge(document).with_indifferent_access)
+    MealSaveService.new.call(household: household, meal_id: meal.id,
+      attributes: DOCUMENT.merge(document).with_indifferent_access)
   end
 
   def row(ingredient, quantity, unit: "g", note: nil)

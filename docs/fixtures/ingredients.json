@@ -19,7 +19,7 @@
       "status": 201,
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000002",
+          "id": "0193a1f2-0000-7000-8000-000000000001",
           "name": "Tuna can",
           "shopping_category": "pantry",
           "buy_by": "package",
@@ -70,13 +70,13 @@
   "show": {
     "request": {
       "method": "GET",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000005"
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000004"
     },
     "response": {
       "status": 200,
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000005",
+          "id": "0193a1f2-0000-7000-8000-000000000004",
           "name": "Onion",
           "shopping_category": "produce",
           "buy_by": "piece",
@@ -88,7 +88,7 @@
           "omit_from_shopping_list": false,
           "meals": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000003",
+              "id": "0193a1f2-0000-7000-8000-000000000002",
               "name": "Tuna salad"
             }
           ]
@@ -99,7 +99,7 @@
   "update": {
     "request": {
       "method": "PATCH",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000004",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000003",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -115,7 +115,7 @@
       "status": 200,
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000004",
+          "id": "0193a1f2-0000-7000-8000-000000000003",
           "name": "Mayonnaise",
           "shopping_category": "pantry",
           "buy_by": "package",
@@ -127,7 +127,7 @@
           "omit_from_shopping_list": false,
           "meals": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000003",
+              "id": "0193a1f2-0000-7000-8000-000000000002",
               "name": "Tuna salad"
             }
           ]
@@ -152,19 +152,19 @@
   "merge": {
     "request": {
       "method": "POST",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000016/merge",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000015/merge",
       "headers": {
         "Content-Type": "application/json"
       },
       "body": {
-        "into_id": "0193a1f2-0000-7000-8000-000000000005"
+        "into_id": "0193a1f2-0000-7000-8000-000000000004"
       }
     },
     "response": {
       "status": 200,
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000005",
+          "id": "0193a1f2-0000-7000-8000-000000000004",
           "name": "Onion",
           "shopping_category": "produce",
           "buy_by": "piece",
@@ -176,11 +176,11 @@
           "omit_from_shopping_list": false,
           "meals": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000014",
+              "id": "0193a1f2-0000-7000-8000-000000000013",
               "name": "Rice bowl"
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000003",
+              "id": "0193a1f2-0000-7000-8000-000000000002",
               "name": "Tuna salad"
             }
           ]
@@ -188,7 +188,7 @@
         "warnings": [
           {
             "code": "cannot_convert",
-            "meal_id": "0193a1f2-0000-7000-8000-000000000014",
+            "meal_id": "0193a1f2-0000-7000-8000-000000000013",
             "row": 1
           }
         ]
@@ -198,7 +198,7 @@
   "mergeMissingTarget": {
     "request": {
       "method": "POST",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000005/merge",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000004/merge",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -223,12 +223,12 @@
   "sameIngredient": {
     "request": {
       "method": "POST",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000005/merge",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000004/merge",
       "headers": {
         "Content-Type": "application/json"
       },
       "body": {
-        "into_id": "0193a1f2-0000-7000-8000-000000000005"
+        "into_id": "0193a1f2-0000-7000-8000-000000000004"
       }
     },
     "response": {
@@ -243,12 +243,12 @@
   "packageSizeRequired": {
     "request": {
       "method": "POST",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000002/merge",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000001/merge",
       "headers": {
         "Content-Type": "application/json"
       },
       "body": {
-        "into_id": "0193a1f2-0000-7000-8000-000000000027"
+        "into_id": "0193a1f2-0000-7000-8000-000000000026"
       }
     },
     "response": {
@@ -258,7 +258,7 @@
           "code": "package_size_required",
           "details": {
             "meal_ids": [
-              "0193a1f2-0000-7000-8000-000000000003"
+              "0193a1f2-0000-7000-8000-000000000002"
             ]
           }
         }
@@ -268,7 +268,7 @@
   "inUse": {
     "request": {
       "method": "DELETE",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000005"
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000004"
     },
     "response": {
       "status": 409,
@@ -277,8 +277,8 @@
           "code": "ingredient_in_use",
           "details": {
             "meal_ids": [
-              "0193a1f2-0000-7000-8000-000000000003",
-              "0193a1f2-0000-7000-8000-000000000014"
+              "0193a1f2-0000-7000-8000-000000000002",
+              "0193a1f2-0000-7000-8000-000000000013"
             ]
           }
         }
@@ -288,7 +288,7 @@
   "delete": {
     "request": {
       "method": "DELETE",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000027"
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000026"
     },
     "response": {
       "status": 204
@@ -304,7 +304,7 @@
       "body": {
         "data": [
           {
-            "id": "0193a1f2-0000-7000-8000-000000000020",
+            "id": "0193a1f2-0000-7000-8000-000000000019",
             "name": "Baguette",
             "shopping_category": "bakery_tortillas",
             "buy_by": "piece",
@@ -316,13 +316,13 @@
             "omit_from_shopping_list": false,
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000019",
+                "id": "0193a1f2-0000-7000-8000-000000000018",
                 "name": "Garlic bread"
               }
             ]
           },
           {
-            "id": "0193a1f2-0000-7000-8000-000000000021",
+            "id": "0193a1f2-0000-7000-8000-000000000020",
             "name": "Garlic",
             "shopping_category": "produce",
             "buy_by": "piece",
@@ -334,13 +334,13 @@
             "omit_from_shopping_list": false,
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000019",
+                "id": "0193a1f2-0000-7000-8000-000000000018",
                 "name": "Garlic bread"
               }
             ]
           },
           {
-            "id": "0193a1f2-0000-7000-8000-000000000004",
+            "id": "0193a1f2-0000-7000-8000-000000000003",
             "name": "Mayonnaise",
             "shopping_category": "pantry",
             "buy_by": "package",
@@ -352,13 +352,13 @@
             "omit_from_shopping_list": false,
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000003",
+                "id": "0193a1f2-0000-7000-8000-000000000002",
                 "name": "Tuna salad"
               }
             ]
           },
           {
-            "id": "0193a1f2-0000-7000-8000-000000000011",
+            "id": "0193a1f2-0000-7000-8000-000000000010",
             "name": "Milk",
             "shopping_category": "dairy_eggs",
             "buy_by": "volume",
@@ -370,13 +370,13 @@
             "omit_from_shopping_list": false,
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000009",
+                "id": "0193a1f2-0000-7000-8000-000000000008",
                 "name": "Oatmeal"
               }
             ]
           },
           {
-            "id": "0193a1f2-0000-7000-8000-000000000005",
+            "id": "0193a1f2-0000-7000-8000-000000000004",
             "name": "Onion",
             "shopping_category": "produce",
             "buy_by": "piece",
@@ -388,17 +388,17 @@
             "omit_from_shopping_list": false,
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000014",
+                "id": "0193a1f2-0000-7000-8000-000000000013",
                 "name": "Rice bowl"
               },
               {
-                "id": "0193a1f2-0000-7000-8000-000000000003",
+                "id": "0193a1f2-0000-7000-8000-000000000002",
                 "name": "Tuna salad"
               }
             ]
           },
           {
-            "id": "0193a1f2-0000-7000-8000-000000000022",
+            "id": "0193a1f2-0000-7000-8000-000000000021",
             "name": "Onion powder",
             "shopping_category": "uncategorized",
             "buy_by": "volume",
@@ -410,13 +410,13 @@
             "omit_from_shopping_list": false,
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000019",
+                "id": "0193a1f2-0000-7000-8000-000000000018",
                 "name": "Garlic bread"
               }
             ]
           },
           {
-            "id": "0193a1f2-0000-7000-8000-000000000082",
+            "id": "0193a1f2-0000-7000-8000-000000000081",
             "name": "Pasta",
             "shopping_category": "pantry",
             "buy_by": "weight",
@@ -428,13 +428,13 @@
             "omit_from_shopping_list": false,
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000081",
+                "id": "0193a1f2-0000-7000-8000-000000000080",
                 "name": "Pasta"
               }
             ]
           },
           {
-            "id": "0193a1f2-0000-7000-8000-000000000015",
+            "id": "0193a1f2-0000-7000-8000-000000000014",
             "name": "Rice",
             "shopping_category": "pantry",
             "buy_by": "weight",
@@ -446,13 +446,13 @@
             "omit_from_shopping_list": false,
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000014",
+                "id": "0193a1f2-0000-7000-8000-000000000013",
                 "name": "Rice bowl"
               }
             ]
           },
           {
-            "id": "0193a1f2-0000-7000-8000-000000000010",
+            "id": "0193a1f2-0000-7000-8000-000000000009",
             "name": "Rolled oats",
             "shopping_category": "pantry",
             "buy_by": "weight",
@@ -464,13 +464,13 @@
             "omit_from_shopping_list": false,
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000009",
+                "id": "0193a1f2-0000-7000-8000-000000000008",
                 "name": "Oatmeal"
               }
             ]
           },
           {
-            "id": "0193a1f2-0000-7000-8000-000000000002",
+            "id": "0193a1f2-0000-7000-8000-000000000001",
             "name": "Tuna can",
             "shopping_category": "pantry",
             "buy_by": "package",
@@ -482,7 +482,7 @@
             "omit_from_shopping_list": false,
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000003",
+                "id": "0193a1f2-0000-7000-8000-000000000002",
                 "name": "Tuna salad"
               }
             ]

@@ -24,7 +24,8 @@ Run from the repository root after [setting up the API](setup.md#set-up-the-api)
 | `bundle exec rails test` | Run the Rails tests |
 | `RAILS_ENV=test bundle exec rails zeitwerk:check` | Check that every file loads under its constant name |
 | `bin/rails db:backup` | Copy the development database to `db/backups/` |
-| `bin/rake menu:generate` | Create next week's menu |
+| `bin/rake menu:generate` | Create next week's menu for each household |
+| `bin/rails households:claim ISSUER=… SUBJECT=…` | Assign the first owner to the migrated household |
 | `TYPELIZER=1 bin/rails typelizer:types:refresh` | Regenerate the client's response types |
 | `FIXTURES=write bundle exec rails test test/integration/api_fixtures_test.rb` | Rewrite the recorded API fixtures |
 
@@ -63,10 +64,12 @@ bin/rails db:migrate
 bin/rake menu:generate
 ```
 
-The task creates the menu for the week after today, with the household's
-default people count. "Today" is the server's date in `APP_TIME_ZONE`, a time
+The task creates a menu for the week after today for each household, using
+that household's recipes and default people count. "Today" is the server's date in `APP_TIME_ZONE`, a time
 zone name such as `America/Mexico_City` (default `UTC`). If that week already
-has a menu, the task keeps it and prints that it exists. See
+has a menu, the task keeps it and prints that it exists. It reports a
+generation failure with the household ID, processes the other households,
+and exits with an error if any failed. See
 [Generate a menu](../reference/api.md#generate-a-menu). The repository does not schedule
 the task; run it from the host's scheduler, for example every Sunday
 morning.
@@ -113,9 +116,29 @@ one.
   `AuthenticationService` verifies the bearer token using `Auth0KeyCache`.
   `UserSyncService` converts the verified identity into the controller's
   `current_user`, saving new users and profile changes.
+- The controller resolves `current_household` through the user's membership
+  before running the action. The [API reference](../reference/api.md#authentication)
+  describes the membership requirement. Pass `household:` explicitly to
+  services, queries, forms, and serializers that need it. Start client ID
+  lookups from the household or a parent already found there.
 - Include `AuthenticatedRequests` in Rails request tests to sign local access
   tokens and stub JWKS. Pass a nil Authorization header to exercise a request
-  without a token.
+  without a token. The helper creates a member by default. Override
+  `authenticated_member?` to return false when testing a user without a
+  membership or testing first sign-in.
+
+#### Claim the migrated household
+
+After the intended owner signs in and calls `GET /me` to sync their identity,
+run:
+
+```bash
+bin/rails households:claim ISSUER='https://your-auth0-tenant/' SUBJECT='provider|user-id'
+```
+
+Use the exact issuer and subject from the user's Auth0 identity. The task
+creates their owner membership on the memberless household. Repeating the
+same claim succeeds. A different user cannot claim an occupied household.
 
 ### Requests and responses
 
@@ -156,7 +179,7 @@ one.
 ### Errors
 
 - Raise `ApplicationError` through its constructors (`not_found`, `conflict`,
-  `invalid`, `unauthenticated`, `unavailable`, `validation_failed`,
+  `invalid`, `unauthenticated`, `forbidden`, `unavailable`, `validation_failed`,
   `invalid_field`), and let
   `RecordInvalid` and `RecordNotFound` propagate. Only `ApplicationController`
   renders errors.
@@ -172,7 +195,8 @@ one.
 
 - A write is one short `Model.transaction`, which the SQLite adapter starts in
   IMMEDIATE mode; read what you check inside it. A database still busy past
-  its timeout answers `503 database_busy` once, with no retry loop.
+  its timeout answers `503 database_busy` once, with no retry loop. Read
+  paths run without a write transaction.
 - Broadcast in `transaction.after_commit`, never inline, and send nothing when
   nothing changed. A failed broadcast is logged; the change stands.
 - Every change to the shared shopping list increases its `version`.

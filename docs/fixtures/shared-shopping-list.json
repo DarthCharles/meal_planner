@@ -2,7 +2,7 @@
   "beforeStart": {
     "request": {
       "method": "GET",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list"
     },
     "response": {
       "status": 200,
@@ -17,7 +17,7 @@
   "missingList": {
     "request": {
       "method": "PATCH",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/items/0193a1f2-ffff-7fff-8fff-ffffffffffff",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/items/0193a1f2-ffff-7fff-8fff-ffffffffffff",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -37,7 +37,7 @@
   "start": {
     "request": {
       "method": "POST",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list"
     },
     "response": {
       "status": 201,
@@ -46,8 +46,8 @@
       },
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000071",
-          "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+          "id": "0193a1f2-0000-7000-8000-000000000070",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000027",
           "week_start": "2026-12-07",
           "week_end": "2026-12-13",
           "people_count": 3,
@@ -89,8 +89,8 @@
           ],
           "items": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000075",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "id": "0193a1f2-0000-7000-8000-000000000074",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
               "name": "Onion",
               "shopping_category": "produce",
               "quantity": "6",
@@ -107,8 +107,8 @@
               "status": "partial",
               "missing_equivalence": "grams_per_piece",
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000014",
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000013",
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -116,8 +116,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000073",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+              "id": "0193a1f2-0000-7000-8000-000000000072",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
               "name": "Milk",
               "shopping_category": "dairy_eggs",
               "quantity": "5.04",
@@ -129,7 +129,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000009"
+                "0193a1f2-0000-7000-8000-000000000008"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -137,8 +137,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000077",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "id": "0193a1f2-0000-7000-8000-000000000076",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
               "name": "Mayonnaise",
               "shopping_category": "pantry",
               "quantity": "2",
@@ -150,7 +150,7 @@
               "status": "approximate",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -158,8 +158,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000074",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+              "id": "0193a1f2-0000-7000-8000-000000000073",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000014",
               "name": "Rice",
               "shopping_category": "pantry",
               "quantity": "1.575",
@@ -171,7 +171,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000014"
+                "0193a1f2-0000-7000-8000-000000000013"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -179,8 +179,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000072",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+              "id": "0193a1f2-0000-7000-8000-000000000071",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000009",
               "name": "Rolled oats",
               "shopping_category": "pantry",
               "quantity": "1.05",
@@ -192,7 +192,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000009"
+                "0193a1f2-0000-7000-8000-000000000008"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -200,8 +200,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000076",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
               "name": "Tuna can",
               "shopping_category": "pantry",
               "quantity": "11",
@@ -213,7 +213,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -229,7 +229,7 @@
   "repeatStart": {
     "request": {
       "method": "POST",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list"
     },
     "response": {
       "status": 200,
@@ -238,8 +238,8 @@
       },
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000071",
-          "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+          "id": "0193a1f2-0000-7000-8000-000000000070",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000027",
           "week_start": "2026-12-07",
           "week_end": "2026-12-13",
           "people_count": 3,
@@ -281,8 +281,8 @@
           ],
           "items": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000075",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "id": "0193a1f2-0000-7000-8000-000000000074",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
               "name": "Onion",
               "shopping_category": "produce",
               "quantity": "6",
@@ -299,8 +299,8 @@
               "status": "partial",
               "missing_equivalence": "grams_per_piece",
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000014",
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000013",
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -308,8 +308,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000073",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+              "id": "0193a1f2-0000-7000-8000-000000000072",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
               "name": "Milk",
               "shopping_category": "dairy_eggs",
               "quantity": "5.04",
@@ -321,7 +321,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000009"
+                "0193a1f2-0000-7000-8000-000000000008"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -329,8 +329,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000077",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "id": "0193a1f2-0000-7000-8000-000000000076",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
               "name": "Mayonnaise",
               "shopping_category": "pantry",
               "quantity": "2",
@@ -342,7 +342,7 @@
               "status": "approximate",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -350,8 +350,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000074",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+              "id": "0193a1f2-0000-7000-8000-000000000073",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000014",
               "name": "Rice",
               "shopping_category": "pantry",
               "quantity": "1.575",
@@ -363,7 +363,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000014"
+                "0193a1f2-0000-7000-8000-000000000013"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -371,8 +371,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000072",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+              "id": "0193a1f2-0000-7000-8000-000000000071",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000009",
               "name": "Rolled oats",
               "shopping_category": "pantry",
               "quantity": "1.05",
@@ -384,7 +384,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000009"
+                "0193a1f2-0000-7000-8000-000000000008"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -392,8 +392,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000076",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
               "name": "Tuna can",
               "shopping_category": "pantry",
               "quantity": "11",
@@ -405,7 +405,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -421,7 +421,7 @@
   "readSaved": {
     "request": {
       "method": "GET",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list"
     },
     "response": {
       "status": 200,
@@ -431,8 +431,8 @@
       },
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000071",
-          "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+          "id": "0193a1f2-0000-7000-8000-000000000070",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000027",
           "week_start": "2026-12-07",
           "week_end": "2026-12-13",
           "people_count": 3,
@@ -474,8 +474,8 @@
           ],
           "items": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000075",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "id": "0193a1f2-0000-7000-8000-000000000074",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
               "name": "Onion",
               "shopping_category": "produce",
               "quantity": "6",
@@ -492,8 +492,8 @@
               "status": "partial",
               "missing_equivalence": "grams_per_piece",
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000014",
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000013",
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -501,8 +501,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000073",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+              "id": "0193a1f2-0000-7000-8000-000000000072",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
               "name": "Milk",
               "shopping_category": "dairy_eggs",
               "quantity": "5.04",
@@ -514,7 +514,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000009"
+                "0193a1f2-0000-7000-8000-000000000008"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -522,8 +522,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000077",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "id": "0193a1f2-0000-7000-8000-000000000076",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
               "name": "Mayonnaise",
               "shopping_category": "pantry",
               "quantity": "2",
@@ -535,7 +535,7 @@
               "status": "approximate",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -543,8 +543,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000074",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+              "id": "0193a1f2-0000-7000-8000-000000000073",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000014",
               "name": "Rice",
               "shopping_category": "pantry",
               "quantity": "1.575",
@@ -556,7 +556,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000014"
+                "0193a1f2-0000-7000-8000-000000000013"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -564,8 +564,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000072",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+              "id": "0193a1f2-0000-7000-8000-000000000071",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000009",
               "name": "Rolled oats",
               "shopping_category": "pantry",
               "quantity": "1.05",
@@ -577,7 +577,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000009"
+                "0193a1f2-0000-7000-8000-000000000008"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -585,8 +585,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000076",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
               "name": "Tuna can",
               "shopping_category": "pantry",
               "quantity": "11",
@@ -598,7 +598,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -614,7 +614,7 @@
   "notModified": {
     "request": {
       "method": "GET",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list",
       "headers": {
         "If-None-Match": "\"1\""
       }
@@ -629,7 +629,7 @@
   "check": {
     "request": {
       "method": "PATCH",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/items/0193a1f2-0000-7000-8000-000000000076",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/items/0193a1f2-0000-7000-8000-000000000075",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -642,8 +642,8 @@
       "body": {
         "data": {
           "item": {
-            "id": "0193a1f2-0000-7000-8000-000000000076",
-            "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+            "id": "0193a1f2-0000-7000-8000-000000000075",
+            "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
             "name": "Tuna can",
             "shopping_category": "pantry",
             "quantity": "11",
@@ -655,7 +655,7 @@
             "status": "calculated",
             "missing_equivalence": null,
             "meal_ids": [
-              "0193a1f2-0000-7000-8000-000000000003"
+              "0193a1f2-0000-7000-8000-000000000002"
             ],
             "in_menu": true,
             "checked_at": "2026-12-04T12:00:00.000Z",
@@ -670,7 +670,7 @@
   "uncheck": {
     "request": {
       "method": "PATCH",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/items/0193a1f2-0000-7000-8000-000000000076",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/items/0193a1f2-0000-7000-8000-000000000075",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -683,8 +683,8 @@
       "body": {
         "data": {
           "item": {
-            "id": "0193a1f2-0000-7000-8000-000000000076",
-            "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+            "id": "0193a1f2-0000-7000-8000-000000000075",
+            "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
             "name": "Tuna can",
             "shopping_category": "pantry",
             "quantity": "11",
@@ -696,7 +696,7 @@
             "status": "calculated",
             "missing_equivalence": null,
             "meal_ids": [
-              "0193a1f2-0000-7000-8000-000000000003"
+              "0193a1f2-0000-7000-8000-000000000002"
             ],
             "in_menu": true,
             "checked_at": null,
@@ -711,7 +711,7 @@
   "missingItem": {
     "request": {
       "method": "PATCH",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/items/0193a1f2-ffff-7fff-8fff-ffffffffffff",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/items/0193a1f2-ffff-7fff-8fff-ffffffffffff",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -731,7 +731,7 @@
   "invalidCheck": {
     "request": {
       "method": "PATCH",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/items/0193a1f2-0000-7000-8000-000000000076",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/items/0193a1f2-0000-7000-8000-000000000075",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -772,7 +772,7 @@
   "busy": {
     "request": {
       "method": "POST",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list"
     },
     "response": {
       "status": 503,
@@ -786,7 +786,7 @@
   "stale": {
     "request": {
       "method": "GET",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list",
       "headers": {
         "If-None-Match": "\"4\""
       }
@@ -799,8 +799,8 @@
       },
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000071",
-          "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+          "id": "0193a1f2-0000-7000-8000-000000000070",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000027",
           "week_start": "2026-12-07",
           "week_end": "2026-12-13",
           "people_count": 3,
@@ -842,8 +842,8 @@
           ],
           "items": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000075",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "id": "0193a1f2-0000-7000-8000-000000000074",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
               "name": "Onion",
               "shopping_category": "produce",
               "quantity": "6",
@@ -860,8 +860,8 @@
               "status": "partial",
               "missing_equivalence": "grams_per_piece",
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000014",
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000013",
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -869,8 +869,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000073",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+              "id": "0193a1f2-0000-7000-8000-000000000072",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
               "name": "Milk",
               "shopping_category": "dairy_eggs",
               "quantity": "5.04",
@@ -882,7 +882,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000009"
+                "0193a1f2-0000-7000-8000-000000000008"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -890,8 +890,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000077",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "id": "0193a1f2-0000-7000-8000-000000000076",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
               "name": "Mayonnaise",
               "shopping_category": "pantry",
               "quantity": "2",
@@ -903,7 +903,7 @@
               "status": "approximate",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -911,8 +911,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000074",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+              "id": "0193a1f2-0000-7000-8000-000000000073",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000014",
               "name": "Rice",
               "shopping_category": "pantry",
               "quantity": "1.575",
@@ -924,7 +924,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000014"
+                "0193a1f2-0000-7000-8000-000000000013"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -932,8 +932,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000072",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+              "id": "0193a1f2-0000-7000-8000-000000000071",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000009",
               "name": "Rolled oats",
               "shopping_category": "pantry",
               "quantity": "1.05",
@@ -945,7 +945,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000009"
+                "0193a1f2-0000-7000-8000-000000000008"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -953,8 +953,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000076",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
               "name": "Tuna can",
               "shopping_category": "pantry",
               "quantity": "11",
@@ -966,7 +966,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": "2026-12-04T12:00:00.000Z",
@@ -982,7 +982,7 @@
   "refresh": {
     "request": {
       "method": "POST",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000028/shopping_list/refresh"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/refresh"
     },
     "response": {
       "status": 200,
@@ -991,8 +991,8 @@
       },
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000071",
-          "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+          "id": "0193a1f2-0000-7000-8000-000000000070",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000027",
           "week_start": "2026-12-07",
           "week_end": "2026-12-13",
           "people_count": 3,
@@ -1034,8 +1034,8 @@
           ],
           "items": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000075",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "id": "0193a1f2-0000-7000-8000-000000000074",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
               "name": "Onion",
               "shopping_category": "produce",
               "quantity": "5",
@@ -1052,8 +1052,8 @@
               "status": "partial",
               "missing_equivalence": "grams_per_piece",
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000014",
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000013",
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -1061,8 +1061,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000073",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000011",
+              "id": "0193a1f2-0000-7000-8000-000000000072",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
               "name": "Milk",
               "shopping_category": "dairy_eggs",
               "quantity": "5.04",
@@ -1074,7 +1074,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000009"
+                "0193a1f2-0000-7000-8000-000000000008"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -1082,8 +1082,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000077",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "id": "0193a1f2-0000-7000-8000-000000000076",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
               "name": "Mayonnaise",
               "shopping_category": "pantry",
               "quantity": "2",
@@ -1095,7 +1095,7 @@
               "status": "approximate",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -1103,8 +1103,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000085",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000082",
+              "id": "0193a1f2-0000-7000-8000-000000000084",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000081",
               "name": "Pasta",
               "shopping_category": "pantry",
               "quantity": "300",
@@ -1116,7 +1116,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000081"
+                "0193a1f2-0000-7000-8000-000000000080"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -1124,8 +1124,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000074",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000015",
+              "id": "0193a1f2-0000-7000-8000-000000000073",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000014",
               "name": "Rice",
               "shopping_category": "pantry",
               "quantity": "1.35",
@@ -1137,7 +1137,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000014"
+                "0193a1f2-0000-7000-8000-000000000013"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -1145,8 +1145,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000072",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
+              "id": "0193a1f2-0000-7000-8000-000000000071",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000009",
               "name": "Rolled oats",
               "shopping_category": "pantry",
               "quantity": "1.05",
@@ -1158,7 +1158,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000009"
+                "0193a1f2-0000-7000-8000-000000000008"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -1166,8 +1166,8 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000076",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
               "name": "Tuna can",
               "shopping_category": "pantry",
               "quantity": "9",
@@ -1179,7 +1179,7 @@
               "status": "calculated",
               "missing_equivalence": null,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000003"
+                "0193a1f2-0000-7000-8000-000000000002"
               ],
               "in_menu": true,
               "checked_at": "2026-12-04T12:00:00.000Z",
@@ -1189,7 +1189,7 @@
           ],
           "meals_without_ingredients": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000084",
+              "id": "0193a1f2-0000-7000-8000-000000000083",
               "name": "Lentil soup"
             }
           ]
@@ -1202,21 +1202,21 @@
     "connection_accepted": false,
     "subscription": {
       "channel": "ShoppingListChannel",
-      "menu_id": "0193a1f2-0000-7000-8000-000000000028"
+      "menu_id": "0193a1f2-0000-7000-8000-000000000027"
     },
     "events": {
       "list_changed": {
         "type": "list_changed",
-        "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+        "menu_id": "0193a1f2-0000-7000-8000-000000000027",
         "version": 1
       },
       "item_changed": {
         "type": "item_changed",
-        "menu_id": "0193a1f2-0000-7000-8000-000000000028",
+        "menu_id": "0193a1f2-0000-7000-8000-000000000027",
         "version": 2,
         "item": {
-          "id": "0193a1f2-0000-7000-8000-000000000076",
-          "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+          "id": "0193a1f2-0000-7000-8000-000000000075",
+          "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
           "name": "Tuna can",
           "shopping_category": "pantry",
           "quantity": "11",
@@ -1228,7 +1228,7 @@
           "status": "calculated",
           "missing_equivalence": null,
           "meal_ids": [
-            "0193a1f2-0000-7000-8000-000000000003"
+            "0193a1f2-0000-7000-8000-000000000002"
           ],
           "in_menu": true,
           "checked_at": "2026-12-04T12:00:00.000Z",
@@ -1238,7 +1238,7 @@
       },
       "menu_changed": {
         "type": "menu_changed",
-        "menu_id": "0193a1f2-0000-7000-8000-000000000028"
+        "menu_id": "0193a1f2-0000-7000-8000-000000000027"
       }
     }
   }

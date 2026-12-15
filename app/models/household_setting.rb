@@ -1,6 +1,6 @@
-# The household's settings: one row, created on first use by `current`.
+# One persistent set of defaults per household.
 class HouseholdSetting < ApplicationRecord
-  validates :default_people_count, numericality: { only_integer: true, in: Menu::PEOPLE_COUNT }
+  belongs_to :household, inverse_of: :setting
 
-  def self.current = order(:created_at).first || create!
+  validates :default_people_count, numericality: { only_integer: true, in: Menu::PEOPLE_COUNT }
 end

@@ -91,7 +91,7 @@ class IngredientMergeServiceTest < ActiveSupport::TestCase
 
   private
 
-  def merge(id: @source.id, into_id: @target.id) = IngredientMergeService.new.call(id: id, into_id: into_id)
+  def merge(id: @source.id, into_id: @target.id) = IngredientMergeService.new.call(household: household, id: id, into_id: into_id)
 
   def item(menu, ingredient)
     list = ShoppingList.find_or_create_by!(menu: menu) { |new_list| new_list.people_count = 1 }

@@ -1,4 +1,6 @@
 class Ingredient < ApplicationRecord
+  belongs_to :household
+
   include NormalizedName
 
   BUY_BY = %w[piece weight volume package].freeze

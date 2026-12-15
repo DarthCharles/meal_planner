@@ -4,7 +4,7 @@ class SwapsController < ApplicationController
 
   def create
     a, b = %i[a b].map { |key| object_param!(key, FIELDS) }
-    menu = MenuSlotEditService.new.swap(menu_id: params[:menu_id], a: slot_ref(a), b: slot_ref(b))
+    menu = MenuSlotEditService.new.swap(household: current_household, menu_id: params[:menu_id], a: slot_ref(a), b: slot_ref(b))
     render json: { data: MenuSerializer.call(menu) }
   end
 

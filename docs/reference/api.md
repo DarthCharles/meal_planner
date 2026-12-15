@@ -3,7 +3,7 @@
 [Project documentation](../../README.md) · [Setup](../development/setup.md) · [Postman](../development/postman.md)
 
 The Rails API serves JSON at `http://127.0.0.1:3000` in development.
-Authenticated users currently share the same recipe and menu data.
+Authenticated users access recipes and menus within their household.
 
 [`docs/fixtures/`](../fixtures/) holds recorded request and response examples by area. Their IDs and
 timestamps are placeholders; [API fixtures](../development/backend.md#api-fixtures)
@@ -121,11 +121,21 @@ and Rails lacks the key needed for the token. Retry after the key service
 recovers. Authenticated responses and authentication errors carry
 `Cache-Control: no-store`.
 
+Every data route requires a household membership, including the fixed
+reference catalogs. A signed-in user without a membership receives
+`403 household_required` and can still call [`GET /me`](#get-me).
+Recipes, ingredients, menus, shopping lists, and settings are scoped to
+the signed-in user's household. IDs from another household behave exactly
+like absent records. Path IDs return the resource-specific `404`. IDs in
+request bodies follow each endpoint's existing field errors and other
+responses, such as `409 stale_slot` for a mismatched expected meal.
+
 ## Error codes
 
 | `code` | Status | Where |
 | --- | --- | --- |
 | `unauthenticated` | `401` | Missing or invalid bearer access token |
+| `household_required` | `403` | A signed-in user without a membership calls a data route |
 | `authentication_unavailable` | `503` | The signing key is uncached and Auth0's key service is unavailable |
 | `validation_failed` | `422` | Any request with an invalid field; see [Field errors](#field-errors) |
 | `database_busy` | `503` | Any request while the database stays locked past its busy timeout; try again |
@@ -151,9 +161,11 @@ recovers. Authenticated responses and authentication errors carry
 
 ### `GET /me`
 
-Returns the signed-in user's profile. Takes no request fields. The
-`household` field is currently `null`. The `name` and `email` fields
-can be `null` when the access token omits them.
+Returns the signed-in user's profile and membership. Takes no request fields.
+The `household` field is `null` for a user without a membership. Otherwise it
+contains the household's `id` and `name` and the user's `role` (`owner` or
+`member`). The user's `name` and `email` can be `null` when the access token
+omits them.
 
 ```json
 {
@@ -164,7 +176,11 @@ can be `null` when the access token omits them.
       "email": "cook@example.test",
       "email_verified": true
     },
-    "household": null
+    "household": {
+      "id": "0193a1f2-0000-7000-8000-000000000901",
+      "name": "Test household",
+      "role": "owner"
+    }
   }
 }
 ```
@@ -396,7 +412,7 @@ returns `"warnings": []`.
 
 ## Ingredients
 
-Ingredients form one shared catalog. Each has a name, a shopping category, and
+Each household has its own ingredient catalog. Each has a name, a shopping category, and
 the buying fields that decide its [shopping list](#shopping-lists) line.
 
 ### Ingredient object

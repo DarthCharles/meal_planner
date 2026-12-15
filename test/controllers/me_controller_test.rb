@@ -3,6 +3,8 @@ require "test_helper"
 class MeControllerTest < ActionDispatch::IntegrationTest
   include AuthenticatedRequests
 
+  def authenticated_member? = false
+
   test "returns the signed-in profile and syncs only changed claims" do
     assert_difference "User.count", 1 do
       get "/me", headers: auth_headers({

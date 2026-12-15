@@ -10,8 +10,8 @@ class ShoppingListCalculator
 
   attr_reader :menu
 
-  def initialize(menu)
-    @menu = Menu.with_shopping_rows.find(menu.id)
+  def initialize(household:, menu_id:)
+    @menu = household.menus.with_shopping_rows.find_uuid!(menu_id)
   end
 
   # One line per ingredient, in no particular order.

@@ -1,4 +1,6 @@
 class Meal < ApplicationRecord
+  belongs_to :household
+
   include NormalizedName
 
   NAME_LENGTH = 120
@@ -62,5 +64,5 @@ class Meal < ApplicationRecord
   end
 
   # Names are unique among active meals; an archived meal may share one.
-  def name_rivals = archived? ? Meal.none : Meal.active
+  def name_rivals = archived? ? Meal.none : super.active
 end

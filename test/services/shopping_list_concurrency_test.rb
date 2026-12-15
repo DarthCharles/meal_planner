@@ -7,7 +7,7 @@ class ShoppingListConcurrencyTest < ActiveSupport::TestCase
 
   test "simultaneous starts use the same list and save one set of purchases" do
     with_shared_list_menu do
-      results = concurrently(1, 2) { ShoppingListService.new.start(menu_id: @menu.id) }
+      results = concurrently(1, 2) { ShoppingListService.new.start(household: household, menu_id: @menu.id) }
 
       assert_equal 1, results.count { |_, created| created }
       assert_equal results.first.first.list, results.last.first.list
@@ -19,13 +19,13 @@ class ShoppingListConcurrencyTest < ActiveSupport::TestCase
   test "simultaneous writes to different rows preserve both checks" do
     with_shared_list_menu do
       service = ShoppingListService.new
-      item_ids = service.start(menu_id: @menu.id).first.list.items.pluck(:id)
+      item_ids = service.start(household: household, menu_id: @menu.id).first.list.items.pluck(:id)
 
       concurrently(*item_ids) do |item_id|
-        ShoppingListService.new.check(menu_id: @menu.id, item_id: item_id, checked: true)
+        ShoppingListService.new.check(household: household, menu_id: @menu.id, item_id: item_id, checked: true)
       end
 
-      items = service.read(menu_id: @menu.id).list.items
+      items = service.read(household: household, menu_id: @menu.id).list.items
       assert_equal item_ids.sort, items.map(&:id).sort
       assert items.all?(&:checked?)
       assert_equal 1 + item_ids.size, @menu.reload.shopping_list.version
@@ -48,6 +48,8 @@ class ShoppingListConcurrencyTest < ActiveSupport::TestCase
     @menu&.destroy!
     @meal&.destroy!
     @ingredients&.each(&:destroy!)
+    @household&.setting&.destroy!
+    @household&.destroy!
   end
 
   def concurrently(*inputs)

@@ -88,7 +88,7 @@ flowchart LR
 
 ### Scheduled generation
 
-- **Does:** creates next week's menu without a client, for a host scheduler
+- **Does:** creates next week's menu for each household, for a host scheduler
   to run.
 - **Code:** the `menu:generate` task in `lib/tasks/`.
 - **More:** [Schedule menu generation](../development/backend.md#schedule-menu-generation).
@@ -99,7 +99,8 @@ A typical write, such as swapping two meals:
 
 1. A client screen calls a function in `client/src/api/`, which sends JSON
    to the API.
-2. The controller reads the parameters and calls one service.
+2. The controller authenticates the user, resolves their household, and
+   passes the household and request parameters to the service.
 3. The service looks up the records, checks the rules, and writes in a
    transaction, or raises an `ApplicationError` that renders with its `code`.
 4. A serializer renders the result as `{ "data": … }`, and React Query
@@ -111,7 +112,8 @@ Cable connections until ticket-based authentication is available.
 ## Constraints
 
 - **Authenticated access.** Rails verifies Auth0 API access tokens. Signed-in
-  users share the same recipe and menu data.
+  users access recipes and menus within their household. See
+  [API authentication](../reference/api.md#authentication).
 - **The client's date decides "today".** Requests that depend on today send
   the device's date; the server clock is used only where no client exists.
 - **Reference data is code.** Catalogs live in Ruby, so a new database starts

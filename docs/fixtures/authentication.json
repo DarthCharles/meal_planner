@@ -56,5 +56,49 @@
         }
       }
     }
+  },
+  "householdRequired": {
+    "request": {
+      "method": "GET",
+      "path": "/meals"
+    },
+    "response": {
+      "status": 403,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": {
+          "code": "household_required"
+        }
+      }
+    }
+  },
+  "meWithHousehold": {
+    "request": {
+      "method": "GET",
+      "path": "/me"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "data": {
+          "user": {
+            "id": "0193a1f2-0000-7000-8000-000000000000",
+            "name": "Test Cook",
+            "email": "cook@example.test",
+            "email_verified": true
+          },
+          "household": {
+            "id": "0193a1f2-0000-7000-8000-000000000901",
+            "name": "Test household",
+            "role": "owner"
+          }
+        }
+      }
+    }
   }
 }

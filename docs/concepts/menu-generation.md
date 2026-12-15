@@ -17,7 +17,10 @@ The planner lives in two classes:
   that network. It knows nothing about meals.
 
 [`MenuGenerationService`](../../app/services/menu_generation_service.rb) loads
-the candidates and their recency, calls the planner, and saves the menu.
+the candidates and their recency from the household's recipe library and
+saved menus. It calls the planner and saves the menu for the same household.
+[Scheduled generation](../development/backend.md#schedule-menu-generation)
+runs a separate plan for each household.
 
 ## The problem
 

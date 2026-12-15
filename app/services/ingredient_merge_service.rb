@@ -13,21 +13,21 @@ class IngredientMergeService
   Result = Data.define(:ingredient, :warnings)
   EQUIVALENCES = %i[grams_per_piece grams_per_ml].freeze
 
-  def call(id:, into_id:)
+  def call(household:, id:, into_id:)
     raise ApplicationError.invalid(:same_ingredient) if id == into_id
 
     target_id, warnings = Ingredient.transaction do
-      source = Ingredient.find_uuid!(id)
-      target = Ingredient.find_uuid!(into_id)
+      source = household.ingredients.find_uuid!(id)
+      target = household.ingredients.find_uuid!(into_id)
       require_package_size!(source, target)
       moved_ids = source.meal_ingredients.pluck(:id)
       adopt_fields(target, source)
       MealIngredient.where(id: moved_ids).update_all(ingredient_id: target.id)
-      move_list_items(source, target)
+      move_list_items(household: household, source: source, target: target)
       source.destroy!
       [target.id, unconvertible(target, moved_ids)]
     end
-    Result.new(ingredient: Ingredient.with_meals.find(target_id), warnings: warnings)
+    Result.new(ingredient: household.ingredients.with_meals.find(target_id), warnings: warnings)
   end
 
   private
@@ -47,9 +47,11 @@ class IngredientMergeService
     target.save!
   end
 
-  def move_list_items(source, target)
-    lists_with_target = ShoppingListItem.where(ingredient_id: target.id).select(:shopping_list_id)
-    ShoppingListItem.where(ingredient_id: source.id).where.not(shopping_list_id: lists_with_target)
+  def move_list_items(household:, source:, target:)
+    lists = ShoppingList.where(menu_id: household.menus.select(:id))
+    items = ShoppingListItem.where(shopping_list_id: lists.select(:id))
+    lists_with_target = items.where(ingredient_id: target.id).select(:shopping_list_id)
+    items.where(ingredient_id: source.id).where.not(shopping_list_id: lists_with_target)
       .update_all(ingredient_id: target.id)
   end
 

@@ -10,6 +10,22 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
     @path = "/menus/#{@menu.id}/shopping_list"
   end
 
+  test "starting a list uses a constant number of queries as items grow" do
+    add_recipe_row(@meal, "Rice", 100)
+    one_item = count_selects { post @path }
+    assert_response :created
+    assert_equal 1, response.parsed_body.dig("data", "items").size
+
+    larger_menu = create_menu(@menu.week_start + 7)
+    schedule_meal(larger_menu, @meal, weekday: :monday, meal_type: :lunch)
+    8.times { |index| add_recipe_row(@meal, "Ingredient #{index}", 50) }
+    larger_list = count_selects { post "/menus/#{larger_menu.id}/shopping_list" }
+
+    assert_response :created
+    assert_equal 9, response.parsed_body.dig("data", "items").size
+    assert_equal one_item, larger_list
+  end
+
   test "access distinguishes missing menus, menus before start, and saved empty lists" do
     get @path
     assert_response :ok
@@ -53,7 +69,7 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [oil.id, "50", "ml", "partial", "grams_per_ml", [{ "quantity" => "10", "unit" => "g" }], true, nil],
       oil_item.values_at("ingredient_id", "quantity", "unit", "status", "missing_equivalence", "leftovers", "in_menu", "checked_at")
     assert_equal ["2", "package", "can"], tuna_item.values_at("quantity", "unit", "package_name")
-    assert_equal ShoppingListCalculator.new(@menu).digest, ShoppingList.find(saved["id"]).source_digest
+    assert_equal ShoppingListCalculator.new(household: household, menu_id: @menu.id).digest, ShoppingList.find(saved["id"]).source_digest
 
     @menu.update!(people_count: 4)
     tuna_row.update!(quantity: 140)

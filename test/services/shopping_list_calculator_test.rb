@@ -88,7 +88,7 @@ class ShoppingListCalculatorTest < ActiveSupport::TestCase
     plan(meal, :monday, :tuesday)
     schedule_meal(@menu, empty, weekday: :monday, meal_type: :lunch)
 
-    calculator = ShoppingListCalculator.new(@menu)
+    calculator = ShoppingListCalculator.new(household: household, menu_id: @menu.id)
     assert_equal [["Flour", "0.667"], ["Yeast", "0.001"]], calculator.lines.map { |entry| [entry[:name], Quantity.decimal_text(entry[:quantity])] }.sort
     assert_equal [empty.id], calculator.meals_without_ingredients
   end
@@ -101,7 +101,7 @@ class ShoppingListCalculatorTest < ActiveSupport::TestCase
     add_recipe_row(meal, apples, 1)
     add_recipe_row(meal, acai, 1)
     plan(meal, :monday)
-    preview = ShoppingListPreviewSerializer.call(ShoppingListCalculator.new(@menu))
+    preview = ShoppingListPreviewSerializer.call(ShoppingListCalculator.new(household: household, menu_id: @menu.id))
     assert_equal %w[Zucchini Açaí Apples], preview["items"].pluck("name")
     assert_equal [[meal.id]], preview["items"].pluck("meal_ids").uniq
     assert_equal ShoppingCategory.catalog.as_json, preview["categories"]
@@ -111,7 +111,7 @@ class ShoppingListCalculatorTest < ActiveSupport::TestCase
     rice = create_ingredient("Rice")
     meal = recipe(rice, [[100, :g]])
     plan(meal, :monday)
-    digest = -> { ShoppingListCalculator.new(@menu.reload).digest }
+    digest = -> { ShoppingListCalculator.new(household: household, menu_id: @menu.reload.id).digest }
     original = digest.call
     assert_equal original, digest.call
 
@@ -138,7 +138,7 @@ class ShoppingListCalculatorTest < ActiveSupport::TestCase
 
   # The single line, or the line for an ingredient, with decimals as text.
   def line(ingredient = nil)
-    lines = ShoppingListCalculator.new(@menu).lines
+    lines = ShoppingListCalculator.new(household: household, menu_id: @menu.id).lines
     found = ingredient ? lines.find { |entry| entry[:ingredient_id] == ingredient.id } : lines.sole
     found.merge(quantity: Quantity.decimal_text(found[:quantity]), needed_quantity: Quantity.decimal_text(found[:needed_quantity]))
   end

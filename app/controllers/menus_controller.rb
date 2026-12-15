@@ -3,33 +3,33 @@ class MenusController < ApplicationController
 
   # Summaries, newest week first.
   def index
-    render json: { data: MenuSummarySerializer.call(Menu.newest_first) }
+    render json: { data: MenuSummarySerializer.call(current_household.menus.newest_first) }
   end
 
   def show
-    render json: { data: MenuSerializer.call(find_menu(Menu.with_recipe_details)) }
+    render json: { data: MenuSerializer.call(find_menu(current_household.menus.with_recipe_details)) }
   end
 
   # Plans the week starting `week_start`; `409 menu_exists` when it has a menu.
   def create
-    menu = MenuGenerationService.new.create(week_start: date_param!(:week_start), **menu_params)
+    menu = MenuGenerationService.new.create(household: current_household, week_start: date_param!(:week_start), **menu_params)
     render json: { data: MenuSerializer.call(menu) }, status: :created
   end
 
   def update
     @menu.update!(menu_params)
-    render json: { data: MenuSerializer.call(Menu.with_recipe_details.find(@menu.id)) }
+    render json: { data: MenuSerializer.call(current_household.menus.with_recipe_details.find(@menu.id)) }
   end
 
   # Replans the menu in place; `date` is the client's local date.
   def regenerate
-    menu = MenuGenerationService.new.regenerate(menu_id: params[:id], date: date_param!(:date), **menu_params)
+    menu = MenuGenerationService.new.regenerate(household: current_household, menu_id: params[:id], date: date_param!(:date), **menu_params)
     render json: { data: MenuSerializer.call(menu) }
   end
 
   private
 
-  def find_menu(scope = Menu)
+  def find_menu(scope = current_household.menus)
     @menu = scope.find_uuid!(params[:id])
   end
 

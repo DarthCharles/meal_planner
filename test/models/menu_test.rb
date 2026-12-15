@@ -5,15 +5,15 @@ class MenuTest < ActiveSupport::TestCase
     menu = create_menu(Date.new(2026, 11, 30))
     assert_equal Date.new(2026, 12, 6), menu.week.end_date
 
-    tuesday = Menu.new(week_start: Date.new(2026, 12, 1), people_count: 1)
+    tuesday = household.menus.build(week_start: Date.new(2026, 12, 1), people_count: 1)
     assert_not tuesday.valid?
     assert tuesday.errors.added?(:week_start, :not_monday)
     [0, 101, 1.5, "2people", nil].each do |invalid|
-      assert_not Menu.new(week_start: Date.new(2026, 12, 7), people_count: invalid).valid?, invalid.inspect
+      assert_not household.menus.build(week_start: Date.new(2026, 12, 7), people_count: invalid).valid?, invalid.inspect
     end
-    assert_raises(ActiveRecord::RecordNotUnique) { Menu.new(week_start: menu.week_start, people_count: 1).save!(validate: false) }
+    assert_raises(ActiveRecord::RecordNotUnique) { household.menus.build(week_start: menu.week_start, people_count: 1).save!(validate: false) }
     assert_raises(ActiveRecord::StatementInvalid) do
-      Menu.new(week_start: Date.new(2026, 12, 8), people_count: 1).save!(validate: false)
+      household.menus.build(week_start: Date.new(2026, 12, 8), people_count: 1).save!(validate: false)
     end
   end
 

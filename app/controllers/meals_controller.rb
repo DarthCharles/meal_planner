@@ -3,7 +3,7 @@ class MealsController < ApplicationController
 
   # Active meals by name; `?archived=true` lists archived ones.
   def index
-    meals = flag_param(:archived) ? Meal.archived : Meal.active
+    meals = flag_param(:archived) ? current_household.meals.archived : current_household.meals.active
     render json: { data: meals.with_recipe.by_name.map { |meal| MealSerializer.call(meal) } }
   end
 
@@ -12,11 +12,11 @@ class MealsController < ApplicationController
   end
 
   def create
-    save_meal(Meal.new, :created)
+    save_meal(:created)
   end
 
   def update
-    save_meal(find_meal, :ok)
+    save_meal(:ok, meal_id: params[:id])
   end
 
   # Archives the meal: menus keep it, the library and generation leave it out.
@@ -28,7 +28,7 @@ class MealsController < ApplicationController
   private
 
   def find_meal
-    Meal.with_recipe.find_uuid!(params[:id])
+    current_household.meals.with_recipe.find_uuid!(params[:id])
   end
 
   # The fields the request sends; MealForm gives omitted ones their empty value
@@ -42,8 +42,8 @@ class MealsController < ApplicationController
     permitted
   end
 
-  def save_meal(meal, status)
-    result = MealSaveService.new.call(meal, meal_params)
+  def save_meal(status, **resource)
+    result = MealSaveService.new.call(household: current_household, attributes: meal_params, **resource)
     render json: { data: MealSerializer.call(result.meal), warnings: result.warnings }, status: status
   end
 end

@@ -4,7 +4,7 @@
 
 A menu plans one Monday–Sunday week. Each day has a slot for every meal time
 (breakfast, lunch, and dinner), and each slot holds one recipe.
-Menus are shared by everyone using the same API.
+Menus are shared within your household.
 
 ## Concepts
 

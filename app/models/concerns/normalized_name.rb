@@ -15,10 +15,16 @@ module NormalizedName
     scope :by_name, -> { order(:normalized_name, :id) }
   end
 
+  # Recheck after a unique-index race to report the same error as validation.
+  def name_conflict?
+    name_unique
+    errors.of_kind?(:name, :taken)
+  end
+
   private
 
   # The records whose names this one must differ from. Override to narrow it.
-  def name_rivals = self.class.all
+  def name_rivals = self.class.where(household_id: household_id)
 
   def name_unique
     return if normalized_name.blank?

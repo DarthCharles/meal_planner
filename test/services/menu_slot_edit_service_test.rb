@@ -30,7 +30,7 @@ class MenuSlotEditServiceTest < ActiveSupport::TestCase
     assert_equal({ slot_id: elsewhere.id }, error.details)
 
     assert_rejected(:menu_not_found, :not_found) do
-      MenuSlotEditService.new.swap(menu_id: "1", a: ref(@lunch), b: ref(@breakfast))
+      MenuSlotEditService.new.swap(household: household, menu_id: "1", a: ref(@lunch), b: ref(@breakfast))
     end
   end
 
@@ -105,12 +105,12 @@ class MenuSlotEditServiceTest < ActiveSupport::TestCase
   def ref(slot, expected = slot.meal_id) = { id: slot.id, expected_meal_id: expected }
 
   def swap(a, b, expected: [a.meal_id, b.meal_id])
-    MenuSlotEditService.new.swap(menu_id: @menu.id, a: ref(a, expected[0]), b: ref(b, expected[1]))
+    MenuSlotEditService.new.swap(household: household, menu_id: @menu.id, a: ref(a, expected[0]), b: ref(b, expected[1]))
   end
 
   def replace(slot, meal, expected: slot.meal_id)
     meal_id = meal.is_a?(Meal) ? meal.id : meal
-    MenuSlotEditService.new.replace(menu_id: @menu.id, slot_id: slot.id, expected_meal_id: expected, meal_id: meal_id)
+    MenuSlotEditService.new.replace(household: household, menu_id: @menu.id, slot_id: slot.id, expected_meal_id: expected, meal_id: meal_id)
   end
 
   def assert_rejected(code, kind = :invalid, &)

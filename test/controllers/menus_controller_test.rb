@@ -33,7 +33,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
 
   test "creates the requested week with the household's people count, once" do
     create_generation_pool
-    HouseholdSetting.current.update!(default_people_count: 3)
+    household.setting.update!(default_people_count: 3)
 
     travel_to Time.utc(2026, 11, 15, 12) do # Sunday
       post "/menus", params: { week_start: "2026-11-16" }, as: :json

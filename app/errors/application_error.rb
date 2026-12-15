@@ -4,6 +4,7 @@
 class ApplicationError < StandardError
   STATUSES = {
     unauthenticated: :unauthorized,
+    forbidden: :forbidden,
     not_found: :not_found,
     conflict: :conflict,
     invalid: :unprocessable_content,
@@ -23,6 +24,7 @@ class ApplicationError < StandardError
   end
 
   def self.unauthenticated(code) = new(code, kind: :unauthenticated)
+  def self.forbidden(code) = new(code, kind: :forbidden)
   def self.not_found(code, **details) = new(code, kind: :not_found, details: details)
   def self.conflict(code, **details) = new(code, kind: :conflict, details: details)
   def self.invalid(code, **details) = new(code, kind: :invalid, details: details)

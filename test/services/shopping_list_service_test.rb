@@ -15,11 +15,35 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
     @stream = ShoppingListChannel.broadcasting_for(@menu.id)
   end
 
+  test "start rejects meal references outside the household before creating a list" do
+    other = create_household
+    foreign_meal = create_meal("Other meal", :dinner, household: other)
+    @menu.slots.sole.update_columns(meal_id: foreign_meal.id)
+
+    assert_no_difference %w[ShoppingList.count ShoppingListItem.count] do
+      error = assert_raises(RuntimeError) { @service.start(household: household, menu_id: @menu.id) }
+      assert_equal "Shopping list references a meal outside its household", error.message
+    end
+  end
+
+  test "refresh rejects foreign ingredients before updating the list" do
+    result, = @service.start(household: household, menu_id: @menu.id)
+    foreign = create_ingredient("Other ingredient", household: create_household)
+    @apple_row.update_columns(ingredient_id: foreign.id)
+
+    assert_no_changes(-> { result.list.reload.attributes }) do
+      assert_no_changes(-> { result.list.items.sole.reload.attributes }) do
+        error = assert_raises(RuntimeError) { @service.refresh(household: household, menu_id: @menu.id) }
+        assert_equal "Shopping list references an ingredient outside its household", error.message
+      end
+    end
+  end
+
   test "starts and check changes broadcast only after the outer commit, with the version" do
     item_id = nil
     messages = capture_broadcasts(@stream) do
       ShoppingList.transaction do
-        result, created = @service.start(menu_id: @menu.id)
+        result, created = @service.start(household: household, menu_id: @menu.id)
         assert created
         item_id = result.list.items.sole.id
         assert_no_broadcasts @stream
@@ -27,34 +51,34 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
     end
     assert_equal [{ "type" => "list_changed", "menu_id" => @menu.id, "version" => 1 }], messages
 
-    assert_no_broadcasts(@stream) { assert_not @service.start(menu_id: @menu.id).last }
+    assert_no_broadcasts(@stream) { assert_not @service.start(household: household, menu_id: @menu.id).last }
     [[true, 2], [false, 3]].each do |checked, version|
       messages = capture_broadcasts(@stream) do
         ShoppingList.transaction do
-          assert_equal version, @service.check(menu_id: @menu.id, item_id: item_id, checked: checked).version
+          assert_equal version, @service.check(household: household, menu_id: @menu.id, item_id: item_id, checked: checked).version
           assert_no_broadcasts @stream
         end
       end
       message = messages.sole
       assert_equal ["item_changed", version, item_id, checked], [message["type"], message["version"],
         message.dig("item", "id"), message.dig("item", "checked_at").present?]
-      assert_no_broadcasts(@stream) { @service.check(menu_id: @menu.id, item_id: item_id, checked: checked) }
+      assert_no_broadcasts(@stream) { @service.check(household: household, menu_id: @menu.id, item_id: item_id, checked: checked) }
     end
   end
 
   test "rolled back starts and checks do not broadcast" do
     assert_no_broadcasts(@stream) do
       ShoppingList.transaction do
-        @service.start(menu_id: @menu.id)
+        @service.start(household: household, menu_id: @menu.id)
         raise ActiveRecord::Rollback
       end
     end
-    assert_nil @service.read(menu_id: @menu.id)
+    assert_nil @service.read(household: household, menu_id: @menu.id)
 
-    item_id = @service.start(menu_id: @menu.id).first.list.items.sole.id
+    item_id = @service.start(household: household, menu_id: @menu.id).first.list.items.sole.id
     assert_no_broadcasts(@stream) do
       ShoppingList.transaction do
-        @service.check(menu_id: @menu.id, item_id: item_id, checked: true)
+        @service.check(household: household, menu_id: @menu.id, item_id: item_id, checked: true)
         raise ActiveRecord::Rollback
       end
     end
@@ -68,7 +92,7 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
 
     pubsub_adapter.stub(:broadcast, failure) do
       Rails.logger.stub(:error, log) do
-        result, created = @service.start(menu_id: @menu.id)
+        result, created = @service.start(household: household, menu_id: @menu.id)
         assert created
         assert ShoppingList.exists?(result.list.id)
       end
@@ -77,7 +101,7 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
   end
 
   test "reads report stale when the menu, recipes, buying fields, or meals without rows change" do
-    @service.start(menu_id: @menu.id)
+    @service.start(household: household, menu_id: @menu.id)
     assert_not stale?
 
     changes = [
@@ -88,23 +112,23 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
     ]
     changes.each do |change|
       # Match the stored list to the menu as it is now, then change one thing.
-      calculator = ShoppingListCalculator.new(@menu)
+      calculator = ShoppingListCalculator.new(household: household, menu_id: @menu.id)
       @menu.reload.shopping_list.update_columns(source_digest: calculator.digest,
         meals_without_ingredients: calculator.meals_without_ingredients)
       assert_not stale?
       change.call
       assert stale?
     end
-    assert_no_changes(-> { @menu.shopping_list.reload.attributes }) { @service.read(menu_id: @menu.id) }
+    assert_no_changes(-> { @menu.shopping_list.reload.attributes }) { @service.read(household: household, menu_id: @menu.id) }
   end
 
   test "refresh merges new lines into the items, keeping ids and checks" do
     pear = add_recipe_row(@meal, "Shared list pear", 3, :piece)
     plum = add_recipe_row(@meal, "Shared list plum", 1, :piece)
     salt = add_recipe_row(@meal, "Shared list salt", 1, :piece)
-    items = @service.start(menu_id: @menu.id).first.list.items.index_by(&:ingredient_id)
+    items = @service.start(household: household, menu_id: @menu.id).first.list.items.index_by(&:ingredient_id)
     apple, pear_item, plum_item, salt_item = [@apple_row, pear, plum, salt].map { |row| items.fetch(row.ingredient_id) }
-    [apple, pear_item, plum_item].each { |item| @service.check(menu_id: @menu.id, item_id: item.id, checked: true) }
+    [apple, pear_item, plum_item].each { |item| @service.check(household: household, menu_id: @menu.id, item_id: item.id, checked: true) }
 
     @apple_row.update!(quantity: 5) # Grew past the 2 bought: reopens.
     pear.update!(quantity: 1)       # Shrank: stays checked.
@@ -113,7 +137,7 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
     bread = add_recipe_row(@meal, "Shared list bread", 1, :piece)
 
     result = nil
-    assert_broadcasts(@stream, 1) { result = @service.refresh(menu_id: @menu.id) }
+    assert_broadcasts(@stream, 1) { result = @service.refresh(household: household, menu_id: @menu.id) }
     assert_not result.stale
     assert_equal 5, result.list.version
     items = result.list.items.index_by(&:id)
@@ -130,13 +154,13 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
   test "refresh compares amounts across kg and g and leaves an unchanged list alone" do
     rice = create_ingredient("Shared list rice")
     row = add_recipe_row(@meal, rice, 900)
-    item = @service.start(menu_id: @menu.id).first.list.items.find { |candidate| candidate.ingredient_id == rice.id }
-    @service.check(menu_id: @menu.id, item_id: item.id, checked: true)
+    item = @service.start(household: household, menu_id: @menu.id).first.list.items.find { |candidate| candidate.ingredient_id == rice.id }
+    @service.check(household: household, menu_id: @menu.id, item_id: item.id, checked: true)
 
-    assert_no_broadcasts(@stream) { assert_equal 2, @service.refresh(menu_id: @menu.id).list.version }
+    assert_no_broadcasts(@stream) { assert_equal 2, @service.refresh(household: household, menu_id: @menu.id).list.version }
 
     row.update!(quantity: 1200) # 1.2 kg against 900 g bought.
-    @service.refresh(menu_id: @menu.id)
+    @service.refresh(household: household, menu_id: @menu.id)
     assert_equal [nil, "kg"], [item.reload.checked_at, item.unit]
   end
 
@@ -145,13 +169,13 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
     flour = create_ingredient("Shared list flour", buy_by: "piece")
     add_recipe_row(@meal, egg, 2, :piece)
     add_recipe_row(@meal, flour, 1, :piece)
-    items = @service.start(menu_id: @menu.id).first.list.items.index_by(&:ingredient_id)
-    [egg, flour].each { |ingredient| @service.check(menu_id: @menu.id, item_id: items[ingredient.id].id, checked: true) }
+    items = @service.start(household: household, menu_id: @menu.id).first.list.items.index_by(&:ingredient_id)
+    [egg, flour].each { |ingredient| @service.check(household: household, menu_id: @menu.id, item_id: items[ingredient.id].id, checked: true) }
 
     egg.update!(buy_by: "weight", grams_per_piece: 50) # Grams against pieces bought: reopens.
     flour.update!(buy_by: "weight")                     # Pieces without grams_per_piece: nothing to buy.
     @menu.update!(people_count: 2)
-    list = @service.refresh(menu_id: @menu.id).list
+    list = @service.refresh(household: household, menu_id: @menu.id).list
     items = list.items.index_by(&:ingredient_id)
     assert_equal [nil, "200", "g"], [items[egg.id].checked_at, Quantity.decimal_text(items[egg.id].quantity), items[egg.id].unit]
     assert_equal [nil, true], [items[flour.id].quantity, items[flour.id].checked?]
@@ -160,11 +184,11 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
   end
 
   test "refresh needs a started list" do
-    error = assert_raises(ApplicationError) { @service.refresh(menu_id: @menu.id) }
+    error = assert_raises(ApplicationError) { @service.refresh(household: household, menu_id: @menu.id) }
     assert_equal "shopping_list_not_found", error.code
   end
 
   private
 
-  def stale? = @service.read(menu_id: @menu.id).stale
+  def stale? = @service.read(household: household, menu_id: @menu.id).stale
 end

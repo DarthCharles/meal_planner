@@ -3,7 +3,7 @@
 [Project documentation](../../README.md)
 
 The API stores its data in SQLite. The `users` table stores Auth0 identities.
-Recipe and menu records are shared among authenticated users.
+Households own recipes, ingredients, menus, and settings.
 `db/schema.rb` is the authoritative definition.
 
 | Environment | Database file |
@@ -14,6 +14,7 @@ Recipe and menu records are shared among authenticated users.
 
 - [Diagram](#diagram)
 - [Conventions](#conventions)
+- [Households and memberships](#households-and-memberships)
 - [Recipes](#recipes)
 - [Ingredients](#ingredients)
 - [Menus](#menus)
@@ -29,6 +30,12 @@ Every table with an `id` also has `created_at` and `updated_at`, except
 
 ```mermaid
 erDiagram
+  HOUSEHOLDS ||--o{ MEMBERSHIPS : has
+  USERS ||--o| MEMBERSHIPS : joins
+  HOUSEHOLDS ||--o{ MEALS : owns
+  HOUSEHOLDS ||--o{ INGREDIENTS : owns
+  HOUSEHOLDS ||--o{ MENUS : owns
+  HOUSEHOLDS ||--|| HOUSEHOLD_SETTINGS : configures
   MEALS ||--o{ MEAL_MEAL_TYPES : "tagged with"
   MEALS ||--o{ MEAL_PREFERRED_WEEKDAYS : prefers
   MEALS ||--o{ MEAL_INGREDIENTS : contains
@@ -39,8 +46,25 @@ erDiagram
   SHOPPING_LISTS ||--o{ SHOPPING_LIST_ITEMS : contains
   INGREDIENTS |o--o{ SHOPPING_LIST_ITEMS : "bought as"
 
+  HOUSEHOLDS {
+    string id PK
+    string name
+  }
+  USERS {
+    string id PK
+    string issuer
+    string subject
+  }
+  MEMBERSHIPS {
+    string id PK
+    string user_id FK
+    string household_id FK
+    string role
+    datetime joined_at
+  }
   MEALS {
     string id PK
+    string household_id FK
     string name
     string normalized_name
     text instructions
@@ -58,8 +82,9 @@ erDiagram
   }
   INGREDIENTS {
     string id PK
+    string household_id FK
     string name
-    string normalized_name UK
+    string normalized_name "unique with household_id"
     string shopping_category
     string buy_by
     string package_name
@@ -81,7 +106,8 @@ erDiagram
   }
   MENUS {
     string id PK
-    date week_start UK
+    string household_id FK
+    date week_start "unique with household_id"
     int people_count
   }
   MENU_SLOTS {
@@ -122,6 +148,7 @@ erDiagram
   }
   HOUSEHOLD_SETTINGS {
     string id PK
+    string household_id FK
     int default_people_count
   }
 ```
@@ -150,6 +177,21 @@ Ruby (`Unit`, `Weekday`, `MealType`, and `ShoppingCategory`), not tables. Column
 Ingredient buying amounts and recipe quantities are greater than 0 and at most
 1,000,000.
 
+## Households and memberships
+
+`households.name` is required and nonblank. Each household has one settings
+row. A menu's slots and shopping checklist inherit its household.
+
+| Membership column | Rules |
+| --- | --- |
+| `household_id` | Required household reference |
+| `user_id` | Required user reference, unique |
+| `role` | `owner` or `member`. A partial unique index allows at most one owner per household. |
+| `joined_at` | Required timestamp |
+
+The migration assigns existing records to one memberless household. The
+[claim task](../development/backend.md#claim-the-migrated-household) assigns its owner.
+
 ## Recipes
 
 ### `meals`
@@ -158,8 +200,9 @@ A recipe.
 
 | Column | Rules |
 | --- | --- |
+| `household_id` | Required household reference |
 | `name` | Required, 1 to 120 characters, with surrounding and repeated spaces removed |
-| `normalized_name` | `name` lowercased without accents. Unique among meals that are not archived. |
+| `normalized_name` | `name` lowercased without accents. Unique among active meals in the household. |
 | `instructions` | Optional text; `NULL` when blank |
 | `recipe_url` | Optional `http` or `https` URL of at most 2048 characters; `NULL` when blank |
 | `servings` | Integer from 1 to 100: the number of people the recipe's quantities serve |
@@ -181,7 +224,7 @@ One row of a recipe.
 
 | Column | Rules |
 | --- | --- |
-| `meal_id`, `ingredient_id` | Required references |
+| `meal_id`, `ingredient_id` | Required references within the same household |
 | `quantity_numerator`, `quantity_denominator` | The exact quantity as a fraction, such as 1 and 3 for ⅓. Both positive integers. |
 | `unit` | A unit code. `package` needs an ingredient with a package size. |
 | `note` | Optional text such as `diced`; `NULL` when blank |
@@ -193,12 +236,13 @@ The same ingredient can appear in several rows of one meal.
 
 ### `ingredients`
 
-The shared ingredient catalog, with how each ingredient is bought.
+The household's ingredient catalog, with how each ingredient is bought.
 
 | Column | Rules |
 | --- | --- |
+| `household_id` | Required household reference |
 | `name` | Required, with surrounding and repeated spaces removed |
-| `normalized_name` | `name` lowercased without accents; unique |
+| `normalized_name` | `name` lowercased without accents, unique within the household |
 | `shopping_category` | One of `produce`, `meat`, `deli`, `dairy_eggs`, `bakery_tortillas`, `pantry`, `frozen`, `uncategorized`. Defaults to `uncategorized`. |
 | `buy_by` | `piece`, `weight`, `volume`, or `package`: the unit the shopping list counts in |
 | `package_name` | `jar`, `can`, `bag`, `bottle`, `box`, or `package`. Required when `buy_by` is `package`. |
@@ -214,7 +258,8 @@ One week of meals.
 
 | Column | Rules |
 | --- | --- |
-| `week_start` | The week's Monday; unique, so each week has at most one menu |
+| `household_id` | Required household reference |
+| `week_start` | The week's Monday, unique within the household |
 | `people_count` | Integer from 1 to 100 |
 
 ### `menu_slots`
@@ -223,7 +268,7 @@ One meal scheduled in a menu. The API returns it as a slot of a menu day.
 
 | Column | Rules |
 | --- | --- |
-| `menu_id`, `meal_id` | Required references |
+| `menu_id`, `meal_id` | Required references within the same household |
 | `weekday`, `meal_type` | The slot's day and time. Each pair is unique within a menu. |
 
 A meal appears at most once per day of a menu.
@@ -239,7 +284,7 @@ menu.
 | --- | --- |
 | `menu_id` | Required and unique |
 | `people_count` | The menu's value when shopping started or the list was last refreshed |
-| `meals_without_ingredients` | JSON array of the IDs of scheduled meals that had no recipe rows |
+| `meals_without_ingredients` | JSON array of the IDs of scheduled meals that had no recipe rows. IDs must belong to the menu's household. |
 | `version` | Starts at 1 and increases with each checkmark change and each refresh that changes the list |
 | `source_digest` | A digest of the calculated lines and people count the list was saved from; the list reads stale when the menu's no longer match |
 | `refreshed_at` | When a refresh last changed the list, or `NULL` |
@@ -260,7 +305,7 @@ value means.
 | `leftovers` | JSON array of amounts that could not convert to `unit` |
 | `status` | `calculated`, `approximate`, or `partial` |
 | `missing_equivalence` | `grams_per_piece`, `grams_per_ml`, `package_size`, or `NULL` |
-| `meal_ids` | JSON array of the meals that use the ingredient |
+| `meal_ids` | JSON array of the meals that use the ingredient. IDs must belong to the menu's household. |
 | `in_menu` | False for a checked item whose line left the menu at a refresh; true otherwise |
 | `checked_at`, `checked_quantity`, `checked_unit` | When the item was checked and the amount bought. `checked_at` is `NULL` while unchecked; a refresh that reopens an item keeps the amount bought. |
 
@@ -268,10 +313,11 @@ value means.
 
 ### `household_settings`
 
-One row, created on first use.
+One row per household, created with the household.
 
 | Column | Rules |
 | --- | --- |
+| `household_id` | Required household reference, unique |
 | `default_people_count` | Integer from 1 to 100, default 1. A newly generated menu takes this count. |
 
 ## Users

@@ -25,7 +25,7 @@ class MealTest < ActiveSupport::TestCase
 
   test "names are unique among active meals only" do
     first = create_meal("Bean toast", :breakfast)
-    assert_not Meal.new(name: "bean toast", servings: 1).valid?
+    assert_not household.meals.build(name: "bean toast", servings: 1).valid?
 
     first.archive!
     assert first.archived?

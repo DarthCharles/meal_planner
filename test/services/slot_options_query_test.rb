@@ -50,6 +50,7 @@ class SlotOptionsQueryTest < ActiveSupport::TestCase
     accepted = others.select do |other|
       MenuSlot.transaction do
         MenuSlotEditService.new.swap(
+          household: household,
           menu_id: @menu.id,
           a: { id: @slot.id, expected_meal_id: @slot.meal_id },
           b: { id: other.id, expected_meal_id: other.meal_id }
@@ -67,11 +68,11 @@ class SlotOptionsQueryTest < ActiveSupport::TestCase
   test "an unknown slot or menu is not found" do
     error = assert_raises(ApplicationError) { options(slot_id: SecureRandom.uuid_v7) }
     assert_equal "slot_not_found", error.code
-    error = assert_raises(ApplicationError) { SlotOptionsQuery.new.call(menu_id: SecureRandom.uuid_v7, slot_id: @slot.id) }
+    error = assert_raises(ApplicationError) { SlotOptionsQuery.new.call(household: household, menu_id: SecureRandom.uuid_v7, slot_id: @slot.id) }
     assert_equal "menu_not_found", error.code
   end
 
   private
 
-  def options(slot_id: @slot.id) = SlotOptionsQuery.new.call(menu_id: @menu.id, slot_id: slot_id)
+  def options(slot_id: @slot.id) = SlotOptionsQuery.new.call(household: household, menu_id: @menu.id, slot_id: slot_id)
 end

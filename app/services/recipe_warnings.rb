@@ -5,7 +5,8 @@
 # compared with the catalog as it was. Each warning is `{code, ...details}`
 # with rows as array indexes.
 class RecipeWarnings
-  def initialize(rows)
+  def initialize(household:, rows:)
+    @household = household
     @rows = rows
   end
 
@@ -42,7 +43,8 @@ class RecipeWarnings
     words = normalized_name.split(" ")
     shorter = (1...words.size).map { |count| words.first(count).join(" ") }
     longer = "#{Ingredient.sanitize_sql_like(normalized_name)} %"
-    Ingredient.where(normalized_name: shorter).or(Ingredient.where("normalized_name LIKE ? ESCAPE '\\'", longer))
+    ingredients = @household.ingredients
+    ingredients.where(normalized_name: shorter).or(ingredients.where("normalized_name LIKE ? ESCAPE '\\'", longer))
       .by_name.pluck(:id)
   end
 

@@ -10,6 +10,17 @@ module AuthenticatedRequests
   KEY = OpenSSL::PKey::RSA.generate(2048)
   ROTATED_KEY = OpenSSL::PKey::RSA.generate(2048)
 
+  def self.included(base)
+    base.setup { create_authenticated_member(household: household) if authenticated_member? }
+  end
+
+  def authenticated_member? = true
+
+  def create_authenticated_member(household:, subject: "social|123", role: "owner")
+    user = User.find_or_create_by!(issuer: ISSUER, subject: subject)
+    household.memberships.create!(user: user, role: role, joined_at: Time.current)
+  end
+
   def auth_headers(claims = {}, key: KEY, kid: "current", algorithm: "RS256")
     payload = {
       "iss" => ISSUER, "aud" => AUDIENCE, "azp" => SPA, "sub" => "social|123",
