@@ -41,3 +41,7 @@
 
 # Local backups and exports of the development database.
 /db/backups/
+
+# Ignore key files for decrypting credentials and more.
+/config/credentials/*.key
+

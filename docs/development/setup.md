@@ -80,9 +80,28 @@ is unverified or absent from the allowlist. For allowed users, call
 `<namespace>/name` as well if the API should return the social profile name.
 [Auth0 Action claims](https://support.auth0.com/center/s/article/Set-ID-token-claims-using-actions)
 
-Set these variables in the Rails process environment before starting the
-server. Rails also accepts matching lowercase keys under `auth0` in Rails
-encrypted credentials, with environment variables taking precedence.
+Rails reads its Auth0 settings from the process environment or, as lowercase
+keys under `auth0`, from Rails encrypted credentials. Environment variables
+take precedence.
+
+In development, the settings are committed in
+`config/credentials/development.yml.enc`. Copy the shared development key from
+the team's password manager to `config/credentials/development.key`, which Git
+ignores, or set it as `RAILS_MASTER_KEY`. Edit the settings with:
+
+```bash
+bin/rails credentials:edit --environment development
+```
+
+```yaml
+auth0:
+  issuer: https://your-tenant.auth0.com/
+  audience: https://api.example.com
+  spa_client_id: your-spa-client-id
+```
+
+Without the key, set the variables below in the environment instead. Without
+either, every request answers `401` and the client returns to sign-in.
 
 | Variable | Value |
 | --- | --- |
