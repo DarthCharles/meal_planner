@@ -14,22 +14,45 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     @foreign_slot = schedule_meal(@foreign_menu, @foreign_meal, weekday: :monday, meal_type: :lunch)
   end
 
-  test "every data route requires membership, and me returns null without it" do
+  test "every route denies a valid token without a user and creates no user" do
     headers = auth_headers({ "sub" => "social|unassigned" })
-    get "/me", headers: headers
-    assert_response :ok
-    assert_nil response.parsed_body.fetch("data").fetch("household")
-
-    Rails.application.routes.routes.each do |route|
-      controller = route.defaults[:controller]
-      next if route.internal || controller.nil? || controller.start_with?("rails/")
-      next if route.verb == "GET" && controller == "me" && route.defaults[:action] == "show"
-
-      path = route.path.spec.to_s.delete_suffix("(.:format)").gsub(/:\w+/, SecureRandom.uuid_v7)
-      process route.verb.downcase.to_sym, path, headers: headers
-      assert_equal 403, response.status, "#{route.verb} #{path}"
-      assert_equal({ "error" => { "code" => "household_required" } }, response.parsed_body)
+    assert_no_difference "User.count" do
+      assert_all_routes_require_account(headers: headers)
     end
+    assert_not User.exists?(issuer: AuthenticatedRequests::ISSUER, subject: "social|unassigned")
+  end
+
+  test "every route denies a user without a membership" do
+    user = @authenticated_membership.user
+    @authenticated_membership.destroy!
+    assert_no_changes -> { user.reload.attributes } do
+      assert_all_routes_require_account
+    end
+  end
+
+  %i[user membership household].each do |record|
+    test "every route denies a soft-deleted #{record}" do
+      user = @authenticated_membership.user
+      { user: user, membership: @authenticated_membership, household: household }.fetch(record)
+        .update!(deleted_at: Time.current)
+
+      assert_no_changes -> { user.reload.attributes } do
+        assert_all_routes_require_account
+      end
+    end
+  end
+
+  test "the account gate runs before shopping list lookups and ETag comparisons" do
+    path = "/menus/#{create_menu.id}/shopping_list"
+    post path
+    assert_response :created
+    etag = response.headers.fetch("ETag")
+    @authenticated_membership.update!(deleted_at: Time.current)
+
+    get path, headers: { "If-None-Match" => etag }
+    assert_response :forbidden
+    assert_equal({ "error" => { "code" => "account_required" } }, response.parsed_body)
+    assert_nil response.headers["ETag"]
   end
 
   test "me and the shared reference catalogs are available to a member" do
@@ -190,6 +213,19 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def assert_all_routes_require_account(headers: {})
+    Rails.application.routes.routes.each do |route|
+      controller = route.defaults[:controller]
+      next if route.internal || controller.nil? || controller.start_with?("rails/")
+
+      path = route.path.spec.to_s.delete_suffix("(.:format)").gsub(/:\w+/, SecureRandom.uuid_v7)
+      process route.verb.downcase.to_sym, path, headers: headers
+      assert_equal 403, response.status, "#{route.verb} #{path}"
+      assert_equal({ "error" => { "code" => "account_required" } }, response.parsed_body)
+      assert_equal "no-store", response.headers["Cache-Control"]
+    end
+  end
 
   def meal_document = { name: "Soup", servings: 1, meal_types: ["lunch"] }
 

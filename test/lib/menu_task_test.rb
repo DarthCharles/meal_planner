@@ -31,6 +31,19 @@ class MenuTaskTest < ActiveSupport::TestCase
     end
   end
 
+  test "menu:generate skips soft-deleted households" do
+    deleted = create_household(name: "Deleted household")
+    create_generation_pool(breakfast: 1, lunch: 1, dinner: 1, household: deleted)
+
+    travel_to Time.utc(2026, 11, 13, 12) do
+      deleted.update!(deleted_at: Time.current)
+      assert_output("Household #{household.id}: created menu for 2026-11-16 – 2026-11-22\n", "") { run_task }
+    end
+
+    assert_empty deleted.menus
+    assert_equal household.id, Menu.sole.household_id
+  end
+
   test "menu:generate reports a household failure and plans the others with their own defaults" do
     household.setting.update!(default_people_count: 2)
     failed = create_household(name: "No recipes")

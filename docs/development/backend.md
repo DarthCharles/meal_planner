@@ -24,8 +24,7 @@ Run from the repository root after [setting up the API](setup.md#set-up-the-api)
 | `bundle exec rails test` | Run the Rails tests |
 | `RAILS_ENV=test bundle exec rails zeitwerk:check` | Check that every file loads under its constant name |
 | `bin/rails db:backup` | Copy the development database to `db/backups/` |
-| `bin/rake menu:generate` | Create next week's menu for each household |
-| `bin/rails households:claim ISSUER=… SUBJECT=…` | Assign the first owner to the migrated household |
+| `bin/rake menu:generate` | Create next week's menu for each active household |
 | `TYPELIZER=1 bin/rails typelizer:types:refresh` | Regenerate the client's response types |
 | `FIXTURES=write bundle exec rails test test/integration/api_fixtures_test.rb` | Rewrite the recorded API fixtures |
 
@@ -64,8 +63,9 @@ bin/rails db:migrate
 bin/rake menu:generate
 ```
 
-The task creates a menu for the week after today for each household, using
-that household's recipes and default people count. "Today" is the server's date in `APP_TIME_ZONE`, a time
+The task creates a menu for the week after today for each active household,
+using that household's recipes and default people count. "Today" is the
+server's date in `APP_TIME_ZONE`, a time
 zone name such as `America/Mexico_City` (default `UTC`). If that week already
 has a menu, the task keeps it and prints that it exists. It reports a
 generation failure with the household ID, processes the other households,
@@ -114,31 +114,19 @@ one.
 
 - `ApplicationController` authenticates before resource lookups.
   `AuthenticationService` verifies the bearer token using `Auth0KeyCache`.
-  `UserSyncService` converts the verified identity into the controller's
-  `current_user`, saving new users and profile changes.
-- The controller resolves `current_household` through the user's membership
+  `UserSyncService` looks up the verified issuer and subject through
+  `User.with_active_account`, which loads the user, membership, and household
+  together. The service saves profile changes for an existing account.
+- The controller uses the loaded membership to set `current_household`
   before running the action. The [API reference](../reference/api.md#authentication)
-  describes the membership requirement. Pass `household:` explicitly to
+  describes the account requirement. Pass `household:` explicitly to
   services, queries, forms, and serializers that need it. Start client ID
   lookups from the household or a parent already found there.
 - Include `AuthenticatedRequests` in Rails request tests to sign local access
-  tokens and stub JWKS. Pass a nil Authorization header to exercise a request
-  without a token. The helper creates a member by default. Override
-  `authenticated_member?` to return false when testing a user without a
-  membership or testing first sign-in.
-
-#### Claim the migrated household
-
-After the intended owner signs in and calls `GET /me` to sync their identity,
-run:
-
-```bash
-bin/rails households:claim ISSUER='https://your-auth0-tenant/' SUBJECT='provider|user-id'
-```
-
-Use the exact issuer and subject from the user's Auth0 identity. The task
-creates their owner membership on the memberless household. Repeating the
-same claim succeeds. A different user cannot claim an occupied household.
+  tokens and stub Auth0 settings and JWKS for those requests. The helper
+  creates a member by default. Pass a nil Authorization header to exercise a
+  request without a token, or sign a token with a different subject to
+  exercise a request without an account.
 
 ### Requests and responses
 

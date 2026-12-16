@@ -49,11 +49,13 @@ erDiagram
   HOUSEHOLDS {
     string id PK
     string name
+    datetime deleted_at
   }
   USERS {
     string id PK
     string issuer
     string subject
+    datetime deleted_at
   }
   MEMBERSHIPS {
     string id PK
@@ -61,6 +63,7 @@ erDiagram
     string household_id FK
     string role
     datetime joined_at
+    datetime deleted_at
   }
   MEALS {
     string id PK
@@ -179,8 +182,9 @@ Ingredient buying amounts and recipe quantities are greater than 0 and at most
 
 ## Households and memberships
 
-`households.name` is required and nonblank. Each household has one settings
-row. A menu's slots and shopping checklist inherit its household.
+`households.name` is required and nonblank. `households.deleted_at` is the
+soft-deletion timestamp, or `NULL` for an active household. Each household
+has one settings row. A menu's slots and shopping checklist inherit its household.
 
 | Membership column | Rules |
 | --- | --- |
@@ -188,9 +192,10 @@ row. A menu's slots and shopping checklist inherit its household.
 | `user_id` | Required user reference, unique |
 | `role` | `owner` or `member`. A partial unique index allows at most one owner per household. |
 | `joined_at` | Required timestamp |
+| `deleted_at` | Soft-deletion timestamp, or `NULL` for an active membership |
 
-The migration assigns existing records to one memberless household. The
-[claim task](../development/backend.md#claim-the-migrated-household) assigns its owner.
+The household migration moved existing records into one household. Its first
+owner is added manually.
 
 ## Recipes
 
@@ -325,6 +330,7 @@ One row per household, created with the household.
 `users` stores Auth0 identities with a UUIDv7 `id` and timestamps. The
 required, non-blank `issuer` and `subject` columns form a unique index. `email` and
 `name` are nullable. `email_verified` is required and defaults to false.
+`deleted_at` is the soft-deletion timestamp, or `NULL` for an active user.
 
 ## Deleting records
 

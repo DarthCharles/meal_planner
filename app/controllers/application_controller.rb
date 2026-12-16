@@ -7,7 +7,6 @@ class ApplicationController < ActionController::API
   rescue_from ApplicationError, with: :render_error
 
   before_action :authenticate_request!
-  before_action :require_household!
 
   private
 
@@ -17,12 +16,10 @@ class ApplicationController < ActionController::API
     no_store
     identity = AuthenticationService.new.call(token: bearer_token)
     @current_user = UserSyncService.new.call(identity: identity)
-    @current_membership = Membership.eager_load(:household).find_by(user: @current_user)
-    @current_household = @current_membership&.household
-  end
+    raise ApplicationError.forbidden(:account_required) unless current_user
 
-  def require_household!
-    raise ApplicationError.forbidden(:household_required) unless current_household
+    @current_membership = current_user.membership
+    @current_household = current_membership.household
   end
 
   def bearer_token

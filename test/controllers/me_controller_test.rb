@@ -1,12 +1,12 @@
 require "test_helper"
+require "active_record/testing/query_assertions"
 
 class MeControllerTest < ActionDispatch::IntegrationTest
   include AuthenticatedRequests
-
-  def authenticated_member? = false
+  include ActiveRecord::Assertions::QueryAssertions
 
   test "returns the signed-in profile and syncs only changed claims" do
-    assert_difference "User.count", 1 do
+    assert_no_difference "User.count" do
       get "/me", headers: auth_headers({
         "aud" => [AuthenticatedRequests::AUDIENCE, "#{AuthenticatedRequests::ISSUER}userinfo"],
         "nbf" => 1.second.ago.to_i
@@ -14,16 +14,18 @@ class MeControllerTest < ActionDispatch::IntegrationTest
       assert_response :ok
     end
 
-    user = User.find_by!(issuer: AuthenticatedRequests::ISSUER, subject: "social|123")
+    user = @authenticated_membership.user.reload
     assert_equal({
       "user" => { "id" => user.id, "name" => "Test Cook", "email" => "cook@example.test", "email_verified" => true },
-      "household" => nil
+      "household" => { "id" => household.id, "name" => household.name, "role" => "owner" }
     }, response.parsed_body.fetch("data"))
     assert_equal "no-store", response.headers["Cache-Control"]
 
     travel 1.minute do
       assert_no_difference "User.count" do
-        get "/me"
+        # The unchanged profile needs one account lookup and no write or transaction.
+        assert_queries_count(1) { get "/me" }
+        assert_response :ok
         assert_equal user.updated_at, User.find(user.id).updated_at
 
         namespace = AuthenticatedRequests::NAMESPACE
@@ -39,18 +41,6 @@ class MeControllerTest < ActionDispatch::IntegrationTest
         assert_operator User.find(user.id).updated_at, :>, user.updated_at
       end
     end
-  end
-
-  test "recovers when another first request has already inserted the identity" do
-    user = User.create!(issuer: AuthenticatedRequests::ISSUER, subject: "social|123",
-      email: "earlier@example.test")
-    # Simulate the initial lookup missing a row that exists by insert time.
-    User.stub(:find_by, nil) { get "/me" }
-
-    assert_response :ok
-    assert_equal user.id, response.parsed_body.dig("data", "user", "id")
-    assert_equal "cook@example.test", user.reload.email
-    assert_equal 1, User.where(issuer: user.issuer, subject: user.subject).count
   end
 
   test "rejects missing and malformed authorization before looking up a shopping list" do
@@ -85,7 +75,8 @@ class MeControllerTest < ActionDispatch::IntegrationTest
     key_source.define_singleton_method(:fetch) { |**| AuthenticatedRequests::KEY.public_key }
 
     %w[development production test].each do |env|
-      service = AuthenticationService.new(environment: ActiveSupport::EnvironmentInquirer.new(env), keys: key_source)
+      service = AuthenticationService.new(settings: AuthenticatedRequests::SETTINGS,
+        environment: ActiveSupport::EnvironmentInquirer.new(env), keys: key_source)
       if env == "development"
         assert_instance_of AuthenticationService::Identity, service.call(token: token)
       else

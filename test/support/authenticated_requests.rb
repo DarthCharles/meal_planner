@@ -7,23 +7,30 @@ module AuthenticatedRequests
   SPA = "spa-client"
   POSTMAN = "postman-client"
   NAMESPACE = "https://comal.app/claims"
+  SETTINGS = ActiveSupport::OrderedOptions[
+    issuer: ISSUER, audience: AUDIENCE, spa_client_id: SPA,
+    postman_client_id: POSTMAN, claims_namespace: NAMESPACE
+  ].freeze
+  SUBJECT = "social|123"
   KEY = OpenSSL::PKey::RSA.generate(2048)
   ROTATED_KEY = OpenSSL::PKey::RSA.generate(2048)
 
   def self.included(base)
-    base.setup { create_authenticated_member(household: household) if authenticated_member? }
+    base.setup :create_default_authenticated_member
   end
 
-  def authenticated_member? = true
+  def create_default_authenticated_member
+    @authenticated_membership = create_authenticated_member(household: household)
+  end
 
-  def create_authenticated_member(household:, subject: "social|123", role: "owner")
-    user = User.find_or_create_by!(issuer: ISSUER, subject: subject)
+  def create_authenticated_member(household:, subject: SUBJECT, role: "owner")
+    user = User.create!(issuer: ISSUER, subject: subject)
     household.memberships.create!(user: user, role: role, joined_at: Time.current)
   end
 
   def auth_headers(claims = {}, key: KEY, kid: "current", algorithm: "RS256")
     payload = {
-      "iss" => ISSUER, "aud" => AUDIENCE, "azp" => SPA, "sub" => "social|123",
+      "iss" => ISSUER, "aud" => AUDIENCE, "azp" => SPA, "sub" => SUBJECT,
       "exp" => 5.minutes.from_now.to_i,
       "#{NAMESPACE}/email" => "cook@example.test",
       "#{NAMESPACE}/email_verified" => true,
@@ -56,9 +63,11 @@ module AuthenticatedRequests
       block.call(http)
     end
 
-    Auth0KeyCache.stub(:instance, test_key_cache) do
-      Net::HTTP.stub(:start, start_http) do
-        super(method, path, headers: headers, **options)
+    Rails.application.config.x.stub(:auth0, -> { SETTINGS }) do
+      Auth0KeyCache.stub(:instance, test_key_cache) do
+        Net::HTTP.stub(:start, start_http) do
+          super(method, path, headers: headers, **options)
+        end
       end
     end
   end

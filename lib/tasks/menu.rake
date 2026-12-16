@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 namespace :menu do
-  desc "Generate next week's menu for each household in APP_TIME_ZONE"
+  desc "Generate next week's menu for each active household in APP_TIME_ZONE"
   task generate: :environment do
     week = MenuGenerationService.next_week
     first_failure = nil
-    Household.find_each do |household|
+    Household.active.find_each do |household|
       begin
         MenuGenerationService.new.create(household: household, week_start: week.start)
         puts "Household #{household.id}: created menu for #{week}"

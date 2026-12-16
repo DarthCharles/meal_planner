@@ -10,8 +10,6 @@ require "minitest/mock"
 # rewrite them after an intended contract change.
 class ApiFixturesTest < ActionDispatch::IntegrationTest
   include AuthenticatedRequests
-
-  def authenticated_member? = false
   include ActionCable::TestHelper
 
   DIRECTORY = Rails.root.join("docs/fixtures")
@@ -47,6 +45,12 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
 
   private
 
+  def create_default_authenticated_member
+    # Keep the account placeholders separate from the recipe IDs.
+    account_id = 900
+    SecureRandom.stub(:uuid_v7, -> { format(ID_FORMAT, account_id += 1) }) { super }
+  end
+
   def authentication
     example "authentication.json", "unauthenticated", :get, "/me",
       headers: { "Authorization" => nil }, keep_headers: %w[WWW-Authenticate Cache-Control]
@@ -56,16 +60,9 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
     @jwks_offline = false
     @jwks_time = 1031
 
-    # Give the user a separate placeholder without shifting the recipe IDs.
-    SecureRandom.stub(:uuid_v7, format(ID_FORMAT, 0)) do
-      example "authentication.json", "me", :get, "/me", keep_headers: %w[Cache-Control]
-    end
-    example "authentication.json", "householdRequired", :get, "/meals", keep_headers: %w[Cache-Control]
-    account_id = 900
-    SecureRandom.stub(:uuid_v7, -> { format(ID_FORMAT, account_id += 1) }) do
-      create_authenticated_member(household: household)
-      example "authentication.json", "meWithHousehold", :get, "/me", keep_headers: %w[Cache-Control]
-    end
+    example "authentication.json", "accountRequired", :get, "/me",
+      headers: auth_headers({ "sub" => "social|unassigned" }), keep_headers: %w[Cache-Control]
+    example "authentication.json", "me", :get, "/me", keep_headers: %w[Cache-Control]
   end
 
   def build_scenario
@@ -241,12 +238,16 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   end
 
   # Sends a request and records it under `key` in `file`. Only the named
-  # response headers are kept; Rails adds others to every response.
+  # response headers are kept; Rails adds others to every response. Signed
+  # tokens use a placeholder so fixtures are stable across runs.
   def example(file, key, method, path, body: nil, headers: {}, keep_headers: [])
     raise ArgumentError, "#{file} #{key} is recorded twice" if @fixtures[file].key?(key)
 
     parsed = call(method, path, body: body, headers: headers)
     request_headers = body.nil? ? headers.compact : { "Content-Type" => "application/json", **headers.compact }
+    if request_headers["Authorization"]&.match?(/\ABearer [\w-]+\.[\w-]+\.[\w-]+\z/)
+      request_headers["Authorization"] = "Bearer <access_token>"
+    end
     entry = {
       request: { method: method.to_s.upcase, path: path, headers: request_headers.presence, body: body }.compact,
       response: { status: response.status, headers: keep_headers.to_h { |name| [name, response.headers[name]] }.compact.presence, body: parsed }.compact

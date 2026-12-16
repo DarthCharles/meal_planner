@@ -121,9 +121,9 @@ and Rails lacks the key needed for the token. Retry after the key service
 recovers. Authenticated responses and authentication errors carry
 `Cache-Control: no-store`.
 
-Every data route requires a household membership, including the fixed
-reference catalogs. A signed-in user without a membership receives
-`403 household_required` and can still call [`GET /me`](#get-me).
+Every API route, including [`GET /me`](#get-me) and the reference catalogs,
+requires an account. A valid token receives `403 account_required` if its
+user, membership, or household is missing or soft-deleted.
 Recipes, ingredients, menus, shopping lists, and settings are scoped to
 the signed-in user's household. IDs from another household behave exactly
 like absent records. Path IDs return the resource-specific `404`. IDs in
@@ -135,7 +135,7 @@ responses, such as `409 stale_slot` for a mismatched expected meal.
 | `code` | Status | Where |
 | --- | --- | --- |
 | `unauthenticated` | `401` | Missing or invalid bearer access token |
-| `household_required` | `403` | A signed-in user without a membership calls a data route |
+| `account_required` | `403` | The token is valid, but its user, membership, or household is missing or soft-deleted |
 | `authentication_unavailable` | `503` | The signing key is uncached and Auth0's key service is unavailable |
 | `validation_failed` | `422` | Any request with an invalid field; see [Field errors](#field-errors) |
 | `database_busy` | `503` | Any request while the database stays locked past its busy timeout; try again |
@@ -162,16 +162,15 @@ responses, such as `409 stale_slot` for a mismatched expected meal.
 ### `GET /me`
 
 Returns the signed-in user's profile and membership. Takes no request fields.
-The `household` field is `null` for a user without a membership. Otherwise it
-contains the household's `id` and `name` and the user's `role` (`owner` or
-`member`). The user's `name` and `email` can be `null` when the access token
-omits them.
+The `household` object contains the household's `id` and `name` and the
+user's `role` (`owner` or `member`). The user's `name` and `email` can be
+`null` when the access token omits them.
 
 ```json
 {
   "data": {
     "user": {
-      "id": "0193a1f2-0000-7000-8000-000000000000",
+      "id": "0193a1f2-0000-7000-8000-000000000903",
       "name": "Test Cook",
       "email": "cook@example.test",
       "email_verified": true
@@ -188,6 +187,7 @@ omits them.
 | Status | Code | When |
 | --- | --- | --- |
 | `401` | `unauthenticated` | The bearer access token is missing or invalid. |
+| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
 | `503` | `authentication_unavailable` | The key needed to verify the token could not be fetched and is uncached. |
 | `503` | `database_busy` | The database lock timed out while saving the profile. |
 

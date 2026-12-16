@@ -71,7 +71,7 @@
           }
         ],
         "url": "{{base_url}}/me",
-        "description": "Returns the signed-in profile and household membership. The household is null until this user has a membership. Every other API request requires one."
+        "description": "Returns the signed-in profile and household membership. A valid token without an active user, membership, or household receives 403 account_required on every API route."
       }
     },
     {
