@@ -80,9 +80,8 @@ twice has the same effect as sending it once.
 
 ## Keep devices in sync
 
-An open list updates when another device checks an item, starts shopping, or
-updates the list. It also checks for changes when the device reconnects or the
-app returns to the foreground, and every 60 seconds while the list is visible.
+An open list picks up checks and updates from other devices when the app
+returns to the foreground and every 60 seconds while the list is visible.
 **Sync checks** checks on demand.
 
 If the list cannot be reloaded, it keeps showing the last confirmed checks with

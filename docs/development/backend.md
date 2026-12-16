@@ -88,7 +88,7 @@ morning.
 | `app/channels/` | `ShoppingListChannel` |
 | `config/initializers/` | Auth0, CORS, parameter filtering, and Typelizer |
 | `db/migrate/`, `db/schema.rb` | Migrations and the schema they produce; `db/cable_schema.rb` is the Solid Cable database |
-| `lib/tasks/` | `menu:generate` and `db:backup` |
+| `lib/tasks/`, `lib/database_backup.rb` | `menu:generate` and `db:backup`, and the `DatabaseBackup` class behind it |
 | `test/` | Tests by layer, with helpers in `test/support/` |
 
 ### Layers
@@ -124,7 +124,7 @@ one.
   lookups from the household or a parent already found there.
 - Include `AuthenticatedRequests` in Rails request tests to sign local access
   tokens and stub Auth0 settings and JWKS for those requests. The helper
-  creates a member by default. Pass a nil Authorization header to exercise a
+  creates an owner membership by default. Pass a nil Authorization header to exercise a
   request without a token, or sign a token with a different subject to
   exercise a request without an account.
 
@@ -161,8 +161,6 @@ one.
   already have run. Update `docs/reference/database.md` with it.
 - Unique display names use the `NormalizedName` concern. Meals are archived,
   never deleted.
-- `db/development.sqlite3` holds a real recipe book. Run `bin/rails db:backup`
-  before anything that drops, rebuilds, or bulk-edits it.
 
 ### Errors
 
@@ -256,16 +254,17 @@ RAILS_ENV=test bundle exec rails zeitwerk:check
 Tests run in one worker. Units, weekdays, meal types, and shopping categories
 are catalogs in code, so there are no record fixtures; tests create their
 records with the builders in `test/support/builders.rb`. Each test runs in a
-transaction, except the threaded shopping-list tests, which delete what they
-create.
+transaction, except the threaded shopping-list tests and the `db:backup`
+tests, which delete what they create.
 
 | Directory | Covers |
 | --- | --- |
 | `test/models/` | Models and value objects such as `Quantity`, `Week`, and `IngredientName` |
-| `test/services/` | Planning, slot options and edits, meal saves, merges, the shopping calculator, and the shared list |
+| `test/services/` | Authentication and the Auth0 key cache, planning, slot options and edits, meal saves, merges, the shopping calculator, and the shared list |
 | `test/controllers/` | One HTTP example per route and error code |
-| `test/channels/` | Checklist subscriptions and messages |
-| `test/integration/` | CORS, an end-to-end shopping flow, and the [API fixtures](#api-fixtures) |
+| `test/channels/` | The Cable connection, checklist subscriptions, and messages |
+| `test/integration/` | CORS, the account gate and household scoping, an end-to-end shopping flow, and the [API fixtures](#api-fixtures) |
+| `test/support/` | Builders and the `AuthenticatedRequests` helper |
 | `test/lib/` | The `menu:generate` and `db:backup` tasks |
 
 To create or reset the test database:

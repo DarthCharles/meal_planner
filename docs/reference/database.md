@@ -55,11 +55,14 @@ erDiagram
     string id PK
     string issuer
     string subject
+    string email
+    boolean email_verified
+    string name
     datetime deleted_at
   }
   MEMBERSHIPS {
     string id PK
-    string user_id FK
+    string user_id FK,UK
     string household_id FK
     string role
     datetime joined_at
@@ -151,7 +154,7 @@ erDiagram
   }
   HOUSEHOLD_SETTINGS {
     string id PK
-    string household_id FK
+    string household_id FK,UK
     int default_people_count
   }
 ```
@@ -193,9 +196,6 @@ has one settings row. A menu's slots and shopping checklist inherit its househol
 | `role` | `owner` or `member`. A partial unique index allows at most one owner per household. |
 | `joined_at` | Required timestamp |
 | `deleted_at` | Soft-deletion timestamp, or `NULL` for an active membership |
-
-The household migration moved existing records into one household. Its first
-owner is added manually.
 
 ## Recipes
 
@@ -291,7 +291,7 @@ menu.
 | `people_count` | The menu's value when shopping started or the list was last refreshed |
 | `meals_without_ingredients` | JSON array of the IDs of scheduled meals that had no recipe rows. IDs must belong to the menu's household. |
 | `version` | Starts at 1 and increases with each checkmark change and each refresh that changes the list |
-| `source_digest` | A digest of the calculated lines and people count the list was saved from; the list reads stale when the menu's no longer match |
+| `source_digest` | A digest of the calculated lines and people count the list was saved from; the list reads stale when the menu's differ |
 | `refreshed_at` | When a refresh last changed the list, or `NULL` |
 
 ### `shopping_list_items`

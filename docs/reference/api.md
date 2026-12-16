@@ -528,7 +528,7 @@ Household settings that apply to every new menu.
 ### Settings object
 
 ```json
-{ "data": { "default_people_count": 2 } }
+{ "default_people_count": 2 }
 ```
 
 ### Routes
@@ -1027,7 +1027,7 @@ that is not stale changes nothing and sends no event.
 Rails rejects Action Cable connections. Clients can poll the checklist
 endpoint with the last ETag to pick up changes.
 
-The server still produces checklist events internally. The event payloads
+The server produces checklist events internally. The event payloads
 carry a `type` and `menu_id`. Some events also carry the new list `version`.
 
 ```json

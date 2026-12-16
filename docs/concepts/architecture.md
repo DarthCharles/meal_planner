@@ -88,7 +88,7 @@ flowchart LR
 
 ### Scheduled generation
 
-- **Does:** creates next week's menu for each household, for a host scheduler
+- **Does:** creates next week's menu for each active household, for a host scheduler
   to run.
 - **Code:** the `menu:generate` task in `lib/tasks/`.
 - **More:** [Schedule menu generation](../development/backend.md#schedule-menu-generation).
@@ -106,7 +106,7 @@ A typical write, such as swapping two meals:
 4. A serializer renders the result as `{ "data": … }`, and React Query
    updates its cache.
 
-`ShoppingListService` publishes `item_changed` after commit. Rails rejects
+`ShoppingListService` publishes `item_changed` and `list_changed`, and menu generation and slot edits publish `menu_changed`, after commit. Rails rejects
 Cable connections until ticket-based authentication is available.
 
 ## Constraints

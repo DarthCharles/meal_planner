@@ -20,7 +20,7 @@ The planner lives in two classes:
 the candidates and their recency from the household's recipe library and
 saved menus. It calls the planner and saves the menu for the same household.
 [Scheduled generation](../development/backend.md#schedule-menu-generation)
-runs a separate plan for each household.
+runs a separate plan for each active household.
 
 ## The problem
 

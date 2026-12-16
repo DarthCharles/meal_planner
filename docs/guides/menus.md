@@ -46,7 +46,7 @@ Home shows the menu that covers the device's local date:
 - **This week** shows a card for each day, with today's card marked.
 - **Shopping list** opens the week's [shopping list](shopping-lists.md).
 
-When no menu covers today, Home offers **Browse saved menus** and, if next week
+When no menu covers today, Home offers **Browse saved menus** if any menus are saved and, if next week
 is not planned yet, a button to add a recipe. With an empty recipe library,
 Home asks you to add your first recipe before planning.
 

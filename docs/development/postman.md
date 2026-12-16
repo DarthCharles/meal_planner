@@ -23,7 +23,7 @@ Create a separate Single Page Application in the
 [same tenant](setup.md#configure-auth0), so its token endpoint authentication
 method is **None**. Keep only the Authorization Code grant, enable only the
 `Username-Password-Authentication` connection, and register Postman's callback
-URL, `https://oauth.pstmn.io/v1/callback`. Set its client ID as
+URL for browser authorization, `https://oauth.pstmn.io/v1/browser-callback`. Set its client ID as
 `postman_client_id` under `auth0` in the development credentials, or as
 `AUTH0_POSTMAN_CLIENT_ID`. Rails accepts it only in development.
 
@@ -45,5 +45,6 @@ Set the collection variables `auth0_tenant` (the tenant hostname),
 Select **Get New Access Token**, sign in with your development email and
 password, then select **Use Token**. Requests inherit the collection's authorization
 and send the access token as a Bearer header. Run **Get signed-in user** and
-check `data.user` for your profile.
+check `data.user` for your profile. A login without a Comal account gets
+`403 account_required` on every request.
 [Postman OAuth 2.0 settings](https://learning.postman.com/latest-v-12/docs/use/send-requests/authorization/oauth-20)

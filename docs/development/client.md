@@ -71,7 +71,7 @@ URLs at any other host. CI sets `/api` for its build step.
 | `src/hooks/` | Shared React hooks, such as `useMediaQuery` |
 | `src/components/` | Shared components, including the dialog system in `components/dialog/` |
 | `src/i18n/` | Translations, locale helpers, and `apiMessages.ts`, which words API error codes, field errors, and warnings |
-| `src/demoData.ts` | Example data shown when the API cannot be reached |
+| `src/demoData.ts` | Meal types and units the recipe form falls back to when the API cannot load them |
 | `src/styles.css` | Tailwind and Greda setup |
 | `public/` | Web app manifests, icons, offline page and fonts, and the service worker |
 
@@ -205,7 +205,9 @@ reloads the menu and its preview. The response to this device's own check is
 applied without a read, and a read never replaces the cached list with an older
 version. `features/menu/shoppingSync.ts` holds these rules,
 `features/menu/useShoppingListSync.ts` the subscription and timer, and
-`features/menu/queries.ts` the reads and writes.
+`features/menu/queries.ts` the reads and writes. Rails rejects Cable
+connections until they can be authenticated, so events never arrive and the
+foreground return, the timer, and **Sync checks** are what read the list.
 
 ### Languages
 
@@ -260,7 +262,8 @@ The icons in `public/` come from `comal-icon.svg`. After changing it, regenerate
 
 Vitest runs `src/**/*.test.ts` in Node, without a browser: quantity parsing and
 formatting, dates, shopping list grouping and sync rules, recipe and buying
-field payloads, and the message catalogs, including a message in both languages
+field payloads, token renewal and request replay, sign-in helpers, and the
+message catalogs, including a message in both languages
 for every API error, field error, and warning code.
 
 ### Browser tests
@@ -297,5 +300,7 @@ helpers:
 
 The shopping list, recipe editor, ingredient editor, and household settings
 have flow tests in their own spec files, and `tests/dialog.spec.ts` covers the
-dialog system. Home, My Meals, My Ingredients, Saved Menus, and the slot picker
-have one test each in `tests/smoke.spec.ts`.
+dialog system. `tests/auth.spec.ts` covers sign-in, token renewal, and sign-out,
+and `tests/libraries.spec.ts` covers My Meals and My Ingredients.
+`tests/smoke.spec.ts` has one test each for Home, the slot picker, Saved
+Menus, Spanish with API errors, and an editor URL with an invalid ID.

@@ -47,12 +47,14 @@ bin/rails server -b 127.0.0.1 -p 3000
 ```
 
 `bin/setup` runs `bundle install` and `db:prepare` in one step, then clears
-logs and temporary files. `db:prepare` creates the development databases and
+logs and temporary files, and restarts the API server if it is running. `db:prepare` creates the development databases and
 loads their schemas, or runs pending migrations on an existing database. Development uses two SQLite
 databases: `db/development.sqlite3` for application data and
 `db/development_cable.sqlite3` for Action Cable messages. A new database starts
-empty: units, weekdays, and meal types are catalogs in code, and the household
-settings row is created on first use. The API listens on
+empty: units, weekdays, and meal types are catalogs in code, and a household's
+settings row is created with the household. It has no household or user, so
+every API request answers `403 account_required` until a household and its
+owner's user and membership are created. The API listens on
 `http://127.0.0.1:3000`.
 
 After changing the Ruby version or gems, stop any running server, select the
@@ -146,7 +148,8 @@ npm run dev
 
 Vite serves the client at `http://localhost:5173/`. The client calls the API
 at `VITE_API_URL`, which defaults to `http://127.0.0.1:3000`; copy
-`client/.env.example` to `client/.env` to change it. The [client guide](client.md)
+`client/.env.example` to `client/.env` and fill in the Auth0 values that
+sign-in needs. The [client guide](client.md)
 lists the client's commands.
 
 ### Git hooks
