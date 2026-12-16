@@ -67,18 +67,35 @@ bulk-editing it.
 
 Use one Auth0 tenant for development and production. Create a custom API with
 RS256 and the standard Auth0 access-token profile. Use its identifier as the
-audience in both Rails and the SPA. Create a Single Page Application, enable
-its social connections, and disable the database connection. Add the exact
-callback, logout, and web-origin URLs for the SPA. See
-[phone testing](#open-the-app-on-a-phone) for the LAN URLs.
+audience in both Rails and the SPA. Create a Single Page Application and
+enable only the `Username-Password-Authentication` database connection on it;
+keep social connections off. Add the exact callback, logout, and web-origin
+URLs for the SPA. See [phone testing](#open-the-app-on-a-phone) for the LAN
+URLs.
 
-Deploy a post-login Action and add it to the Login flow. Store the email
-allowlist in an Action secret. Call `api.access.deny` when the user's email
-is unverified or absent from the allowlist. For allowed users, call
+On the database connection, turn on **Disable Sign Ups**, brute-force
+protection, and a password policy of at least "Good". Nobody can create a
+login from the sign-in page, so create each development login in **User
+Management → Users → Create User** with that connection, set its name, and
+send it a verification email.
+
+Deploy a post-login Action and add it to the Login flow. It calls
 `api.accessToken.setCustomClaim` for `<namespace>/email` and
-`<namespace>/email_verified`, using the user's email and a boolean. Set
-`<namespace>/name` as well if the API should return the social profile name.
+`<namespace>/email_verified`, using the user's email and a boolean, and for
+`<namespace>/name` when the user has a name. It denies nothing; Rails decides
+access.
 [Auth0 Action claims](https://support.auth0.com/center/s/article/Set-ID-token-claims-using-actions)
+
+```js
+exports.onExecutePostLogin = async (event, api) => {
+  const namespace = "https://comal.app/claims";
+  api.accessToken.setCustomClaim(`${namespace}/email`, event.user.email);
+  api.accessToken.setCustomClaim(`${namespace}/email_verified`, event.user.email_verified === true);
+  if (event.user.name) {
+    api.accessToken.setCustomClaim(`${namespace}/name`, event.user.name);
+  }
+};
+```
 
 Rails reads its Auth0 settings from the process environment or, as lowercase
 keys under `auth0`, from Rails encrypted credentials. Environment variables
@@ -98,6 +115,7 @@ auth0:
   issuer: https://your-tenant.auth0.com/
   audience: https://api.example.com
   spa_client_id: your-spa-client-id
+  postman_client_id: your-postman-client-id # optional
 ```
 
 Without the key, set the variables below in the environment instead. Without

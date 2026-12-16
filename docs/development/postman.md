@@ -19,10 +19,13 @@ defines each request and response.
 
 ## Get a development access token
 
-Create a separate public Auth0 application in the [same tenant](setup.md#configure-auth0).
-Use token endpoint authentication method **None**, enable the Authorization Code
-grant and the same social connections as the SPA, and register the exact callback
-URL shown in Postman. Set its client ID as `AUTH0_POSTMAN_CLIENT_ID` for Rails.
+Create a separate Single Page Application in the
+[same tenant](setup.md#configure-auth0), so its token endpoint authentication
+method is **None**. Keep only the Authorization Code grant, enable only the
+`Username-Password-Authentication` connection, and register Postman's callback
+URL, `https://oauth.pstmn.io/v1/callback`. Set its client ID as
+`postman_client_id` under `auth0` in the development credentials, or as
+`AUTH0_POSTMAN_CLIENT_ID`. Rails accepts it only in development.
 
 Set the collection variables `auth0_tenant` (the tenant hostname),
 `auth0_client_id`, and `auth0_audience`. Open the collection's
@@ -39,8 +42,8 @@ Set the collection variables `auth0_tenant` (the tenant hostname),
 | Code Challenge Method | SHA-256 |
 | Scope | `openid profile email` |
 
-Select **Get New Access Token**, sign in with an allowlisted social account,
-then select **Use Token**. Requests inherit the collection's authorization
+Select **Get New Access Token**, sign in with your development email and
+password, then select **Use Token**. Requests inherit the collection's authorization
 and send the access token as a Bearer header. Run **Get signed-in user** and
 check `data.user` for your profile.
 [Postman OAuth 2.0 settings](https://learning.postman.com/latest-v-12/docs/use/send-requests/authorization/oauth-20)
