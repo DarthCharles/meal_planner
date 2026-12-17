@@ -1,8 +1,7 @@
-import { Button, ToggleGroup, ToggleGroupItem } from "@darthcharles/greda";
-import { LoaderCircle } from "@darthcharles/greda/icons";
+import { ToggleGroup, ToggleGroupItem } from "@darthcharles/greda";
 
-import { BrandMark } from "../components/BrandMark";
 import { useI18n } from "../i18n";
+import { SignInActions, SignInButton, SignInHeadline, SignInLayout } from "./SignInLayout";
 import { SignInMenuDeck } from "./SignInMenuDeck";
 import { SignInTicket } from "./SignInTicket";
 
@@ -74,52 +73,31 @@ export function SignInPage({ returning, state, onSignIn }: SignInPageProps) {
   const status = <SignInStatus state={state} onTicket={returning} />;
 
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-[28rem] flex-col overflow-x-clip bg-background pb-[clamp(1.5rem,4.75svh,2.5rem)] wide:relative wide:grid wide:max-w-none wide:grid-cols-2 wide:p-md">
-      <div
-        className={`wide:grid wide:grid-rows-[2.75rem_1fr_2.75rem] wide:rounded-[30px] wide:surface-secondary wide:p-2xl ${returning ? "px-lg pt-[clamp(1.5rem,6svh,3.25rem)]" : "contents"}`}
+    <SignInLayout
+      variant={returning ? "returning" : "welcome"}
+      controls={<SignInLanguage />}
+      artifact={returning ? <SignInTicket status={status} /> : <SignInMenuDeck />}
+    >
+      <SignInHeadline
+        className={`mx-auto text-center wide:mb-[2.5rem] ${returning ? "mt-3xl max-w-[18ch]" : "mt-xl max-w-[24ch]"}`}
       >
-        <header
-          className={`flex items-center justify-between gap-sm ${returning ? "" : "max-wide:mb-xl max-wide:px-lg max-wide:pt-[clamp(1.5rem,6svh,3.25rem)]"}`}
-        >
-          <div className="flex items-center gap-xs text-action">
-            <BrandMark />
-            <h1 className="m-0 text-title">Comal</h1>
-          </div>
-          <SignInLanguage />
-        </header>
-        {returning ? <SignInTicket status={status} /> : <SignInMenuDeck />}
-      </div>
-      <div className="contents wide:grid wide:place-items-center wide:px-2xl wide:py-[6rem]">
-        <div className="contents wide:block wide:w-full wide:max-w-[25rem]">
-          <p
-            className={`mx-auto mb-0 text-center font-heading text-balance text-[1.5rem] leading-tight wide:mx-0 wide:mt-0 wide:mb-[2.5rem] wide:max-w-none wide:text-left wide:text-[2.125rem] wide:font-semibold ${returning ? "mt-3xl max-w-[18ch]" : "mt-xl max-w-[24ch]"}`}
-          >
-            {t(returning ? "auth.returning_line" : "app.description")}
-          </p>
-          <div className="mt-auto grid content-start gap-xs px-lg pt-md wide:mt-0 wide:gap-sm wide:px-0 wide:pt-0">
-            {!returning && <div className="text-body text-secondary">{status}</div>}
-            {state !== "insecure" && (
-              <>
-                <Button
-                  size="lg"
-                  className="min-h-[3.25rem] w-full text-body font-semibold"
-                  loading={state === "redirecting"}
-                  disabled={state === "offline"}
-                  onClick={onSignIn}
-                >
-                  {state === "redirecting" && (
-                    <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
-                  )}
-                  {t(state === "failed" ? "auth.retry" : "auth.sign_in")}
-                </Button>
-                <p className="m-0 text-center text-caption text-secondary">
-                  {t("auth.auth0_caption")}
-                </p>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </main>
+        {t(returning ? "auth.returning_line" : "app.description")}
+      </SignInHeadline>
+      <SignInActions>
+        {!returning && <div className="text-body text-secondary">{status}</div>}
+        {state !== "insecure" && (
+          <>
+            <SignInButton
+              loading={state === "redirecting"}
+              disabled={state === "offline"}
+              onClick={onSignIn}
+            >
+              {t(state === "failed" ? "auth.retry" : "auth.sign_in")}
+            </SignInButton>
+            <p className="m-0 text-center text-caption text-secondary">{t("auth.auth0_caption")}</p>
+          </>
+        )}
+      </SignInActions>
+    </SignInLayout>
   );
 }

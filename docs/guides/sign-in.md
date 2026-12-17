@@ -7,6 +7,8 @@ Sign in to open your menus, recipes, ingredients, and shopping lists.
 ## Concepts
 
 - **Auth0** hosts Comal's sign-in page and manages your login session.
+- **Comal account:** A household owner adds you to their household by invitation.
+  There is no sign-up form.
 
 ## Sign in
 
@@ -15,9 +17,16 @@ today and the next two days. After your first successful sign-in, this
 browser shows a welcome-back ticket with today's date the next time you need
 to sign in. Choose **EN** or **ES** at the top to change Comal's language.
 
-Choose **Sign in** to continue to Auth0. After you finish signing in, Auth0
-returns you to Comal. If you opened a link to a saved menu, shopping list,
-editor, or preview, Comal opens that link.
+Choose **Sign in** to continue to Auth0. Enter your email address and password.
+Auth0 returns you to Comal after you sign in. If you opened a link to a saved
+menu, shopping list, editor, or preview, Comal opens that link.
+
+### When you do not have access
+
+If your login has no Comal account, a screen explains that a household owner
+needs to add you. The place card shows your signed-in email or profile name
+when available. Choose **Sign out** to leave that session, then sign in again after
+the owner adds you.
 
 ### When you are offline
 

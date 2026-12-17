@@ -13,6 +13,7 @@ type LogoutOptions = { openUrl?: false; logoutParams?: { returnTo?: string } };
 type MockAuth = {
   isLoading: boolean;
   isAuthenticated: boolean;
+  user?: { email?: string; name?: string; nickname?: string };
   error?: Error;
   getAccessTokenSilently: (options?: { cacheMode?: string }) => Promise<string>;
   loginWithRedirect: (options: { appState: AppState }) => Promise<void>;
@@ -28,6 +29,9 @@ declare global {
       renewalError?: string;
       holdLogin: boolean;
       rejectLogin?: () => void;
+      holdLogout?: boolean;
+      releaseLogout?: () => void;
+      rejectLogout?: boolean;
       localLogouts: number;
     };
   }
@@ -53,6 +57,11 @@ export function Auth0Provider({
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [error, setError] = useState<Error>();
+  const [email] = useState(
+    () => sessionStorage.getItem("mock-auth0-email") ?? "signed-in@example.test",
+  );
+  const [name] = useState(() => sessionStorage.getItem("mock-auth0-name") ?? undefined);
+  const [nickname] = useState(() => sessionStorage.getItem("mock-auth0-nickname") ?? undefined);
   const didInitialize = useRef(false);
   const token = useRef("initial-token");
 
@@ -115,6 +124,12 @@ export function Auth0Provider({
   );
 
   const logout = useCallback<MockAuth["logout"]>(async (options) => {
+    if (window.mockAuth0.holdLogout) {
+      await new Promise<void>((resolve) => {
+        window.mockAuth0.releaseLogout = resolve;
+      });
+    }
+    if (window.mockAuth0.rejectLogout) throw new Error("Mock sign-out failed");
     sessionStorage.setItem(sessionKey, "signed-out");
     token.current = "initial-token";
     setIsAuthenticated(false);
@@ -127,6 +142,7 @@ export function Auth0Provider({
       value={{
         isLoading,
         isAuthenticated,
+        user: isAuthenticated ? { email: email || undefined, name, nickname } : undefined,
         error,
         getAccessTokenSilently,
         loginWithRedirect,

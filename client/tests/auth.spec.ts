@@ -4,10 +4,15 @@ import { ticketProducts } from "../src/auth/ticketProducts";
 import { en } from "../src/i18n/en";
 import { es } from "../src/i18n/es";
 import { editorScreen, expect, navigateTo, test } from "./fixtures/app";
-import { mealNamed } from "./fixtures/data";
+import { contracts, mealNamed } from "./fixtures/data";
 
 const unauthorized = { status: 401, body: { error: { code: "unauthenticated" } } };
 const meal = mealNamed("Tuna salad");
+const accountRequired = contracts.authentication.accountRequired.response;
+const authEmail = "signed-in@example.test";
+const longEmail =
+  "acomalmemberwithanunusuallylongsignedinemailaddress@" +
+  "anunusuallylonghouseholdname.example.test";
 
 function signIn(page: Page) {
   return page.getByRole("button", { name: "Sign in", exact: true });
@@ -74,6 +79,186 @@ test("replaces an unsafe callback destination with Home", async ({ page }) => {
   await page.goto("/callback?code=mock&state=mock");
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+});
+
+test("checks the member's account before mounting the app", async ({ page, api }) => {
+  const hold = api.hold("GET", "/me");
+  await page.goto("/");
+  try {
+    await hold.reached;
+    await expect(page.getByRole("status")).toHaveText(en.auth.checking_account);
+    await expect(page.getByRole("button", { name: "Menu", exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("comal.hasSignedIn"))).toBeNull();
+    expect(api.requests.map(({ path }) => path)).toEqual(["/me"]);
+  } finally {
+    hold.release();
+  }
+  await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+  expect(api.calls("GET", "/me")).toHaveLength(1);
+});
+
+for (const [locale, messages] of [
+  ["en", en],
+  ["es", es],
+] as const) {
+  test(`shows no access on the initial account check in ${locale}`, async ({ page, api }) => {
+    await page.addInitScript((language) => localStorage.setItem("comal.locale", language), locale);
+    api.override("GET", "/me", accountRequired);
+    await page.goto("/");
+
+    await expect(page.getByRole("heading", { name: messages.auth.no_account_title })).toBeVisible();
+    await expect(page.getByText(messages.errors.account_required, { exact: true })).toBeVisible();
+    await expect(page.getByText(authEmail, { exact: true })).toBeVisible();
+    const accessibleMain = await page.getByRole("main").ariaSnapshot();
+    expect(accessibleMain).toContain(messages.auth.signed_in_as.replace("%{identity}", authEmail));
+    expect(accessibleMain.split(authEmail)).toHaveLength(2);
+    expect(accessibleMain).not.toContain(messages.auth.place_card_status);
+    await expect(page.getByRole("button")).toHaveCount(1);
+    await expect(
+      page.getByRole("button", { name: messages.auth.sign_out, exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await expect(page.getByRole("radiogroup")).toHaveCount(0);
+    await expect(page.getByRole("link")).toHaveCount(0);
+    await expect.poll(() => cachedQueries(page)).toBe(0);
+    expect(api.requests.map(({ path }) => path)).toEqual(["/me"]);
+  });
+
+  test(
+    `the place card fits the viewport in ${locale}`,
+    { tag: "@responsive" },
+    async ({ page, api }) => {
+      const { width, height } = page.viewportSize()!;
+      const email = width === 320 ? longEmail : authEmail;
+      await page.addInitScript(
+        ({ locale, email }) => {
+          localStorage.setItem("comal.locale", locale);
+          sessionStorage.setItem("mock-auth0-email", email);
+        },
+        { locale, email },
+      );
+      api.override("GET", "/me", accountRequired);
+      await page.goto("/");
+      const pageHeading = page.getByRole("heading", {
+        level: 1,
+        name: messages.auth.no_account_title,
+      });
+      const signOut = page.getByRole("button", { name: messages.auth.sign_out, exact: true });
+      const card = page.getByTestId("place-card");
+      const emailLine = page.getByText(email, { exact: true });
+      await expect(pageHeading).toBeInViewport({ ratio: 1 });
+      await expect(signOut).toBeInViewport({ ratio: 1 });
+      await expect(card).toBeInViewport({ ratio: 1 });
+      await expect(emailLine).toBeInViewport({ ratio: 1 });
+
+      const mainBounds = (await page.getByRole("main").boundingBox())!;
+      const cardBounds = (await card.boundingBox())!;
+      const buttonBounds = (await signOut.boundingBox())!;
+      const headingBounds = (await pageHeading.boundingBox())!;
+      expect(buttonBounds.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const emailOverflows = await emailLine.evaluate(
+        (line) => line.scrollWidth > line.clientWidth,
+      );
+      expect(emailOverflows).toBe(false);
+      expect(cardBounds.x).toBeGreaterThan(mainBounds.x);
+      if (width >= 901) {
+        expect(cardBounds.x + cardBounds.width).toBeLessThanOrEqual(width / 2);
+        expect(headingBounds.x).toBeGreaterThan(width / 2);
+      } else {
+        expect(cardBounds.x + cardBounds.width).toBeLessThan(mainBounds.x + mainBounds.width);
+        expect(headingBounds.y).toBeGreaterThan(cardBounds.y + cardBounds.height);
+        expect(buttonBounds.y).toBeGreaterThan(height * 0.7);
+      }
+
+      if (width === 320) {
+        await page.setViewportSize({ width, height: 568 });
+        await expect(pageHeading).toBeInViewport({ ratio: 1 });
+        await expect(signOut).toBeInViewport({ ratio: 1 });
+      }
+    },
+  );
+}
+
+test("shows the place card fallback when Auth0 has no email", async ({ page, api }) => {
+  await page.addInitScript(() => sessionStorage.setItem("mock-auth0-email", ""));
+  api.override("GET", "/me", accountRequired);
+  await page.goto("/");
+  await expect(page.getByText(en.auth.place_card_you, { exact: true })).toBeVisible();
+  const accessibleMain = await page.getByRole("main").ariaSnapshot();
+  expect(accessibleMain).not.toContain("Signed in as");
+});
+
+for (const { name, nickname, expected } of [
+  { name: "Ana López", nickname: "Ana", expected: "Ana López" },
+  { name: "", nickname: "Ana", expected: "Ana" },
+]) {
+  test(`shows ${name ? "the name" : "the nickname"} when Auth0 has no email`, async ({
+    page,
+    api,
+  }) => {
+    await page.addInitScript(
+      ({ name, nickname }) => {
+        sessionStorage.setItem("mock-auth0-email", "");
+        sessionStorage.setItem("mock-auth0-name", name);
+        sessionStorage.setItem("mock-auth0-nickname", nickname);
+      },
+      { name, nickname },
+    );
+    api.override("GET", "/me", accountRequired);
+    await page.goto("/");
+
+    await expect(page.getByText(expected, { exact: true })).toBeVisible();
+    const accessibleMain = await page.getByRole("main").ariaSnapshot();
+    expect(accessibleMain).toContain(en.auth.signed_in_as.replace("%{identity}", expected));
+    expect(accessibleMain.split(expected)).toHaveLength(2);
+  });
+}
+
+test("returns to Welcome after signing out of a first session without access", async ({
+  page,
+  api,
+}) => {
+  await startSignedOut(page);
+  api.override("GET", "/me", accountRequired);
+  await page.goto("/");
+  await signIn(page).click();
+  await expect(page.getByRole("heading", { name: en.auth.no_account_title })).toBeVisible();
+
+  await page.getByRole("button", { name: en.auth.sign_out, exact: true }).click();
+  await expect(signIn(page)).toBeVisible();
+  await expect(page.getByText(en.app.description, { exact: true })).toBeVisible();
+  await expect(page.getByText(en.auth.returning_line, { exact: true })).toHaveCount(0);
+});
+
+for (const { reply, message } of [
+  {
+    reply: contracts.authentication.authenticationUnavailable.response,
+    message: en.errors.authentication_unavailable,
+  },
+  { reply: { status: 500 }, message: en.errors.unknown },
+]) {
+  test(`lets a member retry a ${reply.status} while checking their account`, async ({
+    page,
+    api,
+  }) => {
+    const failure = api.override("GET", "/me", reply);
+    await page.goto("/");
+    await expect(page.getByText(message, { exact: true })).toBeVisible();
+    expect(api.requests.map(({ path }) => path)).toEqual(["/me"]);
+    failure.stop();
+    await page.getByRole("button", { name: "Try again", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+    expect(api.calls("GET", "/me")).toHaveLength(2);
+  });
+}
+
+test("requires sign-in when the account check returns a second 401", async ({ page, api }) => {
+  api.override("GET", "/me", unauthorized);
+  await page.goto("/");
+  await expect(signIn(page)).toBeVisible();
+  expect(api.requests.map(({ path }) => path)).toEqual(["/me", "/me"]);
+  expect(await page.evaluate(() => window.mockAuth0.renewals)).toBe(1);
 });
 
 test("holds the sign-in action while redirecting and retries after a rejected redirect", async ({
@@ -443,6 +628,93 @@ async function cachedQueries(page: Page) {
     return queryClient.getQueryCache().getAll().length;
   });
 }
+
+test("an account denial during a save discards the draft and clears the cache", async ({
+  page,
+  api,
+}) => {
+  const path = `/meals/${meal.id}`;
+  await page.goto(`${path}/edit`);
+  const editor = editorScreen(page);
+  const name = editor.getByLabel("Meal name", { exact: true });
+  await name.fill("Unsaved recipe");
+  expect(await cachedQueries(page)).toBeGreaterThan(0);
+
+  const denial = api.override("PUT", path, accountRequired);
+  await editor.getByRole("button", { name: "Update meal", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+  await expect(editor).toHaveCount(0);
+  await expect.poll(() => cachedQueries(page)).toBe(0);
+  expect(api.calls("PUT", path)).toHaveLength(1);
+  expect(api.calls("GET", "/me")).toHaveLength(1);
+  expect(await page.evaluate(() => window.mockAuth0.renewals)).toBe(0);
+
+  denial.stop();
+  const requests = api.requests.length;
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("offline"));
+    window.dispatchEvent(new Event("online"));
+  });
+  await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+  expect(api.requests).toHaveLength(requests);
+  expect(await cachedQueries(page)).toBe(0);
+});
+
+test("signing out from no access also signs out the other tab", async ({ page, context, api }) => {
+  const denial = api.override("GET", "/me", accountRequired);
+  await page.goto("/");
+  const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+  await expect(signOut).toBeVisible();
+  denial.stop();
+
+  const other = await context.newPage();
+  await other.goto("/meals/new");
+  const name = editorScreen(other).getByLabel("Meal name", { exact: true });
+  await name.fill("Unsaved recipe");
+  expect(await cachedQueries(other)).toBeGreaterThan(0);
+
+  await page.evaluate(() => {
+    window.mockAuth0.holdLogout = true;
+  });
+  await signOut.click();
+  await expect(signOut).toBeDisabled();
+  await expect(signOut).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("status")).toHaveText(en.auth.signing_out);
+  await expect(signIn(other)).toBeVisible();
+  await expect(editorScreen(other)).toHaveCount(0);
+  await expect.poll(() => cachedQueries(other)).toBe(0);
+  expect(await other.evaluate(() => window.mockAuth0.localLogouts)).toBe(1);
+  await page.evaluate(() => window.mockAuth0.releaseLogout?.());
+  await expect(signIn(page)).toBeVisible();
+
+  await signIn(other).click();
+  await expect(name).toHaveValue("");
+});
+
+test("reports sign-out failure on the no-access screen and allows another attempt", async ({
+  page,
+  api,
+}) => {
+  api.override("GET", "/me", accountRequired);
+  await page.goto("/");
+  const signOut = page.getByRole("button", { name: en.auth.sign_out, exact: true });
+  await expect(signOut).toBeVisible();
+  await page.evaluate(() => {
+    window.mockAuth0.rejectLogout = true;
+  });
+
+  await signOut.click();
+  await expect(page.getByRole("alert")).toHaveText(en.auth.sign_out_failed);
+  await expect(signOut).toBeEnabled();
+  await expect(page.getByRole("status")).toBeEmpty();
+
+  await page.evaluate(() => {
+    window.mockAuth0.rejectLogout = false;
+  });
+  await signOut.click();
+  await expect(signIn(page)).toBeVisible();
+});
 
 test("signing out clears the other tab’s data and discards its draft", async ({
   page,

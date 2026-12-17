@@ -4,6 +4,7 @@ import { ReceiptTear } from "../components/ReceiptTear";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { formatLocale, useI18n } from "../i18n";
 import { formatSignInDate } from "./signInDate";
+import { signInCardWidth } from "./SignInLayout";
 import { pickTicketProducts } from "./ticketProducts";
 
 const strikeDuration = 700;
@@ -72,7 +73,9 @@ export function SignInTicket({ status }: { status: ReactNode }) {
   }, [reducedMotion, products.length]);
 
   return (
-    <div className="relative mx-auto mt-xl w-full max-w-[19rem] bg-card px-md pt-lg pb-xs font-mono text-sm leading-relaxed text-card-foreground shadow-md min-[390px]:px-lg wide:mt-0 wide:max-w-[21.25rem] wide:self-center">
+    <div
+      className={`relative mx-auto mt-xl bg-card px-md pt-lg pb-xs font-mono text-sm leading-relaxed text-card-foreground shadow-md min-[390px]:px-lg wide:mt-0 wide:self-center ${signInCardWidth}`}
+    >
       <div aria-hidden="true">
         <p className="m-0 text-center font-bold tracking-widest uppercase">
           {t("auth.ticket_heading")}

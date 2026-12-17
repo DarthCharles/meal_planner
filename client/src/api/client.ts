@@ -5,8 +5,9 @@ import {
   accessToken,
   activeSession,
   checkSession,
-  getSignInRequired,
+  getSessionBlock,
   renewAccessToken,
+  requireAccount,
   requireSignIn,
   type Session,
   tokenForRequest,
@@ -30,7 +31,7 @@ export async function send(path: string, options?: RequestInit) {
 
   const response = await sendWithToken(session, path, token, options);
   signal?.throwIfAborted();
-  if (response.status !== 401 || getSignInRequired()) return response;
+  if (response.status !== 401 || getSessionBlock()) return response;
 
   const isRead = (options?.method ?? "GET").toUpperCase() === "GET";
   if (!isRead) {
@@ -50,13 +51,21 @@ async function sendWithToken(session: Session, path: string, token: string, opti
   if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   headers.set("Authorization", `Bearer ${token}`);
 
-  return fetch(`${API_URL}${path}`, {
+  const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers,
   }).catch((error: unknown) => {
     if (options?.signal?.aborted) throw error;
     throw new NetworkError();
   });
+  if (response.status === 403) {
+    const body = await response
+      .clone()
+      .json()
+      .catch(() => undefined);
+    if (body?.error?.code === "account_required") requireAccount();
+  }
+  return response;
 }
 
 export async function parse<T>(response: Response): Promise<T> {
@@ -70,7 +79,7 @@ export async function parse<T>(response: Response): Promise<T> {
       error?.details ?? {},
     );
   }
-  if (getSignInRequired()) throw new AccessTokenError();
+  if (getSessionBlock()) throw new AccessTokenError();
   return body as T;
 }
 

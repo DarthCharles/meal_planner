@@ -3,6 +3,7 @@ import { AccessTokenError } from "./errors";
 type TokenOptions = { cacheMode: "off" };
 type GetAccessToken = (options?: TokenOptions) => Promise<string | undefined>;
 type RenewedToken = { rejectedToken: string; token: string };
+type SessionBlock = "sign-in" | "account";
 export type Session = {
   getAccessToken: GetAccessToken;
   renewal?: Promise<string>;
@@ -10,11 +11,11 @@ export type Session = {
 };
 
 let auth: Session | undefined;
-let signInRequired = false;
-const signInListeners = new Set<() => void>();
+let sessionBlock: SessionBlock | undefined;
+const sessionListeners = new Set<() => void>();
 
 export function registerAccessTokenGetter(getAccessToken: GetAccessToken) {
-  if (signInRequired || auth?.getAccessToken === getAccessToken) return;
+  if (sessionBlock || auth?.getAccessToken === getAccessToken) return;
   auth = { getAccessToken };
 }
 
@@ -22,27 +23,35 @@ export function activeSession() {
   return auth;
 }
 
-export function getSignInRequired() {
-  return signInRequired;
+export function getSessionBlock() {
+  return sessionBlock;
 }
 
-export function subscribeToSignInRequired(listener: () => void) {
-  signInListeners.add(listener);
+export function subscribeToSessionBlock(listener: () => void) {
+  sessionListeners.add(listener);
   return () => {
-    signInListeners.delete(listener);
+    sessionListeners.delete(listener);
   };
 }
 
 export function requireSignIn() {
-  if (signInRequired) return;
-  signInRequired = true;
+  blockSession("sign-in");
+}
+
+export function requireAccount() {
+  blockSession("account");
+}
+
+function blockSession(reason: SessionBlock) {
+  if (sessionBlock === reason) return;
+  sessionBlock = reason;
   auth = undefined;
-  signInListeners.forEach((listener) => listener());
+  sessionListeners.forEach((listener) => listener());
 }
 
 export function checkSession(session: Session, signal?: AbortSignal | null) {
   signal?.throwIfAborted();
-  if (signInRequired || session !== auth) throw new AccessTokenError();
+  if (session !== auth) throw new AccessTokenError();
 }
 
 export async function accessToken(session: Session, options?: TokenOptions) {

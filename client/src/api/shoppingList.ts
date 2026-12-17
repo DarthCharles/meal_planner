@@ -2,7 +2,7 @@ import type { ShoppingList, ShoppingListItemCheck, ShoppingListPreview } from "@
 
 import { type Envelope, json, parse, request, send } from "./client";
 import { AccessTokenError } from "./errors";
-import { getSignInRequired } from "./session";
+import { getSessionBlock } from "./session";
 
 export type ShoppingListRead =
   { notModified: true } | { notModified: false; list: ShoppingList | null };
@@ -28,7 +28,7 @@ export const shoppingListApi = {
       headers: cached ? { "If-None-Match": shoppingListEtag(cached) } : {},
     });
     if (response.status === 304) {
-      if (getSignInRequired()) throw new AccessTokenError();
+      if (getSessionBlock()) throw new AccessTokenError();
       return { notModified: true };
     }
     const body = await parse<Envelope<ShoppingList | null>>(response);

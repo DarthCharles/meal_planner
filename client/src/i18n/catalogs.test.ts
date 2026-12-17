@@ -71,6 +71,14 @@ describe("catalogs", () => {
 });
 
 describe("API messages", () => {
+  it.each([
+    ["en", en.errors.account_required],
+    ["es", es.errors.account_required],
+  ] as const)("words an account denial in %s", (locale, message) => {
+    setLocale(locale);
+    expect(errorMessage(new ApiError(403, "account_required"))).toBe(message);
+  });
+
   it.each(["en", "es"] as const)("words authentication failures in %s", (locale) => {
     setLocale(locale);
     const messages = (locale === "en" ? en : es).errors;

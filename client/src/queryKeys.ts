@@ -1,4 +1,5 @@
 export const queryKeys = {
+  me: ["me"] as const,
   menus: ["menus"] as const,
   home: (date: string) => ["menus", "home", date] as const,
   homeEntries: ["menus", "home"] as const,

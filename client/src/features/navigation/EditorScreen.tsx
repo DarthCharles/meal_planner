@@ -6,7 +6,7 @@ import { useBlocker, useLocation, useNavigate, useParams } from "react-router";
 
 import type { Ingredient, Meal } from "@api/types";
 
-import { getSignInRequired } from "../../api";
+import { getSessionBlock } from "../../api";
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
@@ -59,7 +59,7 @@ export function EditorScreen({
   }, [blocker, t]);
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (drafts.current.size && !getSignInRequired()) {
+      if (drafts.current.size && !getSessionBlock()) {
         event.preventDefault();
         event.returnValue = "";
       }

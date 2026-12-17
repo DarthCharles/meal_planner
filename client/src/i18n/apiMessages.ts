@@ -6,6 +6,7 @@ import { mealTypeLabel } from "./labels";
 
 export const errorCodes = [
   "unauthenticated",
+  "account_required",
   "authentication_unavailable",
   "validation_failed",
   "database_busy",

@@ -1,10 +1,16 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { useAuth0 } from "@auth0/auth0-react";
+import { LoaderCircle } from "@darthcharles/greda/icons";
 import { Navigate, Outlet, useLocation } from "react-router";
 
-import { getSignInRequired, subscribeToSignInRequired } from "../api";
+import { getSessionBlock, subscribeToSessionBlock } from "../api";
+import { CollectionError } from "../components/CollectionError";
+import { useI18n } from "../i18n";
+import { errorMessage } from "../i18n/apiMessages";
 import { hasSignedInOnDevice, rememberSignInOnDevice } from "./deviceSignIn";
+import { NoAccessPage } from "./NoAccessPage";
+import { useMe } from "./queries";
 import { safeReturnTo } from "./returnTo";
 import { SignInPage } from "./SignInPage";
 
@@ -46,19 +52,46 @@ function SignInScreen({ returnTo, failed }: { returnTo: string; failed: boolean 
 
 export function SignedInRoute() {
   const { isAuthenticated, error } = useAuth0();
-  const signInRequired = useSyncExternalStore(subscribeToSignInRequired, getSignInRequired);
+  const sessionBlock = useSyncExternalStore(subscribeToSessionBlock, getSessionBlock);
   const { pathname, search, hash } = useLocation();
-  const canEnter = isAuthenticated && !error && !signInRequired;
+  const signedIn = isAuthenticated && !error && sessionBlock !== "sign-in";
 
-  useEffect(() => {
-    if (canEnter) rememberSignInOnDevice();
-  }, [canEnter]);
-
-  if (!canEnter) {
+  if (!signedIn) {
     return <SignInScreen returnTo={`${pathname}${search}${hash}`} failed={Boolean(error)} />;
   }
 
-  return <Outlet />;
+  if (sessionBlock === "account") return <NoAccessPage />;
+
+  return <AccountRoute />;
+}
+
+function AccountRoute() {
+  const { isPending, isSuccess, error, isFetching, refetch } = useMe();
+  const { t } = useI18n();
+
+  useEffect(() => {
+    if (isSuccess) rememberSignInOnDevice();
+  }, [isSuccess]);
+
+  if (isSuccess) return <Outlet />;
+
+  return (
+    <main className="grid min-h-svh place-items-center bg-background p-lg">
+      {isPending ? (
+        <p role="status" className="flex items-center gap-xs text-body text-secondary">
+          <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
+          {t("auth.checking_account")}
+        </p>
+      ) : (
+        <CollectionError
+          message={errorMessage(error)}
+          retryLabel={t("auth.retry")}
+          retrying={isFetching}
+          onRetry={() => void refetch()}
+        />
+      )}
+    </main>
+  );
 }
 
 export function AuthCallbackRoute() {

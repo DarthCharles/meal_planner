@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const unauthorized = () => Response.json({ error: { code: "unauthenticated" } }, { status: 401 });
+const forbidden = (code: string) => Response.json({ error: { code } }, { status: 403 });
 const ok = () => Response.json({ data: [] });
 
 describe("API authentication", () => {
@@ -15,12 +16,99 @@ describe("API authentication", () => {
     vi.unstubAllGlobals();
   });
 
-  it.each(["household_required", "owner_required", "email_unverified"])(
+  it.each(["account_required", "owner_required"])(
     "keeps %s out of the authentication error path",
     (code) => {
       expect(transport.isAuthenticationError(new transport.ApiError(403, code))).toBe(false);
     },
   );
+
+  it("blocks the session once for concurrent account denials without renewing or replaying", async () => {
+    const getter = vi.fn().mockResolvedValue("token");
+    const fetch = vi.fn(async () => forbidden("account_required"));
+    const listener = vi.fn();
+    transport.registerAccessTokenGetter(getter);
+    vi.stubGlobal("fetch", fetch);
+    const unsubscribe = transport.subscribeToSessionBlock(listener);
+
+    await Promise.all([
+      expect(transport.accountApi.getMe()).rejects.toMatchObject({
+        status: 403,
+        code: "account_required",
+      }),
+      expect(transport.menusApi.createMenu("2026-12-14")).rejects.toMatchObject({
+        status: 403,
+        code: "account_required",
+      }),
+    ]);
+    expect(transport.getSessionBlock()).toBe("account");
+    transport.registerAccessTokenGetter(vi.fn().mockResolvedValue("other-token"));
+    await expect(transport.catalogsApi.getUnits()).rejects.toBeInstanceOf(
+      transport.AccessTokenError,
+    );
+    expect(getter.mock.calls).toEqual([[], []]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
+  it("blocks the session when a replay returns account_required", async () => {
+    const getter = vi.fn().mockResolvedValueOnce("old").mockResolvedValueOnce("new");
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(unauthorized())
+      .mockResolvedValueOnce(forbidden("account_required"));
+    transport.registerAccessTokenGetter(getter);
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(transport.accountApi.getMe()).rejects.toMatchObject({
+      status: 403,
+      code: "account_required",
+    });
+    expect(transport.getSessionBlock()).toBe("account");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("blocks the replacement session when an older request returns account_required", async () => {
+    let finishRequest!: (response: Response) => void;
+    const response = new Promise<Response>((resolve) => {
+      finishRequest = resolve;
+    });
+    const fetch = vi.fn().mockReturnValue(response);
+    const listener = vi.fn();
+    transport.registerAccessTokenGetter(vi.fn().mockResolvedValue("old"));
+    vi.stubGlobal("fetch", fetch);
+    const unsubscribe = transport.subscribeToSessionBlock(listener);
+
+    const pending = transport.accountApi.getMe();
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const replacement = vi.fn().mockResolvedValue("new");
+    transport.registerAccessTokenGetter(replacement);
+    finishRequest(forbidden("account_required"));
+
+    await expect(pending).rejects.toMatchObject({ status: 403, code: "account_required" });
+    expect(transport.getSessionBlock()).toBe("account");
+    await expect(transport.catalogsApi.getUnits()).rejects.toBeInstanceOf(
+      transport.AccessTokenError,
+    );
+    expect(replacement).not.toHaveBeenCalled();
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
+  it("keeps the session open for other forbidden responses", async () => {
+    transport.registerAccessTokenGetter(vi.fn().mockResolvedValue("token"));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => forbidden("owner_required")),
+    );
+
+    await expect(transport.accountApi.getMe()).rejects.toMatchObject({
+      status: 403,
+      code: "owner_required",
+    });
+    expect(transport.getSessionBlock()).toBeUndefined();
+  });
 
   it("replays a conditional read once with the renewed token and original ETag", async () => {
     const getter = vi.fn().mockResolvedValueOnce("old").mockResolvedValueOnce("new");
@@ -144,7 +232,7 @@ describe("API authentication", () => {
       await expect(transport.catalogsApi.getUnits()).rejects.toBeInstanceOf(
         transport.AccessTokenError,
       );
-      expect(transport.getSignInRequired()).toBe(true);
+      expect(transport.getSessionBlock()).toBe("sign-in");
       expect(fetch).toHaveBeenCalledTimes(1);
     },
   );
@@ -154,10 +242,10 @@ describe("API authentication", () => {
     const fetch = vi.fn(async () => unauthorized());
     vi.stubGlobal("fetch", fetch);
     const listener = vi.fn();
-    const unsubscribe = transport.subscribeToSignInRequired(listener);
+    const unsubscribe = transport.subscribeToSessionBlock(listener);
 
     await expect(transport.catalogsApi.getUnits()).rejects.toMatchObject({ status: 401 });
-    expect(transport.getSignInRequired()).toBe(true);
+    expect(transport.getSessionBlock()).toBe("sign-in");
     await expect(transport.catalogsApi.getMealTypes()).rejects.toBeInstanceOf(
       transport.AccessTokenError,
     );

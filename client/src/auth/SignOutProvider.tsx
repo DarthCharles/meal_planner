@@ -2,10 +2,10 @@ import { createContext, type PropsWithChildren, useCallback, useEffect, useRef }
 
 import { useAuth0 } from "@auth0/auth0-react";
 
-import { getSignInRequired, requireSignIn, subscribeToSignInRequired } from "../api";
+import { getSessionBlock, requireSignIn, subscribeToSessionBlock } from "../api";
 import { queryClient } from "../queryClient";
 
-export const SignOutContext = createContext<(() => void) | null>(null);
+export const SignOutContext = createContext<(() => Promise<void>) | null>(null);
 
 export function SignOutProvider({ children }: PropsWithChildren) {
   const { logout } = useAuth0();
@@ -19,8 +19,8 @@ export function SignOutProvider({ children }: PropsWithChildren) {
   }, []);
 
   useEffect(() => {
-    const unsubscribe = subscribeToSignInRequired(() => void clearSessionData());
-    if (getSignInRequired()) void clearSessionData();
+    const unsubscribe = subscribeToSessionBlock(() => void clearSessionData());
+    if (getSessionBlock()) void clearSessionData();
     return unsubscribe;
   }, [clearSessionData]);
 
@@ -29,15 +29,20 @@ export function SignOutProvider({ children }: PropsWithChildren) {
       if (signingOut.current) return;
       signingOut.current = true;
 
-      // Closing the route gate unmounts editors and discards their in-memory drafts.
-      requireSignIn();
-      if (initiatedHere) channel.current?.postMessage("sign-out");
-      await clearSessionData();
+      try {
+        // The account gate is already closed and can show pending sign-out until Auth0 leaves.
+        if (!getSessionBlock()) requireSignIn();
+        if (initiatedHere) channel.current?.postMessage("sign-out");
+        await clearSessionData();
 
-      if (initiatedHere) {
-        await logout({ logoutParams: { returnTo: window.location.origin } });
-      } else {
-        await logout({ openUrl: false });
+        if (initiatedHere) {
+          await logout({ logoutParams: { returnTo: window.location.origin } });
+        } else {
+          await logout({ openUrl: false });
+        }
+      } catch (error) {
+        signingOut.current = false;
+        throw error;
       }
     },
     [clearSessionData, logout],
@@ -48,7 +53,7 @@ export function SignOutProvider({ children }: PropsWithChildren) {
     const sessionChannel = new BroadcastChannel("comal.auth");
     channel.current = sessionChannel;
     sessionChannel.onmessage = (event: MessageEvent<unknown>) => {
-      if (event.data === "sign-out") void signOut(false);
+      if (event.data === "sign-out") void signOut(false).catch(() => undefined);
     };
     return () => {
       channel.current = null;
@@ -56,7 +61,5 @@ export function SignOutProvider({ children }: PropsWithChildren) {
     };
   }, [signOut]);
 
-  return (
-    <SignOutContext.Provider value={() => void signOut(true)}>{children}</SignOutContext.Provider>
-  );
+  return <SignOutContext.Provider value={() => signOut(true)}>{children}</SignOutContext.Provider>;
 }

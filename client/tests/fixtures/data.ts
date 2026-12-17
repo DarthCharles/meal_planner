@@ -9,6 +9,7 @@ import type {
   UnitCatalog,
 } from "@api/types";
 
+import authenticationContract from "../../../docs/fixtures/authentication.json" with { type: "json" };
 import ingredientContract from "../../../docs/fixtures/ingredients.json" with { type: "json" };
 import mealContract from "../../../docs/fixtures/meals.json" with { type: "json" };
 import menuContract from "../../../docs/fixtures/menus.json" with { type: "json" };
@@ -19,6 +20,7 @@ import slotContract from "../../../docs/fixtures/slots.json" with { type: "json"
 
 // The shared API fixtures are the data the mocked API starts from.
 export const contracts = {
+  authentication: authenticationContract,
   ingredients: ingredientContract,
   meals: mealContract,
   menus: menuContract,

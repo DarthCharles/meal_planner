@@ -9,12 +9,13 @@ export {
   NetworkError,
 } from "./errors";
 export {
-  getSignInRequired,
+  getSessionBlock,
   registerAccessTokenGetter,
   requireSignIn,
-  subscribeToSignInRequired,
+  subscribeToSessionBlock,
 } from "./session";
 
+export { accountApi } from "./account";
 export { catalogsApi } from "./catalogs";
 export { ingredientsApi } from "./ingredients";
 export { mealsApi } from "./meals";

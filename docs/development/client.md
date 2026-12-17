@@ -58,7 +58,7 @@ URLs at any other host. CI sets `/api` for its build step.
 | --- | --- |
 | `src/main.tsx` | Providers and service worker registration |
 | `src/App.tsx` | Shell and routes |
-| `src/auth/` | Auth0 configuration, sign-in gate and screens, API bridge, and tab sign-out |
+| `src/auth/` | Auth0 configuration, account query, sign-in and no-access screens, API bridge, and tab sign-out |
 | `src/api/` | Every HTTP request to the API: one module per domain (`meals.ts`, `menus.ts`, `shoppingList.ts`, and so on), the authenticated transport in `client.ts` and `session.ts`, and the errors it throws in `errors.ts`; import from `src/api` |
 | `src/api/types/` | Response types generated from the API's serializers, imported as `@api/types`; see [Generated client types](backend.md#generated-client-types) |
 | `src/types.ts` | Request payloads, form values, and the warning and checklist event shapes the generator does not cover |
@@ -99,12 +99,12 @@ the editor's missing-record message without requesting it.
 
 Sign-in requires HTTPS or a local loopback address. On insecure origins the
 client shows an explanation before starting Auth0. The provider initializes
-before the router mounts. The root route gate requires sign-in before mounting
-the app shell or any data screen. After
-sign-in, the callback replaces its URL with the original same-origin path,
-query string, and fragment carried in Auth0 `appState`.
+before the router mounts. After sign-in, the callback replaces its URL with
+the original same-origin path, query string, and fragment carried in Auth0
+`appState`. The root route gate checks [`GET /me`](../reference/api.md#get-me)
+through the account query before mounting the app shell or any data screen.
 
-Once the authenticated route gate opens, the client sets a browser-local
+After the account check succeeds, the client sets a browser-local
 `comal.hasSignedIn` flag. The flag contains no account data, survives sign-out,
 and selects the returning sign-in screen. If browser storage is unavailable,
 the sign-in screen uses Welcome.
@@ -115,16 +115,22 @@ checklist reads with `If-None-Match`. Concurrent `401` responses share one
 forced renewal. GET requests replay once with the renewed token. A failed write
 returns its `401` so the user can resubmit it. If Auth0 requires interaction or
 the replay returns a second `401`, the route gate shows sign-in at the current
-URL. The API transport owns the sign-in-required state.
+URL. The API transport owns the session state. When any API request returns
+`403 account_required`, the transport blocks further requests and closes the
+gate. The no-access screen uses the email from the Auth0 profile when available
+and offers the same sign-out action as the app shell.
 
 An initialization error shows a sign-in retry. A `503 authentication_unavailable`
-shows a retry through the existing screen or form error handling. Authentication
-errors do not use the example-data fallback.
+shows a retry through the account gate or the current screen or form. Other
+account-query failures also offer a retry. Authentication errors do not use
+the example-data fallback.
 
-Forced sign-in and sign-out both close the route gate, discard drafts, cancel
-queries, and clear the React Query cache. On sign-out, the initiating tab ends
-the Auth0 session and sends a `BroadcastChannel` message. Other open tabs
-receive the message, clear their app data, and log out locally without redirecting.
+Forced sign-in, sign-out, and loss of account access unmount data screens and
+discard in-memory drafts. `SignOutProvider` cancels queries and clears the React
+Query cache once per session closure. A closed gate unmounts the account query
+along with the data screens. On sign-out, the initiating tab ends the Auth0
+session and sends a `BroadcastChannel` message. Other open tabs receive the
+message, clear their app data, and log out locally without redirecting.
 
 For each client origin, register that origin plus `/callback` as an Allowed
 Callback URL in Auth0. Register the origin itself as an Allowed Logout URL
@@ -159,9 +165,10 @@ With unsaved changes, leaving the editor or the page asks for confirmation.
 
 ### Server data and forms
 
-React Query holds all server data in memory. Each feature's `queries.ts`
-defines its queries and mutations, and screens call them for the data they
-show; display components receive data through props. After a save, mutations
+React Query holds all server data in memory. The account gate uses
+`src/auth/queries.ts`. Features define queries and mutations in their own
+`queries.ts` files, and screens call them for the data they show. Display
+components receive data through props. After a save, mutations
 update every cached copy of the changed data, such as a recipe inside cached
 menus, and invalidate the shopping lists the change affects.
 
@@ -300,7 +307,7 @@ helpers:
 
 The shopping list, recipe editor, ingredient editor, and household settings
 have flow tests in their own spec files, and `tests/dialog.spec.ts` covers the
-dialog system. `tests/auth.spec.ts` covers sign-in, token renewal, and sign-out,
-and `tests/libraries.spec.ts` covers My Meals and My Ingredients.
+dialog system. `tests/auth.spec.ts` covers sign-in, the account gate, token renewal,
+and sign-out, and `tests/libraries.spec.ts` covers My Meals and My Ingredients.
 `tests/smoke.spec.ts` has one test each for Home, the slot picker, Saved
 Menus, Spanish with API errors, and an editor URL with an invalid ID.

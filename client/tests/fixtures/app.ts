@@ -592,6 +592,7 @@ function respond(
   const ok = (value: unknown, status = 200): Reply => ({ status, body: { data: value } });
   let match: RegExpMatchArray | null;
 
+  if (method === "GET" && path === "/me") return data.contracts.authentication.me.response;
   if (method === "GET" && path === "/units") return ok(data.units);
   if (method === "GET" && path === "/meal_types") return ok(data.mealTypes);
   if (method === "GET" && path === "/shopping_categories") return ok(data.shoppingCategories);

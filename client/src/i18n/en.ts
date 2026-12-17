@@ -38,6 +38,8 @@ export const en = {
     discard: "Discard your unsaved changes?",
   },
   errors: {
+    account_required:
+      "Comal is invitation-only. Ask a household owner to add you, then sign in again.",
     unauthenticated: "Your session couldn’t be verified. Try again.",
     authentication_unavailable: "We couldn’t verify your session right now. Try again in a moment.",
     validation_failed: "Some fields need attention.",
@@ -115,6 +117,11 @@ export const en = {
     description: "Plan a delicious week, one meal at a time.",
   },
   auth: {
+    checking_account: "Checking your account…",
+    no_account_title: "No seat at this table yet",
+    place_card_you: "You",
+    place_card_status: "Not seated yet",
+    signed_in_as: "Signed in as %{identity}",
     returning_line: "Your menu and your list are waiting.",
     menu_deck: {
       day_1: {
@@ -156,6 +163,8 @@ export const en = {
       "Sign-in requires HTTPS or localhost. On another device, open Comal’s HTTPS address.",
     retry: "Try again",
     sign_out: "Sign out",
+    signing_out: "Signing out…",
+    sign_out_failed: "We couldn't sign you out. Try again.",
   },
   app_header: {
     home: "Comal home",

@@ -134,7 +134,11 @@ export function AppHeaderMenu() {
         <Plus aria-hidden="true" />
         {t("app_header.add_meal_action")}
       </Button>
-      <Button variant="ghost" className="min-h-11 w-full justify-start" onClick={() => signOut?.()}>
+      <Button
+        variant="ghost"
+        className="min-h-11 w-full justify-start"
+        onClick={() => void signOut?.().catch(() => undefined)}
+      >
         <LogOut aria-hidden="true" />
         {t("auth.sign_out")}
       </Button>
