@@ -1,5 +1,11 @@
 Rails.application.routes.draw do
   get "me", to: "me#show"
+  delete "me", to: "me#destroy"
+  get "household", to: "households#show"
+  patch "household", to: "households#update"
+  post "household/members", to: "household_members#create"
+  post "household/members/:id/set_password_link", to: "household_members#set_password_link"
+  delete "household/members/:id", to: "household_members#destroy"
   resources :meals, only: %i[index show create destroy]
   put "meals/:id", to: "meals#update"
   get "home", to: "home#show"

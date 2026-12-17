@@ -1,16 +1,20 @@
-# Rails verifies access tokens issued for the Comal API.
+# Rails verifies access tokens and manages logins for the Comal API.
 settings = Rails.application.config.x.auth0
 credentials = Rails.application.credentials
-%i[issuer audience spa_client_id postman_client_id claims_namespace].each do |key|
+%i[issuer audience spa_client_id postman_client_id claims_namespace
+   management_client_id management_client_secret database_connection].each do |key|
   settings[key] = ENV["AUTH0_#{key.upcase}"].presence || credentials.dig(:auth0, key).presence
 end
 settings.claims_namespace ||= "https://comal.app/claims"
+settings.database_connection ||= "Username-Password-Authentication"
 
 if settings.issuer && !settings.issuer.end_with?("/")
   raise "AUTH0_ISSUER must end with a trailing slash"
 end
 
-missing = %i[issuer audience spa_client_id].select { |key| settings[key].blank? }
+required = %i[issuer audience spa_client_id]
+required += %i[management_client_id management_client_secret] if Rails.env.production?
+missing = required.select { |key| settings[key].blank? }
 if missing.any?
   message = "Missing Auth0 configuration: #{missing.map { |key| "AUTH0_#{key.upcase}" }.join(', ')}"
   raise message if Rails.env.production?

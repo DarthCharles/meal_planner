@@ -13,6 +13,7 @@ explains how they are generated and checked.
 - [Authentication](#authentication)
 - [Error codes](#error-codes)
 - [Signed-in user](#signed-in-user)
+- [Household](#household)
 - [Reference data](#reference-data)
 - [Meals](#meals)
 - [Ingredients](#ingredients)
@@ -136,7 +137,9 @@ responses, such as `409 stale_slot` for a mismatched expected meal.
 | --- | --- | --- |
 | `unauthenticated` | `401` | Missing or invalid bearer access token |
 | `account_required` | `403` | The token is valid, but its user, membership, or household is missing or soft-deleted |
+| `owner_required` | `403` | A member called an owner-only [household](#household) route |
 | `authentication_unavailable` | `503` | The signing key is uncached and Auth0's key service is unavailable |
+| `account_service_unavailable` | `503` | The account operation could not complete its Auth0 Management API call |
 | `validation_failed` | `422` | Any request with an invalid field; see [Field errors](#field-errors) |
 | `database_busy` | `503` | Any request while the database stays locked past its busy timeout; try again |
 | `meal_not_found` | `404` | [Meals](#meals) |
@@ -156,6 +159,10 @@ responses, such as `409 stale_slot` for a mismatched expected meal.
 | `duplicate_daily_meal` | `422` | Scheduled meal changes |
 | `shopping_list_not_found` | `404` | [Shared shopping checklist](#shared-shopping-checklist) |
 | `shopping_list_item_not_found` | `404` | Shared shopping checklist |
+| `member_not_found` | `404` | The membership is absent from the caller's household or the membership or user is soft-deleted |
+| `email_taken` | `409` | Adding a member whose email belongs to an existing Comal user or Auth0 login |
+| `cannot_remove_self` | `409` | The owner used the member removal route on their own membership |
+| `member_joined` | `409` | A password link was requested after the member's first authenticated request |
 
 ## Signed-in user
 
@@ -189,7 +196,183 @@ user's `role` (`owner` or `member`). The user's `name` and `email` can be
 | `401` | `unauthenticated` | The bearer access token is missing or invalid. |
 | `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
 | `503` | `authentication_unavailable` | The key needed to verify the token could not be fetched and is uncached. |
-| `503` | `database_busy` | The database lock timed out while saving the profile. |
+| `503` | `database_busy` | The database lock timed out while saving the profile or recording the first sign-in. |
+
+### `DELETE /me`
+
+Deletes the caller's membership, Comal user, and Auth0 login. If the owner
+leaves, ownership passes to the active member who joined earliest. If the
+caller is the last active member, the API removes each invited member, blocks
+the caller's Auth0 login, and soft-deletes the household and the caller's
+account. See [Deleting records](database.md#deleting-records) for retention.
+
+Takes no request fields. The response is `204 No Content` with an empty body.
+
+| Status | Code | When |
+| --- | --- | --- |
+| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
+| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
+| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
+| `503` | `database_busy` | The database lock timed out. |
+| `503` | `account_service_unavailable` | The Management API call failed or timed out. The failed step leaves its Comal rows as they were. Completed removals stay completed, and retrying resumes the deletion. |
+
+## Household
+
+### `GET /household`
+
+Returns the caller's household and its members. Takes no request fields.
+The member `id` identifies the membership. The owner appears first, followed
+by active members in ascending `joined_at` order, then invited members in
+creation order. A member is `invited` while `joined_at` is `null`. The first
+authenticated request records the join timestamp and the member becomes
+`active`. Names and emails can be `null` when the access token omits them.
+
+```json
+{
+  "data": {
+    "id": "0193a1f2-0000-7000-8000-000000000901",
+    "name": "Test household",
+    "members": [
+      {
+        "id": "0193a1f2-0000-7000-8000-000000000904",
+        "role": "owner",
+        "name": "Test Cook",
+        "email": "cook@example.test",
+        "status": "active",
+        "joined_at": "2026-12-04T12:00:00Z"
+      },
+      {
+        "id": "0193a1f2-0000-7000-8000-000000000906",
+        "role": "member",
+        "name": "Guest Cook",
+        "email": "guest@example.test",
+        "status": "invited",
+        "joined_at": null
+      }
+    ]
+  }
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
+| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
+| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
+| `503` | `database_busy` | The database lock timed out. |
+
+### `PATCH /household`
+
+Updates the household name. Requires the owner.
+
+| Body field | Rules |
+| --- | --- |
+| `name` | Required nonblank string. Surrounding whitespace is removed. |
+
+Returns `200 OK` with the [`GET /household` response](#get-household),
+including the new name. See the [rename response example](../fixtures/household.json).
+
+| Status | Code | When |
+| --- | --- | --- |
+| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
+| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
+| `403` | `owner_required` | The caller is a member. |
+| `422` | `validation_failed` | The name is missing, blank, or the wrong type. |
+| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
+| `503` | `database_busy` | The database lock timed out. |
+
+### `POST /household/members`
+
+Creates an invited member and issues a single-use password link valid for 24
+hours. Requires the owner. Share the link only with the invited member.
+
+| Body field | Rules |
+| --- | --- |
+| `email` | Required email address with a dotted domain and up to 254 characters. It is trimmed and lowercased. |
+| `name` | Required nonblank string of up to 300 characters after trimming. |
+
+Returns `201 Created`.
+
+```json
+{
+  "data": {
+    "member": {
+      "id": "0193a1f2-0000-7000-8000-000000000906",
+      "name": "Guest Cook",
+      "email": "guest@example.test",
+      "role": "member",
+      "status": "invited",
+      "joined_at": null
+    },
+    "set_password_url": "https://tenant.example.test/lo/reset?ticket=example",
+    "expires_at": "2026-12-05T12:00:00Z"
+  }
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
+| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
+| `403` | `owner_required` | The caller is a member. |
+| `409` | `email_taken` | A Comal user, including a soft-deleted user, or an Auth0 login already uses the email. |
+| `422` | `validation_failed` | The email or name is missing or malformed. |
+| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
+| `503` | `database_busy` | The database lock timed out. |
+| `503` | `account_service_unavailable` | The Management API is unavailable, rate-limited, or timed out. Comal creates no member. |
+
+### `POST /household/members/:id/set_password_link`
+
+Issues a new single-use password link valid for 24 hours for an invited
+member. Requires the owner. Use the new link in place of earlier links.
+
+| Path field | Rules |
+| --- | --- |
+| `id` | Membership ID in the caller's household. |
+
+Takes no request body. Returns `200 OK`.
+
+```json
+{
+  "data": {
+    "set_password_url": "https://tenant.example.test/lo/reset?ticket=example",
+    "expires_at": "2026-12-05T12:00:00Z"
+  }
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
+| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
+| `403` | `owner_required` | The caller is a member. |
+| `404` | `member_not_found` | The ID is outside the household or the user or membership is absent or soft-deleted. |
+| `409` | `member_joined` | The member has already joined. |
+| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
+| `503` | `database_busy` | The database lock timed out. |
+| `503` | `account_service_unavailable` | The Management API is unavailable, rate-limited, or timed out. |
+
+### `DELETE /household/members/:id`
+
+Deletes another member's Auth0 login, membership, and Comal user. Requires
+the owner. The target can be invited or active.
+
+| Path field | Rules |
+| --- | --- |
+| `id` | Membership ID of another member in the caller's household. |
+
+Takes no request body. The response is `204 No Content` with an empty body.
+
+| Status | Code | When |
+| --- | --- | --- |
+| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
+| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
+| `403` | `owner_required` | The caller is a member. |
+| `404` | `member_not_found` | The ID is outside the household or the user or membership is absent or soft-deleted. |
+| `409` | `cannot_remove_self` | The owner targeted their own membership. Use [`DELETE /me`](#delete-me) to leave. |
+| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
+| `503` | `database_busy` | The database lock timed out. Retrying can complete removal when the Auth0 login is already gone. |
+| `503` | `account_service_unavailable` | The Management API is unavailable, rate-limited, or timed out. Comal keeps the membership and user so removal can be retried. |
 
 ## Reference data
 

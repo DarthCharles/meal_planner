@@ -118,6 +118,9 @@ auth0:
   audience: https://api.example.com
   spa_client_id: your-spa-client-id
   postman_client_id: your-postman-client-id # optional
+  management_client_id: your-management-client-id
+  management_client_secret: your-management-client-secret
+  database_connection: Username-Password-Authentication # optional
 ```
 
 Without the key, set the variables below in the environment instead. Without
@@ -130,9 +133,13 @@ either, every request answers `401` and the client returns to sign-in.
 | `AUTH0_SPA_CLIENT_ID` | SPA client ID, matching `VITE_AUTH0_CLIENT_ID`. |
 | `AUTH0_CLAIMS_NAMESPACE` | Action's claim prefix. Defaults to `https://comal.app/claims`. |
 | `AUTH0_POSTMAN_CLIENT_ID` | Optional [Postman application](postman.md) client ID, accepted in Rails development. |
+| `AUTH0_MANAGEMENT_CLIENT_ID` | Management application client ID. |
+| `AUTH0_MANAGEMENT_CLIENT_SECRET` | Management application client secret. |
+| `AUTH0_DATABASE_CONNECTION` | Optional database connection for member invitations. |
 
-Production requires the issuer, audience, SPA client ID, and `CLIENT_ORIGIN`
-at boot.
+Production requires the issuer, audience, SPA client ID, both Management
+application credentials, and `CLIENT_ORIGIN` at boot. See the
+[Auth0 Management API configuration](backend.md#auth0-management-api).
 Development needs network access to Auth0 to sign in and fetch signing keys.
 Development and test allow direct browser requests from `http://localhost`
 and `http://127.0.0.1` on any port. Set `DEV_CLIENT_ORIGIN` to allow an
@@ -297,9 +304,8 @@ GitHub Actions runs two independent workflows on every push and pull request:
 
 ## Deploy
 
-To plan each week automatically, run
-[`menu:generate`](backend.md#schedule-menu-generation) from the host's
-scheduler.
+Use the host's scheduler for [weekly menu generation](backend.md#schedule-menu-generation)
+and the [daily household purge](backend.md#restore-and-purge-households).
 
 ### Databases
 

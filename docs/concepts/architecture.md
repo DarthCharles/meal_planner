@@ -18,7 +18,7 @@ flowchart LR
   API --> DB[("SQLite<br/>application data")]
   Channel --> CableDB[("SQLite<br/>Solid Cable messages")]
   API -- "broadcast after commit" --> Channel["ShoppingListChannel"]
-  Task["bin/rake menu:generate"] --> API
+  Task["Host scheduler<br/>menu:generate and households:purge"] --> API
 ```
 
 ## Components
@@ -31,8 +31,8 @@ flowchart LR
   services and queries in `app/services/`, whole-document input in
   `app/forms/`, records and value objects in `app/models/`, response shapes in
   `app/serializers/`, and `ApplicationError` in `app/errors/`.
-- **Talks to:** the application database, and `ShoppingListChannel` for
-  broadcasts.
+- **Talks to:** the application database, the Auth0 Management API for
+  household accounts, and `ShoppingListChannel` for broadcasts.
 - **More:** the [backend guide](../development/backend.md#layers) defines
   each layer's rules; the [API reference](../reference/api.md) defines every
   route.
@@ -86,12 +86,13 @@ flowchart LR
   CI fails when the committed types differ.
 - **More:** [Generated client types](../development/backend.md#generated-client-types).
 
-### Scheduled generation
+### Scheduled tasks
 
-- **Does:** creates next week's menu for each active household, for a host scheduler
-  to run.
-- **Code:** the `menu:generate` task in `lib/tasks/`.
-- **More:** [Schedule menu generation](../development/backend.md#schedule-menu-generation).
+- **Does:** creates next week's menu for each active household and purges
+  deleted households after their grace period. The host schedules both tasks.
+- **Code:** `menu:generate` and `households:purge` in `lib/tasks/`.
+- **More:** [Schedule menu generation](../development/backend.md#schedule-menu-generation)
+  and [Restore and purge households](../development/backend.md#restore-and-purge-households).
 
 ## Data flow
 

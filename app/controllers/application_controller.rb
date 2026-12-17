@@ -20,6 +20,17 @@ class ApplicationController < ActionController::API
 
     @current_membership = current_user.membership
     @current_household = current_membership.household
+    join_household! if current_membership.invited?
+  end
+
+  def join_household!
+    membership = Membership.active.where(id: current_membership.id)
+    now = Time.current
+    current_membership.joined_at = if membership.invited.update_all(joined_at: now) == 1
+      now
+    else
+      membership.pick(:joined_at) || raise(ApplicationError.forbidden(:account_required))
+    end
   end
 
   def bearer_token

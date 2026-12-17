@@ -25,6 +25,8 @@ Run from the repository root after [setting up the API](setup.md#set-up-the-api)
 | `RAILS_ENV=test bundle exec rails zeitwerk:check` | Check that every file loads under its constant name |
 | `bin/rails db:backup` | Copy the development database to `db/backups/` |
 | `bin/rake menu:generate` | Create next week's menu for each active household |
+| `bin/rails households:restore ID=household-id` | Restore a household during its 30-day grace period |
+| `bin/rails households:purge` | Permanently delete households past their grace period |
 | `TYPELIZER=1 bin/rails typelizer:types:refresh` | Regenerate the client's response types |
 | `FIXTURES=write bundle exec rails test test/integration/api_fixtures_test.rb` | Rewrite the recorded API fixtures |
 
@@ -74,6 +76,32 @@ and exits with an error if any failed. See
 the task; run it from the host's scheduler, for example every Sunday
 morning.
 
+### Restore and purge households
+
+Restore a household within 30 days of deletion. Replace `household-id` with
+the household's ID.
+
+```bash
+bin/rails households:restore ID=household-id
+```
+
+The task unblocks the remaining Auth0 login, then restores the household,
+membership, and user in one database transaction. If the database write
+fails, run the same command again. If the owner's login was deleted when
+their last eligible successor left concurrently, restore reports that the
+login is gone and leaves the household soft-deleted.
+
+```bash
+bin/rails households:purge
+```
+
+Run the purge daily from the host scheduler that runs `menu:generate`.
+The host manages both schedules. The purge deletes [expired household
+data](../reference/database.md#deleting-records), starting with that
+household's Auth0 logins. The task reports the household ID and error code
+for each failure, continues with the other households, and exits nonzero if
+any failed. A subsequent run can finish those purges.
+
 ## Source layout
 
 | Location | Contents |
@@ -88,7 +116,7 @@ morning.
 | `app/channels/` | `ShoppingListChannel` |
 | `config/initializers/` | Auth0, CORS, parameter filtering, and Typelizer |
 | `db/migrate/`, `db/schema.rb` | Migrations and the schema they produce; `db/cable_schema.rb` is the Solid Cable database |
-| `lib/tasks/`, `lib/database_backup.rb` | `menu:generate` and `db:backup`, and the `DatabaseBackup` class behind it |
+| `lib/tasks/`, `lib/database_backup.rb` | Menu generation, household retention, and database backup tasks |
 | `test/` | Tests by layer, with helpers in `test/support/` |
 
 ### Layers
@@ -127,6 +155,40 @@ one.
   creates an owner membership by default. Pass a nil Authorization header to exercise a
   request without a token, or sign a token with a different subject to
   exercise a request without an account.
+
+### Auth0 Management API
+
+`Auth0ManagementClient` uses a machine-to-machine application with
+`create:users`, `update:users`, `delete:users`, and `create:user_tickets`.
+Rails reads environment variables first and then the corresponding keys
+under `auth0` in encrypted credentials. Production requires both Management
+application credentials at boot.
+
+| Environment variable | Credentials key | Purpose |
+| --- | --- | --- |
+| `AUTH0_MANAGEMENT_CLIENT_ID` | `management_client_id` | Machine-to-machine application ID |
+| `AUTH0_MANAGEMENT_CLIENT_SECRET` | `management_client_secret` | Machine-to-machine application secret |
+| `AUTH0_DATABASE_CONNECTION` | `database_connection` | Database connection for new logins, default `Username-Password-Authentication` |
+
+Rails uses the existing `issuer` for the Management API domain and the
+existing `spa_client_id` for password tickets. Each process keeps its
+Management access token in memory behind a mutex and refreshes it shortly
+before expiry. HTTP calls use bounded timeouts. See Auth0's
+[Create a User](https://auth0.com/docs/api/management/v2/users/post-users) and
+[Create a password change ticket](https://auth0.com/docs/api/management/v2/tickets/post-password-change).
+
+#### Recover an orphaned login
+
+If adding a member keeps returning `email_taken` and no Comal user has the
+email, check the Auth0 dashboard for an orphaned login. Auth0 may have
+created the login before the create request timed out, or cleanup may have
+failed after Rails received the subject. Confirm the login belongs to the
+failed invitation, delete it in the dashboard, then have the owner retry.
+
+Cleanup logs identify the Auth0 subject and the dashboard action.
+
+- `Auth0 cleanup failed: delete login <subject> in the dashboard` follows a failed invitation.
+- `Auth0 cleanup failed: unblock login <subject> in the dashboard` follows a failed household soft delete.
 
 ### Requests and responses
 
@@ -265,7 +327,7 @@ tests, which delete what they create.
 | `test/channels/` | The Cable connection, checklist subscriptions, and messages |
 | `test/integration/` | CORS, the account gate and household scoping, an end-to-end shopping flow, and the [API fixtures](#api-fixtures) |
 | `test/support/` | Builders and the `AuthenticatedRequests` helper |
-| `test/lib/` | The `menu:generate` and `db:backup` tasks |
+| `test/lib/` | Menu generation, household retention, and database backup tasks |
 
 To create or reset the test database:
 

@@ -9,7 +9,9 @@ module AuthenticatedRequests
   NAMESPACE = "https://comal.app/claims"
   SETTINGS = ActiveSupport::OrderedOptions[
     issuer: ISSUER, audience: AUDIENCE, spa_client_id: SPA,
-    postman_client_id: POSTMAN, claims_namespace: NAMESPACE
+    postman_client_id: POSTMAN, claims_namespace: NAMESPACE,
+    management_client_id: "management-client", management_client_secret: "management-secret",
+    database_connection: "Username-Password-Authentication"
   ].freeze
   SUBJECT = "social|123"
   KEY = OpenSSL::PKey::RSA.generate(2048)
@@ -50,6 +52,8 @@ module AuthenticatedRequests
     headers = auth_headers.merge(headers).compact unless method.to_s == "options"
 
     http = Object.new
+    management_response = method(:get_management_response)
+    http.define_singleton_method(:request) { |request| management_response.call(request) }
     jwks_response = method(:get_jwks)
     assert_path = ->(path) { assert_equal "/.well-known/jwks.json", path }
     http.define_singleton_method(:get) do |path|
@@ -65,8 +69,10 @@ module AuthenticatedRequests
 
     Rails.application.config.x.stub(:auth0, -> { SETTINGS }) do
       Auth0KeyCache.stub(:instance, test_key_cache) do
-        Net::HTTP.stub(:start, start_http) do
-          super(method, path, headers: headers, **options)
+        Auth0ManagementClient.stub(:instance, test_management_client) do
+          Net::HTTP.stub(:start, start_http) do
+            super(method, path, headers: headers, **options)
+          end
         end
       end
     end
@@ -86,6 +92,14 @@ module AuthenticatedRequests
   end
 
   private
+
+  def get_management_response(request)
+    flunk "Unexpected Management API request: #{request.method} #{request.path}"
+  end
+
+  def test_management_client
+    @test_management_client ||= Auth0ManagementClient.send(:new)
+  end
 
   def test_key_cache
     @test_key_cache ||= Auth0KeyCache.send(:new).tap do |cache|

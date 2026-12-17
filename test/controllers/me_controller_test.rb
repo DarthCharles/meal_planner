@@ -3,7 +3,13 @@ require "active_record/testing/query_assertions"
 
 class MeControllerTest < ActionDispatch::IntegrationTest
   include AuthenticatedRequests
+  include ManagementRequests
+  include HouseholdAccountMembers
   include ActiveRecord::Assertions::QueryAssertions
+
+  teardown do
+    assert_empty management_requests
+  end
 
   test "returns the signed-in profile and syncs only changed claims" do
     assert_no_difference "User.count" do
@@ -50,6 +56,59 @@ class MeControllerTest < ActionDispatch::IntegrationTest
       assert_unauthenticated(challenge: header.to_s.start_with?("Bearer ") ? 'Bearer error="invalid_token"' : "Bearer")
     end
     assert_nil @jwks_requests
+  end
+
+  test "the first request records the member's join date and later requests stay read-only" do
+    guest = member("guest")
+    headers = headers_for(guest)
+    freeze_time do
+      updated_at = guest.updated_at
+      assert_queries_match(/UPDATE "memberships" SET "joined_at".*"joined_at" IS NULL/, count: 1) do
+        get "/me", headers: headers
+      end
+      assert_response :ok
+      assert_equal Time.current, guest.reload.joined_at
+      assert_equal updated_at, guest.updated_at
+    end
+
+    assert_queries_count(1) { get "/me", headers: headers }
+    assert_response :ok
+  end
+
+  test "a member can delete their account" do
+    guest = member("guest", joined_at: 1.day.ago)
+    expect_management_token
+    expect_delete_login guest.user.subject
+
+    delete "/me", headers: headers_for(guest)
+
+    assert_response :no_content
+    assert_equal "no-store", response.headers["Cache-Control"]
+    assert_not User.exists?(guest.user_id)
+    assert @authenticated_membership.reload.owner?
+  end
+
+  test "an Auth0 error returns account_service_unavailable when deleting an account" do
+    guest = member("guest", joined_at: 1.day.ago)
+    expect_management_token
+    expect_delete_login guest.user.subject, status: Net::HTTPTooManyRequests
+
+    delete "/me", headers: headers_for(guest)
+
+    assert_response :service_unavailable
+    assert_equal "account_service_unavailable", response.parsed_body.dig("error", "code")
+  end
+
+  test "a database timeout returns database_busy when deleting an account" do
+    guest = member("guest", joined_at: 1.day.ago)
+    expect_management_token
+    expect_delete_login guest.user.subject
+    failure = ->(*) { raise ActiveRecord::StatementTimeout }
+
+    Membership.stub(:transaction, failure) { delete "/me", headers: headers_for(guest) }
+
+    assert_response :service_unavailable
+    assert_equal "database_busy", response.parsed_body.dig("error", "code")
   end
 
   test "rejects invalid access token claims without creating a user" do

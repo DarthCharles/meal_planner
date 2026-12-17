@@ -4,6 +4,6 @@ class HouseholdSummarySerializer < ApplicationResource
   attribute(:id) { |membership| membership.household.id }
   typelize :string
   attribute(:name) { |membership| membership.household.name }
-  typelize role: '"owner" | "member"'
+  typelize role: CodeTypes::MEMBERSHIP_ROLE
   attributes :role
 end

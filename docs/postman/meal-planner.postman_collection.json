@@ -75,6 +75,121 @@
       }
     },
     {
+      "name": "Delete signed-in account",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/me",
+        "description": "Deletes the signed-in account. Use a development account intended for deletion."
+      }
+    },
+    {
+      "name": "Household",
+      "item": [
+        {
+          "name": "Get household",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/household",
+            "description": "Returns the current household and membership IDs."
+          }
+        },
+        {
+          "name": "Rename household",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/household",
+            "description": "Requires the household owner.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test kitchen\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Add household member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/household/members",
+            "description": "Requires the owner. Use the email address of the development invitee.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"guest@example.test\",\n  \"name\": \"Guest Cook\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Issue a new set-password link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/household/members/{{membership_id}}/set_password_link",
+            "description": "Requires the owner and an invited member. Keep the returned link private."
+          }
+        },
+        {
+          "name": "Remove household member",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/household/members/{{membership_id}}",
+            "description": "Requires the owner. Deletes another household member and their login."
+          }
+        }
+      ]
+    },
+    {
       "name": "Reference data",
       "item": [
         {
@@ -720,6 +835,10 @@
     },
     {
       "key": "item_id",
+      "value": ""
+    },
+    {
+      "key": "membership_id",
       "value": ""
     }
   ]

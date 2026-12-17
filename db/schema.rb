@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_130100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
   create_table "household_settings", id: :string, force: :cascade do |t|
     t.integer "default_people_count", default: 1, null: false
     t.datetime "created_at", null: false
@@ -104,7 +104,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_130100) do
     t.string "household_id", null: false
     t.string "user_id", null: false
     t.string "role", null: false
-    t.datetime "joined_at", null: false
+    t.datetime "joined_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "deleted_at"
@@ -193,6 +193,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_130100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "deleted_at"
+    t.index ["email"], name: "index_users_on_email", unique: true, where: "email IS NOT NULL"
     t.index ["issuer", "subject"], name: "index_users_on_issuer_and_subject", unique: true
     t.check_constraint "length(trim(issuer)) > 0", name: "users_issuer_present"
     t.check_constraint "length(trim(subject)) > 0", name: "users_subject_present"

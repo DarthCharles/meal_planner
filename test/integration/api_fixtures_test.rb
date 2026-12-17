@@ -10,6 +10,7 @@ require "minitest/mock"
 # rewrite them after an intended contract change.
 class ApiFixturesTest < ActionDispatch::IntegrationTest
   include AuthenticatedRequests
+  include ManagementRequests
   include ActionCable::TestHelper
 
   DIRECTORY = Rails.root.join("docs/fixtures")
@@ -27,7 +28,10 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   test "every route and error code has a fixture that matches the API" do
     authentication
 
-    SecureRandom.stub(:uuid_v7, -> { format(ID_FORMAT, @next_id += 1) }) { build_scenario }
+    SecureRandom.stub(:uuid_v7, -> { format(ID_FORMAT, @next_id += 1) }) do
+      build_scenario
+      household_accounts
+    end
 
     assert_empty documented_routes - @routes.to_a, "routes without a fixture"
     recorded_errors = @fixtures.values.flat_map(&:values).filter_map do |entry|
@@ -76,6 +80,41 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
     shopping_list_after_changes(menu)
     example "meals.json", "list", :get, "/meals"
     example "ingredients.json", "list", :get, "/ingredients"
+  end
+
+  def household_accounts
+    file = "household.json"
+    owner_id = @authenticated_membership.id
+    @authenticated_membership.update!(joined_at: Time.current)
+    example file, "read", :get, "/household", keep_headers: %w[Cache-Control]
+    example file, "rename", :patch, "/household", body: { name: "Test kitchen" }, keep_headers: %w[Cache-Control]
+
+    subject = "auth0|guest"
+    invitation = { email: "guest@example.test", name: "Guest Cook" }
+    expect_management_token
+    expect_management "POST", "/api/v2/users", Net::HTTPCreated, { user_id: subject }
+    expect_password_link subject
+    invited = example(file, "invite", :post, "/household/members", body: invitation,
+      keep_headers: %w[Cache-Control]).dig("data", "member", "id")
+    example file, "emailTaken", :post, "/household/members", body: invitation
+    invite_path = "/household/members/#{invited}"
+    expect_password_link subject, url: "#{TICKET_URL}-new"
+    example file, "setPasswordLink", :post, "#{invite_path}/set_password_link", keep_headers: %w[Cache-Control]
+
+    guest = auth_headers({ "sub" => subject, "#{AuthenticatedRequests::NAMESPACE}/email" => invitation[:email],
+      "#{AuthenticatedRequests::NAMESPACE}/name" => invitation[:name] })
+    example file, "ownerRequired", :patch, "/household", body: { name: "Another kitchen" }, headers: guest
+    example file, "memberJoined", :post, "#{invite_path}/set_password_link"
+    example file, "memberNotFound", :delete, "/household/members/#{MISSING_ID}"
+    example file, "cannotRemoveSelf", :delete, "/household/members/#{owner_id}"
+    expect_delete_login subject, status: Net::HTTPTooManyRequests
+    example file, "accountServiceUnavailable", :delete, invite_path, keep_headers: %w[Cache-Control]
+    expect_delete_login subject
+    example file, "remove", :delete, invite_path, keep_headers: %w[Cache-Control]
+
+    expect_block_login AuthenticatedRequests::SUBJECT, true
+    example file, "leave", :delete, "/me", keep_headers: %w[Cache-Control]
+    assert_empty management_requests
   end
 
   def reference_data

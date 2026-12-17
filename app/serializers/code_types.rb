@@ -17,6 +17,8 @@ module CodeTypes
   PACKAGE_SIZE_UNIT = union("PackageSizeUnit", Ingredient::PACKAGE_SIZE_UNITS)
   LINE_STATUS = union("ShoppingLineStatus", ShoppingListItem::STATUSES)
   MISSING_EQUIVALENCE = union("MissingEquivalence", IngredientMeasure::EQUIVALENCES)
+  MEMBERSHIP_ROLE = union("MembershipRole", Membership::ROLES)
+  MEMBERSHIP_STATUS = union("MembershipStatus", Membership::STATUSES)
 
   def self.nullable(code) = code.merge(nullable: true)
 

@@ -1,0 +1,240 @@
+{
+  "read": {
+    "request": {
+      "method": "GET",
+      "path": "/household"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000901",
+          "name": "Test household",
+          "members": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000904",
+              "role": "owner",
+              "name": "Test Cook",
+              "email": "cook@example.test",
+              "status": "active",
+              "joined_at": "2026-12-04T12:00:00Z"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "rename": {
+    "request": {
+      "method": "PATCH",
+      "path": "/household",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "name": "Test kitchen"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000901",
+          "name": "Test kitchen",
+          "members": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000904",
+              "role": "owner",
+              "name": "Test Cook",
+              "email": "cook@example.test",
+              "status": "active",
+              "joined_at": "2026-12-04T12:00:00Z"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "invite": {
+    "request": {
+      "method": "POST",
+      "path": "/household/members",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "email": "guest@example.test",
+        "name": "Guest Cook"
+      }
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "data": {
+          "set_password_url": "https://tenant.example.test/lo/reset?ticket=example",
+          "expires_at": "2026-12-05T12:00:00Z",
+          "member": {
+            "id": "0193a1f2-0000-7000-8000-000000000086",
+            "role": "member",
+            "name": "Guest Cook",
+            "email": "guest@example.test",
+            "status": "invited",
+            "joined_at": null
+          }
+        }
+      }
+    }
+  },
+  "emailTaken": {
+    "request": {
+      "method": "POST",
+      "path": "/household/members",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "email": "guest@example.test",
+        "name": "Guest Cook"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "email_taken"
+        }
+      }
+    }
+  },
+  "setPasswordLink": {
+    "request": {
+      "method": "POST",
+      "path": "/household/members/0193a1f2-0000-7000-8000-000000000086/set_password_link"
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "data": {
+          "set_password_url": "https://tenant.example.test/lo/reset?ticket=example-new",
+          "expires_at": "2026-12-05T12:00:00Z"
+        }
+      }
+    }
+  },
+  "ownerRequired": {
+    "request": {
+      "method": "PATCH",
+      "path": "/household",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer <access_token>"
+      },
+      "body": {
+        "name": "Another kitchen"
+      }
+    },
+    "response": {
+      "status": 403,
+      "body": {
+        "error": {
+          "code": "owner_required"
+        }
+      }
+    }
+  },
+  "memberJoined": {
+    "request": {
+      "method": "POST",
+      "path": "/household/members/0193a1f2-0000-7000-8000-000000000086/set_password_link"
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "member_joined"
+        }
+      }
+    }
+  },
+  "memberNotFound": {
+    "request": {
+      "method": "DELETE",
+      "path": "/household/members/0193a1f2-ffff-7fff-8fff-ffffffffffff"
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "member_not_found"
+        }
+      }
+    }
+  },
+  "cannotRemoveSelf": {
+    "request": {
+      "method": "DELETE",
+      "path": "/household/members/0193a1f2-0000-7000-8000-000000000904"
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "cannot_remove_self"
+        }
+      }
+    }
+  },
+  "accountServiceUnavailable": {
+    "request": {
+      "method": "DELETE",
+      "path": "/household/members/0193a1f2-0000-7000-8000-000000000086"
+    },
+    "response": {
+      "status": 503,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "error": {
+          "code": "account_service_unavailable"
+        }
+      }
+    }
+  },
+  "remove": {
+    "request": {
+      "method": "DELETE",
+      "path": "/household/members/0193a1f2-0000-7000-8000-000000000086"
+    },
+    "response": {
+      "status": 204,
+      "headers": {
+        "Cache-Control": "no-store"
+      }
+    }
+  },
+  "leave": {
+    "request": {
+      "method": "DELETE",
+      "path": "/me"
+    },
+    "response": {
+      "status": 204,
+      "headers": {
+        "Cache-Control": "no-store"
+      }
+    }
+  }
+}

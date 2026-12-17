@@ -2,6 +2,8 @@
 class User < ApplicationRecord
   has_one :membership
 
+  normalizes :email, with: ->(email) { email.strip.downcase }
+
   scope :active, -> { where(deleted_at: nil) }
 
   scope :with_active_account, -> {

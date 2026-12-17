@@ -7,7 +7,8 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     @other = create_household(name: "Other household", people_count: 5)
     create_authenticated_member(household: @other, subject: "social|other-owner")
     create_authenticated_member(household: @other, subject: "social|other", role: "member")
-    @other_headers = auth_headers({ "sub" => "social|other" })
+    @other_headers = auth_headers({ "sub" => "social|other",
+      "#{AuthenticatedRequests::NAMESPACE}/email" => "other@example.test" })
     @foreign_meal = create_meal("Soup", :lunch, household: @other)
     @foreign_ingredient = create_ingredient("Onion", household: @other)
     @foreign_menu = create_menu(household: @other)

@@ -55,7 +55,7 @@ erDiagram
     string id PK
     string issuer
     string subject
-    string email
+    string email UK "where non-null"
     boolean email_verified
     string name
     datetime deleted_at
@@ -65,7 +65,7 @@ erDiagram
     string user_id FK,UK
     string household_id FK
     string role
-    datetime joined_at
+    datetime joined_at "nullable while invited"
     datetime deleted_at
   }
   MEALS {
@@ -194,7 +194,7 @@ has one settings row. A menu's slots and shopping checklist inherit its househol
 | `household_id` | Required household reference |
 | `user_id` | Required user reference, unique |
 | `role` | `owner` or `member`. A partial unique index allows at most one owner per household. |
-| `joined_at` | Required timestamp |
+| `joined_at` | First authenticated request timestamp, or `NULL` while invited. Set it when creating the initial owner by hand. |
 | `deleted_at` | Soft-deletion timestamp, or `NULL` for an active membership |
 
 ## Recipes
@@ -328,11 +328,29 @@ One row per household, created with the household.
 ## Users
 
 `users` stores Auth0 identities with a UUIDv7 `id` and timestamps. The
-required, non-blank `issuer` and `subject` columns form a unique index. `email` and
-`name` are nullable. `email_verified` is required and defaults to false.
+required, non-blank `issuer` and `subject` columns form a unique index.
+`email` is trimmed and lowercased. A partial unique index covers every
+non-null email, including soft-deleted users' emails. `name` is nullable.
+`email_verified` is required and defaults to false.
 `deleted_at` is the soft-deletion timestamp, or `NULL` for an active user.
 
 ## Deleting records
+
+Removing a member permanently deletes their membership and user after
+deleting their Auth0 login. When the last active member leaves, the API
+removes invited members, blocks the remaining Auth0 login, and sets the
+same `deleted_at` on the household, remaining membership, and user. Those
+records stay outside the account gate and household menu generation.
+
+If the last eligible successor leaves while Auth0 is deleting the owner's
+login, the same three records are soft-deleted. Any invited members stay in
+the inaccessible household until purge. A household in this state cannot
+be restored because the owner's Auth0 login is gone.
+
+During the 30-day grace period the household's data stays in place. After
+the grace period, purge permanently deletes the Auth0 logins, household,
+memberships, users, menus, meals, ingredients, settings, and the menus'
+shopping lists. See [Restore and purge households](../development/backend.md#restore-and-purge-households).
 
 The database carries out these rules through its foreign keys.
 

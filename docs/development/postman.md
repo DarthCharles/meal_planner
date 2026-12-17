@@ -48,3 +48,17 @@ and send the access token as a Bearer header. Run **Get signed-in user** and
 check `data.user` for your profile. A login without a Comal account gets
 `403 account_required` on every request.
 [Postman OAuth 2.0 settings](https://learning.postman.com/latest-v-12/docs/use/send-requests/authorization/oauth-20)
+
+## Exercise household requests
+
+Open **Household** and run **Get household** with a member token. To
+rename the household, add a member, issue a new set-password link, or remove
+a member, use the owner's token. Set `membership_id` from `data.member.id`
+in **Add household member** or from `data.members[].id` in **Get household**.
+Share returned password links privately and keep them out of saved examples.
+
+Use **Delete signed-in account** with a development account intended for
+deletion. It deletes the signed-in account and can hide the household when
+the caller is its last active member.
+See the [household API](../reference/api.md#household) and
+[`DELETE /me`](../reference/api.md#delete-me) for the contract.
