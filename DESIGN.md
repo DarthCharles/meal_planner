@@ -137,6 +137,7 @@ Rules:
 - The Greda Type Rule. Apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for supporting text, instead of composing sizes by hand.
 - The Today Border Rule. Today's day card uses the action-colored border and keeps the same raised cream fill and subtle shadow as the other day cards, which use the neutral border.
 - The One Receipt Rule. The receipt's monospace, dashed rules, and torn edge belong to the shopping list. The returning sign-in ticket is the one approved exception; no other surface borrows them.
+- The Danger Area Rule. A destructive area, such as the Household screen's Your account group, keeps the layout of the groups around it and changes only color: a softened destructive border (`border-destructive/35`) and a faint destructive tint (`bg-destructive/5`), with its action in destructive text.
 Elevation:
 - Subtle: 0 1px 2px hsl(var(--base-black) / 0.08)
 - Raised: 0 8px 24px hsl(var(--base-black) / 0.12)

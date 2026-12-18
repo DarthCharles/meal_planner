@@ -41,9 +41,11 @@ to buy.
   purchase measurements must not be invented.
 - Shopping checklist marks are temporary and are not persisted across leaving
   the screen or reloading.
-- The current prototype has no authentication; data is shared locally.
-  Authentication is planned. Future account roles, ownership rules, and
-  authorization behavior remain undecided and must not be assumed.
+- People sign in with their own Auth0 email and password. A household is the
+  shared account: its recipes, ingredients, menus, settings, and shopping
+  lists are visible only to its members. Each household has one owner, who
+  adds members by email and manages them; every member can plan and cook.
+  Comal is invitation-only: there is no sign-up.
 - PWA installation and offline behavior require separate verification; do not
   infer complete offline support from the presence of a service worker.
 

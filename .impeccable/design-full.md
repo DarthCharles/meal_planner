@@ -274,6 +274,8 @@ page. Shadows are reserved for elements that float or need to read as objects.
 
 **The Today Border Rule.** Today's day card uses the action-colored border and keeps the same raised cream fill and subtle shadow as the other day cards, which use the neutral border.
 
+**The Danger Area Rule.** A destructive area, such as the Household screen's Your account group, keeps the layout of the groups around it and changes only color: a softened destructive border (`border-destructive/35`) and a faint destructive tint (`bg-destructive/5`), with its action in destructive text.
+
 ## Shapes
 
 Corners are generous and soft. Controls use Greda's medium radius (12px), and
