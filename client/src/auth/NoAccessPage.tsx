@@ -25,7 +25,7 @@ function PlaceCard({ email, name }: { email?: string; name?: string }) {
       >
         <div className="h-xl border-b border-secondary surface-secondary" />
         <div className="p-md text-center tablet:p-lg">
-          <p className="m-0 font-heading text-lg leading-tight font-normal wrap-anywhere">
+          <p className="m-0 font-heading text-[clamp(1rem,2.8svh,1.25rem)] leading-tight font-normal wrap-anywhere">
             {email
               ? email.split(/([@.])/).map((part, index) => (
                   <Fragment key={index}>

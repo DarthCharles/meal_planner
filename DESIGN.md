@@ -2,19 +2,19 @@
 name: Comal
 description: Mexican cazuelas de barro expressed through clay colors, clear typography, and generous corners.
 colors:
-  terracotta: "hsl(18 68% 31%)"
-  terracotta-hover: "hsl(18 68% 28%)"
-  warm-cream: "hsl(32 32% 94%)"
-  raised-cream: "hsl(32 38% 97%)"
-  warm-tan: "hsl(32 26% 88%)"
-  secondary-control: "hsl(32 22% 86%)"
-  garden-sage: "hsl(90 20.40816% 80.78431%)"
-  clay-interaction: "hsl(18 44% 84%)"
-  dark-brown: "hsl(26 20% 16%)"
-  secondary-text: "hsl(28 13% 27%)"
-  muted-text: "hsl(28 12% 31%)"
-  field-border: "hsl(30 14% 39%)"
-  destructive: "hsl(6.512 57.848% 35%)"
+  terracotta: "hsl(13 64% 37%)"
+  terracotta-hover: "hsl(13 64% 32%)"
+  warm-cream: "hsl(40 33% 95%)"
+  raised-cream: "hsl(42 40% 98%)"
+  warm-tan: "hsl(40 22% 89%)"
+  secondary-control: "hsl(40 18% 87%)"
+  garden-sage: "hsl(92 22% 81%)"
+  clay-interaction: "hsl(13 48% 88%)"
+  charcoal: "hsl(24 10% 13%)"
+  secondary-text: "hsl(28 7% 28%)"
+  muted-text: "hsl(30 6% 33%)"
+  field-border: "hsl(34 7% 42%)"
+  destructive: "hsl(356 55% 36%)"
 typography:
   headline:
     fontFamily: "Fraunces, serif"
@@ -83,13 +83,13 @@ components:
     backgroundColor: "{colors.terracotta-hover}"
   button-secondary:
     backgroundColor: "{colors.secondary-control}"
-    textColor: "{colors.dark-brown}"
+    textColor: "{colors.charcoal}"
     rounded: "{rounded.md}"
     height: "36px"
     padding: "8px 16px"
   button-outline:
     backgroundColor: "{colors.warm-cream}"
-    textColor: "{colors.dark-brown}"
+    textColor: "{colors.charcoal}"
     rounded: "{rounded.md}"
     height: "36px"
     padding: "8px 16px"
@@ -113,7 +113,7 @@ components:
     padding: "4px"
   day-card:
     backgroundColor: "{colors.raised-cream}"
-    textColor: "{colors.dark-brown}"
+    textColor: "{colors.charcoal}"
     rounded: "{rounded.day-card}"
     padding: "8px 12px"
   meal-row:
@@ -126,14 +126,14 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Comal
-Colors: primary: terracotta hsl(18 68% 31%); secondary: warm-tan hsl(32 26% 88%); tertiary: garden-sage hsl(90 20.40816% 80.78431%); neutral: warm-cream hsl(32 32% 94%) (+9 more in the sidecar)
+Colors: primary: terracotta hsl(13 64% 37%); secondary: warm-tan hsl(40 22% 89%); tertiary: garden-sage hsl(92 22% 81%); neutral: warm-cream hsl(40 33% 95%) (+9 more in the sidecar)
 Fonts: Fraunces (headline, day-title, place-card name at regular 400); DM Sans (body, label, caption, eyebrow); ui-monospace (receipt)
 Spacing: 3xs 0.125rem, 2xs 0.25rem, xs 0.5rem, sm 0.75rem, md 1rem, lg 1.5rem, xl 2rem, 2xl 3rem, 3xl 4rem
 Radius: sm 0.375rem, md 0.75rem, lg 1.5rem, field 10px, day-card 20px, dialog 24px, hero 30px, full 9999px
 North Star: "The Everyday Kitchen"
 Rules:
 - The Semantic Role Rule. Background, text, and border roles are independent: Greda's primary background is Terracotta, while primary text and borders are neutral.
-- The Labeled Category Rule. Breakfast uses sage and lunch tan, both with secondary brown text; dinner reverses to a dark brown fill with cream text (`bg-foreground text-background`).
+- The Labeled Category Rule. Breakfast uses sage and lunch tan, both with secondary charcoal text; dinner reverses to a charcoal fill with cream text (`bg-foreground text-background`).
 - The Greda Type Rule. Apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for supporting text, instead of composing sizes by hand.
 - The Today Border Rule. Today's day card uses the action-colored border and keeps the same raised cream fill and subtle shadow as the other day cards, which use the neutral border.
 - The One Receipt Rule. The receipt's monospace, dashed rules, and torn edge belong to the shopping list. The returning sign-in ticket is the one approved exception; no other surface borrows them.

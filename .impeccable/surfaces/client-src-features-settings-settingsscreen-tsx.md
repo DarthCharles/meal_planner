@@ -20,7 +20,7 @@ tabbed admin console and a member table.
 OWN-WORLD: Comal as it is. Cream ground; raised-cream groups with a full
 neutral border, 20px corners and the subtle shadow, rows divided by hairlines.
 Names in Fraunces 400; DM Sans for everything else through Greda's type
-utilities. Badges: Owner dark brown on cream, Member sage, Invited tan.
+utilities. Badges: Owner charcoal on cream, Member sage, Invited tan.
 Terracotta only for actions (Edit, Add a member, Share), destructive red only
 for Remove and the danger area: Your account keeps its layout and changes only
 color: a destructive border and faint destructive tint (user's call, 2026-12-17). No new colors, fonts, or textures.

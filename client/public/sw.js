@@ -1,4 +1,4 @@
-const CACHE_NAME = "comal-shell-v5";
+const CACHE_NAME = "comal-shell-v6";
 const OFFLINE_PAGE = "/offline.html";
 const APP_SHELL = [
   OFFLINE_PAGE,

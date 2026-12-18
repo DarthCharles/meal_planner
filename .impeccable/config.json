@@ -80,7 +80,7 @@
           "client/public/offline.html"
         ],
         "createdAt": "2026-12-14T15:30:34.069Z",
-        "reason": "The approved offline-cold-comal.html sketch and offline-brief.md specify this exact Comal cream background (hsl(32 32% 94%))."
+        "reason": "The approved offline-cold-comal.html sketch and offline-brief.md specify the Comal cream background, hsl(40 33% 95%) since Greda 4.1.1."
       }
     ]
   }

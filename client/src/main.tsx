@@ -1,5 +1,7 @@
 import React from "react";
 
+import "@fontsource-variable/dm-sans/wght.css";
+import "@fontsource-variable/fraunces/opsz.css";
 import "./styles.css";
 
 import { type AppState, Auth0Provider } from "@auth0/auth0-react";

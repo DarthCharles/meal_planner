@@ -2,19 +2,19 @@
 name: Comal
 description: Mexican cazuelas de barro expressed through clay colors, clear typography, and generous corners.
 colors:
-  terracotta: "hsl(18 68% 31%)"
-  terracotta-hover: "hsl(18 68% 28%)"
-  warm-cream: "hsl(32 32% 94%)"
-  raised-cream: "hsl(32 38% 97%)"
-  warm-tan: "hsl(32 26% 88%)"
-  secondary-control: "hsl(32 22% 86%)"
-  garden-sage: "hsl(90 20.40816% 80.78431%)"
-  clay-interaction: "hsl(18 44% 84%)"
-  dark-brown: "hsl(26 20% 16%)"
-  secondary-text: "hsl(28 13% 27%)"
-  muted-text: "hsl(28 12% 31%)"
-  field-border: "hsl(30 14% 39%)"
-  destructive: "hsl(6.512 57.848% 35%)"
+  terracotta: "hsl(13 64% 37%)"
+  terracotta-hover: "hsl(13 64% 32%)"
+  warm-cream: "hsl(40 33% 95%)"
+  raised-cream: "hsl(42 40% 98%)"
+  warm-tan: "hsl(40 22% 89%)"
+  secondary-control: "hsl(40 18% 87%)"
+  garden-sage: "hsl(92 22% 81%)"
+  clay-interaction: "hsl(13 48% 88%)"
+  charcoal: "hsl(24 10% 13%)"
+  secondary-text: "hsl(28 7% 28%)"
+  muted-text: "hsl(30 6% 33%)"
+  field-border: "hsl(34 7% 42%)"
+  destructive: "hsl(356 55% 36%)"
 typography:
   headline:
     fontFamily: "Fraunces, serif"
@@ -79,13 +79,13 @@ components:
     backgroundColor: "{colors.terracotta-hover}"
   button-secondary:
     backgroundColor: "{colors.secondary-control}"
-    textColor: "{colors.dark-brown}"
+    textColor: "{colors.charcoal}"
     rounded: "{rounded.md}"
     height: "36px"
     padding: "8px 16px"
   button-outline:
     backgroundColor: "{colors.warm-cream}"
-    textColor: "{colors.dark-brown}"
+    textColor: "{colors.charcoal}"
     rounded: "{rounded.md}"
     height: "36px"
     padding: "8px 16px"
@@ -109,7 +109,7 @@ components:
     padding: "4px"
   day-card:
     backgroundColor: "{colors.raised-cream}"
-    textColor: "{colors.dark-brown}"
+    textColor: "{colors.charcoal}"
     rounded: "{rounded.day-card}"
     padding: "8px 12px"
   meal-row:
@@ -154,7 +154,7 @@ Greda's semantic utilities, never these values directly.
 
 ## Colors
 
-Warm clay, cream, brown, and sage, applied through Greda's semantic roles.
+Warm clay, cream, charcoal, and sage, applied through Greda's semantic roles.
 
 ### Primary
 
@@ -177,7 +177,7 @@ Warm clay, cream, brown, and sage, applied through Greda's semantic roles.
 - **Warm Cream**: page background, and text on dinner badges and primary actions.
 - **Raised Cream**: heroes, cards, rows, popovers, dialogs, search inputs, the
   editing bar, and receipt paper.
-- **Dark Brown**: main text and dinner badge fills. Secondary and muted brown
+- **Charcoal**: main text and dinner badge fills. Secondary and muted charcoal
   carry supporting text.
 - **Field Border**: field outlines, card borders, and separators.
 - **Destructive**: validation errors and destructive actions.
@@ -186,14 +186,14 @@ Warm clay, cream, brown, and sage, applied through Greda's semantic roles.
 
 Greda's Comal theme also defines a dark scheme, selected with
 `data-color-scheme="dark"` on the same element as `data-theme="comal"`: warm
-charcoal surfaces, lighter copper actions, and deep olive tertiary surfaces.
-Primary hover becomes a lighter copper instead of a darker terracotta. Text and
+charcoal surfaces, lighter terracotta actions, and deep olive tertiary surfaces.
+Primary hover becomes lighter instead of darker. Text and
 border roles rebind with the scheme, so components must use scheme-aware
 utilities rather than the light values in the frontmatter.
 
 **The Semantic Role Rule.** Background, text, and border roles are independent: Greda's primary background is Terracotta, while primary text and borders are neutral. Use the action text and border roles for Terracotta emphasis.
 
-**The Labeled Category Rule.** Breakfast uses sage and lunch tan, both with secondary brown text; dinner reverses to a dark brown fill with cream text (`bg-foreground text-background`). Other meal types use the primary surface. Every badge keeps its text label. Category fills do not change on hover and do not stand in for selected-control styling.
+**The Labeled Category Rule.** Breakfast uses sage and lunch tan, both with secondary charcoal text; dinner reverses to a charcoal fill with cream text (`bg-foreground text-background`). Other meal types use the primary surface. Every badge keeps its text label. Category fills do not change on hover and do not stand in for selected-control styling.
 
 ## Typography
 
@@ -202,8 +202,8 @@ utilities rather than the light values in the frontmatter.
 **Label/Mono Font:** DM Sans for labels; the system monospace stack for the receipt.
 
 The serif gives identity to screen titles, dates, and day names; the sans keeps
-instructions, meal names, and controls direct. The app loads Fraunces 600 and 700
-and DM Sans 400, 500, 600, and 700.
+instructions, meal names, and controls direct. The app self-hosts
+both as variable fonts.
 
 ### Hierarchy
 
@@ -365,7 +365,7 @@ that shows a spinner while redirecting and is disabled offline.
   down), drawn as the weekly menu draws them: raised
   cream, 20px corners, subtle shadow, a Fraunces 23px weekday title with Today
   and the date as a muted caption, and sample breakfast, lunch, and dinner
-  dishes under the colored meal-type labels (sage, tan, dark brown) in 57px
+  dishes under the colored meal-type labels (sage, tan, charcoal) in 57px
   rows. Only today's card carries the action-colored border. Status appears
   above the action.
 - **Returning** (after a sign-in on this device) shows the shopping receipt

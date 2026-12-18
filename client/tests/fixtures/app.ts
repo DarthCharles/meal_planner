@@ -946,10 +946,6 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
       const api = createApi();
       // Dates and the default week come from this fixed local time.
       await page.clock.setFixedTime(new Date(`${data.today}T12:00:00`));
-      // Browser tests must also work without access to Google Fonts.
-      await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
-        route.abort(),
-      );
       const cable = await mockCable(page);
       await context.route(`${API}/**`, async (route) => {
         const request = route.request();

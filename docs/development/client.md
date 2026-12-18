@@ -265,8 +265,9 @@ those calendar dates with the device's local date.
 
 Components come from the Greda design system (`@darthcharles/greda`) with its
 Comal theme, styled with Tailwind CSS v4 utilities and Greda's semantic tokens.
-Comal supplies the font families and shared corner radii. The app stylesheet
-loads the font files and defines the responsive breakpoints.
+Comal supplies the font families and shared corner radii. `src/main.tsx` loads the
+self-hosted fonts from the `@fontsource-variable` packages, and `index.html`
+preloads their Latin files. The app stylesheet defines the responsive breakpoints.
 The client's breakpoints are `tablet` (641 px), `desktop` (760 px), and `wide`
 (901 px). [DESIGN.md](../../DESIGN.md) records the visual design, and
 [client/AGENTS.md](../../client/AGENTS.md) the implementation rules.
