@@ -18,6 +18,7 @@ export type DialogOptions = {
   content: (controls: {
     close: () => void;
     blockDismissal: (blocked: boolean) => void;
+    setTitle: (title: string) => void;
   }) => ReactNode;
 };
 

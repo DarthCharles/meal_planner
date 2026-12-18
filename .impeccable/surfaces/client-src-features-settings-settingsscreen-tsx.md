@@ -53,3 +53,17 @@ again for the household; `email_taken`, field errors, and `503` with retry in
 the add flow; `member_joined` refreshes the list. Long names and emails wrap
 from 320px. English and Spanish. This is an extension of the established
 world: DESIGN.md is compared, not rewritten.
+
+## Dialogs direction
+
+Chosen in a second concept round (2026-12-17) because the shipped dialogs
+carried too much text: "Action sheets", the dealt lead of
+seed:c0515b9931956fe1. Sketch: `.impeccable/mocks/decision/dialogs-sheets.html`.
+Every Household dialog is a short sheet: a Fraunces title that names the
+action, one line at most, and full-width stacked buttons (primary or
+destructive first, a ghost Cancel or Done last). Add a member asks for name
+and email, and its button reads "Add Diego · diego@example.test", so the
+address is confirmed on the button. The link sheet shows no URL: Share link,
+Copy link, and one caption (shown once; anyone with it can set the
+password). The three handoff steps travel inside the shared or copied
+message. Remove and Leave: one sentence and a destructive full-width button.

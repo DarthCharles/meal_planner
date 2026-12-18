@@ -1,7 +1,9 @@
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { Input, Label } from "@darthcharles/greda";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
+
+import type { HouseholdMember } from "@api/types";
 
 import { isApiError } from "../../api";
 import type { DialogOptions } from "../../components/dialog/useDialog";
@@ -12,159 +14,127 @@ import { DialogActions, DialogError } from "./DialogActions";
 import { PasswordLinkContent } from "./PasswordLinkContent";
 import { useInviteMember } from "./queries";
 
-export function InviteMember({ close, blockDismissal }: Parameters<DialogOptions["content"]>[0]) {
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function InviteMember({
+  close,
+  blockDismissal,
+  setTitle,
+}: Parameters<DialogOptions["content"]>[0]) {
   const { t } = useI18n();
   const id = useId();
-  const confirmation = useRef<HTMLHeadingElement>(null);
-  const [confirming, setConfirming] = useState(false);
-  const [settling, setSettling] = useState(false);
-  const settleTimer = useRef<ReturnType<typeof setTimeout>>();
-  const [link, setLink] = useState<string>();
-  const { mutateAsync: invite, error, isPending, reset } = useInviteMember(setLink);
+  const submitting = useRef(false);
+  const [link, setLink] = useState<{ url: string; member: HouseholdMember }>();
   const {
+    mutateAsync: invite,
+    error,
+    isPending,
+  } = useInviteMember((url, member) => setLink({ url, member }));
+  const {
+    control,
     register,
     handleSubmit,
-    getValues,
     setError,
-    setFocus,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<InviteMemberPayload>({ defaultValues: { name: "", email: "" } });
+  const [nameInput, emailInput] = useWatch({ control, name: ["name", "email"] });
+  const name = nameInput.trim();
+  const email = emailInput.trim();
+  const action = !emailPattern.test(email)
+    ? t("settings.add_member_action")
+    : name
+      ? t("settings.add_named_email", { name, email })
+      : t("settings.add_email", { email });
+  const pending = isPending || isSubmitting;
+  const serverFields = fieldErrorMessages(error);
+  const fieldFailure = isApiError(error, "email_taken") || serverFields.name || serverFields.email;
 
-  useEffect(() => {
-    if (confirming) confirmation.current?.focus();
-    else if (errors.name || errors.email) setFocus(errors.name ? "name" : "email");
-  }, [confirming, errors.name, errors.email, setFocus]);
-
-  useEffect(() => () => clearTimeout(settleTimer.current), []);
-
-  function moveToStep(confirmationStep: boolean) {
-    clearTimeout(settleTimer.current);
-    setSettling(true);
-    setConfirming(confirmationStep);
-    // The drawer puts successive actions under the same touch position.
-    settleTimer.current = setTimeout(() => setSettling(false), 400);
+  if (link) {
+    return (
+      <PasswordLinkContent
+        link={link.url}
+        name={link.member.name}
+        email={link.member.email}
+        close={close}
+        setTitle={setTitle}
+      />
+    );
   }
 
-  function dismissStep() {
-    if (settling) return;
-    if (confirming) moveToStep(false);
-    else close();
-  }
-
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    if (settling) {
-      event.preventDefault();
-      return;
-    }
-    void submit(event);
-  }
-
-  const submit = handleSubmit(async ({ name, email }) => {
-    if (!confirming) {
-      reset();
-      moveToStep(true);
-      return;
-    }
-    if (isPending) return;
-    blockDismissal(true);
-    try {
-      await invite({ name: name.trim(), email: email.trim() });
-    } catch (error) {
-      const fields = fieldErrorMessages(error);
-      const emailError = isApiError(error, "email_taken") ? errorMessage(error) : fields.email;
-      if (fields.name || emailError) {
-        if (fields.name) setError("name", { message: fields.name });
-        if (emailError) setError("email", { message: emailError });
-        moveToStep(false);
-        reset();
-      }
-    } finally {
-      blockDismissal(false);
-    }
-  });
-
-  if (link) return <PasswordLinkContent link={link} close={close} />;
   return (
-    <form noValidate className="grid gap-sm" onSubmit={onSubmit}>
-      {confirming ? (
-        <>
-          <h3
-            ref={confirmation}
-            tabIndex={-1}
-            className="m-0 font-heading text-lg leading-tight font-normal outline-none"
-          >
-            {t("settings.confirm_email")}
-          </h3>
-          <p className="m-0 text-body text-muted-foreground">
-            {t("settings.confirm_email_description")}
+    <form
+      noValidate
+      className="grid min-w-0 gap-sm"
+      onSubmit={handleSubmit(async (values) => {
+        if (submitting.current) return;
+        submitting.current = true;
+        blockDismissal(true);
+        try {
+          await invite({ name: values.name.trim(), email: values.email.trim() });
+        } catch (failure) {
+          const fields = fieldErrorMessages(failure);
+          const emailError = isApiError(failure, "email_taken")
+            ? errorMessage(failure)
+            : fields.email;
+          if (fields.name) setError("name", { message: fields.name }, { shouldFocus: true });
+          if (emailError) {
+            setError("email", { message: emailError }, { shouldFocus: !fields.name });
+          }
+        } finally {
+          submitting.current = false;
+          blockDismissal(false);
+        }
+      })}
+    >
+      <div className="grid gap-xs">
+        <Label htmlFor={`${id}-name`} className="text-label">
+          {t("settings.name")}
+        </Label>
+        <Input
+          id={`${id}-name`}
+          className="h-11 text-body md:text-body"
+          readOnly={pending}
+          aria-invalid={!!errors.name}
+          aria-describedby={errors.name ? `${id}-name-error` : undefined}
+          {...register("name", {
+            validate: (value) => !!value.trim() || t("field_errors.blank"),
+          })}
+        />
+        {errors.name && (
+          <p id={`${id}-name-error`} role="alert" className="m-0 text-caption text-destructive">
+            {errors.name.message}
           </p>
-          <p className="m-0 text-body font-medium wrap-anywhere">{getValues("email").trim()}</p>
-          {error && <DialogError message={errorMessage(error)} />}
-          <fieldset aria-disabled={settling || undefined} className="m-0 min-w-0 border-0 p-0">
-            <DialogActions
-              close={dismissStep}
-              cancelLabel={t("settings.back")}
-              action={error ? t("common.try_again") : t("settings.create_invitation")}
-              pending={isPending}
-            />
-          </fieldset>
-        </>
-      ) : (
-        <>
-          <div className="grid gap-xs">
-            <Label htmlFor={`${id}-name`} className="text-label">
-              {t("settings.name")}
-            </Label>
-            <Input
-              id={`${id}-name`}
-              className="h-11 text-body md:text-body"
-              aria-invalid={!!errors.name}
-              aria-describedby={errors.name ? `${id}-name-error` : undefined}
-              {...register("name", {
-                validate: (value) => !!value.trim() || t("field_errors.blank"),
-              })}
-            />
-            {errors.name && (
-              <p id={`${id}-name-error`} role="alert" className="m-0 text-caption text-destructive">
-                {errors.name.message}
-              </p>
-            )}
-          </div>
-          <div className="grid gap-xs">
-            <Label htmlFor={`${id}-email`} className="text-label">
-              {t("settings.email")}
-            </Label>
-            <Input
-              id={`${id}-email`}
-              type="email"
-              autoCapitalize="none"
-              spellCheck={false}
-              className="h-11 text-body md:text-body"
-              aria-invalid={!!errors.email}
-              aria-describedby={errors.email ? `${id}-email-error` : undefined}
-              {...register("email", {
-                validate: (value) => {
-                  const email = value.trim();
-                  if (!email) return t("field_errors.blank");
-                  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || t("settings.invalid_email");
-                },
-              })}
-            />
-            {errors.email && (
-              <p
-                id={`${id}-email-error`}
-                role="alert"
-                className="m-0 text-caption text-destructive"
-              >
-                {errors.email.message}
-              </p>
-            )}
-          </div>
-          <fieldset aria-disabled={settling || undefined} className="m-0 min-w-0 border-0 p-0">
-            <DialogActions close={dismissStep} action={t("settings.continue")} pending={false} />
-          </fieldset>
-        </>
-      )}
+        )}
+      </div>
+      <div className="grid gap-xs">
+        <Label htmlFor={`${id}-email`} className="text-label">
+          {t("settings.email")}
+        </Label>
+        <Input
+          id={`${id}-email`}
+          type="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          className="h-11 text-body md:text-body"
+          readOnly={pending}
+          aria-invalid={!!errors.email}
+          aria-describedby={errors.email ? `${id}-email-error` : undefined}
+          {...register("email", {
+            validate: (value) => {
+              const address = value.trim();
+              if (!address) return t("field_errors.blank");
+              return emailPattern.test(address) || t("settings.invalid_email");
+            },
+          })}
+        />
+        {errors.email && (
+          <p id={`${id}-email-error`} role="alert" className="m-0 text-caption text-destructive">
+            {errors.email.message}
+          </p>
+        )}
+      </div>
+      {error && !fieldFailure && <DialogError message={errorMessage(error)} />}
+      <DialogActions close={close} action={action} pending={pending} />
     </form>
   );
 }

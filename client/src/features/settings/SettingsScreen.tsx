@@ -245,11 +245,9 @@ function MemberRow({
               aria-label={t("settings.new_link_for", { name })}
               onClick={() =>
                 openDialog({
-                  title: t("settings.new_link"),
+                  title: t("settings.new_link_title", { name }),
                   fallbackFocus: addMember.current,
-                  content: (controls) => (
-                    <RenewMemberLink member={member} name={name} {...controls} />
-                  ),
+                  content: (controls) => <RenewMemberLink member={member} {...controls} />,
                 })
               }
             >
@@ -262,7 +260,7 @@ function MemberRow({
             aria-label={t("settings.remove_member_named", { name })}
             onClick={() =>
               openDialog({
-                title: t("settings.remove_member"),
+                title: t("settings.remove_title", { name }),
                 fallbackFocus: addMember.current,
                 content: (controls) => <RemoveMember member={member} name={name} {...controls} />,
               })
@@ -290,7 +288,7 @@ function AccountRow({ consequence }: { consequence: ReturnType<typeof leaveConse
         className="-mx-sm h-auto min-h-11 justify-start px-sm text-left whitespace-normal text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:ring-destructive"
         onClick={() =>
           openDialog({
-            title: t("settings.leave"),
+            title: t("settings.leave_title"),
             content: (controls) => (
               <AccountDeletion kind={consequence.kind} name={name} {...controls} />
             ),

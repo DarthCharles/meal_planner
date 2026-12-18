@@ -16,10 +16,18 @@ When a household owner adds you, they send you a link to set your password.
 
 1. Open the link.
 2. Choose a password.
-3. Choose **Back to Comal** and sign in with your email and new password.
+3. Go back to Comal and sign in.
 
 Anyone with the link can set the password, so keep it private. If it expires
 before you use it, ask the owner for a new link.
+
+### Send a password link
+
+In **Household**, choose **Add a member**, enter their name and email, then
+check the address on the **Add** button before pressing it. Use
+**Share link** or **Copy link** to send them a message with the link and
+the three sign-in steps. Closing the sheet discards the link.
+Choose **New link** on a pending invitation to send a replacement.
 
 ## Sign in
 

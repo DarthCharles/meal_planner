@@ -46,10 +46,9 @@ async function fillInvite(page: Page, name: string, email: string) {
   await dialog(page).getByLabel("Email", { exact: true }).fill(email);
 }
 
-async function openInvite(page: Page, name: string, email: string) {
-  await fillInvite(page, name, email);
-  await dialog(page).getByRole("button", { name: "Continue" }).click();
-}
+const addInvitation = (page: Page) => dialog(page).getByRole("button", { name: /^Add / });
+const invitationMessage = (url: string) =>
+  `Open this link, choose a password, then go back to Comal and sign in: ${url}`;
 
 async function cachedData(page: Page) {
   return page.evaluate(async () => {
@@ -68,11 +67,11 @@ async function cachedData(page: Page) {
   });
 }
 
-async function confirmSignOut(page: Page, api: MockApi, action = leaveLabel, count = 1) {
+async function confirmSignOut(page: Page, api: MockApi, count = 1) {
   await page.evaluate(() => {
     window.mockAuth0.holdLogout = true;
   });
-  await dialog(page).getByRole("button", { name: action, exact: true }).click();
+  await dialog(page).getByRole("button", { name: leaveLabel, exact: true }).click();
   await expect.poll(() => page.evaluate(() => !!window.mockAuth0.releaseLogout)).toBe(true);
   expect(await cachedData(page)).toEqual({ queries: [], mutations: [] });
   await page.evaluate(() => window.mockAuth0.releaseLogout?.());
@@ -104,6 +103,7 @@ test("shows the owner’s controls, reflects server order, and renames the house
 
   const edit = page.getByRole("button", { name: "Edit", exact: true });
   await edit.click();
+  await expect(dialog(page)).toHaveAccessibleName("Household name");
   await dialog(page).getByLabel("Name", { exact: true }).fill("Test kitchen");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(dialog(page)).toHaveCount(0);
@@ -132,9 +132,7 @@ test("shows members no owner controls and lets them change the default count and
   );
 
   await account(page).getByRole("button", { name: leaveLabel }).click();
-  await expect(dialog(page)).toContainText(
-    "The owner will need to add you again if you want to return.",
-  );
+  await expect(dialog(page)).toContainText("The owner will need to add you again.");
   await confirmSignOut(page, api);
 });
 
@@ -160,45 +158,14 @@ test("uses the promoted member’s new role while refreshing their account", asy
     await expect(row(page, active.name!)).toContainText("Owner");
     await expect(account(page)).toContainText("will be deleted after 30 days");
     await account(page).getByRole("button", { name: leaveLabel }).click();
-    await expect(dialog(page)).toContainText("will be deleted after 30 days");
+    await expect(dialog(page)).toContainText("before it’s deleted in 30 days");
   } finally {
     hold.release();
   }
   expect(api.calls("GET", "/me")).toHaveLength(2);
 });
 
-test(
-  "a second touch at Continue or Back keeps the current invitation step",
-  { tag: "@responsive" },
-  async ({ page, api, hasTouch }) => {
-    test.skip(!hasTouch, "Exercises touch coordinates in the household drawer");
-    await page.goto("/settings");
-    await fillInvite(page, invited.name!, invited.email!);
-
-    async function doubleTapAt(button: Locator) {
-      // Let the drawer settle, then reuse the first tap’s position after the step changes.
-      await button.tap({ trial: true });
-      const { x, y, width, height } = await box(button);
-      await page.touchscreen.tap(x + width / 2, y + height / 2);
-      await page.waitForTimeout(120);
-      await page.touchscreen.tap(x + width / 2, y + height / 2);
-    }
-
-    await doubleTapAt(dialog(page).getByRole("button", { name: "Continue" }));
-    await expect(dialog(page).getByRole("heading", { name: "Confirm the email" })).toBeVisible();
-    await expect(dialog(page).getByText(invited.email!, { exact: true })).toBeVisible();
-    await expect(dialog(page).getByRole("button", { name: "Create invitation" })).toBeEnabled();
-    expect(api.calls("POST", invitePath)).toHaveLength(0);
-
-    await doubleTapAt(dialog(page).getByRole("button", { name: "Back" }));
-    await expect(dialog(page).getByLabel("Name", { exact: true })).toHaveValue(invited.name!);
-    await expect(dialog(page).getByLabel("Email", { exact: true })).toHaveValue(invited.email!);
-    await expect(dialog(page).getByRole("button", { name: "Continue" })).toBeEnabled();
-    expect(api.calls("POST", invitePath)).toHaveLength(0);
-  },
-);
-
-test("confirms an invitation address before writing and shares the one-time link", async ({
+test("adds once on a double activation and shares the invitation message", async ({
   page,
   api,
 }) => {
@@ -212,27 +179,41 @@ test("confirms an invitation address before writing and shares the one-time link
       },
     });
   });
+  const hold = api.hold("POST", invitePath);
   await page.goto("/settings");
-  await openInvite(page, invited.name!, invited.email!);
-  await expect(dialog(page).getByRole("heading", { name: "Confirm the email" })).toBeFocused();
-  await expect(dialog(page).getByText(invited.email!, { exact: true })).toBeVisible();
+  await fillInvite(page, "", invited.email!);
+  await expect(addInvitation(page)).toHaveText(`Add ${invited.email}`);
+  await dialog(page).getByLabel("Name", { exact: true }).fill(invited.name!);
+  const add = addInvitation(page);
+  await expect(add).toHaveText(`Add ${invited.name} · ${invited.email}`);
   expect(api.calls("POST", invitePath)).toHaveLength(0);
 
-  await dialog(page).getByRole("button", { name: "Create invitation" }).click();
+  await add.click({ clickCount: 2 });
+  try {
+    await expect(dialog(page).getByRole("button", { name: "Saving…" })).toBeDisabled();
+    expect(bodies(api, "POST", invitePath)).toEqual([contracts.household.invite.request.body]);
+  } finally {
+    hold.release();
+  }
+
   const url = invitation().set_password_url;
-  await expect(dialog(page).getByText(url)).toBeVisible();
-  await expect(dialog(page)).toContainText("Anyone with this link can set the password.");
-  await expect(dialog(page).getByRole("listitem")).toHaveText([
-    "Open the link.",
-    "Choose a password.",
-    "Choose Back to Comal and sign in.",
+  await expect(dialog(page)).toHaveAccessibleName(`Send ${invited.name} the link`);
+  await expect(dialog(page).getByRole("heading")).toBeFocused();
+  await expect(dialog(page).getByText(invited.email!, { exact: true })).toBeVisible();
+  await expect(dialog(page)).toContainText(
+    "Shown once. Anyone with this link can set the password.",
+  );
+  await expect(dialog(page)).not.toContainText(url);
+  await expect(dialog(page).getByRole("textbox")).toHaveCount(0);
+  await expect(dialog(page).getByRole("button", { name: "Copy link", exact: true })).toBeVisible();
+  const share = dialog(page).getByRole("button", { name: "Share link", exact: true });
+  await share.click();
+  await expect(dialog(page).getByRole("alert")).toHaveCount(0);
+  await share.click();
+  expect(await page.evaluate(() => Reflect.get(window, "shared"))).toEqual([
+    { text: invitationMessage(url) },
+    { text: invitationMessage(url) },
   ]);
-  await expect(dialog(page).getByRole("button", { name: "Copy", exact: true })).toBeVisible();
-  const share = dialog(page).getByRole("button", { name: "Share", exact: true });
-  await share.click();
-  await expect(dialog(page).getByRole("status")).toBeEmpty();
-  await share.click();
-  expect(await page.evaluate(() => Reflect.get(window, "shared"))).toEqual([{ url }, { url }]);
   expect(JSON.stringify(await cachedData(page))).not.toContain(url);
 
   await dialog(page).getByRole("button", { name: "Done" }).click();
@@ -250,15 +231,20 @@ test("copies the initial and renewed links when Share is unavailable", async ({ 
     });
   });
   await page.goto("/settings");
-  await openInvite(page, invited.name!, invited.email!);
-  await dialog(page).getByRole("button", { name: "Create invitation" }).click();
+  await fillInvite(page, invited.name!, invited.email!);
+  await addInvitation(page).click();
 
   async function copyLink(url: string) {
-    await expect(dialog(page).getByText(url, { exact: true })).toBeVisible();
-    await expect(dialog(page).getByRole("button", { name: "Share", exact: true })).toHaveCount(0);
-    await dialog(page).getByRole("button", { name: "Copy", exact: true }).click();
-    await expect(dialog(page).getByRole("status")).toHaveText("Link copied.");
-    expect(await page.evaluate(() => Reflect.get(window, "copiedText"))).toBe(url);
+    await expect(dialog(page)).toHaveAccessibleName(`Send ${invited.name} the link`);
+    await expect(dialog(page)).not.toContainText(url);
+    await expect(dialog(page).getByRole("button", { name: "Share link", exact: true })).toHaveCount(
+      0,
+    );
+    await dialog(page).getByRole("button", { name: "Copy link", exact: true }).click();
+    await expect(dialog(page).getByRole("status")).toHaveText("Copied.");
+    expect(await page.evaluate(() => Reflect.get(window, "copiedText"))).toBe(
+      invitationMessage(url),
+    );
     expect(JSON.stringify(await cachedData(page))).not.toContain(url);
     await dialog(page).getByRole("button", { name: "Done" }).click();
     await expect(page.getByText(url, { exact: true })).toHaveCount(0);
@@ -270,10 +256,44 @@ test("copies the initial and renewed links when Share is unavailable", async ({ 
   await row(page, invited.name!)
     .getByRole("button", { name: /New link/ })
     .click();
-  await dialog(page).getByRole("button", { name: "New link", exact: true }).click();
+  await expect(dialog(page)).toHaveAccessibleName(`New link for ${invited.name}?`);
+  await expect(dialog(page)).toContainText("The old link stops working.");
+  await dialog(page).getByRole("button", { name: "Make new link", exact: true }).click();
   await copyLink(passwordLink().set_password_url);
   expect(bodies(api, "POST", path)).toEqual([{}]);
   expect(api.calls("GET", "/household").length).toBeGreaterThan(reads);
+});
+
+test("reveals the full selectable message only when clipboard access fails", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined });
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async () => {
+          throw new DOMException("Denied", "NotAllowedError");
+        },
+      },
+    });
+  });
+  await page.goto("/settings");
+  await fillInvite(page, invited.name!, invited.email!);
+  await addInvitation(page).click();
+  const url = invitation().set_password_url;
+  const message = dialog(page).getByRole("textbox", { name: "Invitation message" });
+  await expect(message).toHaveCount(0);
+  await dialog(page).getByRole("button", { name: "Copy link", exact: true }).click();
+  await expect(dialog(page).getByRole("alert")).toHaveText("Copy the message below.");
+  await expect(message).toHaveValue(invitationMessage(url));
+  await expect(message).not.toBeEditable();
+  await message.focus();
+  expect(
+    await message.evaluate(
+      (element: HTMLTextAreaElement) => element.selectionEnd - element.selectionStart,
+    ),
+  ).toBe(invitationMessage(url).length);
+  expect(JSON.stringify(await cachedData(page))).not.toContain(url);
+  await dialog(page).getByRole("button", { name: "Done" }).click();
+  await expect(message).toHaveCount(0);
 });
 
 test("explains that an invited member joined and refreshes the row", async ({ page, api }) => {
@@ -284,10 +304,11 @@ test("explains that an invited member joined and refreshes the row", async ({ pa
     .click();
   api.household.members[1].status = "active";
   api.household.members[1].joined_at = "2026-12-07T12:00:00Z";
-  await dialog(page).getByRole("button", { name: "New link", exact: true }).click();
-  await expect(dialog(page).getByRole("alert")).toHaveText(
-    "This person has already signed in and no longer needs a password link.",
-  );
+  await expect(dialog(page)).toHaveAccessibleName(`New link for ${invited.name}?`);
+  await expect(dialog(page)).toContainText("The old link stops working.");
+  await dialog(page).getByRole("button", { name: "Make new link", exact: true }).click();
+  await expect(dialog(page).getByRole("alert")).toHaveText("This person has already signed in.");
+  await expect(dialog(page).getByRole("button", { name: "Cancel" })).toHaveCount(0);
   await dialog(page).getByRole("button", { name: "Close", exact: true }).last().click();
   await expect(row(page, invited.name!)).toContainText("Member");
   await expect(row(page, invited.name!).getByRole("button", { name: /New link/ })).toHaveCount(0);
@@ -300,12 +321,10 @@ test("puts email_taken on the email field and keeps the invitation draft", async
   api,
 }) => {
   await page.goto("/settings");
-  await openInvite(page, "Another Cook", api.me.user.email!);
-  await dialog(page).getByRole("button", { name: "Create invitation" }).click();
+  await fillInvite(page, "Another Cook", api.me.user.email!);
+  await addInvitation(page).click();
   const email = dialog(page).getByLabel("Email", { exact: true });
-  await expect(email).toHaveAccessibleDescription(
-    "This email already has a login. Enter a different email address.",
-  );
+  await expect(email).toHaveAccessibleDescription("This email already has a login.");
   await expect(email).toBeFocused();
   await expect(dialog(page).getByLabel("Name", { exact: true })).toHaveValue("Another Cook");
   expect(bodies(api, "POST", invitePath)).toEqual([
@@ -317,8 +336,8 @@ test("puts the API’s 422 messages on both invitation fields", async ({ page, a
   const name = "A".repeat(301);
   const email = `${"a".repeat(250)}@example.test`;
   await page.goto("/settings");
-  await openInvite(page, name, email);
-  await dialog(page).getByRole("button", { name: "Create invitation" }).click();
+  await fillInvite(page, name, email);
+  await addInvitation(page).click();
   await expect(dialog(page).getByLabel("Name", { exact: true })).toHaveAccessibleDescription(/300/);
   await expect(dialog(page).getByLabel("Email", { exact: true })).toHaveAccessibleDescription(
     /254/,
@@ -326,20 +345,17 @@ test("puts the API’s 422 messages on both invitation fields", async ({ page, a
   expect(bodies(api, "POST", invitePath)).toEqual([{ name, email }]);
 });
 
-test("retries an unavailable invitation with the same confirmed email and name", async ({
-  page,
-  api,
-}) => {
+test("retries an unavailable invitation with the same email and name", async ({ page, api }) => {
   api.override("POST", invitePath, contracts.household.accountServiceUnavailable.response, 1);
   await page.goto("/settings");
-  await openInvite(page, invited.name!, invited.email!);
-  await dialog(page).getByRole("button", { name: "Create invitation" }).click();
+  await fillInvite(page, invited.name!, invited.email!);
+  await addInvitation(page).click();
   await expect(dialog(page).getByRole("alert")).toContainText(
     "The account service is unavailable.",
   );
-  await expect(dialog(page).getByText(invited.email!, { exact: true })).toBeVisible();
-  await dialog(page).getByRole("button", { name: "Try again" }).click();
-  await expect(dialog(page).getByRole("heading", { name: "Set-password link" })).toBeVisible();
+  await expect(dialog(page).getByLabel("Email", { exact: true })).toHaveValue(invited.email!);
+  await addInvitation(page).click();
+  await expect(dialog(page)).toHaveAccessibleName(`Send ${invited.name} the link`);
   expect(bodies(api, "POST", invitePath)).toEqual([
     contracts.household.invite.request.body,
     contracts.household.invite.request.body,
@@ -357,14 +373,19 @@ test("confirms removal by email when there is no name, allows retry, and restore
   const remove = page.getByRole("button", { name: `Remove ${active.email}`, exact: true });
   await remove.focus();
   await remove.press("Enter");
-  await expect(dialog(page)).toContainText(`Remove ${active.email} from the household?`);
+  await expect(dialog(page)).toHaveAccessibleName(`Remove ${active.email}?`);
+  await expect(dialog(page)).toContainText("This deletes their Comal login.");
   expect(bodies(api, "DELETE", path)).toEqual([]);
 
-  await dialog(page).getByRole("button", { name: "Remove", exact: true }).click();
+  await dialog(page)
+    .getByRole("button", { name: `Remove ${active.email}`, exact: true })
+    .click();
   await expect(dialog(page).getByRole("alert")).toContainText(
     "The account service is unavailable.",
   );
-  await dialog(page).getByRole("button", { name: "Try again" }).press("Enter");
+  await dialog(page)
+    .getByRole("button", { name: `Remove ${active.email}`, exact: true })
+    .press("Enter");
   await expect(dialog(page)).toHaveCount(0);
   await expect(row(page, active.email!)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add a member" })).toBeFocused();
@@ -376,10 +397,13 @@ test("refreshes the household when a removal target is already gone", async ({ p
   await page.goto("/settings");
   await page.getByRole("button", { name: `Remove ${active.name}`, exact: true }).click();
   api.household.members.pop();
-  await dialog(page).getByRole("button", { name: "Remove", exact: true }).click();
+  await dialog(page)
+    .getByRole("button", { name: `Remove ${active.name}`, exact: true })
+    .click();
   await expect(dialog(page).getByRole("alert")).toHaveText(
     "This person is no longer in the household.",
   );
+  await expect(dialog(page).getByRole("button", { name: "Cancel" })).toHaveCount(0);
   await dialog(page).getByRole("button", { name: "Close", exact: true }).last().click();
   await expect(row(page, active.name!)).toHaveCount(0);
   expect(bodies(api, "DELETE", `${invitePath}/${active.id}`)).toEqual([{}]);
@@ -397,7 +421,7 @@ test("names the earliest active successor when the owner leaves and signs out", 
   const draft = other.getByLabel("Meal name", { exact: true });
   await draft.fill("Unsaved recipe");
   await account(page).getByRole("button", { name: leaveLabel }).click();
-  await expect(dialog(page)).toContainText("Zoe Cook will become the owner");
+  await expect(dialog(page)).toContainText("Zoe Cook becomes owner.");
   expect(api.calls("DELETE", "/me")).toHaveLength(0);
   await confirmSignOut(page, api);
   expect(api.household.members.find(({ role }) => role === "owner")?.id).toBe(active.id);
@@ -420,11 +444,13 @@ test("explains only-active-member deletion, including invitees, and a safe retry
     "The operator can restore them until then. Any invited members are removed.",
   );
   await account(page).getByRole("button", { name: leaveLabel }).click();
-  await expect(dialog(page)).toContainText("Any invited members will be removed.");
-  await expect(dialog(page)).toContainText("The operator can restore them until then.");
+  await expect(dialog(page)).toHaveAccessibleName("Leave and delete your account?");
+  await expect(dialog(page)).toContainText(
+    "The operator can restore your household before it’s deleted in 30 days, and any invitees will be removed.",
+  );
   await dialog(page).getByRole("button", { name: leaveLabel }).click();
   await expect(dialog(page).getByRole("alert")).toContainText("It’s safe to try again.");
-  await confirmSignOut(page, api, "Try again", 2);
+  await confirmSignOut(page, api, 2);
   expect(api.household.members).toEqual([]);
 });
 
@@ -513,6 +539,61 @@ async function box(locator: Locator) {
   if (!bounds) throw new Error("Expected a visible layout element");
   return bounds;
 }
+
+test(
+  "wraps the Add email at 320px and ignores a second tap while adding",
+  { tag: "@responsive" },
+  async ({ page, api, hasTouch }, testInfo) => {
+    test.skip(!hasTouch || page.viewportSize()?.width !== 320, "Checks the 320px touch drawer");
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { value: async () => {} });
+    });
+    const hold = api.hold("POST", invitePath);
+    const name = "Diego";
+    const email = `${"a".repeat(100)}@example.test`;
+    await page.goto("/settings");
+    await fillInvite(page, name, email);
+    const add = addInvitation(page);
+    await expect(add).toHaveText(`Add ${name} · ${email}`);
+    const textFits = await add.evaluate((element) => {
+      const text = document.createRange();
+      text.selectNodeContents(element);
+      const lines = [...text.getClientRects()];
+      const button = element.getBoundingClientRect();
+      return (
+        lines.length > 1 &&
+        lines.every(({ left, right }) => left >= button.left && right <= button.right)
+      );
+    });
+    expect(textFits).toBe(true);
+
+    await add.tap({ trial: true });
+    const { x, y, width, height } = await box(add);
+    await page.touchscreen.tap(x + width / 2, y + height / 2);
+    try {
+      await expect(dialog(page).getByRole("button", { name: "Saving…" })).toBeDisabled();
+      await page.touchscreen.tap(x + width / 2, y + height / 2);
+      expect(bodies(api, "POST", invitePath)).toEqual([{ name, email }]);
+    } finally {
+      hold.release();
+    }
+    await expect(dialog(page)).toHaveAccessibleName("Send Diego the link");
+    const share = dialog(page).getByRole("button", { name: "Share link" });
+    const copy = dialog(page).getByRole("button", { name: "Copy link" });
+    const done = dialog(page).getByRole("button", { name: "Done" });
+    await share.tap({ trial: true });
+    const [first, second, last] = await Promise.all([box(share), box(copy), box(done)]);
+    expect(first.y + first.height).toBeLessThan(second.y);
+    expect(second.y + second.height).toBeLessThan(last.y);
+    expect(first.width).toBe(second.width);
+    expect(second.width).toBe(last.width);
+    for (const size of [first, second, last]) expect(size.height).toBeGreaterThanOrEqual(44);
+    await testInfo.attach("Household link sheet at 320px", {
+      body: await page.screenshot(),
+      contentType: "image/png",
+    });
+  },
+);
 
 test(
   "shows the Leave action and caption in the first phone viewport",

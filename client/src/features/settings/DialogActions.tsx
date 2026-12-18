@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps } from "react";
 
 import { Button } from "@darthcharles/greda";
 
@@ -6,14 +6,14 @@ import { useI18n } from "../../i18n";
 
 export function DialogError({ message }: { message: string }) {
   return (
-    <p role="alert" className="m-0 text-body text-destructive">
+    <p role="alert" className="m-0 text-caption text-destructive">
       {message}
     </p>
   );
 }
 
-export function DialogActionRow({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap justify-end gap-xs">{children}</div>;
+export function SheetButton(props: Omit<ComponentProps<typeof Button>, "className">) {
+  return <Button className="h-auto min-h-12 w-full whitespace-normal wrap-anywhere" {...props} />;
 }
 
 export function DialogActions({
@@ -21,34 +21,25 @@ export function DialogActions({
   action,
   pending,
   destructive,
-  cancelLabel,
 }: {
   close: () => void;
   action: string;
   pending: boolean;
   destructive?: boolean;
-  cancelLabel?: string;
 }) {
   const { t } = useI18n();
   return (
-    <DialogActionRow>
-      <Button
-        type="button"
-        variant="outline"
-        className="min-h-11"
-        onClick={close}
-        disabled={pending}
-      >
-        {cancelLabel ?? t("common.cancel")}
-      </Button>
-      <Button
+    <div className="grid gap-xs">
+      <SheetButton
         type="submit"
         variant={destructive ? "destructive" : "default"}
-        className="h-auto min-h-11 whitespace-normal"
         disabled={pending}
       >
         {pending ? t("common.saving") : action}
-      </Button>
-    </DialogActionRow>
+      </SheetButton>
+      <SheetButton type="button" variant="ghost" onClick={close} disabled={pending}>
+        {t("common.cancel")}
+      </SheetButton>
+    </div>
   );
 }

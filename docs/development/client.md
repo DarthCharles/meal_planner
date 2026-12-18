@@ -195,7 +195,8 @@ renders each one as a Greda `Drawer` below 760 px and a Greda `Dialog` from
 content receives a `close` function bound to its own dialog, so a slow save
 cannot close a dialog opened after it. If the opener is removed while the
 dialog is open, `fallbackFocus` can name a connected element to receive focus
-when it closes.
+when it closes. Content can call `setTitle` to update the accessible title
+and focus it during an in-dialog transition.
 
 #### Shared shopping list
 
@@ -231,11 +232,12 @@ When that row reflects an ownership change, the screen uses the new role
 immediately and refreshes the account query.
 
 Owners rename the household, invite members, renew a pending member's link,
-and remove members through dialogs. Invitation and renewal tickets live in
-the open dialog's state. Only membership data enters the query cache.
-Account deletion uses the same sign-out and draft cleanup as the rest of the
-app. See the [sign-in guide](../guides/sign-in.md#set-your-password) for the
-invited member's steps.
+and remove members through dialogs. The invitation button includes the email
+for the owner to check. When an invitation or renewal succeeds, the dialog
+switches to the link handoff. Its ticket lives in dialog state, and only
+membership data enters the query cache. Account deletion uses the same
+sign-out and draft cleanup as the rest of the app. See the
+[sign-in guide](../guides/sign-in.md#set-your-password) for the handoff steps.
 
 ### Languages
 

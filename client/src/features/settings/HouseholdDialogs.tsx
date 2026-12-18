@@ -1,6 +1,6 @@
 import { useContext, useId, useState } from "react";
 
-import { Button, Input, Label } from "@darthcharles/greda";
+import { Input, Label } from "@darthcharles/greda";
 import { useForm } from "react-hook-form";
 
 import type { HouseholdMember } from "@api/types";
@@ -11,7 +11,7 @@ import type { DialogOptions } from "../../components/dialog/useDialog";
 import { useI18n } from "../../i18n";
 import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
 import type { HouseholdNamePayload } from "../../types";
-import { DialogActionRow, DialogActions, DialogError } from "./DialogActions";
+import { DialogActions, DialogError, SheetButton } from "./DialogActions";
 import type { LeaveConsequence } from "./household";
 import { PasswordLinkContent } from "./PasswordLinkContent";
 import {
@@ -53,25 +53,27 @@ export function RenameHousehold({ name, close, blockDismissal }: Controls & { na
         }
       })}
     >
-      <Label htmlFor={id} className="text-label">
-        {t("settings.name")}
-      </Label>
-      <Input
-        id={id}
-        className="h-11 text-body md:text-body"
-        readOnly={isPending}
-        aria-invalid={!!fieldError}
-        aria-describedby={fieldError ? `${id}-error` : undefined}
-        {...register("name", {
-          validate: (value) => !!value.trim() || t("field_errors.blank"),
-          onChange: () => reset(),
-        })}
-      />
-      {fieldError && (
-        <p id={`${id}-error`} role="alert" className="m-0 text-caption text-destructive">
-          {fieldError}
-        </p>
-      )}
+      <div className="grid gap-xs">
+        <Label htmlFor={id} className="text-label">
+          {t("settings.name")}
+        </Label>
+        <Input
+          id={id}
+          className="h-11 text-body md:text-body"
+          readOnly={isPending}
+          aria-invalid={!!fieldError}
+          aria-describedby={fieldError ? `${id}-error` : undefined}
+          {...register("name", {
+            validate: (value) => !!value.trim() || t("field_errors.blank"),
+            onChange: () => reset(),
+          })}
+        />
+        {fieldError && (
+          <p id={`${id}-error`} role="alert" className="m-0 text-caption text-destructive">
+            {fieldError}
+          </p>
+        )}
+      </div>
       {error && !fieldError && <DialogError message={errorMessage(error)} />}
       <DialogActions close={close} pending={isPending} action={t("settings.save")} />
     </form>
@@ -80,21 +82,31 @@ export function RenameHousehold({ name, close, blockDismissal }: Controls & { na
 
 export function RenewMemberLink({
   member,
-  name,
   close,
   blockDismissal,
-}: Controls & { member: HouseholdMember; name: string }) {
+  setTitle,
+}: Controls & { member: HouseholdMember }) {
   const { t } = useI18n();
   const [link, setLink] = useState<string>();
   const { mutateAsync: renew, isPending, error } = useRenewMemberLink(setLink);
 
-  if (link) return <PasswordLinkContent link={link} close={close} />;
+  if (link) {
+    return (
+      <PasswordLinkContent
+        link={link}
+        name={member.name}
+        email={member.email}
+        close={close}
+        setTitle={setTitle}
+      />
+    );
+  }
   return (
     <Confirmation
       close={close}
       blockDismissal={blockDismissal}
-      description={t("settings.renew_description", { name })}
-      action={t("settings.new_link")}
+      description={t("settings.renew_description")}
+      action={t("settings.make_new_link")}
       pending={isPending}
       error={error}
       unavailable={isApiError(error, "member_joined", "member_not_found")}
@@ -117,8 +129,8 @@ export function RemoveMember({
     <Confirmation
       close={close}
       blockDismissal={blockDismissal}
-      description={t("settings.remove_description", { name })}
-      action={t("settings.remove")}
+      description={t("settings.remove_description")}
+      action={t("settings.remove_member_named", { name })}
       destructive
       pending={isPending}
       error={error}
@@ -171,7 +183,7 @@ function Confirmation({
   errorText,
   unavailable,
   onConfirm,
-}: Controls & {
+}: Pick<Controls, "close" | "blockDismissal"> & {
   description: string;
   action: string;
   destructive?: boolean;
@@ -198,21 +210,17 @@ function Confirmation({
         }
       }}
     >
-      <p className="m-0 text-body wrap-anywhere">{description}</p>
-      {error && <DialogError message={errorText ?? errorMessage(error)} />}
-      {unavailable ? (
-        <DialogActionRow>
-          <Button type="button" className="min-h-11" onClick={close}>
-            {t("common.close")}
-          </Button>
-        </DialogActionRow>
+      {error ? (
+        <DialogError message={errorText ?? errorMessage(error)} />
       ) : (
-        <DialogActions
-          close={close}
-          action={error ? t("common.try_again") : action}
-          destructive={destructive}
-          pending={pending}
-        />
+        <p className="m-0 text-body wrap-anywhere">{description}</p>
+      )}
+      {unavailable ? (
+        <SheetButton type="button" onClick={close}>
+          {t("common.close")}
+        </SheetButton>
+      ) : (
+        <DialogActions close={close} action={action} destructive={destructive} pending={pending} />
       )}
     </form>
   );

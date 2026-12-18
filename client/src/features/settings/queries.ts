@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { Household, Me } from "@api/types";
+import type { Household, HouseholdMember, Me } from "@api/types";
 
 import { accountApi, getSessionBlock, householdApi, isApiError, settingsApi } from "../../api";
 import { queryKeys } from "../../queryKeys";
@@ -49,14 +49,14 @@ export function useRenameHousehold() {
   });
 }
 
-export function useInviteMember(showLink: (url: string) => void) {
+export function useInviteMember(showLink: (url: string, member: HouseholdMember) => void) {
   const client = useQueryClient();
   return useMutation({
     gcTime: 0,
     mutationFn: async (payload: InviteMemberPayload) => {
       const { member, set_password_url } = await householdApi.invite(payload);
       // Only the dialog receives the ticket. React Query receives the membership.
-      showLink(set_password_url);
+      showLink(set_password_url, member);
       return member;
     },
     onSuccess: async (member) => {

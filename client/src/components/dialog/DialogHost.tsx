@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import {
   Button,
@@ -31,6 +31,7 @@ export function DialogHost({
   const descriptionId = useId();
 
   const [dismissalBlocked, setDismissalBlocked] = useState(false);
+  const [titleOverride, setTitle] = useState<string>();
   const blockedRef = useRef(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
@@ -42,9 +43,13 @@ export function DialogHost({
   const Content = isDrawer ? DrawerContent : DialogContent;
   const fullHeightDrawer = isDrawer && fullHeight;
 
-  const titleText = typeof title === "function" ? title() : title;
+  const titleText = titleOverride ?? (typeof title === "function" ? title() : title);
   const descriptionText = typeof description === "function" ? description() : description;
   const eyebrowText = typeof eyebrow === "function" ? eyebrow() : eyebrow;
+
+  useLayoutEffect(() => {
+    if (titleOverride !== undefined) titleRef.current?.focus({ preventScroll: true });
+  }, [titleOverride]);
 
   function blockDismissal(blocked: boolean) {
     blockedRef.current = blocked;
@@ -126,7 +131,7 @@ export function DialogHost({
               {descriptionText}
             </p>
           )}
-          {content({ close, blockDismissal })}
+          {content({ close, blockDismissal, setTitle })}
         </div>
       </Content>
     </Root>

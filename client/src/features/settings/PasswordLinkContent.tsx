@@ -1,22 +1,39 @@
-import { useEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useState } from "react";
 
-import { Button } from "@darthcharles/greda";
+import { Textarea } from "@darthcharles/greda";
 import { Copy, Share } from "@darthcharles/greda/icons";
 
 import { useI18n } from "../../i18n";
-import { DialogActionRow } from "./DialogActions";
+import { DialogError, SheetButton } from "./DialogActions";
 
-export function PasswordLinkContent({ link, close }: { link: string; close: () => void }) {
+export function PasswordLinkContent({
+  link,
+  name,
+  email,
+  close,
+  setTitle,
+}: {
+  link: string;
+  name: string | null;
+  email: string | null;
+  close: () => void;
+  setTitle: (title: string) => void;
+}) {
   const { t } = useI18n();
-  const heading = useRef<HTMLHeadingElement>(null);
+  const copyHintId = useId();
   const [feedback, setFeedback] = useState<"copied" | "copy_failed" | "share_failed">();
   const canShare = typeof navigator.share === "function";
+  const recipient = name || email;
+  const title = recipient
+    ? t("settings.send_link_to", { name: recipient })
+    : t("settings.send_link");
+  const message = t("settings.link_message", { link });
 
-  useEffect(() => heading.current?.focus(), []);
+  useLayoutEffect(() => setTitle(title), [setTitle, title]);
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(message);
       setFeedback("copied");
     } catch {
       setFeedback("copy_failed");
@@ -25,51 +42,57 @@ export function PasswordLinkContent({ link, close }: { link: string; close: () =
 
   async function share() {
     try {
-      await navigator.share({ url: link });
+      await navigator.share({ text: message });
     } catch (error) {
       if (!(error instanceof Error) || error.name !== "AbortError") setFeedback("share_failed");
     }
   }
 
   return (
-    <div className="grid gap-sm">
-      <h3
-        ref={heading}
-        tabIndex={-1}
-        className="m-0 font-heading text-lg leading-tight font-normal outline-none"
-      >
-        {t("settings.password_link")}
-      </h3>
-      <p className="m-0 text-body font-medium">{t("settings.link_warning")}</p>
-      <p className="m-0 text-body wrap-anywhere select-all text-muted-foreground">{link}</p>
-      <ol className="m-0 list-decimal space-y-2xs ps-lg text-body">
-        <li>{t("settings.link_steps.open")}</li>
-        <li>{t("settings.link_steps.choose")}</li>
-        <li>{t("settings.link_steps.sign_in")}</li>
-      </ol>
-      <DialogActionRow>
-        <Button type="button" variant="outline" className="min-h-11" onClick={close}>
-          {t("settings.done")}
-        </Button>
-        <Button
+    <div className="grid min-w-0 gap-sm">
+      {email && <p className="m-0 text-body wrap-anywhere">{email}</p>}
+      <div className="grid gap-xs">
+        {canShare && (
+          <SheetButton type="button" onClick={() => void share()}>
+            <Share aria-hidden="true" />
+            {t("settings.share")}
+          </SheetButton>
+        )}
+        <SheetButton
           type="button"
           variant={canShare ? "outline" : "default"}
-          className="min-h-11"
           onClick={() => void copy()}
         >
           <Copy aria-hidden="true" />
           {t("settings.copy")}
-        </Button>
-        {canShare && (
-          <Button type="button" className="min-h-11" onClick={() => void share()}>
-            <Share aria-hidden="true" />
-            {t("settings.share")}
-          </Button>
-        )}
-      </DialogActionRow>
-      <p role="status" className="m-0 text-caption text-muted-foreground">
-        {feedback && t(`settings.${feedback}`)}
+        </SheetButton>
+      </div>
+      <p role="status" className="m-0 text-caption text-muted-foreground empty:sr-only">
+        {feedback === "copied" ? t("settings.copied") : null}
       </p>
+      {feedback === "share_failed" && <DialogError message={t("settings.share_failed")} />}
+      {feedback === "copy_failed" && (
+        <div className="grid gap-xs">
+          <p id={copyHintId} role="alert" className="m-0 text-caption text-destructive">
+            {t("settings.copy_failed")}
+          </p>
+          <Textarea
+            aria-label={t("settings.link_message_label")}
+            aria-describedby={copyHintId}
+            className="w-full min-w-0 text-body wrap-anywhere md:text-body"
+            readOnly
+            rows={4}
+            value={message}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        </div>
+      )}
+      <div className="grid gap-xs">
+        <p className="m-0 text-caption text-muted-foreground">{t("settings.link_warning")}</p>
+        <SheetButton type="button" variant="ghost" onClick={close}>
+          {t("settings.done")}
+        </SheetButton>
+      </div>
     </div>
   );
 }
