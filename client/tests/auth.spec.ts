@@ -3,9 +3,19 @@ import type { Page } from "@playwright/test";
 import { ticketProducts } from "../src/auth/ticketProducts";
 import { en } from "../src/i18n/en";
 import { es } from "../src/i18n/es";
-import { editorScreen, expect, navigateTo, test } from "./fixtures/app";
-import { contracts, mealNamed } from "./fixtures/data";
+import {
+  advanceShoppingListPoll,
+  editorScreen,
+  expect,
+  navigateTo,
+  openConnectedShoppingList,
+  test,
+} from "./fixtures/app";
+import { contracts, mealNamed, menuId, startedList } from "./fixtures/data";
 
+const shoppingPath = `/menus/${menuId}/shopping-list`;
+const listPath = `/menus/${menuId}/shopping_list`;
+const ticketPath = contracts.realtime.issueTicket.request.path;
 const unauthorized = { status: 401, body: { error: { code: "unauthenticated" } } };
 const meal = mealNamed("Tuna salad");
 const accountRequired = contracts.authentication.accountRequired.response;
@@ -692,6 +702,81 @@ test("an account denial during a save discards the draft and clears the cache", 
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
   expect(api.requests).toHaveLength(requests);
   expect(await cachedQueries(page)).toBe(0);
+});
+
+test("renews an expired ticket POST and connects on the next attempt", async ({ page, api }) => {
+  await page.clock.install();
+  api.override("POST", ticketPath, unauthorized, 1);
+  await page.goto(shoppingPath);
+  await expect.poll(() => page.evaluate(() => window.mockAuth0.renewals)).toBe(1);
+  await page.clock.fastForward(1000);
+  await expect.poll(() => api.cable.subscriptions()).toEqual([{ menu_id: menuId }]);
+  expect(api.calls("POST", ticketPath).map(({ headers }) => headers.authorization)).toEqual([
+    "Bearer initial-token",
+    "Bearer renewed-token-1",
+  ]);
+  expect(api.cable.tickets()).toEqual([expect.any(String)]);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+for (const trigger of ["remote disconnect", "checklist read"] as const) {
+  test(`losing account access through a ${trigger} ends shopping sync`, async ({ page, api }) => {
+    await page.clock.install();
+    api.shoppingLists[menuId] = startedList();
+    await openConnectedShoppingList(page, api);
+    const reads = api.calls("GET", listPath).length;
+
+    api.accountDeleted = true;
+    const remote = trigger === "remote disconnect";
+    if (remote) {
+      const denial = page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === ticketPath &&
+          response.request().method() === "POST" &&
+          response.status() === 403,
+      );
+      await api.cable.disconnect("remote");
+      await page.clock.fastForward(1000);
+      await denial;
+    } else {
+      await advanceShoppingListPoll(page);
+    }
+    await expect(page.getByRole("heading", { name: en.auth.no_account_title })).toBeVisible();
+    expect(api.calls("GET", listPath)).toHaveLength(reads + (remote ? 0 : 1));
+    await expect.poll(() => api.cable.subscriptions()).toEqual([]);
+
+    const requests = api.requests.length;
+    await page.clock.fastForward(60_000);
+    expect(api.requests).toHaveLength(requests);
+    expect(api.calls("POST", ticketPath)).toHaveLength(remote ? 2 : 1);
+  });
+}
+
+test("signing out closes both tabs' shopping sockets and stops ticket requests", async ({
+  page,
+  context,
+  api,
+}) => {
+  await page.clock.install();
+  await page.goto(shoppingPath);
+  await expect.poll(() => api.cable.subscriptions()).toEqual([{ menu_id: menuId }]);
+  const other = await context.newPage();
+  await other.goto(shoppingPath);
+  await expect
+    .poll(() => api.cable.subscriptions())
+    .toEqual([{ menu_id: menuId }, { menu_id: menuId }]);
+
+  await page.getByRole("button", { name: en.app_header.menu, exact: true }).click();
+  await page.getByRole("button", { name: en.auth.sign_out, exact: true }).click();
+  await expect(signIn(page)).toBeVisible();
+  await expect(signIn(other)).toBeVisible();
+  await expect.poll(() => api.cable.subscriptions()).toEqual([]);
+  expect(await other.evaluate(() => window.mockAuth0.localLogouts)).toBe(1);
+
+  await page.clock.fastForward(60_000);
+  expect(api.calls("POST", ticketPath)).toHaveLength(2);
+  expect(api.cable.tickets()).toEqual([expect.any(String), expect.any(String)]);
+  expect(new Set(api.cable.tickets()).size).toBe(2);
 });
 
 test("signing out from no access also signs out the other tab", async ({ page, context, api }) => {

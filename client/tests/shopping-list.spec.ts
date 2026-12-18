@@ -1,11 +1,20 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "./fixtures/app";
+import type { ShoppingListEvent } from "../src/types";
+import { advanceShoppingListPoll, expect, openConnectedShoppingList, test } from "./fixtures/app";
 import { contracts, menuId, startedList } from "./fixtures/data";
 
 const screenPath = `/menus/${menuId}/shopping-list`;
 const listPath = `/menus/${menuId}/shopping_list`;
+const ticketPath = contracts.realtime.issueTicket.request.path;
+const itemChanged = contracts.shopping.realtime.events.item_changed as Extract<
+  ShoppingListEvent,
+  { type: "item_changed" }
+>;
 const itemPath = new RegExp(`^${listPath}/items/`);
+const tunaCheck = (page: Page) =>
+  page.getByRole("checkbox", { name: "Tuna can, 11 cans", exact: true });
+const milkCheck = (page: Page) => page.getByRole("checkbox", { name: "Milk, 5.04 l", exact: true });
 const receipt = (page: Page) => page.getByRole("region", { name: "Shopping receipt", exact: true });
 
 async function setVisibility(page: Page, visibilityState: "visible" | "hidden") {
@@ -69,40 +78,252 @@ test("shows what a saved line could not combine or is approximate", async ({ pag
   await expect(receipt(page).getByRole("region", { name: "Pantry", exact: true })).toBeVisible();
 });
 
-test("applies the next checklist event and reads after a gap", async ({ page, api }) => {
+test("connects with one ticket, applies the next checklist event and replaces a read after a gap", async ({
+  page,
+  api,
+}) => {
+  await page.clock.install();
   api.shoppingLists[menuId] = startedList();
-  await page.goto(screenPath);
-  const tuna = page.getByRole("checkbox", { name: "Tuna can, 11 cans", exact: true });
-  await expect(tuna).not.toBeChecked();
-  await expect.poll(() => api.cable.subscriptions()).toEqual([{ menu_id: menuId }]);
+  await openConnectedShoppingList(page, api);
+  await expect(tunaCheck(page)).not.toBeChecked();
+  expect(api.cable.tickets()).toEqual([expect.any(String)]);
+  expect(api.calls("POST", ticketPath)).toHaveLength(1);
+  await expect(page.getByRole("button", { name: /^(Sync checks|Try again)$/ })).toHaveCount(0);
 
   const reads = api.calls("GET", listPath).length;
-  const event = structuredClone(contracts.shopping.realtime.events.item_changed);
+  const event = structuredClone(itemChanged);
   api.cable.send(event);
-  await expect(tuna).toBeChecked();
+  await expect(tunaCheck(page)).toBeChecked();
   expect(api.calls("GET", listPath)).toHaveLength(reads);
+
+  const hold = api.hold("GET", listPath);
+  await advanceShoppingListPoll(page);
+  await hold.reached;
+  const cancelled = page.waitForEvent("requestfailed", {
+    predicate: (request) =>
+      request.method() === "GET" && new URL(request.url()).pathname === listPath,
+    timeout: 5000,
+  });
 
   // Another device checked Milk twice; this device missed version 3.
   const list = api.shoppingLists[menuId];
   const milk = list.items.find((item) => item.name === "Milk")!;
-  Object.assign(milk, { checked_at: "2026-12-09T12:00:00.000Z", checked_quantity: "5.04" });
+  Object.assign(milk, { checked_at: event.item.checked_at, checked_quantity: "5.04" });
   milk.checked_unit = "l";
   list.version = 4;
   api.cable.send({ ...event, version: 4, item: milk });
-  await expect(page.getByRole("checkbox", { name: "Milk, 5.04 l", exact: true })).toBeChecked();
-  expect(api.calls("GET", listPath).length).toBeGreaterThan(reads);
+  await cancelled;
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  hold.release();
+  await expect(milkCheck(page)).toBeChecked();
+  expect(api.calls("GET", listPath)).toHaveLength(reads + 2);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
-test("revalidates a visible list with its ETag", async ({ page, api }) => {
+test("keeps a live check when an older conditional read returns 304", async ({ page, api }) => {
+  await page.clock.install();
   api.shoppingLists[menuId] = startedList();
-  await page.goto(screenPath);
-  await expect(page.getByRole("checkbox", { name: "Onion, 6 pieces", exact: true })).toBeVisible();
-  const reads = api.calls("GET", listPath).length;
+  await openConnectedShoppingList(page, api);
+  const hold = api.hold("GET", listPath);
+  await advanceShoppingListPoll(page);
+  await hold.reached;
+  expect(api.calls("GET", listPath).slice(-1)[0].headers["if-none-match"]).toBe('"1"');
+  api.override("GET", listPath, { status: 304 }, 1);
+
+  api.cable.send(structuredClone(itemChanged));
+  await expect(tunaCheck(page)).toBeChecked();
+  const response = page.waitForResponse(
+    (reply) => new URL(reply.url()).pathname === listPath && reply.status() === 304,
+  );
+  hold.release();
+  await response;
+  await page.clock.runFor(100);
+  await expect(tunaCheck(page)).toBeChecked();
+});
+
+test("closes while hidden and returns with a fresh ticket and a conditional read", async ({
+  page,
+  api,
+}) => {
+  await page.clock.install();
+  api.shoppingLists[menuId] = startedList();
+  await openConnectedShoppingList(page, api);
+  await expect(tunaCheck(page)).not.toBeChecked();
+
   await setVisibility(page, "hidden");
+  await expect.poll(() => api.cable.subscriptions()).toEqual([]);
+  const reads = api.calls("GET", listPath).length;
+  const [firstTicket] = api.cable.tickets();
+  await page.clock.fastForward(60_000);
+  expect(api.calls("POST", ticketPath)).toHaveLength(1);
+  expect(api.calls("GET", listPath)).toHaveLength(reads);
+
   await setVisibility(page, "visible");
   await expect.poll(() => api.calls("GET", listPath).length).toBeGreaterThan(reads);
-  expect(api.calls("GET", listPath).slice(-1)[0].headers["if-none-match"]).toBe('"1"');
-  await expect(page.getByRole("checkbox", { name: "Onion, 6 pieces", exact: true })).toBeVisible();
+  expect(api.calls("GET", listPath)[reads].headers["if-none-match"]).toBe('"1"');
+  await expect.poll(() => api.cable.subscriptions()).toEqual([{ menu_id: menuId }]);
+  expect(api.cable.tickets()).toEqual([firstTicket, expect.any(String)]);
+  expect(new Set(api.cable.tickets()).size).toBe(2);
+});
+
+test("reconnects with a new ticket, reads missed checks and receives events again", async ({
+  page,
+  api,
+}) => {
+  await page.clock.install();
+  const list = startedList();
+  api.shoppingLists[menuId] = list;
+  await openConnectedShoppingList(page, api);
+  await expect(tunaCheck(page)).not.toBeChecked();
+
+  const event = structuredClone(itemChanged);
+  list.items[list.items.findIndex(({ id }) => id === event.item.id)] = event.item;
+  list.version = event.version;
+  const reads = api.calls("GET", listPath).length;
+  const hold = api.hold("POST", ticketPath);
+  const failure = api.override("GET", listPath, contracts.shopping.busy.response);
+  await api.cable.disconnect();
+  await page.clock.fastForward(1000);
+  await hold.reached;
+  expect(api.cable.subscriptions()).toEqual([]);
+  expect(api.calls("GET", listPath)).toHaveLength(reads);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  failure.stop();
+  hold.release();
+  await expect.poll(() => api.cable.subscriptions()).toEqual([{ menu_id: menuId }]);
+  await expect(tunaCheck(page)).toBeChecked();
+  expect(api.calls("POST", ticketPath)).toHaveLength(2);
+  expect(api.cable.tickets()).toEqual([expect.any(String), expect.any(String)]);
+  expect(new Set(api.cable.tickets()).size).toBe(2);
+
+  const milk = list.items.find(({ name }) => name === "Milk")!;
+  api.cable.send({
+    ...event,
+    version: list.version + 1,
+    item: {
+      ...milk,
+      checked_at: event.item.checked_at,
+      checked_quantity: "5.04",
+      checked_unit: "l",
+    },
+  });
+  await expect(milkCheck(page)).toBeChecked();
+});
+
+test("polls after 60 seconds when tickets fail silently", async ({ page, api }) => {
+  await page.clock.install();
+  const list = startedList();
+  api.shoppingLists[menuId] = list;
+  api.override("POST", ticketPath, contracts.shopping.busy.response);
+  await page.goto(screenPath);
+  await expect(tunaCheck(page)).not.toBeChecked();
+  await expect.poll(() => api.calls("POST", ticketPath).length).toBeGreaterThan(0);
+  list.items[list.items.findIndex(({ id }) => id === itemChanged.item.id)] = structuredClone(
+    itemChanged.item,
+  );
+  list.version = itemChanged.version;
+
+  await page.clock.fastForward(60_000);
+  await expect(tunaCheck(page)).toBeChecked();
+  expect(api.cable.tickets()).toEqual([]);
+  expect(api.calls("GET", listPath).slice(-1)[0]?.headers["if-none-match"]).toBe('"1"');
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("polls after 60 seconds while the original socket is still connected", async ({
+  page,
+  api,
+}) => {
+  await page.clock.install();
+  const list = startedList();
+  api.shoppingLists[menuId] = list;
+  await openConnectedShoppingList(page, api);
+  const reads = api.calls("GET", listPath).length;
+  const tickets = api.cable.tickets();
+  list.items[list.items.findIndex(({ id }) => id === itemChanged.item.id)] = structuredClone(
+    itemChanged.item,
+  );
+  list.version = itemChanged.version;
+
+  await advanceShoppingListPoll(page);
+  await expect(tunaCheck(page)).toBeChecked();
+  expect(api.calls("GET", listPath)).toHaveLength(reads + 1);
+  expect(api.calls("GET", listPath)[reads].headers["if-none-match"]).toBe('"1"');
+  expect(api.calls("POST", ticketPath)).toHaveLength(1);
+  expect(api.cable.tickets()).toEqual(tickets);
+  expect(api.cable.subscriptions()).toEqual([{ menu_id: menuId }]);
+});
+
+test("backs off after unauthorized disconnects and retries with fresh tickets", async ({
+  page,
+  api,
+}) => {
+  await page.clock.install();
+  const requestTimes: number[] = [];
+  await page.exposeFunction("recordTicketRequest", (time: number) => requestTimes.push(time));
+  await page.addInitScript((path) => {
+    const fetch = window.fetch.bind(window);
+    const { recordTicketRequest } = window as typeof window & {
+      recordTicketRequest: (time: number) => Promise<void>;
+    };
+    window.fetch = (input, options) => {
+      if (typeof input === "string" && new URL(input, window.location.origin).pathname === path) {
+        void recordTicketRequest(performance.now());
+      }
+      return fetch(input, options);
+    };
+  }, ticketPath);
+  const hold = api.hold("POST", ticketPath);
+  let invalid = 0;
+  api.override(
+    "POST",
+    ticketPath,
+    () => ({
+      ...contracts.realtime.issueTicket.response,
+      body: { data: { ticket: `unissued-${++invalid}`, expires_at: "2026-12-09T12:00:30Z" } },
+    }),
+    3,
+  );
+  await page.goto(screenPath);
+  await hold.reached;
+  const time = new Date("2026-12-09T12:00:00Z");
+  await page.clock.setSystemTime(time);
+  await page.clock.pauseAt(new Date(time.getTime() + 1000));
+  hold.release();
+  await expect.poll(() => api.cable.tickets()).toEqual(["unissued-1"]);
+
+  for (const [index, delay] of [1000, 2000, 4000].entries()) {
+    await page.clock.runFor(delay);
+    await expect.poll(() => api.cable.tickets().length).toBe(index + 2);
+    const elapsed = requestTimes[index + 1] - requestTimes[index];
+    expect(elapsed).toBeGreaterThanOrEqual(delay * 0.8);
+  }
+  await expect.poll(() => api.cable.subscriptions()).toEqual([{ menu_id: menuId }]);
+  expect(api.calls("POST", ticketPath)).toHaveLength(4);
+  expect(new Set(api.cable.tickets()).size).toBe(4);
+});
+
+test("aborts a pending ticket when leaving the list and never opens its socket", async ({
+  page,
+  api,
+}) => {
+  await page.clock.install();
+  const hold = api.hold("POST", ticketPath);
+  await page.goto(screenPath);
+  await hold.reached;
+  const aborted = page.waitForEvent(
+    "requestfailed",
+    (request) => new URL(request.url()).pathname === ticketPath,
+  );
+  await page.getByRole("link", { name: "Back to menus" }).click();
+  await expect(page).toHaveURL("/saved-menus");
+  await aborted;
+  hold.release();
+
+  await page.clock.fastForward(60_000);
+  expect(api.calls("POST", ticketPath)).toHaveLength(1);
+  expect(api.cable.tickets()).toEqual([]);
 });
 
 test("offers to update a stale list and keeps its checks", async ({ page, api }) => {
@@ -129,7 +350,8 @@ test("offers to update a stale list and keeps its checks", async ({ page, api })
   ).toBeChecked();
 });
 
-test("explains a failed read and retries it", async ({ page, api }) => {
+test("explains a failed first load and retries it", async ({ page, api }) => {
+  const ticket = api.hold("POST", ticketPath);
   const failure = api.override("GET", listPath, contracts.shopping.busy.response);
   await page.goto(screenPath);
   await expect(page.getByRole("alert")).toHaveText("The server is busy. Try again in a moment.");
@@ -137,6 +359,35 @@ test("explains a failed read and retries it", async ({ page, api }) => {
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(receipt(page).getByRole("button", { name: "Tuna can", exact: true })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+  ticket.release();
+});
+
+test("keeps Try again visible during a saved-list retry and hides it after success", async ({
+  page,
+  api,
+}) => {
+  await page.clock.install();
+  api.shoppingLists[menuId] = startedList();
+  await openConnectedShoppingList(page, api);
+  api.override("GET", listPath, contracts.shopping.busy.response, 1);
+  await advanceShoppingListPoll(page);
+
+  const retry = page.getByRole("button", { name: "Try again", exact: true });
+  await expect(page.getByRole("alert")).toHaveText("The server is busy. Try again in a moment.");
+  await expect(
+    page.getByText("Showing the last confirmed checklist.", { exact: false }),
+  ).toBeVisible();
+  await expect(tunaCheck(page)).toBeVisible();
+  const hold = api.hold("GET", listPath);
+  await retry.click();
+  await hold.reached;
+  await expect(retry).toBeVisible();
+  await expect(retry).toBeDisabled();
+  hold.release();
+
+  await expect(retry).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(tunaCheck(page)).toBeVisible();
 });
 
 test("reports a check the server did not confirm and retries it", async ({ page, api }) => {

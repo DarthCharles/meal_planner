@@ -59,7 +59,7 @@ URLs at any other host. CI sets `/api` for its build step.
 | `src/main.tsx` | Providers and service worker registration |
 | `src/App.tsx` | Shell and routes |
 | `src/auth/` | Auth0 configuration, account query, sign-in and no-access screens, API bridge, and tab sign-out |
-| `src/api/` | Every HTTP request to the API: one module per domain (`meals.ts`, `menus.ts`, `shoppingList.ts`, and so on), the authenticated transport in `client.ts` and `session.ts`, and the errors it throws in `errors.ts`; import from `src/api` |
+| `src/api/` | Every HTTP request to the API: one module per domain (`meals.ts`, `menus.ts`, `shoppingList.ts`, `realtime.ts`, and so on), the authenticated transport in `client.ts` and `session.ts`, and the errors it throws in `errors.ts`; import from `src/api` |
 | `src/api/types/` | Response types generated from the API's serializers, imported as `@api/types`; see [Generated client types](backend.md#generated-client-types) |
 | `src/types.ts` | Request payloads, form values, and the warning and checklist event shapes the generator does not cover |
 | `src/queryClient.ts`, `src/queryKeys.ts` | React Query client and cache keys |
@@ -201,13 +201,25 @@ and focus it during an in-dialog transition.
 
 #### Shared shopping list
 
-The shopping list page reads the saved list and subscribes to
-`ShoppingListChannel` over Action Cable at `/cable` on the resolved API origin.
-For a relative API URL, that is the browser's origin. A connection or
-reconnection, a rejected subscription, and returning to the
-foreground each trigger a read, and a 60-second timer reads while the page is
-visible. A read sends the cached list's `ETag` in `If-None-Match`, so an
-unchanged list costs a `304`.
+While visible, the shopping list subscribes to `ShoppingListChannel` at
+`/cable` on the resolved API origin. A relative API URL uses the browser's
+origin. Each attempt posts to [`/realtime/tickets`](../reference/api.md#realtime)
+with the current bearer token and uses the resulting ticket once, in the
+socket URL. The ticket stays out of the query cache and storage. Failed
+attempts retry silently with exponential backoff and jitter. The backoff
+resets after the first ping on a confirmed subscription. A 10-second deadline
+covers ticket issuance and subscription confirmation, and a confirmed
+connection expires after 10 seconds without a frame.
+
+Confirmation and rejection trigger a list read. A dropped connection retries
+silently, and if access was revoked the next ticket request gets an account
+denial and closes the route gate. Hiding the page stops the connection and
+timer. Returning to the foreground reads at once and requests a fresh ticket.
+The list also reads every 60 seconds while visible, including while the socket
+is connected. Each read sends the cached list's `ETag` in `If-None-Match`, so an
+unchanged list costs a `304`. A `304` keeps the latest cached list, including
+checklist events that arrive during the read.
+Leaving the list, losing the menu, signing out, or a session block ends sync.
 
 The cached list keeps its `version`. An `item_changed` event one version ahead
 is applied in place; any other newer event, or a gap, triggers a read; an event
@@ -215,11 +227,9 @@ at or below the cached version is ignored. `menu_changed` reads the list and
 reloads the menu and its preview. The response to this device's own check is
 applied without a read, and a read never replaces the cached list with an older
 version. `features/menu/shoppingSync.ts` holds these rules,
-`features/menu/useShoppingListSync.ts` the subscription and timer, and
-`features/menu/queries.ts` the reads and writes. Rails requires a
-[ticket for Cable connections](../reference/api.md#connect-to-action-cable),
-and the client does not request one yet, so events never arrive and the
-foreground return, the timer, and **Sync checks** read the list.
+`features/menu/cableConnection.ts` owns the WebSocket and retry lifecycle,
+`features/menu/useShoppingListSync.ts` handles page visibility and polling,
+and `features/menu/queries.ts` handles reads and writes.
 
 ### Household
 
@@ -294,7 +304,8 @@ The icons in `public/` come from `comal-icon.svg`. After changing it, regenerate
 ### Unit tests
 
 Vitest runs `src/**/*.test.ts` in Node, without a browser: quantity parsing and
-formatting, dates, shopping list grouping and sync rules, recipe and buying
+formatting, dates, shopping list grouping and sync rules, Cable retry and
+cleanup with fake timers and sockets, recipe and buying
 field payloads, token renewal and request replay, sign-in helpers, and the
 message catalogs, including a message in both languages
 for every API error, field error, and warning code.
@@ -329,11 +340,16 @@ helpers:
 | `calls(method, path)` | The requests a test made, with their bodies and headers |
 | `override(method, path, reply, times?)` | Answers matching requests with a fixed reply or an aborted request, until `stop()` or `times` replies |
 | `hold(method, path)` | Holds matching requests until `release()`, to observe pending states |
-| `cable.send(event)` | Sends a checklist event to the page's subscriptions |
+| `cable.send(event)` | Sends a checklist event to matching subscriptions across the browser context |
+| `cable.subscriptions()` | Lists the currently subscribed menu IDs across tabs |
+| `cable.tickets()` | Lists the ticket presented on each socket attempt, including rejected attempts |
+| `cable.disconnect(reason?)` | Drops open sockets, optionally sending a `remote` disconnect first |
 
 The shopping list, recipe editor, ingredient editor, and household settings
 have flow tests in their own spec files, and `tests/dialog.spec.ts` covers the
 dialog system. `tests/auth.spec.ts` covers sign-in, the account gate, token renewal,
-and sign-out, and `tests/libraries.spec.ts` covers My Meals and My Ingredients.
+and sign-out across tabs. The shopping list and auth specs cover ticket issuance,
+reconnection, polling, and socket cleanup. `tests/libraries.spec.ts` covers My
+Meals and My Ingredients.
 `tests/smoke.spec.ts` has one test each for Home, the slot picker, Saved
 Menus, Spanish with API errors, and an editor URL with an invalid ID.

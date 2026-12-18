@@ -1,17 +1,14 @@
 import { useEffect, useRef } from "react";
 
-import { createConsumer } from "@rails/actioncable";
-
-import { API_URL } from "../../api";
 import type { ShoppingListEvent } from "../../types";
+import { connectShoppingList } from "./cableConnection";
 import { isShoppingListEvent } from "./shoppingSync";
 
 const VERSION_CHECK_INTERVAL_MS = 60_000;
 
 /**
- * Follows a menu's checklist over Action Cable. Events go to `onEvent`; connecting,
- * a rejected subscription, returning to the foreground, and a timer while visible
- * each `read` the list, which costs a `304` when nothing changed.
+ * Follows a menu's checklist over Action Cable and polls every minute while visible.
+ * Returning to the foreground opens a fresh connection and reads the list immediately.
  */
 export function useShoppingListSync(
   menuId: string,
@@ -19,7 +16,7 @@ export function useShoppingListSync(
   read: () => Promise<unknown>,
   onEvent: (event: ShoppingListEvent) => void,
 ) {
-  // The connection lives as long as the menu; it calls whichever callbacks are current.
+  // Keep the connection for this menu while calling whichever callbacks are current.
   const callbacks = useRef({ read, onEvent });
   useEffect(() => {
     callbacks.current = { read, onEvent };
@@ -27,51 +24,39 @@ export function useShoppingListSync(
   useEffect(() => {
     if (!enabled) return;
 
-    const url = new URL("/cable", new URL(API_URL, window.location.origin));
-    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-    const consumer = createConsumer(url.href);
-    let disposed = false;
-    const sync = () => {
-      if (!disposed) void callbacks.current.read();
-    };
-    const subscribe = () =>
-      consumer.subscriptions.create(
-        { channel: "ShoppingListChannel", menu_id: menuId },
-        {
-          connected: sync,
-          rejected: sync,
-          received(message: unknown) {
-            if (!disposed && isShoppingListEvent(message, menuId))
-              callbacks.current.onEvent(message);
-          },
-        },
-      );
-    let subscription: ReturnType<typeof subscribe> | undefined;
-    // React may replay the effect before the page has actually mounted.
-    queueMicrotask(() => {
-      if (!disposed) subscription = subscribe();
-    });
-
+    let stopConnection: (() => void) | undefined;
     let interval: number | undefined;
-    function checkWhileVisible() {
+    const sync = () => void callbacks.current.read();
+
+    function stop() {
+      stopConnection?.();
+      stopConnection = undefined;
       window.clearInterval(interval);
       interval = undefined;
-      if (document.visibilityState !== "visible") return;
-      interval = window.setInterval(sync, VERSION_CHECK_INTERVAL_MS);
-    }
-    function visibilityChanged() {
-      checkWhileVisible();
-      if (document.visibilityState === "visible") sync();
     }
 
-    checkWhileVisible();
+    function startWhileVisible() {
+      if (document.visibilityState !== "visible" || stopConnection) return;
+      stopConnection = connectShoppingList(menuId, sync, (message) => {
+        if (isShoppingListEvent(message, menuId)) callbacks.current.onEvent(message);
+      });
+      interval = window.setInterval(sync, VERSION_CHECK_INTERVAL_MS);
+    }
+
+    function visibilityChanged() {
+      if (document.visibilityState === "visible") {
+        startWhileVisible();
+        sync();
+      } else {
+        stop();
+      }
+    }
+
+    startWhileVisible();
     document.addEventListener("visibilitychange", visibilityChanged);
     return () => {
-      disposed = true;
       document.removeEventListener("visibilitychange", visibilityChanged);
-      window.clearInterval(interval);
-      subscription?.unsubscribe();
-      consumer.disconnect();
+      stop();
     };
   }, [enabled, menuId]);
 }

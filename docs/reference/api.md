@@ -1265,8 +1265,8 @@ On a [ticketed connection](#connect-to-action-cable), subscribe to
 `ShoppingListChannel` with the menu's `menu_id`. A malformed, missing, or
 foreign household menu ID causes a subscription rejection and the socket
 stays open. Rails checks the membership against the primary database on
-subscribe and before forwarding each event. Comal keeps polling the
-checklist endpoint with the last ETag because it does not request tickets yet.
+subscribe and before forwarding each event. Comal subscribes with a fresh
+ticket on each connection and polls the checklist endpoint with the last ETag.
 
 Checklist event payloads carry a `type` and `menu_id`. Some events also
 carry the new list `version`.

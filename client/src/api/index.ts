@@ -21,5 +21,6 @@ export { householdApi } from "./household";
 export { ingredientsApi } from "./ingredients";
 export { mealsApi } from "./meals";
 export { menusApi } from "./menus";
+export { realtimeApi } from "./realtime";
 export { settingsApi } from "./settings";
 export { shoppingListApi } from "./shoppingList";

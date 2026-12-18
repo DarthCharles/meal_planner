@@ -264,7 +264,6 @@ export const en = {
       "Check off items as you shop. Your checks are saved to this menu’s shopping list.",
     start: "Start shopping",
     starting: "Starting shopping…",
-    sync_checks: "Sync checks",
     stale_checks: "Showing the last confirmed checklist. Try again to get the latest checks.",
     stale: "The menu or its recipes changed since shopping started.",
     refresh_help:

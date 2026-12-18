@@ -1,4 +1,4 @@
-import type { Page, Request, WebSocketRoute } from "@playwright/test";
+import type { BrowserContext, Page, Request, WebSocketRoute } from "@playwright/test";
 import { expect, test as base } from "@playwright/test";
 import { addDays, formatISO, parseISO, startOfISOWeek } from "date-fns";
 
@@ -84,6 +84,8 @@ export type Cable = {
   /** Sends a checklist event to every subscription for its menu. */
   send(event: { type: string; menu_id: string; [field: string]: unknown }): void;
   subscriptions(): { menu_id: string }[];
+  tickets(): (string | null)[];
+  disconnect(reason?: "remote"): Promise<void>;
 };
 
 const matches = (matcher: Matcher, method: string, path: string) =>
@@ -143,7 +145,11 @@ const error = (status: number, code: string, details?: unknown): Reply => ({
 const validCount = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 100;
 
-function createApi(): Omit<MockApi, "cable"> & { overrides: Override[]; holds: Hold[] } {
+function createApi(): Omit<MockApi, "cable"> & {
+  overrides: Override[];
+  holds: Hold[];
+  issuedTickets: Map<string, Page>;
+} {
   const overrides: Override[] = [];
   const holds: Hold[] = [];
   const api = {
@@ -158,6 +164,7 @@ function createApi(): Omit<MockApi, "cable"> & { overrides: Override[]; holds: H
     mealWarnings: [] as unknown[],
     requests: [] as LoggedRequest[],
     unavailable: false,
+    issuedTickets: new Map<string, Page>(),
     overrides,
     holds,
     override(method: string, path: string | RegExp, reply: Override["reply"], times = Infinity) {
@@ -688,6 +695,7 @@ function respondToHousehold(api: State, method: string, path: string, body: Requ
 function respond(
   api: State,
   cable: Cable,
+  request: Request,
   method: string,
   url: URL,
   body: RequestBody,
@@ -698,6 +706,13 @@ function respond(
   let match: RegExpMatchArray | null;
 
   if (api.accountDeleted) return data.contracts.authentication.accountRequired.response;
+  if (method === "POST" && path === "/realtime/tickets") {
+    const response = structuredClone(data.contracts.realtime.issueTicket.response);
+    const ticket = newId();
+    api.issuedTickets.set(ticket, request.frame().page());
+    response.body.data = { ticket, expires_at: new Date(Date.now() + 30_000).toISOString() };
+    return response;
+  }
   if (path === "/me" || path === "/household" || path.startsWith("/household/")) {
     return respondToHousehold(api, method, path, body);
   }
@@ -900,32 +915,63 @@ function respond(
   throw new Error(`Unexpected API request: ${method} ${path}`);
 }
 
-async function mockCable(page: Page): Promise<Cable> {
-  type Connection = { socket: WebSocketRoute; identifiers: string[] };
-  const connections: Connection[] = [];
-  await page.routeWebSocket(`ws://127.0.0.1:4174/cable`, (socket) => {
-    const connection: Connection = { socket, identifiers: [] };
-    connections.push(connection);
+async function mockCable(context: BrowserContext, api: State): Promise<Cable> {
+  const connections = new Map<WebSocketRoute, { page: Page; identifiers: string[] }>();
+  const tickets: (string | null)[] = [];
+  await context.exposeBinding("mockCablePing", ({ page }, time: number) => {
+    for (const [socket, connection] of connections) {
+      if (connection.page === page) socket.send(JSON.stringify({ type: "ping", message: time }));
+    }
+  });
+  await context.addInitScript(() => {
+    window.addEventListener("DOMContentLoaded", () => {
+      const { mockCablePing } = window as typeof window & {
+        mockCablePing: (time: number) => Promise<void>;
+      };
+      window.setInterval(() => void mockCablePing(Math.floor(Date.now() / 1000)), 3000);
+    });
+  });
+
+  async function disconnect(socket: WebSocketRoute, reason?: "remote" | "unauthorized") {
+    if (reason) socket.send(JSON.stringify({ type: "disconnect", reason, reconnect: false }));
+    connections.delete(socket);
+    await socket.close();
+  }
+
+  await context.routeWebSocket(/^ws:\/\/127\.0\.0\.1:4174\/cable(?:\?|$)/, async (socket) => {
+    const ticket = new URL(socket.url()).searchParams.get("ticket");
+    tickets.push(ticket);
+    const page = ticket ? api.issuedTickets.get(ticket) : undefined;
+    if (!ticket || !page) {
+      await disconnect(socket, "unauthorized");
+      return;
+    }
+    api.issuedTickets.delete(ticket);
+    const identifiers: string[] = [];
+    connections.set(socket, { page, identifiers });
+    socket.onClose(() => connections.delete(socket));
     socket.onMessage((message) => {
       const command = JSON.parse(message.toString()) as { command: string; identifier: string };
-      if (command.command === "subscribe") {
-        connection.identifiers.push(command.identifier);
-        socket.send(
-          JSON.stringify({ type: "confirm_subscription", identifier: command.identifier }),
-        );
-      }
-      if (command.command === "unsubscribe") {
-        connection.identifiers = connection.identifiers.filter((id) => id !== command.identifier);
-      }
-    });
-    socket.onClose(() => {
-      connection.identifiers = [];
+      if (command.command !== "subscribe") return;
+      const { menu_id } = JSON.parse(command.identifier) as { menu_id?: string };
+      const accepted = !api.accountDeleted && api.menus.some(({ id }) => id === menu_id);
+      if (accepted) identifiers.push(command.identifier);
+      socket.send(
+        JSON.stringify({
+          type: accepted ? "confirm_subscription" : "reject_subscription",
+          identifier: command.identifier,
+        }),
+      );
     });
     socket.send(JSON.stringify({ type: "welcome" }));
   });
   const subscriptions = () =>
-    connections.flatMap(({ socket, identifiers }) =>
-      identifiers.map((identifier) => ({ socket, identifier, ...JSON.parse(identifier) })),
+    [...connections].flatMap(([socket, { identifiers }]) =>
+      identifiers.map((identifier) => ({
+        socket,
+        identifier,
+        menu_id: (JSON.parse(identifier) as { menu_id: string }).menu_id,
+      })),
     );
   return {
     send(event) {
@@ -937,6 +983,10 @@ async function mockCable(page: Page): Promise<Cable> {
       }
     },
     subscriptions: () => subscriptions().map(({ menu_id }) => ({ menu_id })),
+    tickets: () => [...tickets],
+    async disconnect(reason) {
+      await Promise.all([...connections.keys()].map((socket) => disconnect(socket, reason)));
+    },
   };
 }
 
@@ -946,7 +996,7 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
       const api = createApi();
       // Dates and the default week come from this fixed local time.
       await page.clock.setFixedTime(new Date(`${data.today}T12:00:00`));
-      const cable = await mockCable(page);
+      const cable = await mockCable(context, api);
       await context.route(`${API}/**`, async (route) => {
         const request = route.request();
         const cors = {
@@ -974,7 +1024,7 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
           if (override.times <= 0) api.overrides.splice(api.overrides.indexOf(override), 1);
           reply = typeof override.reply === "function" ? override.reply(request) : override.reply;
         } else {
-          reply = respond(api, cable, method, url, body, headers["if-none-match"]);
+          reply = respond(api, cable, request, method, url, body, headers["if-none-match"]);
         }
         if (reply === "abort") return route.abort();
         return route.fulfill({
@@ -999,6 +1049,28 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
 });
 
 export { expect };
+
+export async function openConnectedShoppingList(page: Page, api: MockApi) {
+  const hold = api.hold("POST", data.contracts.realtime.issueTicket.request.path);
+  const listPath = `/menus/${data.menuId}/shopping_list`;
+  await page.goto(`/menus/${data.menuId}/shopping-list`);
+  await expect(page.getByRole("checkbox").first()).toBeVisible();
+  const confirmationRead = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === listPath &&
+      response.request().method() === "GET" &&
+      response.request().headers()["if-none-match"] === '"1"',
+  );
+  hold.release();
+  expect((await confirmationRead).status()).toBe(304);
+}
+
+export async function advanceShoppingListPoll(page: Page) {
+  // Advance in steps so the test server can deliver each heartbeat.
+  for (let elapsed = 0; elapsed < 60_000; elapsed += 3000) {
+    await page.clock.runFor(3000);
+  }
+}
 
 export async function navigateTo(
   page: Page,

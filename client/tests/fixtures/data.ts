@@ -18,6 +18,7 @@ import householdContract from "../../../docs/fixtures/household.json" with { typ
 import ingredientContract from "../../../docs/fixtures/ingredients.json" with { type: "json" };
 import mealContract from "../../../docs/fixtures/meals.json" with { type: "json" };
 import menuContract from "../../../docs/fixtures/menus.json" with { type: "json" };
+import realtimeContract from "../../../docs/fixtures/realtime.json" with { type: "json" };
 import referenceContract from "../../../docs/fixtures/reference-data.json" with { type: "json" };
 import settingsContract from "../../../docs/fixtures/settings.json" with { type: "json" };
 import shoppingContract from "../../../docs/fixtures/shared-shopping-list.json" with { type: "json" };
@@ -30,6 +31,7 @@ export const contracts = {
   ingredients: ingredientContract,
   meals: mealContract,
   menus: menuContract,
+  realtime: realtimeContract,
   reference: referenceContract,
   settings: settingsContract,
   shopping: shoppingContract,

@@ -253,8 +253,9 @@ function useSharedShoppingList(menuId: string, enabled: boolean) {
     queryFn: async ({ signal }) => {
       const cached = client.getQueryData<ShoppingList | null>(key);
       const result = await shoppingListApi.getShoppingList(menuId, cached, signal);
-      if (result.notModified) return cached ?? null;
-      return newerList(client.getQueryData<ShoppingList | null>(key), result.list);
+      const current = client.getQueryData<ShoppingList | null>(key);
+      if (result.notModified) return current ?? null;
+      return newerList(current, result.list);
     },
     enabled,
     staleTime: 0,
@@ -262,9 +263,7 @@ function useSharedShoppingList(menuId: string, enabled: boolean) {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
-  const { refetch } = query;
-  const read = useCallback(() => refetch({ cancelRefetch: false }), [refetch]);
-  return { query, read };
+  return { query, read: query.refetch };
 }
 
 export type CheckIntent =
