@@ -8,6 +8,7 @@ import { getSessionBlock, subscribeToSessionBlock } from "../api";
 import { CollectionError } from "../components/CollectionError";
 import { getLocale, useI18n } from "../i18n";
 import { errorMessage } from "../i18n/apiMessages";
+import { auth0Locale } from "./auth0Locale";
 import { hasSignedInOnDevice, rememberSignInOnDevice } from "./deviceSignIn";
 import { NoAccessPage } from "./NoAccessPage";
 import { useMe } from "./queries";
@@ -40,7 +41,7 @@ function SignInScreen({ returnTo, failed }: { returnTo: string; failed: boolean 
     setRedirectState("redirecting");
     try {
       await loginWithRedirect({
-        authorizationParams: { ui_locales: getLocale() },
+        authorizationParams: { ui_locales: auth0Locale(getLocale()) },
         appState: { returnTo: safeReturnTo(returnTo, window.location.origin) },
       });
     } catch {

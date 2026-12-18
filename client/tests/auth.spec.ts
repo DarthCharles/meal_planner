@@ -52,9 +52,21 @@ for (const { label, path } of [
   });
 }
 
-for (const { previous, locale, language, signInLabel } of [
-  { previous: "en", locale: "es", language: "Español", signInLabel: es.auth.sign_in },
-  { previous: "es", locale: "en", language: "English", signInLabel: en.auth.sign_in },
+for (const { previous, locale, encodedLocale, language, signInLabel } of [
+  {
+    previous: "en",
+    locale: "es-419 es",
+    encodedLocale: "es-419+es",
+    language: "Español",
+    signInLabel: es.auth.sign_in,
+  },
+  {
+    previous: "es",
+    locale: "en",
+    encodedLocale: "en",
+    language: "English",
+    signInLabel: en.auth.sign_in,
+  },
 ]) {
   test(`authorizes in ${language} after changing the sign-in language`, async ({ page }) => {
     await startSignedOut(page);
@@ -69,6 +81,7 @@ for (const { previous, locale, language, signInLabel } of [
     const authorize = new URL((await page.evaluate(() => window.mockAuth0.authorizeUrl))!);
     expect(authorize.pathname).toBe("/authorize");
     expect(authorize.searchParams.get("ui_locales")).toBe(locale);
+    expect(authorize.search.slice(1).split("&")).toContain(`ui_locales=${encodedLocale}`);
     expect(authorize.searchParams.get("audience")).toBe("mock-api");
     expect(authorize.searchParams.get("redirect_uri")).toBe(new URL("/callback", page.url()).href);
   });
