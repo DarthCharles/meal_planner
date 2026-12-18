@@ -9,6 +9,7 @@ import {
 } from "react";
 
 type AppState = { returnTo?: string };
+type AuthorizationParams = { audience?: string; redirect_uri?: string; ui_locales?: string };
 type LogoutOptions = { openUrl?: false; logoutParams?: { returnTo?: string } };
 type MockAuth = {
   isLoading: boolean;
@@ -16,7 +17,10 @@ type MockAuth = {
   user?: { email?: string; name?: string; nickname?: string };
   error?: Error;
   getAccessTokenSilently: (options?: { cacheMode?: string }) => Promise<string>;
-  loginWithRedirect: (options: { appState: AppState }) => Promise<void>;
+  loginWithRedirect: (options: {
+    appState: AppState;
+    authorizationParams?: AuthorizationParams;
+  }) => Promise<void>;
   logout: (options?: LogoutOptions) => Promise<void>;
 };
 
@@ -28,6 +32,7 @@ declare global {
       releaseRenewal?: () => void;
       renewalError?: string;
       holdLogin: boolean;
+      authorizeUrl?: string;
       rejectLogin?: () => void;
       holdLogout?: boolean;
       releaseLogout?: () => void;
@@ -45,12 +50,16 @@ window.mockAuth0 = { renewals: 0, holdRenewal: false, holdLogin: false, localLog
 // Vite substitutes this module for the SDK in every Playwright project.
 export function Auth0Provider({
   children,
+  domain,
+  clientId,
   authorizationParams,
   onRedirectCallback,
   skipRedirectCallback,
 }: {
   children: ReactNode;
-  authorizationParams: { redirect_uri: string };
+  domain: string;
+  clientId: string;
+  authorizationParams: AuthorizationParams & { redirect_uri: string };
   onRedirectCallback?: (appState?: AppState) => void;
   skipRedirectCallback?: boolean;
 }) {
@@ -109,18 +118,26 @@ export function Auth0Provider({
   );
 
   const loginWithRedirect = useCallback<MockAuth["loginWithRedirect"]>(
-    async ({ appState }) => {
+    async ({ appState, authorizationParams: overrides }) => {
+      const params = { ...authorizationParams, ...overrides };
+      const authorize = new URL("/authorize", `https://${domain}`);
+      authorize.searchParams.set("client_id", clientId);
+      for (const [name, value] of Object.entries(params)) {
+        if (value !== undefined) authorize.searchParams.set(name, value);
+      }
+      window.mockAuth0.authorizeUrl = authorize.href;
+
       if (window.mockAuth0.holdLogin) {
         await new Promise<never>((_resolve, reject) => {
           window.mockAuth0.rejectLogin = () => reject(new Error("Mock sign-in redirect failed"));
         });
       }
       sessionStorage.setItem(transactionKey, JSON.stringify(appState));
-      const callback = new URL(authorizationParams.redirect_uri);
+      const callback = new URL(params.redirect_uri);
       callback.search = "code=mock&state=mock";
       window.location.assign(callback);
     },
-    [authorizationParams.redirect_uri],
+    [authorizationParams, clientId, domain],
   );
 
   const logout = useCallback<MockAuth["logout"]>(async (options) => {

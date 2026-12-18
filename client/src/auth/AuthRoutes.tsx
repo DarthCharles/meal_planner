@@ -6,7 +6,7 @@ import { Navigate, Outlet, useLocation } from "react-router";
 
 import { getSessionBlock, subscribeToSessionBlock } from "../api";
 import { CollectionError } from "../components/CollectionError";
-import { useI18n } from "../i18n";
+import { getLocale, useI18n } from "../i18n";
 import { errorMessage } from "../i18n/apiMessages";
 import { hasSignedInOnDevice, rememberSignInOnDevice } from "./deviceSignIn";
 import { NoAccessPage } from "./NoAccessPage";
@@ -40,6 +40,7 @@ function SignInScreen({ returnTo, failed }: { returnTo: string; failed: boolean 
     setRedirectState("redirecting");
     try {
       await loginWithRedirect({
+        authorizationParams: { ui_locales: getLocale() },
         appState: { returnTo: safeReturnTo(returnTo, window.location.origin) },
       });
     } catch {

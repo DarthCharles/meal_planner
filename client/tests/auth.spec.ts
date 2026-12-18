@@ -52,6 +52,28 @@ for (const { label, path } of [
   });
 }
 
+for (const { previous, locale, language, signInLabel } of [
+  { previous: "en", locale: "es", language: "Español", signInLabel: es.auth.sign_in },
+  { previous: "es", locale: "en", language: "English", signInLabel: en.auth.sign_in },
+]) {
+  test(`authorizes in ${language} after changing the sign-in language`, async ({ page }) => {
+    await startSignedOut(page);
+    await page.addInitScript((initial) => localStorage.setItem("comal.locale", initial), previous);
+    await page.goto("/");
+    await page.getByRole("radio", { name: language }).click();
+
+    await page.evaluate(() => {
+      window.mockAuth0.holdLogin = true;
+    });
+    await page.getByRole("button", { name: signInLabel, exact: true }).click();
+    const authorize = new URL((await page.evaluate(() => window.mockAuth0.authorizeUrl))!);
+    expect(authorize.pathname).toBe("/authorize");
+    expect(authorize.searchParams.get("ui_locales")).toBe(locale);
+    expect(authorize.searchParams.get("audience")).toBe("mock-api");
+    expect(authorize.searchParams.get("redirect_uri")).toBe(new URL("/callback", page.url()).href);
+  });
+}
+
 test("prints an initialization failure on the returning ticket and permits a fresh sign-in", async ({
   page,
   api,

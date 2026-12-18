@@ -99,7 +99,8 @@ the editor's missing-record message without requesting it.
 
 Sign-in requires HTTPS or a local loopback address. On insecure origins the
 client shows an explanation before starting Auth0. The provider initializes
-before the router mounts. After sign-in, the callback replaces its URL with
+before the router mounts. Sign-in passes the selected app language to Auth0 as
+`ui_locales`. After sign-in, the callback replaces its URL with
 the original same-origin path, query string, and fragment carried in Auth0
 `appState`. The root route gate checks [`GET /me`](../reference/api.md#get-me)
 through the account query before mounting the app shell or any data screen.
