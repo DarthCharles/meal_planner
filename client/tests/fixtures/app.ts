@@ -4,7 +4,10 @@ import { addDays, formatISO, parseISO, startOfISOWeek } from "date-fns";
 
 import type {
   Home,
+  Household,
+  HouseholdMember,
   Ingredient,
+  Me,
   Meal,
   MealIngredient,
   MealTypeCode,
@@ -51,6 +54,9 @@ export type MockApi = {
   /** Menus as saved; slots are filled with the current meals on each read. */
   menus: Menu[];
   settings: Settings;
+  me: Me;
+  household: Household;
+  accountDeleted: boolean;
   shoppingLists: Record<string, ShoppingList>;
   /** Warnings the next meal save returns. */
   mealWarnings: unknown[];
@@ -84,7 +90,7 @@ const matches = (matcher: Matcher, method: string, path: string) =>
   matcher.method === method &&
   (typeof matcher.path === "string" ? matcher.path === path : matcher.path.test(path));
 
-let serial = 900;
+let serial = 1000;
 const newId = () => `0193a1f2-0000-7000-8000-${String(serial++).padStart(12, "0")}`;
 const dateKey = (date: Date) => formatISO(date, { representation: "date" });
 const normalize = (name: string) =>
@@ -145,6 +151,9 @@ function createApi(): Omit<MockApi, "cable"> & { overrides: Override[]; holds: H
     ingredients: data.ingredients(),
     menus: [data.menu()],
     settings: data.settings(),
+    me: data.me(),
+    household: data.household(),
+    accountDeleted: false,
     shoppingLists: {} as Record<string, ShoppingList>,
     mealWarnings: [] as unknown[],
     requests: [] as LoggedRequest[],
@@ -565,6 +574,8 @@ function mergeIngredient(api: State, sourceId: string, intoId: unknown): Reply {
 /** The fields any mocked request may send; each route reads its own. */
 type RequestBody = {
   default_people_count?: unknown;
+  email?: unknown;
+  name?: unknown;
   week_start?: unknown;
   date?: unknown;
   people_count?: number;
@@ -580,6 +591,100 @@ function listEtag(list: ShoppingList) {
   return `"${list.version}${list.stale ? "-stale" : ""}"`;
 }
 
+function orderedMembers(members: HouseholdMember[]) {
+  const order = (member: HouseholdMember) => {
+    if (member.role === "owner") return 0;
+    return member.status === "active" ? 1 : 2;
+  };
+  return [...members].sort(
+    (left, right) =>
+      order(left) - order(right) || (left.joined_at ?? "").localeCompare(right.joined_at ?? ""),
+  );
+}
+
+function respondToHousehold(api: State, method: string, path: string, body: RequestBody): Reply {
+  const contract = data.contracts.household;
+  const { me, household } = api;
+  const owner = me.household.role === "owner";
+  const success = (data: unknown, status = 200): Reply => ({
+    status,
+    headers: { "Cache-Control": "no-store" },
+    body: { data },
+  });
+  const currentHousehold = () => ({ ...household, members: orderedMembers(household.members) });
+  const caller = owner
+    ? household.members.find((member) => member.role === "owner")
+    : household.members.find((member) => member.email && member.email === me.user.email);
+
+  if (path === "/me") {
+    if (method === "GET") {
+      if (caller?.status === "invited") {
+        caller.status = "active";
+        caller.joined_at = `${data.today}T12:00:00Z`;
+      }
+      return success(me);
+    }
+    if (method === "DELETE") {
+      api.accountDeleted = true;
+      household.members = household.members.filter((member) => member.id !== caller?.id);
+      const successor = orderedMembers(household.members).find(
+        (member) => member.status === "active",
+      );
+      if (owner && successor) successor.role = "owner";
+      if (!successor) household.members = [];
+      return contract.leave.response;
+    }
+  }
+
+  if (path === "/household" && method === "GET") return success(currentHousehold());
+  if (!owner) return contract.ownerRequired.response;
+
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (path === "/household" && method === "PATCH") {
+    if (!name) return fieldError("name", "blank");
+    household.name = name;
+    me.household.name = name;
+    return success(currentHousehold());
+  }
+
+  if (path === "/household/members" && method === "POST") {
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const fields: Record<string, { code: string; count?: number }[]> = {};
+    if (!email) fields.email = [{ code: "blank" }];
+    else if (email.length > 254) fields.email = [{ code: "too_long", count: 254 }];
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fields.email = [{ code: "invalid" }];
+    if (!name) fields.name = [{ code: "blank" }];
+    else if (name.length > 300) fields.name = [{ code: "too_long", count: 300 }];
+    if (Object.keys(fields).length) {
+      return { status: 422, body: { error: { code: "validation_failed", fields } } };
+    }
+    if (household.members.some((member) => member.email === email))
+      return contract.emailTaken.response;
+
+    const invitation = data.invitation();
+    invitation.member = { ...invitation.member, id: newId(), email, name };
+    household.members.push(invitation.member);
+    return success(invitation, 201);
+  }
+
+  const match = path.match(/^\/household\/members\/([^/]+)(\/set_password_link)?$/);
+  if (match) {
+    const member = household.members.find(({ id }) => id === match[1]);
+    if (!member) return contract.memberNotFound.response;
+    if (match[2] && method === "POST") {
+      return member.status === "active"
+        ? contract.memberJoined.response
+        : success(data.passwordLink());
+    }
+    if (!match[2] && method === "DELETE") {
+      if (member.id === caller?.id) return contract.cannotRemoveSelf.response;
+      household.members = household.members.filter(({ id }) => id !== member.id);
+      return contract.remove.response;
+    }
+  }
+  throw new Error(`Unexpected household request: ${method} ${path}`);
+}
+
 function respond(
   api: State,
   cable: Cable,
@@ -592,7 +697,10 @@ function respond(
   const ok = (value: unknown, status = 200): Reply => ({ status, body: { data: value } });
   let match: RegExpMatchArray | null;
 
-  if (method === "GET" && path === "/me") return data.contracts.authentication.me.response;
+  if (api.accountDeleted) return data.contracts.authentication.accountRequired.response;
+  if (path === "/me" || path === "/household" || path.startsWith("/household/")) {
+    return respondToHousehold(api, method, path, body);
+  }
   if (method === "GET" && path === "/units") return ok(data.units);
   if (method === "GET" && path === "/meal_types") return ok(data.mealTypes);
   if (method === "GET" && path === "/shopping_categories") return ok(data.shoppingCategories);

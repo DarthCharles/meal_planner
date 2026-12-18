@@ -89,6 +89,34 @@ describe("API messages", () => {
     expect(errorMessage(new AccessTokenError())).toBe(messages.authentication_unavailable);
   });
 
+  it.each([
+    [403, "owner_required"],
+    [404, "member_not_found"],
+    [409, "email_taken"],
+    [409, "cannot_remove_self"],
+    [409, "member_joined"],
+    [503, "account_service_unavailable"],
+    [422, "validation_failed"],
+  ] as const)("words household error %i %s in each language", (status, code) => {
+    setLocale("en");
+    expect(errorMessage(new ApiError(status, code))).toBe(en.errors[code]);
+    setLocale("es");
+    expect(errorMessage(new ApiError(status, code))).toBe(es.errors[code]);
+  });
+
+  it.each(["en", "es"] as const)("words invitation field errors in %s", (locale) => {
+    setLocale(locale);
+    const { field_errors } = locale === "en" ? en : es;
+    const error = new ApiError(422, "validation_failed", {
+      email: [{ code: "invalid" }],
+      name: [{ code: "too_long", count: 300 }],
+    });
+    expect(fieldErrorMessages(error)).toEqual({
+      email: field_errors.invalid,
+      name: field_errors.too_long.replace("%{count}", "300"),
+    });
+  });
+
   it("words a coded error, a network failure, and anything else", () => {
     expect(errorMessage(new ApiError(404, "menu_not_found", {}, {}))).toBe(
       "This menu no longer exists.",

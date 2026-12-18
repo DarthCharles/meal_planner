@@ -522,22 +522,20 @@ test("concurrent expired reads share one renewal and replay with the fresh token
   expect(await page.evaluate(() => window.mockAuth0.renewals)).toBe(1);
 });
 
-test("an expired write keeps the form open and waits for the user to resubmit", async ({
+test("an expired settings write rolls back and waits for the user to try again", async ({
   page,
   api,
 }) => {
   api.override("PATCH", "/settings", unauthorized, 1);
   await page.goto("/settings");
-  const people = page.getByRole("spinbutton", { name: "People in a new menu" });
-  const save = page.getByRole("button", { name: "Save", exact: true });
-  await people.fill("4");
-  await save.click();
+  const increase = page.getByRole("button", { name: "Cook for one more person" });
+  await increase.click();
   await expect(page.getByRole("alert")).toHaveText("Your session couldn’t be verified. Try again.");
-  await expect(people).toHaveValue("4");
+  await expect(page.getByText("1 person", { exact: true })).toBeVisible();
   expect(api.calls("PATCH", "/settings")).toHaveLength(1);
 
-  await save.click();
-  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await increase.click();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   expect(api.calls("PATCH", "/settings").map(({ headers }) => headers.authorization)).toEqual([
     "Bearer initial-token",
     "Bearer renewed-token-1",
@@ -562,7 +560,7 @@ test("clears cached data before signing in again", async ({ page, api }) => {
   await expect.poll(() => cachedQueries(page)).toBe(0);
   expect(api.calls("GET", "/settings")).toHaveLength(1);
   await signIn(page).click();
-  await expect(page.getByRole("spinbutton", { name: "People in a new menu" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cook for one more person" })).toBeVisible();
   await expect(page).toHaveURL("/settings");
 });
 
@@ -721,7 +719,7 @@ test("signing out clears the other tab’s data and discards its draft", async (
   context,
 }) => {
   await page.goto("/settings");
-  await expect(page.getByRole("spinbutton", { name: "People in a new menu" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cook for one more person" })).toBeVisible();
   const other = await context.newPage();
   await other.goto("/meals/new");
   const name = editorScreen(other).getByLabel("Meal name", { exact: true });

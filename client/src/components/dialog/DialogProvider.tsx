@@ -18,20 +18,21 @@ export function DialogProvider({ children }: { children: ReactNode }) {
     };
   }, [topDialog]);
 
-  function restoreFocus({ id, opener, scrollPosition }: DialogInstance) {
-    if (!opener?.isConnected) return;
+  function restoreFocus({ id, opener, fallbackFocus, scrollPosition }: DialogInstance) {
+    const target = opener?.isConnected ? opener : fallbackFocus;
+    if (!target?.isConnected) return;
     const active = activeDialog.current;
     if (active?.id === id) return;
 
     // Greda restores focus after unmount. A replacement or route change may
     // already own focus by then, but a stacked dialog can return to its parent.
     if (active) {
-      if (!opener.closest(`[data-dialog-instance="${active.id}"]`)) return;
+      if (!target.closest(`[data-dialog-instance="${active.id}"]`)) return;
     } else {
-      const { activeElement, body } = opener.ownerDocument;
-      if (activeElement !== body && activeElement !== opener) return;
+      const { activeElement, body } = target.ownerDocument;
+      if (activeElement !== body && activeElement !== target) return;
     }
-    opener.focus({ preventScroll: true });
+    target.focus({ preventScroll: target === opener });
     if (scrollPosition) window.scrollTo({ ...scrollPosition, behavior: "instant" });
   }
 

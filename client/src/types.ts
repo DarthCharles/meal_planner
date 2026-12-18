@@ -68,6 +68,9 @@ export type IngredientFormValues = {
   omit_from_shopping_list: boolean;
 };
 
+export type HouseholdNamePayload = { name: string };
+export type InviteMemberPayload = { name: string; email: string };
+
 export type SettingsPayload = { default_people_count: number };
 
 export type ReplacePayload = { expected_meal_id: string; meal_id: string };

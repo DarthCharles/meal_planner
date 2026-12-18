@@ -96,9 +96,10 @@ change affects them.
 
 ## Set the household size
 
-**Household** in the header's **Menu** sets **People in a new menu**, a whole
-number from 1 to 100. Each new menu, and so its shopping list, starts with this
-count; a menu's own count changes with **Adjust** on its
+Open **Household** in the header's **Menu** and use the **New menus cook for**
+stepper to set a count from 1 to 100. Each tap saves automatically after a
+short pause. New menus and their shopping lists start with this count. To
+change the count for one menu, choose **Adjust** on its
 [shopping list](shopping-lists.md).
 
 ## Related

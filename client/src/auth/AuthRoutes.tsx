@@ -66,14 +66,14 @@ export function SignedInRoute() {
 }
 
 function AccountRoute() {
-  const { isPending, isSuccess, error, isFetching, refetch } = useMe();
+  const { data: account, isPending, error, isFetching, refetch } = useMe();
   const { t } = useI18n();
 
   useEffect(() => {
-    if (isSuccess) rememberSignInOnDevice();
-  }, [isSuccess]);
+    if (account) rememberSignInOnDevice();
+  }, [account]);
 
-  if (isSuccess) return <Outlet />;
+  if (account) return <Outlet />;
 
   return (
     <main className="grid min-h-svh place-items-center bg-background p-lg">

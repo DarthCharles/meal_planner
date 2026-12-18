@@ -1,0 +1,219 @@
+import { useContext, useId, useState } from "react";
+
+import { Button, Input, Label } from "@darthcharles/greda";
+import { useForm } from "react-hook-form";
+
+import type { HouseholdMember } from "@api/types";
+
+import { isApiError } from "../../api";
+import { SignOutContext } from "../../auth/SignOutProvider";
+import type { DialogOptions } from "../../components/dialog/useDialog";
+import { useI18n } from "../../i18n";
+import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
+import type { HouseholdNamePayload } from "../../types";
+import { DialogActionRow, DialogActions, DialogError } from "./DialogActions";
+import type { LeaveConsequence } from "./household";
+import { PasswordLinkContent } from "./PasswordLinkContent";
+import {
+  useDeleteAccount,
+  useRemoveHouseholdMember,
+  useRenameHousehold,
+  useRenewMemberLink,
+} from "./queries";
+
+type Controls = Parameters<DialogOptions["content"]>[0];
+
+export function RenameHousehold({ name, close, blockDismissal }: Controls & { name: string }) {
+  const { t } = useI18n();
+  const id = useId();
+  const { mutateAsync: rename, isPending, error, reset } = useRenameHousehold();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<HouseholdNamePayload>({
+    defaultValues: { name },
+  });
+  const fieldError = errors.name?.message ?? fieldErrorMessages(error).name;
+
+  return (
+    <form
+      className="grid gap-sm"
+      noValidate
+      onSubmit={handleSubmit(async (values) => {
+        if (isPending) return;
+        blockDismissal(true);
+        try {
+          await rename({ name: values.name.trim() });
+          close();
+        } catch {
+          // The mutation exposes the error in the form.
+        } finally {
+          blockDismissal(false);
+        }
+      })}
+    >
+      <Label htmlFor={id} className="text-label">
+        {t("settings.name")}
+      </Label>
+      <Input
+        id={id}
+        className="h-11 text-body md:text-body"
+        readOnly={isPending}
+        aria-invalid={!!fieldError}
+        aria-describedby={fieldError ? `${id}-error` : undefined}
+        {...register("name", {
+          validate: (value) => !!value.trim() || t("field_errors.blank"),
+          onChange: () => reset(),
+        })}
+      />
+      {fieldError && (
+        <p id={`${id}-error`} role="alert" className="m-0 text-caption text-destructive">
+          {fieldError}
+        </p>
+      )}
+      {error && !fieldError && <DialogError message={errorMessage(error)} />}
+      <DialogActions close={close} pending={isPending} action={t("settings.save")} />
+    </form>
+  );
+}
+
+export function RenewMemberLink({
+  member,
+  name,
+  close,
+  blockDismissal,
+}: Controls & { member: HouseholdMember; name: string }) {
+  const { t } = useI18n();
+  const [link, setLink] = useState<string>();
+  const { mutateAsync: renew, isPending, error } = useRenewMemberLink(setLink);
+
+  if (link) return <PasswordLinkContent link={link} close={close} />;
+  return (
+    <Confirmation
+      close={close}
+      blockDismissal={blockDismissal}
+      description={t("settings.renew_description", { name })}
+      action={t("settings.new_link")}
+      pending={isPending}
+      error={error}
+      unavailable={isApiError(error, "member_joined", "member_not_found")}
+      onConfirm={async () => {
+        await renew(member.id);
+      }}
+    />
+  );
+}
+
+export function RemoveMember({
+  member,
+  name,
+  close,
+  blockDismissal,
+}: Controls & { member: HouseholdMember; name: string }) {
+  const { t } = useI18n();
+  const { mutateAsync: remove, isPending, error } = useRemoveHouseholdMember();
+  return (
+    <Confirmation
+      close={close}
+      blockDismissal={blockDismissal}
+      description={t("settings.remove_description", { name })}
+      action={t("settings.remove")}
+      destructive
+      pending={isPending}
+      error={error}
+      unavailable={isApiError(error, "member_not_found", "cannot_remove_self")}
+      onConfirm={async () => {
+        await remove(member.id);
+        close();
+      }}
+    />
+  );
+}
+
+export function AccountDeletion({
+  kind,
+  name,
+  close,
+  blockDismissal,
+}: Controls & { kind: LeaveConsequence["kind"]; name: string }) {
+  const { t } = useI18n();
+  const signOut = useContext(SignOutContext);
+  const { mutateAsync: deleteAccount, isPending, error } = useDeleteAccount();
+
+  return (
+    <Confirmation
+      close={close}
+      blockDismissal={blockDismissal}
+      description={t(`settings.leave_confirmation.${kind}`, { name })}
+      action={t("settings.leave")}
+      destructive
+      pending={isPending}
+      error={error}
+      errorText={isApiError(error) && error.status === 503 ? t("settings.leave_retry") : undefined}
+      onConfirm={async () => {
+        await deleteAccount();
+        close();
+        await signOut?.();
+      }}
+    />
+  );
+}
+
+function Confirmation({
+  close,
+  blockDismissal,
+  description,
+  action,
+  destructive,
+  pending,
+  error,
+  errorText,
+  unavailable,
+  onConfirm,
+}: Controls & {
+  description: string;
+  action: string;
+  destructive?: boolean;
+  pending: boolean;
+  error: Error | null;
+  errorText?: string;
+  unavailable?: boolean;
+  onConfirm: () => Promise<void>;
+}) {
+  const { t } = useI18n();
+  return (
+    <form
+      className="grid gap-sm"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (pending || unavailable) return;
+        blockDismissal(true);
+        try {
+          await onConfirm();
+        } catch {
+          // Each mutation exposes its error to this confirmation.
+        } finally {
+          blockDismissal(false);
+        }
+      }}
+    >
+      <p className="m-0 text-body wrap-anywhere">{description}</p>
+      {error && <DialogError message={errorText ?? errorMessage(error)} />}
+      {unavailable ? (
+        <DialogActionRow>
+          <Button type="button" className="min-h-11" onClick={close}>
+            {t("common.close")}
+          </Button>
+        </DialogActionRow>
+      ) : (
+        <DialogActions
+          close={close}
+          action={error ? t("common.try_again") : action}
+          destructive={destructive}
+          pending={pending}
+        />
+      )}
+    </form>
+  );
+}

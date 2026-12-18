@@ -10,6 +10,17 @@ Sign in to open your menus, recipes, ingredients, and shopping lists.
 - **Comal account:** A household owner adds you to their household by invitation.
   There is no sign-up form.
 
+## Set your password
+
+When a household owner adds you, they send you a link to set your password.
+
+1. Open the link.
+2. Choose a password.
+3. Choose **Back to Comal** and sign in with your email and new password.
+
+Anyone with the link can set the password, so keep it private. If it expires
+before you use it, ask the owner for a new link.
+
 ## Sign in
 
 On a new browser, Comal opens with a welcome that fans out sample menus for

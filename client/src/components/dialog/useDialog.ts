@@ -10,6 +10,7 @@ export type DialogOptions = {
   eyebrow?: DialogText;
   onDismiss?: () => void;
   returnFocus?: HTMLElement | null;
+  fallbackFocus?: HTMLElement | null;
   restoreScroll?: boolean;
   fullHeight?: boolean;
   scrollBody?: boolean;

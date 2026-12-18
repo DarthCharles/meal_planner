@@ -1,46 +1,592 @@
-import { expect, navigateTo, test } from "./fixtures/app";
+import type { Locator, Page } from "@playwright/test";
 
-test("sets how many people a new menu starts with", async ({ page, api }) => {
+import type { HouseholdMember } from "@api/types";
+
+import { expect, type MockApi, navigateTo, test } from "./fixtures/app";
+import { contracts, invitation, passwordLink } from "./fixtures/data";
+
+const invitePath = "/household/members";
+const active: HouseholdMember = {
+  ...invitation().member,
+  id: "0193a1f2-0000-7000-8000-000000000087",
+  name: "Zoe Cook",
+  email: "zoe@example.test",
+  status: "active",
+  joined_at: "2026-12-05T12:00:00Z",
+};
+const later: HouseholdMember = {
+  ...active,
+  id: "0193a1f2-0000-7000-8000-000000000088",
+  name: "Ana Cook",
+  email: "ana@example.test",
+  joined_at: "2026-12-06T12:00:00Z",
+};
+const invited = invitation().member;
+const leaveLabel = "Leave and delete account";
+
+const account = (page: Page) => page.getByRole("region", { name: "Your account" });
+const memberList = (page: Page) => page.getByRole("list", { name: "Members" });
+const row = (page: Page, name: string) =>
+  memberList(page).getByRole("listitem").filter({ hasText: name });
+const dialog = (page: Page) => page.getByRole("dialog");
+const increase = (page: Page) => page.getByRole("button", { name: "Cook for one more person" });
+const decrease = (page: Page) => page.getByRole("button", { name: "Cook for one fewer person" });
+const bodies = (api: MockApi, method: string, path: string) =>
+  api.calls(method, path).map(({ body }) => body);
+
+function useMemberAccount(api: MockApi) {
+  api.household.members.push({ ...active });
+  api.me.household.role = "member";
+  api.me.user = { ...api.me.user, name: active.name, email: active.email };
+}
+
+async function fillInvite(page: Page, name: string, email: string) {
+  await page.getByRole("button", { name: "Add a member" }).click();
+  await dialog(page).getByLabel("Name", { exact: true }).fill(name);
+  await dialog(page).getByLabel("Email", { exact: true }).fill(email);
+}
+
+async function openInvite(page: Page, name: string, email: string) {
+  await fillInvite(page, name, email);
+  await dialog(page).getByRole("button", { name: "Continue" }).click();
+}
+
+async function cachedData(page: Page) {
+  return page.evaluate(async () => {
+    const path = "/src/queryClient.ts";
+    const { queryClient }: typeof import("../src/queryClient") = await import(path);
+    return {
+      queries: queryClient
+        .getQueryCache()
+        .getAll()
+        .map(({ state }) => state.data),
+      mutations: queryClient
+        .getMutationCache()
+        .getAll()
+        .map(({ state }) => state.data),
+    };
+  });
+}
+
+async function confirmSignOut(page: Page, api: MockApi, action = leaveLabel, count = 1) {
+  await page.evaluate(() => {
+    window.mockAuth0.holdLogout = true;
+  });
+  await dialog(page).getByRole("button", { name: action, exact: true }).click();
+  await expect.poll(() => page.evaluate(() => !!window.mockAuth0.releaseLogout)).toBe(true);
+  expect(await cachedData(page)).toEqual({ queries: [], mutations: [] });
+  await page.evaluate(() => window.mockAuth0.releaseLogout?.());
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  expect(bodies(api, "DELETE", "/me")).toEqual(Array.from({ length: count }, () => ({})));
+  expect(api.accountDeleted).toBe(true);
+}
+
+test("shows the owner’s controls, reflects server order, and renames the household", async ({
+  page,
+  api,
+}) => {
+  api.household.members.push({ ...invited }, { ...later }, { ...active });
   await page.goto("/");
+  expect(api.calls("GET", "/household")).toHaveLength(0);
   await navigateTo(page, "Household");
-  const people = page.getByRole("spinbutton", { name: "People in a new menu", exact: true });
-  await expect(people).toHaveValue("1");
 
-  await people.fill("0");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveText("Enter a whole number from 1 to 100.");
-  expect(api.calls("PATCH", "/settings")).toEqual([]);
-
-  await people.fill("4");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved.");
-  expect(api.calls("PATCH", "/settings").map((request) => request.body)).toEqual([
-    { default_people_count: 4 },
+  await expect(memberList(page).getByRole("listitem")).toHaveText([
+    /Test Cook.*cook@example.test.*You.*Owner/s,
+    /Zoe Cook.*zoe@example.test.*Member.*Remove/s,
+    /Ana Cook.*ana@example.test.*Member.*Remove/s,
+    /Guest Cook.*guest@example.test.*Invited.*New link.*Remove/s,
+    "Add a member",
   ]);
-  expect(api.settings.default_people_count).toBe(4);
+  await expect(row(page, "Test Cook").getByRole("button")).toHaveCount(0);
+  await expect(row(page, "Guest Cook")).not.toContainText(/expir/i);
+  await expect(account(page)).toContainText("Zoe Cook becomes owner.");
+
+  const edit = page.getByRole("button", { name: "Edit", exact: true });
+  await edit.click();
+  await dialog(page).getByLabel("Name", { exact: true }).fill("Test kitchen");
+  await dialog(page).getByRole("button", { name: "Save" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(edit).toBeFocused();
+  await expect(page.getByRole("region", { name: "Details" })).toContainText("Test kitchen");
+  expect(bodies(api, "PATCH", "/household")).toEqual([contracts.household.rename.request.body]);
 });
 
-test("shows the API's message for a rejected count", async ({ page, api }) => {
-  api.override("PATCH", "/settings", {
-    status: 422,
-    body: {
-      error: {
-        code: "validation_failed",
-        fields: { default_people_count: [{ code: "not_an_integer" }] },
+test("shows members no owner controls and lets them change the default count and leave", async ({
+  page,
+  api,
+}) => {
+  useMemberAccount(api);
+  api.household.members.push({ ...invited });
+  await page.goto("/settings");
+  await expect(row(page, "Zoe Cook")).toContainText("You");
+  await expect(row(page, "Test Cook")).toContainText("Owner");
+  await expect(memberList(page).getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+
+  await increase(page).click();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  expect(bodies(api, "PATCH", "/settings")).toEqual([{ default_people_count: 2 }]);
+  await expect(account(page)).toContainText(
+    "To get back in, the owner will need to add you again.",
+  );
+
+  await account(page).getByRole("button", { name: leaveLabel }).click();
+  await expect(dialog(page)).toContainText(
+    "The owner will need to add you again if you want to return.",
+  );
+  await confirmSignOut(page, api);
+});
+
+test("uses the promoted member’s new role while refreshing their account", async ({
+  page,
+  api,
+}) => {
+  useMemberAccount(api);
+  await page.goto("/settings");
+  await expect(row(page, active.name!)).toContainText("You");
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expect(account(page)).toContainText("To get back in");
+
+  const hold = api.hold("GET", "/me");
+  api.me.household.role = "owner";
+  api.household.members = [{ ...active, role: "owner" }, { ...invited }];
+  await page.clock.setFixedTime(await page.evaluate(() => Date.now() + 60_000));
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  try {
+    await expect.poll(() => api.calls("GET", "/me")).toHaveLength(2);
+    await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add a member" })).toBeVisible();
+    await expect(row(page, active.name!)).toContainText("Owner");
+    await expect(account(page)).toContainText("will be deleted after 30 days");
+    await account(page).getByRole("button", { name: leaveLabel }).click();
+    await expect(dialog(page)).toContainText("will be deleted after 30 days");
+  } finally {
+    hold.release();
+  }
+  expect(api.calls("GET", "/me")).toHaveLength(2);
+});
+
+test(
+  "a second touch at Continue or Back keeps the current invitation step",
+  { tag: "@responsive" },
+  async ({ page, api, hasTouch }) => {
+    test.skip(!hasTouch, "Exercises touch coordinates in the household drawer");
+    await page.goto("/settings");
+    await fillInvite(page, invited.name!, invited.email!);
+
+    async function doubleTapAt(button: Locator) {
+      // Let the drawer settle, then reuse the first tap’s position after the step changes.
+      await button.tap({ trial: true });
+      const { x, y, width, height } = await box(button);
+      await page.touchscreen.tap(x + width / 2, y + height / 2);
+      await page.waitForTimeout(120);
+      await page.touchscreen.tap(x + width / 2, y + height / 2);
+    }
+
+    await doubleTapAt(dialog(page).getByRole("button", { name: "Continue" }));
+    await expect(dialog(page).getByRole("heading", { name: "Confirm the email" })).toBeVisible();
+    await expect(dialog(page).getByText(invited.email!, { exact: true })).toBeVisible();
+    await expect(dialog(page).getByRole("button", { name: "Create invitation" })).toBeEnabled();
+    expect(api.calls("POST", invitePath)).toHaveLength(0);
+
+    await doubleTapAt(dialog(page).getByRole("button", { name: "Back" }));
+    await expect(dialog(page).getByLabel("Name", { exact: true })).toHaveValue(invited.name!);
+    await expect(dialog(page).getByLabel("Email", { exact: true })).toHaveValue(invited.email!);
+    await expect(dialog(page).getByRole("button", { name: "Continue" })).toBeEnabled();
+    expect(api.calls("POST", invitePath)).toHaveLength(0);
+  },
+);
+
+test("confirms an invitation address before writing and shares the one-time link", async ({
+  page,
+  api,
+}) => {
+  await page.addInitScript(() => {
+    const shared: ShareData[] = [];
+    Object.assign(window, { shared });
+    Object.defineProperty(navigator, "share", {
+      value: async (data: ShareData) => {
+        shared.push(data);
+        if (shared.length === 1) throw new DOMException("Share dismissed", "AbortError");
       },
-    },
+    });
   });
   await page.goto("/settings");
-  await page.getByRole("spinbutton", { name: "People in a new menu", exact: true }).fill("3");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveText("Enter a whole number.");
+  await openInvite(page, invited.name!, invited.email!);
+  await expect(dialog(page).getByRole("heading", { name: "Confirm the email" })).toBeFocused();
+  await expect(dialog(page).getByText(invited.email!, { exact: true })).toBeVisible();
+  expect(api.calls("POST", invitePath)).toHaveLength(0);
+
+  await dialog(page).getByRole("button", { name: "Create invitation" }).click();
+  const url = invitation().set_password_url;
+  await expect(dialog(page).getByText(url)).toBeVisible();
+  await expect(dialog(page)).toContainText("Anyone with this link can set the password.");
+  await expect(dialog(page).getByRole("listitem")).toHaveText([
+    "Open the link.",
+    "Choose a password.",
+    "Choose Back to Comal and sign in.",
+  ]);
+  await expect(dialog(page).getByRole("button", { name: "Copy", exact: true })).toBeVisible();
+  const share = dialog(page).getByRole("button", { name: "Share", exact: true });
+  await share.click();
+  await expect(dialog(page).getByRole("status")).toBeEmpty();
+  await share.click();
+  expect(await page.evaluate(() => Reflect.get(window, "shared"))).toEqual([{ url }, { url }]);
+  expect(JSON.stringify(await cachedData(page))).not.toContain(url);
+
+  await dialog(page).getByRole("button", { name: "Done" }).click();
+  await expect(row(page, invited.name!)).toContainText("Invited");
+  await expect(page.getByText(url)).toHaveCount(0);
+  expect(bodies(api, "POST", invitePath)).toEqual([contracts.household.invite.request.body]);
+  await expect(page.getByRole("button", { name: "Add a member" })).toBeFocused();
 });
 
-test("explains a failed load and retries it", async ({ page, api }) => {
-  const failure = api.override("GET", "/settings", "abort");
+test("copies the initial and renewed links when Share is unavailable", async ({ page, api }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (value: string) => Object.assign(window, { copiedText: value }) },
+    });
+  });
   await page.goto("/settings");
-  await expect(page.getByText("Could not connect. Please try again.")).toBeVisible();
-  failure.stop();
-  await page.getByRole("button", { name: "Try again", exact: true }).click();
-  await expect(page.getByRole("spinbutton", { name: "People in a new menu" })).toHaveValue("1");
+  await openInvite(page, invited.name!, invited.email!);
+  await dialog(page).getByRole("button", { name: "Create invitation" }).click();
+
+  async function copyLink(url: string) {
+    await expect(dialog(page).getByText(url, { exact: true })).toBeVisible();
+    await expect(dialog(page).getByRole("button", { name: "Share", exact: true })).toHaveCount(0);
+    await dialog(page).getByRole("button", { name: "Copy", exact: true }).click();
+    await expect(dialog(page).getByRole("status")).toHaveText("Link copied.");
+    expect(await page.evaluate(() => Reflect.get(window, "copiedText"))).toBe(url);
+    expect(JSON.stringify(await cachedData(page))).not.toContain(url);
+    await dialog(page).getByRole("button", { name: "Done" }).click();
+    await expect(page.getByText(url, { exact: true })).toHaveCount(0);
+  }
+  await copyLink(invitation().set_password_url);
+  const member = api.household.members.find(({ email }) => email === invited.email)!;
+  const path = `${invitePath}/${member.id}/set_password_link`;
+  const reads = api.calls("GET", "/household").length;
+  await row(page, invited.name!)
+    .getByRole("button", { name: /New link/ })
+    .click();
+  await dialog(page).getByRole("button", { name: "New link", exact: true }).click();
+  await copyLink(passwordLink().set_password_url);
+  expect(bodies(api, "POST", path)).toEqual([{}]);
+  expect(api.calls("GET", "/household").length).toBeGreaterThan(reads);
 });
+
+test("explains that an invited member joined and refreshes the row", async ({ page, api }) => {
+  api.household.members.push({ ...invited });
+  await page.goto("/settings");
+  await row(page, invited.name!)
+    .getByRole("button", { name: /New link/ })
+    .click();
+  api.household.members[1].status = "active";
+  api.household.members[1].joined_at = "2026-12-07T12:00:00Z";
+  await dialog(page).getByRole("button", { name: "New link", exact: true }).click();
+  await expect(dialog(page).getByRole("alert")).toHaveText(
+    "This person has already signed in and no longer needs a password link.",
+  );
+  await dialog(page).getByRole("button", { name: "Close", exact: true }).last().click();
+  await expect(row(page, invited.name!)).toContainText("Member");
+  await expect(row(page, invited.name!).getByRole("button", { name: /New link/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add a member" })).toBeFocused();
+  expect(bodies(api, "POST", `${invitePath}/${invited.id}/set_password_link`)).toEqual([{}]);
+});
+
+test("puts email_taken on the email field and keeps the invitation draft", async ({
+  page,
+  api,
+}) => {
+  await page.goto("/settings");
+  await openInvite(page, "Another Cook", api.me.user.email!);
+  await dialog(page).getByRole("button", { name: "Create invitation" }).click();
+  const email = dialog(page).getByLabel("Email", { exact: true });
+  await expect(email).toHaveAccessibleDescription(
+    "This email already has a login. Enter a different email address.",
+  );
+  await expect(email).toBeFocused();
+  await expect(dialog(page).getByLabel("Name", { exact: true })).toHaveValue("Another Cook");
+  expect(bodies(api, "POST", invitePath)).toEqual([
+    { name: "Another Cook", email: api.me.user.email },
+  ]);
+});
+
+test("puts the API’s 422 messages on both invitation fields", async ({ page, api }) => {
+  const name = "A".repeat(301);
+  const email = `${"a".repeat(250)}@example.test`;
+  await page.goto("/settings");
+  await openInvite(page, name, email);
+  await dialog(page).getByRole("button", { name: "Create invitation" }).click();
+  await expect(dialog(page).getByLabel("Name", { exact: true })).toHaveAccessibleDescription(/300/);
+  await expect(dialog(page).getByLabel("Email", { exact: true })).toHaveAccessibleDescription(
+    /254/,
+  );
+  expect(bodies(api, "POST", invitePath)).toEqual([{ name, email }]);
+});
+
+test("retries an unavailable invitation with the same confirmed email and name", async ({
+  page,
+  api,
+}) => {
+  api.override("POST", invitePath, contracts.household.accountServiceUnavailable.response, 1);
+  await page.goto("/settings");
+  await openInvite(page, invited.name!, invited.email!);
+  await dialog(page).getByRole("button", { name: "Create invitation" }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText(
+    "The account service is unavailable.",
+  );
+  await expect(dialog(page).getByText(invited.email!, { exact: true })).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Try again" }).click();
+  await expect(dialog(page).getByRole("heading", { name: "Set-password link" })).toBeVisible();
+  expect(bodies(api, "POST", invitePath)).toEqual([
+    contracts.household.invite.request.body,
+    contracts.household.invite.request.body,
+  ]);
+});
+
+test("confirms removal by email when there is no name, allows retry, and restores focus after removal", async ({
+  page,
+  api,
+}) => {
+  api.household.members.push({ ...active, name: null });
+  const path = `${invitePath}/${active.id}`;
+  api.override("DELETE", path, contracts.household.accountServiceUnavailable.response, 1);
+  await page.goto("/settings");
+  const remove = page.getByRole("button", { name: `Remove ${active.email}`, exact: true });
+  await remove.focus();
+  await remove.press("Enter");
+  await expect(dialog(page)).toContainText(`Remove ${active.email} from the household?`);
+  expect(bodies(api, "DELETE", path)).toEqual([]);
+
+  await dialog(page).getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText(
+    "The account service is unavailable.",
+  );
+  await dialog(page).getByRole("button", { name: "Try again" }).press("Enter");
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(row(page, active.email!)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add a member" })).toBeFocused();
+  expect(bodies(api, "DELETE", path)).toEqual([{}, {}]);
+});
+
+test("refreshes the household when a removal target is already gone", async ({ page, api }) => {
+  api.household.members.push({ ...active });
+  await page.goto("/settings");
+  await page.getByRole("button", { name: `Remove ${active.name}`, exact: true }).click();
+  api.household.members.pop();
+  await dialog(page).getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(dialog(page).getByRole("alert")).toHaveText(
+    "This person is no longer in the household.",
+  );
+  await dialog(page).getByRole("button", { name: "Close", exact: true }).last().click();
+  await expect(row(page, active.name!)).toHaveCount(0);
+  expect(bodies(api, "DELETE", `${invitePath}/${active.id}`)).toEqual([{}]);
+});
+
+test("names the earliest active successor when the owner leaves and signs out", async ({
+  page,
+  api,
+  context,
+}) => {
+  api.household.members.push({ ...invited }, { ...later }, { ...active });
+  await page.goto("/settings");
+  const other = await context.newPage();
+  await other.goto("/meals/new");
+  const draft = other.getByLabel("Meal name", { exact: true });
+  await draft.fill("Unsaved recipe");
+  await account(page).getByRole("button", { name: leaveLabel }).click();
+  await expect(dialog(page)).toContainText("Zoe Cook will become the owner");
+  expect(api.calls("DELETE", "/me")).toHaveLength(0);
+  await confirmSignOut(page, api);
+  expect(api.household.members.find(({ role }) => role === "owner")?.id).toBe(active.id);
+  await expect(other.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(draft).toHaveCount(0);
+  await expect.poll(() => cachedData(other)).toEqual({ queries: [], mutations: [] });
+});
+
+test("explains only-active-member deletion, including invitees, and a safe retry", async ({
+  page,
+  api,
+}) => {
+  api.household.members.push({ ...invited });
+  api.override("DELETE", "/me", contracts.household.accountServiceUnavailable.response, 1);
+  await page.goto("/settings");
+  await expect(account(page)).toContainText(
+    "Your household and all its recipes, menus, and shopping lists will be deleted after 30 days.",
+  );
+  await expect(account(page)).toContainText(
+    "The operator can restore them until then. Any invited members are removed.",
+  );
+  await account(page).getByRole("button", { name: leaveLabel }).click();
+  await expect(dialog(page)).toContainText("Any invited members will be removed.");
+  await expect(dialog(page)).toContainText("The operator can restore them until then.");
+  await dialog(page).getByRole("button", { name: leaveLabel }).click();
+  await expect(dialog(page).getByRole("alert")).toContainText("It’s safe to try again.");
+  await confirmSignOut(page, api, "Try again", 2);
+  expect(api.household.members).toEqual([]);
+});
+
+test("debounces rapid taps, announces the count, and saves the final value", async ({
+  page,
+  api,
+}) => {
+  const hold = api.hold("PATCH", "/settings");
+  await page.goto("/settings");
+  await expect(decrease(page)).toBeDisabled();
+  await increase(page).click({ clickCount: 3 });
+  await expect(
+    page.locator("[aria-live=polite]").getByText("4 people", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Saving…", { exact: true })).toBeVisible();
+  await hold.reached;
+  expect(bodies(api, "PATCH", "/settings")).toEqual([{ default_people_count: 4 }]);
+  hold.release();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  expect(api.settings.default_people_count).toBe(4);
+  expect(api.calls("PATCH", "/settings")).toHaveLength(1);
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
+});
+
+test("saves the pending people count when leaving the screen immediately", async ({
+  page,
+  api,
+}) => {
+  await page.goto("/settings");
+  const home = await page.getByRole("link", { name: "Comal home" }).elementHandle();
+  await increase(page).evaluate((stepper, homeLink) => {
+    (stepper as HTMLButtonElement).click();
+    (homeLink as HTMLAnchorElement).click();
+  }, home);
+
+  await expect(page).toHaveURL("/");
+  await expect.poll(() => api.settings.default_people_count).toBe(2);
+  expect(bodies(api, "PATCH", "/settings")).toEqual([{ default_people_count: 2 }]);
+});
+
+test("rolls back a rejected count and respects the upper bound", async ({ page, api }) => {
+  api.settings.default_people_count = 100;
+  api.override(
+    "PATCH",
+    "/settings",
+    {
+      status: 422,
+      body: {
+        error: {
+          code: "validation_failed",
+          fields: { default_people_count: [{ code: "not_an_integer" }] },
+        },
+      },
+    },
+    1,
+  );
+  await page.goto("/settings");
+  await expect(increase(page)).toBeDisabled();
+  await decrease(page).click();
+  await expect(page.getByText("99 people", { exact: true })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText("Enter a whole number.");
+  await expect(page.getByText("100 people", { exact: true })).toBeVisible();
+  await expect(increase(page)).toBeDisabled();
+  expect(bodies(api, "PATCH", "/settings")).toEqual([{ default_people_count: 99 }]);
+});
+
+test("shows household and settings loading and offers a retry for each", async ({ page, api }) => {
+  const hold = api.hold("GET", "/household");
+  const failure = api.override("GET", "/household", "abort");
+  await page.goto("/settings");
+  await hold.reached;
+  await expect(page.getByText("Loading household…")).toBeVisible();
+  hold.release();
+  await expect(page.getByRole("alert")).toHaveText("Could not connect. Please try again.");
+  failure.stop();
+  const settingsFailure = api.override("GET", "/settings", "abort");
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Details" }).getByRole("alert")).toBeVisible();
+  settingsFailure.stop();
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.getByText("1 person", { exact: true })).toBeVisible();
+});
+
+async function box(locator: Locator) {
+  const bounds = await locator.boundingBox();
+  if (!bounds) throw new Error("Expected a visible layout element");
+  return bounds;
+}
+
+test(
+  "shows the Leave action and caption in the first phone viewport",
+  { tag: "@responsive" },
+  async ({ page, api }, testInfo) => {
+    test.skip(page.viewportSize()?.width !== 390, "Checks the approved 390px phone composition");
+    api.household.members.push({ ...active }, { ...invited });
+    api.settings.default_people_count = 4;
+    await page.goto("/settings");
+    const view = page.viewportSize()!;
+    const leave = account(page).getByRole("button", { name: leaveLabel });
+    const caption = account(page).getByText("Zoe Cook becomes owner.");
+    await expect(caption).toBeAttached();
+    for (const element of [leave, caption]) {
+      const bounds = await box(element);
+      expect(bounds.y).toBeGreaterThanOrEqual(0);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(view.height);
+    }
+    await testInfo.attach("Household first phone viewport", {
+      body: await page.screenshot(),
+      contentType: "image/png",
+    });
+  },
+);
+
+test(
+  "wraps long household content and keeps badges and actions in bounds",
+  { tag: "@responsive" },
+  async ({ page, api }, testInfo) => {
+    const name = "LongMemberName".repeat(16);
+    const email = `${"long-address".repeat(10)}@example.test`;
+    api.household.members.push({ ...active }, { ...invited, name, email });
+    api.settings.default_people_count = 4;
+    await page.goto("/settings");
+    const members = memberList(page);
+    await expect(members.getByText(email, { exact: true })).toBeVisible();
+    const guest = row(page, name);
+    const bounds = await box(guest);
+    for (const child of [
+      guest.getByText(name, { exact: true }),
+      guest.getByText(email, { exact: true }),
+      guest.getByText("Invited", { exact: true }),
+      guest.getByRole("button", { name: /New link/ }),
+      guest.getByRole("button", { name: /Remove/ }),
+    ]) {
+      const item = await box(child);
+      expect(item.x).toBeGreaterThanOrEqual(bounds.x);
+      expect(item.x + item.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
+      expect(await child.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+        Math.ceil(item.width),
+      );
+    }
+    for (const action of [
+      decrease(page),
+      increase(page),
+      ...(await guest.getByRole("button").all()),
+      page.getByRole("button", { name: "Add a member" }),
+      account(page).getByRole("button", { name: leaveLabel }),
+    ]) {
+      expect((await box(action)).height).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      page.viewportSize()!.width,
+    );
+    await testInfo.attach("Household layout", {
+      body: await page.screenshot({ fullPage: true }),
+      contentType: "image/png",
+    });
+    await page.evaluate(() => {
+      document.documentElement.dataset.colorScheme = "dark";
+    });
+    await testInfo.attach("Household account in dark theme", {
+      body: await account(page).screenshot(),
+      contentType: "image/png",
+    });
+  },
+);

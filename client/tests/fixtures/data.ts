@@ -1,8 +1,12 @@
 import type {
+  Household,
+  HouseholdInvitation,
   Ingredient,
+  Me,
   Meal,
   MealTypeCatalog,
   Menu,
+  PasswordLink,
   Settings,
   ShoppingCategoryCatalog,
   ShoppingList,
@@ -10,6 +14,7 @@ import type {
 } from "@api/types";
 
 import authenticationContract from "../../../docs/fixtures/authentication.json" with { type: "json" };
+import householdContract from "../../../docs/fixtures/household.json" with { type: "json" };
 import ingredientContract from "../../../docs/fixtures/ingredients.json" with { type: "json" };
 import mealContract from "../../../docs/fixtures/meals.json" with { type: "json" };
 import menuContract from "../../../docs/fixtures/menus.json" with { type: "json" };
@@ -21,6 +26,7 @@ import slotContract from "../../../docs/fixtures/slots.json" with { type: "json"
 // The shared API fixtures are the data the mocked API starts from.
 export const contracts = {
   authentication: authenticationContract,
+  household: householdContract,
   ingredients: ingredientContract,
   meals: mealContract,
   menus: menuContract,
@@ -41,6 +47,10 @@ export const shoppingCategories = data<ShoppingCategoryCatalog[]>(
 export const meals = () => data<Meal[]>(mealContract.list);
 export const ingredients = () => data<Ingredient[]>(ingredientContract.list);
 export const menu = () => data<Menu>(menuContract.show);
+export const me = () => data<Me>(authenticationContract.me);
+export const household = () => data<Household>(householdContract.read);
+export const invitation = () => data<HouseholdInvitation>(householdContract.invite);
+export const passwordLink = () => data<PasswordLink>(householdContract.setPasswordLink);
 export const settings = () => data<Settings>(settingsContract.read);
 /** The fixture checklist: partial, approximate, and package lines, nothing checked. */
 export const startedList = () => data<ShoppingList>(shoppingContract.start);

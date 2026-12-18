@@ -45,6 +45,14 @@ export const es: typeof en = {
     unauthenticated: "No se pudo verificar tu sesión. Vuelve a intentarlo.",
     authentication_unavailable:
       "No pudimos verificar tu sesión en este momento. Vuelve a intentarlo en un momento.",
+    owner_required:
+      "Solo la persona titular del hogar puede hacer este cambio. Pídele que lo haga.",
+    member_not_found: "Esta persona ya no forma parte del hogar.",
+    email_taken: "Este correo ya tiene una cuenta. Ingresa otra dirección de correo.",
+    cannot_remove_self: "Para dejar el hogar, elige Salir y eliminar mi cuenta.",
+    member_joined: "Esta persona ya inició sesión y no necesita un enlace de contraseña.",
+    account_service_unavailable:
+      "El servicio de cuentas no está disponible. Inténtalo de nuevo en un momento.",
     validation_failed: "Algunos campos necesitan atención.",
     database_busy: "El servidor está ocupado. Intenta de nuevo en un momento.",
     meal_not_found: "Esta receta ya no existe.",
@@ -179,13 +187,72 @@ export const es: typeof en = {
   },
   settings: {
     title: "Hogar",
-    loading: "Cargando la configuración del hogar…",
-    people_label: "Personas en un menú nuevo",
-    people_help:
-      "El menú y la lista de compras de cada semana nueva empiezan con este número de personas. Cada menú puede cambiar el suyo.",
-    people_invalid: "Ingresa un número entero del 1 al 100.",
+    caption: "Recetas, menús y listas de compras compartidos",
+    loading: "Cargando el hogar…",
+    details: "Detalles",
+    name: "Nombre",
+    edit: "Editar",
+    edit_name: "Editar nombre del hogar",
+    people_label: "Los menús nuevos son para",
+    people_loading: "Cargando el número de personas…",
+    people: { one: "%{count} persona", other: "%{count} personas" },
+    decrease_people: "Cocinar para una persona menos",
+    increase_people: "Cocinar para una persona más",
     save: "Guardar",
     saved: "Guardado.",
+    members: "Miembros",
+    roles: { owner: "Titular", member: "Miembro", invited: "Invitación pendiente" },
+    you: "Tú",
+    unnamed_member: "Miembro del hogar",
+    add_member: "Añadir a un miembro",
+    email: "Correo electrónico",
+    invalid_email: "Ingresa una dirección de correo con un dominio completo.",
+    continue: "Continuar",
+    back: "Volver",
+    confirm_email: "Confirma el correo electrónico",
+    confirm_email_description: "Verifica que esta dirección sea de la persona que quieres añadir.",
+    create_invitation: "Crear invitación",
+    password_link: "Enlace para crear la contraseña",
+    link_warning:
+      "Cualquiera con este enlace puede crear la contraseña. Compártelo solo con la persona invitada. El enlace se muestra una sola vez.",
+    link_steps: {
+      open: "Abre el enlace.",
+      choose: "Elige una contraseña.",
+      sign_in: "Selecciona «Back to Comal» e inicia sesión.",
+    },
+    share: "Compartir",
+    copy: "Copiar",
+    copied: "Enlace copiado.",
+    copy_failed: "No se pudo copiar el enlace. Selecciona y copia el enlace de arriba.",
+    share_failed: "No se pudo abrir el menú para compartir. Copia el enlace para enviarlo.",
+    done: "Listo",
+    new_link: "Nuevo enlace",
+    new_link_for: "Nuevo enlace para %{name}",
+    renew_description:
+      "¿Crear un nuevo enlace de contraseña para %{name}? Tendrá que usar el enlace nuevo.",
+    remove: "Eliminar",
+    remove_member: "Eliminar miembro",
+    remove_member_named: "Eliminar a %{name}",
+    remove_description:
+      "¿Eliminar a %{name} del hogar? Se eliminará su cuenta de Comal y perderá el acceso.",
+    your_account: "Tu cuenta",
+    leave: "Salir y eliminar mi cuenta",
+    leave_caption: {
+      handoff: "%{name} quedará a cargo del hogar.",
+      only_member:
+        "Tu hogar y todas sus recetas, menús y listas de compras se eliminarán después de 30 días. Hasta entonces, el operador puede restaurarlos. Se eliminará a todas las personas con invitaciones pendientes.",
+      member: "Para volver, la persona titular tendrá que añadirte de nuevo.",
+    },
+    leave_confirmation: {
+      handoff:
+        "¿Salir del hogar y eliminar tu cuenta de Comal? %{name} quedará a cargo del hogar y tendrá que añadirte de nuevo si quieres volver.",
+      only_member:
+        "¿Eliminar tu cuenta de Comal y tu hogar? Se eliminará a todas las personas con invitaciones pendientes. El hogar y todas sus recetas, menús y listas de compras se eliminarán después de 30 días. Hasta entonces, el operador puede restaurarlos.",
+      member:
+        "¿Salir del hogar y eliminar tu cuenta de Comal? La persona titular tendrá que añadirte de nuevo si quieres volver.",
+    },
+    leave_retry:
+      "No pudimos terminar de eliminar tu cuenta por ahora. Puedes volver a intentarlo sin problema.",
   },
   shopping_list: {
     menu_meals_title: "Comidas con %{name}",

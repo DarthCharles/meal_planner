@@ -67,7 +67,7 @@ URLs at any other host. CI sets `/api` for its build step.
 | `src/features/meals/` | My Meals, recipe previews, and the recipe form |
 | `src/features/ingredients/` | My Ingredients, the ingredient form with its buying fields, and merging |
 | `src/features/navigation/` | Previews, editor pages, and unsaved-change prompts |
-| `src/features/settings/` | Household settings |
+| `src/features/settings/` | Household details, people count, members, and account deletion |
 | `src/hooks/` | Shared React hooks, such as `useMediaQuery` |
 | `src/components/` | Shared components, including the dialog system in `components/dialog/` |
 | `src/i18n/` | Translations, locale helpers, and `apiMessages.ts`, which words API error codes, field errors, and warnings |
@@ -87,7 +87,7 @@ URLs at any other host. CI sets `/api` for its build step.
 | `/meals/new`, `/meals/:id/edit` | Recipe editor |
 | `/ingredients` | My Ingredients |
 | `/ingredients/new`, `/ingredients/:id/edit` | Ingredient editor |
-| `/settings` | Household settings |
+| `/settings` | Household |
 
 Any other path shows **Page not found** with a link to Home. Record IDs in
 paths and preview parameters are UUIDs; an editor path with any other ID shows
@@ -193,7 +193,9 @@ and retries. Saving requires both catalogs to load. See
 renders each one as a Greda `Drawer` below 760 px and a Greda `Dialog` from
 760 px; Greda handles dismissal, focus trapping, and scroll locking. Dialog
 content receives a `close` function bound to its own dialog, so a slow save
-cannot close a dialog opened after it.
+cannot close a dialog opened after it. If the opener is removed while the
+dialog is open, `fallbackFocus` can name a connected element to receive focus
+when it closes.
 
 #### Shared shopping list
 
@@ -215,6 +217,25 @@ version. `features/menu/shoppingSync.ts` holds these rules,
 `features/menu/queries.ts` the reads and writes. Rails rejects Cable
 connections until they can be authenticated, so events never arrive and the
 foreground return, the timer, and **Sync checks** are what read the list.
+
+### Household
+
+The Household screen opens at `/settings`. It uses the account already read by
+the route gate and fetches household details and the separate default people
+count through React Query. The people stepper saves after a short pause and
+flushes a pending change when the user navigates away. If the write fails
+while the screen is open, the stepper returns to the last saved number.
+The member list follows the API order. The screen identifies the caller by
+normalized email when available and falls back to the owner row for owners.
+When that row reflects an ownership change, the screen uses the new role
+immediately and refreshes the account query.
+
+Owners rename the household, invite members, renew a pending member's link,
+and remove members through dialogs. Invitation and renewal tickets live in
+the open dialog's state. Only membership data enters the query cache.
+Account deletion uses the same sign-out and draft cleanup as the rest of the
+app. See the [sign-in guide](../guides/sign-in.md#set-your-password) for the
+invited member's steps.
 
 ### Languages
 
