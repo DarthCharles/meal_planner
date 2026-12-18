@@ -216,9 +216,10 @@ reloads the menu and its preview. The response to this device's own check is
 applied without a read, and a read never replaces the cached list with an older
 version. `features/menu/shoppingSync.ts` holds these rules,
 `features/menu/useShoppingListSync.ts` the subscription and timer, and
-`features/menu/queries.ts` the reads and writes. Rails rejects Cable
-connections until they can be authenticated, so events never arrive and the
-foreground return, the timer, and **Sync checks** are what read the list.
+`features/menu/queries.ts` the reads and writes. Rails requires a
+[ticket for Cable connections](../reference/api.md#connect-to-action-cable),
+and the client does not request one yet, so events never arrive and the
+foreground return, the timer, and **Sync checks** read the list.
 
 ### Household
 

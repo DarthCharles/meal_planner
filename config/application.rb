@@ -22,6 +22,7 @@ module MealPlanner
     # week a client may plan. Client requests carry their own local dates.
     config.time_zone = ENV.fetch("APP_TIME_ZONE", "UTC")
     config.action_cable.mount_path = "/cable"
+    config.action_cable.allow_same_origin_as_host = false
 
     # Controllers read JSON bodies through `params`: keep nulls in arrays and
     # do not nest a copy of the body under the controller's name.

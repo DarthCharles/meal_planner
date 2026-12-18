@@ -9,9 +9,9 @@ class Membership < ApplicationRecord
   scope :active, -> { where(deleted_at: nil) }
   scope :joined, -> { where.not(joined_at: nil) }
   scope :invited, -> { where(joined_at: nil) }
-  scope :with_active_user, -> { joins(:user).merge(User.active).preload(:user) }
+  scope :active_account, -> { active.joins(:user, :household).merge(User.active).merge(Household.active) }
   scope :with_member_details, -> {
-    active.with_active_user
+    active_account.preload(:user)
       .order(Arel.sql("role = 'owner' DESC, joined_at IS NULL ASC, joined_at ASC"), :created_at, :id)
   }
 

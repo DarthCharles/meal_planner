@@ -4,6 +4,7 @@ require "test_helper"
 class HouseholdAccountServiceTest < ActiveSupport::TestCase
   include ManagementRequests
   include HouseholdAccountMembers
+  include ActionCable::TestHelper
 
   OWNER_SUBJECT = "auth0|owner"
   GUEST_SUBJECT = "auth0|guest"
@@ -174,7 +175,7 @@ class HouseholdAccountServiceTest < ActiveSupport::TestCase
     expect_management_token
     expect_delete_login OWNER_SUBJECT
 
-    leave
+    assert_disconnect(@owner) { leave }
 
     assert_not User.exists?(@owner.user_id)
     assert early.reload.owner?
@@ -189,7 +190,7 @@ class HouseholdAccountServiceTest < ActiveSupport::TestCase
     expect_management_token
     expect_delete_login GUEST_SUBJECT
 
-    leave(guest)
+    assert_disconnect(guest) { leave(guest) }
 
     assert_not User.exists?(guest.user_id)
     assert_nil household.reload.deleted_at
@@ -204,7 +205,7 @@ class HouseholdAccountServiceTest < ActiveSupport::TestCase
     expect_management_token
     expect_delete_login(OWNER_SUBJECT) { delete_member(successor) }
 
-    leave
+    assert_disconnect(@owner) { leave }
 
     assert_soft_deleted
     assert_nil invited.reload.deleted_at
@@ -241,11 +242,29 @@ class HouseholdAccountServiceTest < ActiveSupport::TestCase
 
     expect_delete_login second.user.subject
     expect_block_login OWNER_SUBJECT, true
-    leave
+    assert_disconnect(@owner) { leave }
 
     assert_not User.exists?(second.user_id)
     assert_soft_deleted
     assert_nil User.with_active_account.find_by(id: @owner.user_id)
+  end
+
+  test "removal sends no disconnect if its enclosing transaction rolls back" do
+    guest = member(GUEST_SUBJECT)
+    expect_management_token
+    expect_delete_login GUEST_SUBJECT
+    stream = "action_cable/#{guest.id}"
+
+    assert_no_broadcasts(stream) do
+      Membership.transaction do
+        remove(guest)
+        assert_not Membership.exists?(guest.id)
+        assert_no_broadcasts(stream)
+        raise ActiveRecord::Rollback
+      end
+    end
+
+    assert Membership.exists?(guest.id)
   end
 
   test "last-member departure unblocks the owner and promotes an invitee who joins during cleanup" do
@@ -293,6 +312,11 @@ class HouseholdAccountServiceTest < ActiveSupport::TestCase
   end
 
   private
+
+  def assert_disconnect(membership, &block)
+    messages = capture_broadcasts("action_cable/#{membership.id}", &block)
+    assert_equal [{ "type" => "disconnect", "reconnect" => false }], messages
+  end
 
   def invite(email: EMAIL, name: "Guest Cook")
     with_management { @service.invite(household: household, actor_id: @owner.id, email: email, name: name) }

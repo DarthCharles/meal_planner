@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   create_table "household_settings", id: :string, force: :cascade do |t|
     t.integer "default_people_count", default: 1, null: false
     t.datetime "created_at", null: false
@@ -137,6 +137,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
     t.check_constraint "typeof(people_count) = 'integer' AND people_count BETWEEN 1 AND 100", name: "menus_people_count_range"
   end
 
+  create_table "realtime_tickets", id: :string, force: :cascade do |t|
+    t.string "membership_id", null: false
+    t.string "digest", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["digest"], name: "index_realtime_tickets_on_digest", unique: true
+    t.index ["expires_at"], name: "index_realtime_tickets_on_expires_at"
+    t.index ["membership_id"], name: "index_realtime_tickets_on_membership_id"
+  end
+
   create_table "shopping_list_items", id: :string, force: :cascade do |t|
     t.string "shopping_list_id", null: false
     t.string "ingredient_id"
@@ -211,6 +222,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_120000) do
   add_foreign_key "menu_slots", "meals", on_delete: :restrict
   add_foreign_key "menu_slots", "menus", on_delete: :cascade
   add_foreign_key "menus", "households"
+  add_foreign_key "realtime_tickets", "memberships", on_delete: :cascade
   add_foreign_key "shopping_list_items", "ingredients", on_delete: :nullify
   add_foreign_key "shopping_list_items", "shopping_lists", on_delete: :cascade
   add_foreign_key "shopping_lists", "menus", on_delete: :cascade

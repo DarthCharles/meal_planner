@@ -1,9 +1,21 @@
 require "test_helper"
 
 class ShoppingListChannelTest < ActionCable::Channel::TestCase
+  include HouseholdAccountMembers
+
   setup do
-    stub_connection
+    @membership = member("subscriber", role: "owner")
+    stub_connection membership_id: @membership.id
     @menu = create_menu(Date.new(2026, 12, 7))
+  end
+
+  test "rejects a menu in another household even with a supplied household ID" do
+    foreign = create_menu(household: create_household)
+
+    subscribe menu_id: foreign.id, household_id: foreign.household_id
+
+    assert subscription.rejected?
+    assert_no_streams
   end
 
   test "subscribes only to the requested menu before its list starts" do
@@ -13,6 +25,15 @@ class ShoppingListChannelTest < ActionCable::Channel::TestCase
     assert subscription.confirmed?
     assert_has_stream ShoppingListChannel.broadcasting_for(@menu.id)
     assert_has_no_stream ShoppingListChannel.broadcasting_for(other_menu.id)
+  end
+
+  test "rejects subscribing to an existing menu after the connection's membership is removed" do
+    @membership.destroy!
+
+    subscribe menu_id: @menu.id
+
+    assert subscription.rejected?
+    assert_no_streams
   end
 
   test "rejects malformed IDs and deleted menus" do

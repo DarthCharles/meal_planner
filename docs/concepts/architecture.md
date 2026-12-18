@@ -107,8 +107,10 @@ A typical write, such as swapping two meals:
 4. A serializer renders the result as `{ "data": … }`, and React Query
    updates its cache.
 
-`ShoppingListService` publishes `item_changed` and `list_changed`, and menu generation and slot edits publish `menu_changed`, after commit. Rails rejects
-Cable connections until ticket-based authentication is available.
+`ShoppingListService` publishes `item_changed` and `list_changed`, and menu
+generation and slot edits publish `menu_changed`, after commit. Rails accepts
+[ticketed Cable connections](../reference/api.md#realtime) and checks account
+access before each checklist delivery.
 
 ## Constraints
 

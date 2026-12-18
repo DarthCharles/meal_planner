@@ -1,6 +1,7 @@
 Rails.application.routes.draw do
   get "me", to: "me#show"
   delete "me", to: "me#destroy"
+  post "realtime/tickets", to: "realtime_tickets#create"
   get "household", to: "households#show"
   patch "household", to: "households#update"
   post "household/members", to: "household_members#create"

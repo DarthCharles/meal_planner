@@ -1,6 +1,21 @@
+# Streams committed checklist changes to authorized household members.
 class ShoppingListChannel < ApplicationCable::Channel
   def subscribed
-    stream_for Menu.find_uuid!(params[:menu_id]).id
+    menu = Membership.uncached do
+      membership = Membership.active_account.find_by(id: membership_id)
+      membership&.household&.menus&.find_uuid!(params[:menu_id])
+    end
+    return reject unless menu
+
+    stream_for(menu.id, coder: ActiveSupport::JSON) do |event|
+      # A delivery may arrive before the remote disconnect, so read the
+      # membership from the primary database again before transmitting.
+      if Membership.uncached { Membership.active_account.exists?(membership_id) }
+        transmit event
+      else
+        connection.close(reason: ActionCable::INTERNAL[:disconnect_reasons][:remote], reconnect: false)
+      end
+    end
   rescue ApplicationError
     reject
   end

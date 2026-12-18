@@ -1,0 +1,20 @@
+{
+  "issueTicket": {
+    "request": {
+      "method": "POST",
+      "path": "/realtime/tickets"
+    },
+    "response": {
+      "status": 201,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "data": {
+          "ticket": "<ticket>",
+          "expires_at": "<expires_at>"
+        }
+      }
+    }
+  }
+}

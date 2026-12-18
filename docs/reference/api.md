@@ -14,6 +14,7 @@ explains how they are generated and checked.
 - [Error codes](#error-codes)
 - [Signed-in user](#signed-in-user)
 - [Household](#household)
+- [Realtime](#realtime)
 - [Reference data](#reference-data)
 - [Meals](#meals)
 - [Ingredients](#ingredients)
@@ -373,6 +374,59 @@ Takes no request body. The response is `204 No Content` with an empty body.
 | `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
 | `503` | `database_busy` | The database lock timed out. Retrying can complete removal when the Auth0 login is already gone. |
 | `503` | `account_service_unavailable` | The Management API is unavailable, rate-limited, or timed out. Comal keeps the membership and user so removal can be retried. |
+
+## Realtime
+
+### `POST /realtime/tickets`
+
+Exchange an [authenticated API request](#authentication) for a one-time
+Action Cable ticket. Send no request body. The response is `201 Created`
+with `Cache-Control: no-store`.
+
+```json
+{
+  "data": {
+    "ticket": "a1dh9jmgISB2y6Ynnk0upzFGXkZsJYFWBx5dq1iEL-U",
+    "expires_at": "2026-12-17T12:00:30.000Z"
+  }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `ticket` | A random URL-safe credential for one connection. Keep it private. |
+| `expires_at` | 30 seconds after issuance, in UTC ISO 8601 with milliseconds. |
+
+| Status | Code | Cause |
+| --- | --- | --- |
+| `401` | `unauthenticated` | The bearer token is missing or invalid. |
+| `403` | `account_required` | The token's user, membership, or household is missing or soft-deleted. |
+| `503` | `authentication_unavailable` | Rails needs a signing key and Auth0's key service is unavailable. |
+| `503` | `database_busy` | The database stayed locked past its busy timeout. |
+
+### Connect to Action Cable
+
+Open the API's WebSocket at `/cable?ticket=<ticket>`. A successful connection
+consumes the ticket. Request a fresh ticket for every reconnect.
+
+Rails first checks the WebSocket `Origin` against its configured allowlist.
+Production accepts the exact `CLIENT_ORIGIN`. Development accepts HTTP
+origins on `localhost` or `127.0.0.1` with a port, and the exact
+`DEV_CLIENT_ORIGIN` when set. A missing or unlisted origin fails the
+handshake with `404` and leaves the ticket unconsumed.
+
+If the database stays locked past its busy timeout during connect, Rails
+sends one disconnect frame with reason `database_busy` and `reconnect: true`.
+The ticket stays unconsumed.
+
+A missing, malformed, unknown, used, or expired ticket receives the same
+Action Cable disconnect frame with reason `unauthorized` and
+`reconnect: false`. This includes tickets presented at or after
+`expires_at` and tickets whose membership, user, or household is missing
+or soft-deleted. Account removal, leaving, and account deletion disconnect
+that membership's existing sockets with reason `remote` and
+`reconnect: false`, whether the remote broadcast or a checklist delivery
+check closes the socket first.
 
 ## Reference data
 
@@ -1207,11 +1261,15 @@ that is not stale changes nothing and sends no event.
 
 ### Checklist events
 
-Rails rejects Action Cable connections. Clients can poll the checklist
-endpoint with the last ETag to pick up changes.
+On a [ticketed connection](#connect-to-action-cable), subscribe to
+`ShoppingListChannel` with the menu's `menu_id`. A malformed, missing, or
+foreign household menu ID causes a subscription rejection and the socket
+stays open. Rails checks the membership against the primary database on
+subscribe and before forwarding each event. Comal keeps polling the
+checklist endpoint with the last ETag because it does not request tickets yet.
 
-The server produces checklist events internally. The event payloads
-carry a `type` and `menu_id`. Some events also carry the new list `version`.
+Checklist event payloads carry a `type` and `menu_id`. Some events also
+carry the new list `version`.
 
 ```json
 { "type": "item_changed", "menu_id": "0193a1f3-1b2c-7a8d-9e0f-1a2b3c4d5e6f", "version": 3, "item": { "id": "0193a1f4-0a0c-7001-8000-000000000001", "checked_at": null } }

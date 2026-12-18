@@ -59,14 +59,14 @@ class HouseholdAccountService
 
   private
 
-  def members(household) = household.memberships.active.with_active_user
+  def members(household) = household.memberships.active_account.preload(:user)
 
   def joined_peers(membership)
     members(membership.household).joined.where.not(id: membership.id)
   end
 
   def actor(household, actor_id)
-    membership = members(household).joins(:household).merge(Household.active).find_by(id: actor_id)
+    membership = members(household).find_by(id: actor_id)
     membership || raise(ApplicationError.forbidden(:account_required))
   end
 
@@ -97,10 +97,11 @@ class HouseholdAccountService
 
   def delete_account(membership)
     @management.delete_login(subject: membership.user.subject)
-    Membership.transaction do
+    Membership.transaction do |transaction|
       membership = Membership.active.find_by(id: membership.id)
       next unless membership
 
+      transaction.after_commit { ApplicationCable::Connection.disconnect_membership(membership_id: membership.id) }
       if membership.owner?
         successor = joined_peers(membership).order(:joined_at, :created_at, :id).first
         # The last eligible successor can leave while Auth0 is deleting the owner's login.
@@ -118,10 +119,11 @@ class HouseholdAccountService
     user = membership.user
     @management.set_blocked(subject: user.subject, blocked: true)
     begin
-      deleted = Household.transaction do
+      deleted = Household.transaction do |transaction|
         raise ActiveRecord::Rollback if joined_peers(membership).exists?
 
         mark_household_deleted(membership)
+        transaction.after_commit { ApplicationCable::Connection.disconnect_membership(membership_id: membership.id) }
         true
       end
     rescue StandardError

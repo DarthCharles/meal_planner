@@ -190,6 +190,25 @@
       ]
     },
     {
+      "name": "Realtime",
+      "item": [
+        {
+          "name": "Issue realtime ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/realtime/tickets",
+            "description": "Issue a single-use Action Cable ticket for the signed-in membership. Keep the returned credential out of saved examples."
+          }
+        }
+      ]
+    },
+    {
       "name": "Reference data",
       "item": [
         {

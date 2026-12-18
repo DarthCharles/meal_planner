@@ -27,6 +27,7 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
 
   test "every route and error code has a fixture that matches the API" do
     authentication
+    realtime_tickets
 
     SecureRandom.stub(:uuid_v7, -> { format(ID_FORMAT, @next_id += 1) }) do
       build_scenario
@@ -67,6 +68,14 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
     example "authentication.json", "accountRequired", :get, "/me",
       headers: auth_headers({ "sub" => "social|unassigned" }), keep_headers: %w[Cache-Control]
     example "authentication.json", "me", :get, "/me", keep_headers: %w[Cache-Control]
+  end
+
+  def realtime_tickets
+    example "realtime.json", "issueTicket", :post, "/realtime/tickets", keep_headers: %w[Cache-Control] do |body|
+      data = body.fetch("data")
+      data["ticket"] = "<ticket>" if data.key?("ticket")
+      data["expires_at"] = "<expires_at>" if data.key?("expires_at")
+    end
   end
 
   def build_scenario
@@ -283,6 +292,7 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
     raise ArgumentError, "#{file} #{key} is recorded twice" if @fixtures[file].key?(key)
 
     parsed = call(method, path, body: body, headers: headers)
+    yield parsed if block_given?
     request_headers = body.nil? ? headers.compact : { "Content-Type" => "application/json", **headers.compact }
     if request_headers["Authorization"]&.match?(/\ABearer [\w-]+\.[\w-]+\.[\w-]+\z/)
       request_headers["Authorization"] = "Bearer <access_token>"

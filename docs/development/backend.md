@@ -112,8 +112,8 @@ any failed. A subsequent run can finish those purges.
 | `app/forms/` | Whole-document input, such as `MealForm` |
 | `app/models/` | Records, value objects, and catalogs; `concerns/normalized_name.rb` handles unique display names |
 | `app/serializers/` | One Alba serializer per response shape |
-| `app/errors/` | `ApplicationError` |
-| `app/channels/` | `ShoppingListChannel` |
+| `app/errors/` | `ApplicationError` and `DatabaseError`, the shared check for a busy database |
+| `app/channels/` | Cable authentication, connection disconnects, and checklist streams |
 | `config/initializers/` | Auth0, CORS, parameter filtering, and Typelizer |
 | `db/migrate/`, `db/schema.rb` | Migrations and the schema they produce; `db/cable_schema.rb` is the Solid Cable database |
 | `lib/tasks/`, `lib/database_backup.rb` | Menu generation, household retention, and database backup tasks |
@@ -130,7 +130,7 @@ any failed. A subsequent run can finish those purges.
 | Models | `app/models/` | Validations, associations, named preload scopes, and small derived values. No HTTP and no broadcasts. |
 | Value objects and catalogs | `app/models/` | Plain Ruby such as `Week`, `Quantity`, and `IngredientName`. A fixed list is a frozen catalog (`CODES`, `catalog`, `position`) stored as codes, never a lookup table. |
 | Serializers | `app/serializers/` | Alba resources that inherit `ApplicationResource` and are called as `XSerializer.call(object)`, which returns a hash with string keys. One class per response shape, nested ones included, each naming the preload scope it expects. Reuse shared pieces such as `MealReferenceSerializer`, `WeekFields`, and `ShoppingLineFields` instead of rebuilding them. Errors render through `ApplicationErrorSerializer`. Each serializer generates a client type: annotate with `typelize` every block attribute, every `Quantity` amount, every code (with `CodeTypes`), and every attribute of a serializer without a model. |
-| Channels | `app/channels/` | Broadcast only through `ShoppingListChannel` class methods. |
+| Channels | `app/channels/` | Publish checklist events through `ShoppingListChannel` class methods and disconnect memberships through `ApplicationCable::Connection.disconnect_membership`. Channels check subscription and delivery access against the primary database. |
 
 ## Patterns
 
@@ -145,6 +145,11 @@ one.
   `UserSyncService` looks up the verified issuer and subject through
   `User.with_active_account`, which loads the user, membership, and household
   together. The service saves profile changes for an existing account.
+- `User.with_active_account` and `Membership.active_account` both use the
+  user, membership, and household `active` scopes. Household account
+  operations and Cable look up active accounts by membership. A connection
+  identifies the membership by ID, and the checklist stream reads current
+  account state from the primary database without the query cache.
 - The controller uses the loaded membership to set `current_household`
   before running the action. The [API reference](../reference/api.md#authentication)
   describes the account requirement. Pass `household:` explicitly to
@@ -242,11 +247,14 @@ Cleanup logs identify the Auth0 subject and the dashboard action.
 ### Transactions and realtime
 
 - A write is one short `Model.transaction`, which the SQLite adapter starts in
-  IMMEDIATE mode; read what you check inside it. A database still busy past
-  its timeout answers `503 database_busy` once, with no retry loop. Read
-  paths run without a write transaction.
+  IMMEDIATE mode; read what you check inside it. When the database stays busy
+  past its timeout, HTTP requests return `503 database_busy` without retrying.
+  Read paths run without a write transaction.
 - Broadcast in `transaction.after_commit`, never inline, and send nothing when
   nothing changed. A failed broadcast is logged; the change stands.
+- Cable credentials are issued through the bearer-authenticated [ticket API](../reference/api.md#realtime).
+  Issuance clears expired rows, and exchange consumes a ticket with a
+  conditional delete inside an immediate SQLite transaction.
 - Every change to the shared shopping list increases its `version`.
 - Inject randomness as `random:` so tests can seed it.
 
@@ -342,7 +350,7 @@ error code, recorded from the Rails integration tests. They are JSON, the API's 
 format, and are separate from Rails' YAML record fixtures in `test/fixtures/`,
 which this project does not use. `test/integration/api_fixtures_test.rb`
 builds a fixed scenario, sends each request, and fails when a response differs
-from its fixture. IDs and timestamps in the files are placeholders, so
+from its fixture. IDs, timestamps, and credentials in the files use placeholders, so
 regenerating gives the same files. After an intended contract change, rewrite
 them and review the diff:
 

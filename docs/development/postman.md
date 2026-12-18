@@ -62,3 +62,10 @@ deletion. It deletes the signed-in account and can hide the household when
 the caller is its last active member.
 See the [household API](../reference/api.md#household) and
 [`DELETE /me`](../reference/api.md#delete-me) for the contract.
+
+## Issue a realtime ticket
+
+Run **Issue realtime ticket** with a member access token. Treat the
+response's ticket as a credential and keep it out of saved examples.
+See the [realtime API](../reference/api.md#realtime) to use it for a Cable
+connection.

@@ -55,10 +55,8 @@ class ApplicationController < ActionController::API
     render_error(ApplicationError.not_found(model.respond_to?(:not_found_code) ? model.not_found_code : "record_not_found"))
   end
 
-  # SQLite reports a lock held past its busy timeout as StatementTimeout; other
-  # statement errors are bugs and propagate.
   def render_database_error(error)
-    raise error unless error.is_a?(ActiveRecord::StatementTimeout) || error.cause.is_a?(SQLite3::BusyException)
+    raise error unless DatabaseError.busy?(error)
 
     render_error(ApplicationError.unavailable(:database_busy))
   end

@@ -328,6 +328,6 @@ Set `VITE_API_URL` when building the client. See the
 [production API URL requirements](client.md#production-api-url).
 
 Serve the API over HTTPS and set `CLIENT_ORIGIN` to the client's exact
-origin, such as `https://meals.example.com`, for cross-origin API requests.
-HTTP requests require an Auth0 bearer access token. Realtime checklist sync
-is off until ticket-based Cable authentication is available.
+origin, such as `https://meals.example.com`, for cross-origin API requests
+and Cable handshakes. HTTP requests require an Auth0 bearer access token.
+Rails accepts [ticketed Cable connections](../reference/api.md#realtime).

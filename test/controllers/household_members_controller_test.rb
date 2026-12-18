@@ -3,6 +3,7 @@ require "test_helper"
 # Covers the invitation, password link, and member removal HTTP contracts.
 class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
   include AuthenticatedRequests
+  include ActionCable::TestHelper
   include ManagementRequests
   include HouseholdAccountMembers
 
@@ -146,11 +147,16 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     auth = headers_for(guest)
     expect_management_token
     expect_delete_login SUBJECT
-    delete "/household/members/#{guest.id}"
+    messages = capture_broadcasts("action_cable/#{guest.id}") do
+      delete "/household/members/#{guest.id}"
+    end
 
+    assert_equal [{ "type" => "disconnect", "reconnect" => false }], messages
     assert_response :no_content
     assert_equal "no-store", response.headers["Cache-Control"]
     get "/me", headers: auth
+    assert_error 403, "account_required"
+    post "/realtime/tickets", headers: auth
     assert_error 403, "account_required"
   end
 
@@ -158,8 +164,23 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     guest = member(SUBJECT)
     expect_management_token
     expect_delete_login SUBJECT, status: Net::HTTPServiceUnavailable
-    delete "/household/members/#{guest.id}"
+    assert_no_broadcasts("action_cable/#{guest.id}") { delete "/household/members/#{guest.id}" }
     assert_error 503, "account_service_unavailable"
+  end
+
+  test "a disconnect broadcast failure is logged and the removal succeeds" do
+    guest = member(SUBJECT)
+    expect_management_token
+    expect_delete_login SUBJECT
+    messages = []
+    failure = ->(*) { raise IOError, "Cable offline" }
+    Rails.logger.stub(:error, ->(message) { messages << message }) do
+      ActionCable.server.stub(:broadcast, failure) { delete "/household/members/#{guest.id}" }
+    end
+
+    assert_response :no_content
+    assert_not Membership.exists?(guest.id)
+    assert_equal ["Cable disconnect failed for membership #{guest.id}: IOError: Cable offline"], messages
   end
 
   test "a database timeout returns database_busy for removal" do

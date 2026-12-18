@@ -15,6 +15,7 @@ Households own recipes, ingredients, menus, and settings.
 - [Diagram](#diagram)
 - [Conventions](#conventions)
 - [Households and memberships](#households-and-memberships)
+- [Realtime tickets](#realtime-tickets)
 - [Recipes](#recipes)
 - [Ingredients](#ingredients)
 - [Menus](#menus)
@@ -32,6 +33,7 @@ Every table with an `id` also has `created_at` and `updated_at`, except
 erDiagram
   HOUSEHOLDS ||--o{ MEMBERSHIPS : has
   USERS ||--o| MEMBERSHIPS : joins
+  MEMBERSHIPS ||--o{ REALTIME_TICKETS : authorizes
   HOUSEHOLDS ||--o{ MEALS : owns
   HOUSEHOLDS ||--o{ INGREDIENTS : owns
   HOUSEHOLDS ||--o{ MENUS : owns
@@ -67,6 +69,12 @@ erDiagram
     string role
     datetime joined_at "nullable while invited"
     datetime deleted_at
+  }
+  REALTIME_TICKETS {
+    string id PK
+    string membership_id FK
+    string digest UK
+    datetime expires_at
   }
   MEALS {
     string id PK
@@ -196,6 +204,18 @@ has one settings row. A menu's slots and shopping checklist inherit its househol
 | `role` | `owner` or `member`. A partial unique index allows at most one owner per household. |
 | `joined_at` | First authenticated request timestamp, or `NULL` while invited. Set it when creating the initial owner by hand. |
 | `deleted_at` | Soft-deletion timestamp, or `NULL` for an active membership |
+
+## Realtime tickets
+
+`realtime_tickets` is in the primary database and uses the usual UUIDv7
+ID and timestamps. See the [ticket API](api.md#realtime) for issuance and
+connection rules.
+
+| Column | Rules |
+| --- | --- |
+| `membership_id` | Required membership reference, indexed |
+| `digest` | Required, unique SHA-256 digest of the ticket |
+| `expires_at` | Required expiration timestamp, indexed for cleanup on issuance |
 
 ## Recipes
 
@@ -356,6 +376,7 @@ The database carries out these rules through its foreign keys.
 
 | Deleting | Also deletes | Blocked when |
 | --- | --- | --- |
+| A membership | Its realtime tickets | — |
 | A menu | Its slots, shopping list, and list items | — |
 | A meal | Its recipe rows, meal type tags, and preferred weekdays | Any menu slot uses it |
 | An ingredient | — | Any recipe row uses it |
