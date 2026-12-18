@@ -3,7 +3,7 @@ import type { PropsWithChildren, ReactNode } from "react";
 import { Button } from "@darthcharles/greda";
 import { LoaderCircle } from "@darthcharles/greda/icons";
 
-import { BrandMark } from "../components/BrandMark";
+import { Brand } from "../components/Brand";
 
 export const signInCardWidth = "w-full max-w-[19rem] wide:max-w-[21.25rem]";
 
@@ -15,7 +15,6 @@ type SignInLayoutProps = PropsWithChildren<{
 
 export function SignInLayout({ variant, controls, artifact, children }: SignInLayoutProps) {
   const compact = variant !== "welcome";
-  const BrandName = variant === "no-account" ? "span" : "h1";
 
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-[28rem] flex-col overflow-x-clip bg-background pb-[clamp(1.5rem,4.75svh,2.5rem)] wide:relative wide:grid wide:max-w-none wide:grid-cols-2 wide:p-md">
@@ -25,10 +24,7 @@ export function SignInLayout({ variant, controls, artifact, children }: SignInLa
         <header
           className={`flex items-center justify-between gap-sm ${compact ? "" : "max-wide:mb-xl max-wide:px-lg max-wide:pt-[clamp(1.5rem,6svh,3.25rem)]"}`}
         >
-          <div className="flex items-center gap-xs text-action">
-            <BrandMark />
-            <BrandName className="m-0 text-title">Comal</BrandName>
-          </div>
+          <Brand nameAs={variant === "no-account" ? "span" : "h1"} />
           {controls}
         </header>
         {artifact}
