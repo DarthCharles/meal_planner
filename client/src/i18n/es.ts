@@ -180,7 +180,6 @@ export const es: typeof en = {
     home: "Inicio de Comal",
     menu: "Menú",
     navigation_menu: "Menú de navegación",
-    add_meal_action: "Agregar una comida",
     language: "Idioma",
   },
   settings: {

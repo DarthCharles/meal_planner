@@ -21,13 +21,11 @@ import {
   CookingPot,
   LogOut,
   Menu as MenuIcon,
-  Plus,
   Users,
 } from "@darthcharles/greda/icons";
 import { NavLink, useLocation, useNavigate } from "react-router";
 
 import { SignOutContext } from "../auth/SignOutProvider";
-import { useMealDialog } from "../features/meals/useMealDialog";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { type Locale, useI18n } from "../i18n";
 
@@ -36,11 +34,9 @@ export function AppHeaderMenu() {
   const isMobile = useMediaQuery("(width < 641px)");
   const { t, locale, setLocale } = useI18n();
   const signOut = useContext(SignOutContext);
-  const { openCreateMeal } = useMealDialog();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const navigationRef = useRef<HTMLElement>(null);
   const pendingAction = useRef<(() => void) | null>(null);
 
@@ -67,7 +63,7 @@ export function AppHeaderMenu() {
   }
 
   const trigger = (
-    <Button ref={triggerRef} variant="outline" className="shrink-0">
+    <Button variant="outline" className="shrink-0">
       <MenuIcon aria-hidden="true" />
       {t("app_header.menu")}
     </Button>
@@ -122,14 +118,6 @@ export function AppHeaderMenu() {
         ))}
       </nav>
       <hr className="my-2xs border-t border-primary" />
-      <Button
-        variant="ghost"
-        className="w-full justify-start"
-        onClick={() => closeThen(() => openCreateMeal(triggerRef.current))}
-      >
-        <Plus aria-hidden="true" />
-        {t("app_header.add_meal_action")}
-      </Button>
       <Button
         variant="ghost"
         className="w-full justify-start"

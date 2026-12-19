@@ -179,7 +179,7 @@ test("keeps a draft on resize and ignores its close callback after replacing the
   await expect(trigger).toBeFocused();
 });
 
-test("keeps menu dismissal and opens its creation action as a page", async ({ page }) => {
+test("the header menu focuses the current page and returns focus on Escape", async ({ page }) => {
   await page.goto("/");
   const trigger = page.getByRole("button", { name: "Menu", exact: true });
   await trigger.focus();
@@ -191,12 +191,5 @@ test("keeps menu dismissal and opens its creation action as a page", async ({ pa
   await expect(menu.getByRole("button", { name: "Close", exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
-  await expect(trigger).toBeFocused();
-  await trigger.click();
-  await menu.getByRole("button", { name: "Add a meal", exact: true }).click();
-  await expect(page).toHaveURL("/meals/new");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(editorScreen(page)).toBeVisible();
-  await cancelEditor(page);
   await expect(trigger).toBeFocused();
 });

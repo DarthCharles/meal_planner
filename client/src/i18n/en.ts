@@ -176,7 +176,6 @@ export const en = {
     home: "Comal home",
     menu: "Menu",
     navigation_menu: "Navigation menu",
-    add_meal_action: "Add a meal",
     language: "Language",
   },
   settings: {

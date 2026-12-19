@@ -45,9 +45,8 @@ search, filters, and scroll position.
 
 ## Add or edit a recipe
 
-**Add** in My Meals, or **Add a meal** in the header's **Menu**, opens the
-editor for a new recipe. **Edit meal** in a recipe's preview opens the editor
-on that recipe.
+**Add** in My Meals opens the editor for a new recipe. **Edit meal** in a
+recipe's preview opens the editor on that recipe.
 
 Editing a recipe changes it wherever it is used, including in past menus.
 

@@ -319,7 +319,7 @@ dialog render in that dialog's layer.
 ### Navigation
 
 The header holds the logo and wordmark, linking home, and a **Menu** button. Menu
-opens navigation, **Add a meal**, and the language choice: as a bottom drawer
+opens navigation, sign-out, and the language choice: as a bottom drawer
 below 641px and as an anchored popover from 641px. The current destination and
 the selected language use primary buttons; the other choices are ghost buttons.
 Navigation items are links with active-page semantics; actions are buttons.
