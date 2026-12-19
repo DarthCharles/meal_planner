@@ -59,7 +59,7 @@ export function NextWeekPlan({
       className="grid gap-sm rounded-2xl border border-secondary bg-card p-md tablet:grid-cols-[minmax(0,1fr)_auto] tablet:items-center tablet:p-lg"
     >
       <div>
-        <h3 id="next-week-title" className="m-0 font-heading text-[26px] font-semibold">
+        <h3 id="next-week-title" className="m-0 text-subtitle">
           {t("menu.next_week.title")}
         </h3>
         <p className="mt-2xs mb-0 text-caption text-muted-foreground">

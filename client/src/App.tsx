@@ -83,9 +83,7 @@ function App() {
                 path="*"
                 element={
                   <section className="pb-xl">
-                    <h2 className="mb-sm font-heading text-[32px] font-semibold">
-                      {t("app.not_found.title")}
-                    </h2>
+                    <h2 className="mb-sm text-title">{t("app.not_found.title")}</h2>
                     <p className="mb-md text-sm text-muted-foreground">{t("app.not_found.help")}</p>
                     <Button asChild>
                       <Link to="/">{t("app.not_found.go_to_menu")}</Link>

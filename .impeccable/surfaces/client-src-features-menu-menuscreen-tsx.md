@@ -17,8 +17,7 @@ THESIS: Home answers one question, "what are we eating?". Today's meals are the
 focal point at large size; every other day of the week is one tap or one short
 scroll away. Home does nothing else: no planning, no editing.
 
-OWN-WORLD: Comal as it is: cream surface, Fraunces for the title and day names,
-DM Sans for everything else, Greda primitives and the Comal semantic roles.
+OWN-WORLD: Comal as it is: cream surface, Lora headings, Source Sans 3 text, Greda primitives and the Comal semantic roles.
 Meal times are plain text, never colored badges. No new colors, fonts,
 textures, or illustration.
 

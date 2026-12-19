@@ -17,30 +17,31 @@ colors:
   destructive: "hsl(356 55% 36%)"
 typography:
   headline:
-    fontFamily: "Fraunces, serif"
-    fontSize: "32px"
+    fontFamily: "Lora, serif"
+    fontSize: "28px"
     fontWeight: 600
-    letterSpacing: "-0.04em"
+    letterSpacing: "-0.02em"
   day-title:
-    fontFamily: "Fraunces, serif"
-    fontSize: "23px"
+    fontFamily: "Lora, serif"
+    fontSize: "20px"
     fontWeight: 600
+    letterSpacing: "-0.02em"
   body:
-    fontFamily: '"DM Sans", sans-serif'
+    fontFamily: '"Source Sans 3", sans-serif'
     fontSize: "1rem"
     fontWeight: 400
   label:
-    fontFamily: '"DM Sans", sans-serif'
+    fontFamily: '"Source Sans 3", sans-serif'
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.5
   caption:
-    fontFamily: '"DM Sans", sans-serif'
+    fontFamily: '"Source Sans 3", sans-serif'
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: 1.5
   eyebrow:
-    fontFamily: '"DM Sans", sans-serif'
+    fontFamily: '"Source Sans 3", sans-serif'
     fontSize: "10px"
     fontWeight: 700
     letterSpacing: "0.13em"
@@ -129,9 +130,9 @@ secondary controls. A soft tan undertone keeps the foundation earthy while the
 lighter surfaces keep it from reading brown. Hover and focus fills use a warmer,
 more saturated clay tint.
 
-DM Sans keeps text and controls clear; Fraunces and generous corners give the
-interface its handmade character. Color and typography carry the cazuela
-reference, never decorative texture. Components are **tactile and confident**.
+Source Sans 3 keeps text and controls clear; Lora headings and generous corners
+give the interface its handmade character. Color and rounded shapes carry the cazuela reference,
+never decorative texture. Components are **tactile and confident**.
 
 Greda (`@darthcharles/greda`) owns the Comal theme and its semantic roles. The
 app applies it with `data-theme="comal"` and `data-color-scheme="light"` on
@@ -140,10 +141,10 @@ Greda's semantic utilities, never these values directly.
 
 **Key Characteristics:**
 
-- Mexican glazed clay cookware expressed through color and typography, without decorative textures.
+- Mexican glazed clay cookware expressed through color and rounded shapes, without decorative textures.
 - Terracotta actions, warm ivory foundations, near-white raised surfaces, and Garden Sage category accents.
 - Pale tan stone supporting surfaces, warm charcoal text, and subdued boundaries.
-- Clear DM Sans text and controls, Fraunces headings, and generous handmade corners.
+- Clear Source Sans 3 text and controls, Lora headings, and generous handmade corners.
 - Labeled, noninteractive meal-time badges that keep their fill on hover.
 - A supermarket receipt reserved for the shopping list, with one exception: the
   returning sign-in screen shows a small sample receipt.
@@ -194,26 +195,27 @@ utilities rather than the light values in the frontmatter.
 
 ## Typography
 
-**Display Font:** Fraunces, with serif fallback.
-**Body Font:** DM Sans, with sans-serif fallback.
-**Label/Mono Font:** DM Sans for labels; the system monospace stack for the receipt.
+**Heading Font:** Lora, with serif fallback.
+**Body Font:** Source Sans 3, with sans-serif fallback.
+**Label/Mono Font:** Source Sans 3 for labels; the system monospace stack for the receipt.
 
-The serif gives identity to screen titles, dates, and day names; the sans keeps
-instructions, meal names, and controls direct. The app self-hosts
-both as variable fonts.
+Lora gives screen titles, dates, and day names their voice; Source Sans 3 keeps
+instructions, meal names, and controls direct. Heading sizes are fixed at every
+viewport width. The app self-hosts both as variable fonts.
 
 ### Hierarchy
 
-- **Headline** (Fraunces 600, 32px, -0.04em): screen titles such as My Meals and
+- **Headline** (`text-title`: Lora 600, 28px, -0.02em): screen titles such as My Meals and
   Saved Menus. Home uses Greda's title role for **This week** and its display
-  role for the selected day. The wordmark uses Fraunces 700 at 24px, 27px from tablet.
-- **Title** (Fraunces 600): day names on weekly cards (23px).
-- **Body** (DM Sans 400, 16px): field values, meal names, and running text. Greda
+  role for the selected day. The wordmark uses Lora 600 at 24px, 27px from tablet.
+- **Title** (`text-subtitle`: Lora 600, 20px, -0.02em): day names on weekly cards,
+  section headings, and dialog titles.
+- **Body** (Source Sans 3 400, 16px): field values, meal names, and running text. Greda
   sets the size of field values.
-- **Label** (DM Sans 500, 14px): field and group labels, and control text.
-- **Caption** (DM Sans 400, 12px): hints, optional markers, validation messages,
+- **Label** (Source Sans 3 500, 14px): field and group labels, and control text.
+- **Caption** (Source Sans 3 400, 12px): hints, optional markers, validation messages,
   metadata, and meal-time labels.
-- **Eyebrow** (DM Sans 700, 10px, uppercase, 0.13em): small kickers above dialog
+- **Eyebrow** (Source Sans 3 700, 10px, uppercase, 0.13em): small kickers above dialog
   and page titles.
 - **Receipt** (monospace, 14px, relaxed leading): the shopping receipt and the
   returning sign-in ticket only.
@@ -236,7 +238,7 @@ Spacing uses Greda's named scale from `3xs` (2px) to `3xl` (64px): `gap-xs`
 `gap-md` (16px) or `gap-lg` (24px) between groups.
 
 - **Collections.** My Meals and My Ingredients are single-column lists under a
-  shared header: a 32px title with the Add action below it on phones and beside
+  shared header: a 28px title with the Add action below it on phones and beside
   it from tablet width, then a full-width search field and, for meals, the
   meal-time filters.
 - **Home.** The week header, date ribbon, selected-day card, later-days card,
@@ -250,9 +252,9 @@ Spacing uses Greda's named scale from `3xs` (2px) to `3xl` (64px): `gap-xs`
 - **Editors.** Recipe and ingredient editors are full pages in the same centered
   container, with no narrower width of their own.
 - **Sign-in.** Welcome and Returning share one frame, light scheme only. On
-  phones the column is at most 448px: brand mark and Fraunces wordmark top
+  phones the column is at most 448px: brand mark and wordmark top
   left, the EN/ES toggle top right, the artifact centered below,
-  a Fraunces line under it (24px), and the full-width action with its Auth0
+  a line under it (24px), and the full-width action with its Auth0
   caption in the thumb zone. From 901px the page splits into two full-height
   columns: a warm tan panel with `rounded-xl` corners holds the brand and artifact on
   the left, and the right column centers the line (34px, semibold,
@@ -362,7 +364,7 @@ that shows a spinner while redirecting and is disabled offline.
   menu day cards (today in front; tomorrow shifted right and rotated 10°
   behind it, the day after shifted left and rotated −10°, slightly scaled
   down), drawn as the weekly menu draws them: raised
-  cream in Greda's `Card`, a Fraunces 23px weekday title with Today
+  cream in Greda's `Card`, a 20px weekday title with Today
   and the date as a muted caption, and sample breakfast, lunch, and dinner
   dishes under the colored meal-type labels (sage, tan, charcoal) in 57px
   rows. Every card carries the secondary border. Status appears
@@ -403,7 +405,7 @@ and refresh errors keep the last loaded content visible.
 - **Do** apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for hints, optional markers, and validation messages.
 - **Do** preserve the mobile-first layout and allow translated labels and names to wrap.
 - **Do** retain labeled categories, visible keyboard focus, and explicit field errors.
-- **Do** use Fraunces for headings and DM Sans for general text and controls.
+- **Do** use Lora for headings and Source Sans 3 for general text and controls, with `text-title` for screen titles and `text-subtitle` for section headings.
 - **Do** keep supporting text and field boundaries readable in both color schemes.
 - **Do** keep the receipt's monospace and torn-paper treatment within shopping lists; the returning sign-in ticket is the one approved exception.
 
@@ -412,7 +414,7 @@ and refresh errors keep the last loaded content visible.
 - **Don't** copy this palette into a second application theme or add UI colors without discussion.
 - **Don't** confuse neutral primary text and borders with action-colored emphasis.
 - **Don't** change category badge fills on hover or rely on category color alone.
-- **Don't** add decorative textures to convey the cazuela reference; use color and typography.
+- **Don't** add decorative textures to convey the cazuela reference; use color and generous corners.
 - **Don't** add a decorative illustration to Home's selected-day card.
 - **Don't** stack previews or put the main recipe and ingredient editors in dialogs.
 - **Don't** override Greda behavior in the app before investigating the library.

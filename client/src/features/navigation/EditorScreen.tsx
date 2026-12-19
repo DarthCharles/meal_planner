@@ -127,11 +127,7 @@ export function EditorScreen({
         ref={heading}
         id="editor-title"
         tabIndex={-1}
-        className={`mb-sm font-heading font-semibold outline-none ${
-          editingMeal
-            ? "text-[2rem] leading-tight tracking-[-.04em] text-balance"
-            : "text-[32px] tracking-[-.03em]"
-        }`}
+        className="mb-sm text-title text-balance outline-none"
       >
         {title}
       </h2>

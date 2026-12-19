@@ -57,7 +57,7 @@ to buy.
   refinements. Additional UI colors require discussion with the user.
 - Existing identity assets include the flower mark and Comal app icons.
 - The Comal theme references Mexican cazuelas de barro through color and
-  typography, with a handmade character and no decorative textures. The confirmed
+  rounded shapes, with a handmade character and no decorative textures. The confirmed
   theme direction and light/dark distinctions are recorded in `DESIGN.md`.
 - No additional positioning claim or voice guidelines have been confirmed.
 

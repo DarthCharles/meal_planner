@@ -17,8 +17,7 @@ THESIS: Saved Menus is where the household looks ahead. Next week leads, ready
 to plan or open; this week follows; years of history stay scannable. Planning
 next week lives here, and editing starts from the week page.
 
-OWN-WORLD: Comal as it is: cream surface, Fraunces for the title and week
-dates, DM Sans rows, Greda primitives. The next-week card and the day in view
+OWN-WORLD: Comal as it is: cream surface, Lora headings, Source Sans 3 text, Greda primitives. The next-week card and the day in view
 use the action-colored border. Status labels (Upcoming, Current, Past) use the
 existing secondary and accent badge roles. No new colors, fonts, or textures.
 

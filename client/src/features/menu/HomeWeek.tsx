@@ -203,9 +203,7 @@ function CompactDays({ days, locale, onOpen }: DayGroupProps) {
                     <span className="block text-caption text-muted uppercase">
                       {shortWeekday.format(date)}
                     </span>
-                    <span className="block font-heading text-lg font-semibold">
-                      {dayNumber.format(date)}
-                    </span>
+                    <span className="block text-subtitle">{dayNumber.format(date)}</span>
                   </span>
                 </time>
               </h4>

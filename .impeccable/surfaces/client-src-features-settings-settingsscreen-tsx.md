@@ -19,7 +19,7 @@ tabbed admin console and a member table.
 
 OWN-WORLD: Comal as it is. Cream ground; raised-cream groups with a full
 neutral border, 20px corners and the subtle shadow, rows divided by hairlines.
-Names in Fraunces 400; DM Sans for everything else through Greda's type
+Names in Lora 400; everything else through Greda's type
 utilities. Badges: Owner charcoal on cream, Member sage, Invited tan.
 Terracotta only for actions (Edit, Add a member, Share), destructive red only
 for Remove and the danger area: Your account keeps its layout and changes only
@@ -33,7 +33,7 @@ person or the consequence.
 
 FIRST VIEWPORT: Title and one-line caption; Details with the name row
 (**Edit** for the owner) and "New menus cook for **4 people**" in large
-Fraunces with − and + steppers at 44px; Members with the owner first and
+type with − and + steppers at 44px; Members with the owner first and
 **Add a member** as the group's last row; Your account with **Leave and
 delete account** and its caption, reached on a phone without the nav hiding it.
 
@@ -59,7 +59,7 @@ world: DESIGN.md is compared, not rewritten.
 Chosen in a second concept round (2026-12-17) because the shipped dialogs
 carried too much text: "Action sheets", the dealt lead of
 seed:c0515b9931956fe1. Sketch: `.impeccable/mocks/decision/dialogs-sheets.html`.
-Every Household dialog is a short sheet: a Fraunces title that names the
+Every Household dialog is a short sheet: a title that names the
 action, one line at most, and full-width stacked buttons (primary or
 destructive first, a ghost Cancel or Done last). Add a member asks for name
 and email, and its button reads "Add Diego · diego@example.test", so the

@@ -16,8 +16,8 @@ THESIS: The receipt is the primary surface. One preview gives a quick
 ingredient-to-meal glance; recipes and ingredients are edited on dedicated pages
 reached directly from that preview.
 
-OWN-WORLD: Inherit Comal's clay action color, cream surfaces, Fraunces headings,
-DM Sans controls, receipt monospace, and Greda primitives. Navigation lives in
+OWN-WORLD: Inherit Comal's clay action color, cream surfaces, Lora headings,
+Source Sans 3 controls, receipt monospace, and Greda primitives. Navigation lives in
 the header's Menu.
 
 STORY: Selecting an ingredient on the receipt opens its use this week; selecting

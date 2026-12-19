@@ -173,10 +173,7 @@ export function IngredientManager({ units }: { units: UnitCatalog[] }) {
       aria-labelledby="meal-ingredients-label"
       className="grid min-w-0 gap-xs text-foreground"
     >
-      <h3
-        id="meal-ingredients-label"
-        className="m-0 font-heading text-[1.4375rem] leading-tight font-semibold text-balance"
-      >
+      <h3 id="meal-ingredients-label" className="m-0 text-subtitle text-balance">
         {t("common.ingredients")}
       </h3>
       {error && (

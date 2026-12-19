@@ -25,7 +25,7 @@ export function DayCard({
   return (
     <Card role="article" className="border-secondary px-sm py-xs tablet:px-md tablet:py-sm">
       <div className="mb-md flex flex-wrap items-baseline justify-between gap-x-sm gap-y-2xs">
-        <h4 className="m-0 font-heading text-[23px] font-semibold">{dayLabel(day.weekday)}</h4>
+        <h4 className="m-0 text-subtitle">{dayLabel(day.weekday)}</h4>
         <div className="flex flex-wrap items-baseline gap-x-xs text-caption text-muted-foreground">
           {featured && <span className="font-medium">{t("menu.day_card.today")}</span>}
           <time dateTime={day.date}>

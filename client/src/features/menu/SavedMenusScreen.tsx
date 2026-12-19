@@ -112,10 +112,7 @@ export function SavedMenusScreen() {
         <p className="mb-xs hidden text-[10px] font-bold tracking-[.13em] text-muted-foreground uppercase desktop:block">
           {t("common.weekly_table")}
         </p>
-        <h2
-          id="saved-menus-title"
-          className="mb-sm font-heading text-[32px] font-semibold tracking-[-.04em]"
-        >
+        <h2 id="saved-menus-title" className="mb-sm text-title">
           {t("navigation.saved_menus")}
         </h2>
         <p className="mb-lg hidden text-sm text-muted-foreground desktop:block">
@@ -169,9 +166,7 @@ export function SavedMenusScreen() {
         <div
           className={showWeekPicker ? `hidden desktop:block ${emptyStateLayout}` : emptyStateLayout}
         >
-          {showEmptyList && (
-            <h3 className="mb-xs font-heading text-xl font-semibold">{t("menu.saved.no_saved")}</h3>
-          )}
+          {showEmptyList && <h3 className="mb-xs text-subtitle">{t("menu.saved.no_saved")}</h3>}
           {needsFirstRecipe ? (
             <div className="space-y-xs">
               <FirstRecipePrompt />
@@ -193,9 +188,7 @@ export function SavedMenusScreen() {
                   <ArrowLeft aria-hidden="true" className="size-4" />
                   {t("menu.saved.back_to_menu")}
                 </Button>
-                <h2 className="m-0 font-heading text-[32px] font-semibold tracking-[-.04em]">
-                  {t("menu.saved.change_week")}
-                </h2>
+                <h2 className="m-0 text-title">{t("menu.saved.change_week")}</h2>
               </div>
             )}
             <nav aria-label={t("menu.saved.saved_weeks")} className="flex flex-col gap-xs">
@@ -230,7 +223,7 @@ export function SavedMenusScreen() {
                     id="saved-menu-title"
                     ref={weekHeading}
                     tabIndex={-1}
-                    className="m-0 font-heading text-xl leading-tight font-semibold tracking-[-.03em] desktop:text-2xl"
+                    className="m-0 text-subtitle"
                   >
                     {formatCompactMenuDateRange(selected)}
                   </h3>

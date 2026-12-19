@@ -1,9 +1,9 @@
-const CACHE_NAME = "comal-shell-v6";
+const CACHE_NAME = "comal-shell-v7";
 const OFFLINE_PAGE = "/offline.html";
 const APP_SHELL = [
   OFFLINE_PAGE,
-  "/fonts/fraunces-latin-600.woff2",
-  "/fonts/dm-sans-latin-400-600.woff2",
+  "/fonts/lora-latin-wght-normal.woff2",
+  "/fonts/source-sans-3-latin-wght-normal.woff2",
   "/manifest.webmanifest",
   "/manifest.es.webmanifest",
   "/comal-icon.svg",

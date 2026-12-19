@@ -17,34 +17,35 @@ colors:
   destructive: "hsl(356 55% 36%)"
 typography:
   headline:
-    fontFamily: "Fraunces, serif"
-    fontSize: "32px"
+    fontFamily: "Lora, serif"
+    fontSize: "28px"
     fontWeight: 600
-    letterSpacing: "-0.04em"
+    letterSpacing: "-0.02em"
   day-title:
-    fontFamily: "Fraunces, serif"
-    fontSize: "23px"
+    fontFamily: "Lora, serif"
+    fontSize: "20px"
     fontWeight: 600
+    letterSpacing: "-0.02em"
   place-card-name:
-    fontFamily: "Fraunces, serif"
+    fontFamily: "Lora, serif"
     fontSize: "20px"
     fontWeight: 400
   body:
-    fontFamily: '"DM Sans", sans-serif'
+    fontFamily: '"Source Sans 3", sans-serif'
     fontSize: "1rem"
     fontWeight: 400
   label:
-    fontFamily: '"DM Sans", sans-serif'
+    fontFamily: '"Source Sans 3", sans-serif'
     fontSize: "0.875rem"
     fontWeight: 500
     lineHeight: 1.5
   caption:
-    fontFamily: '"DM Sans", sans-serif'
+    fontFamily: '"Source Sans 3", sans-serif'
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: 1.5
   eyebrow:
-    fontFamily: '"DM Sans", sans-serif'
+    fontFamily: '"Source Sans 3", sans-serif'
     fontSize: "10px"
     fontWeight: 700
     letterSpacing: "0.13em"
@@ -123,7 +124,7 @@ components:
 <!-- impeccable:design-map -->
 Name: Comal
 Colors: primary: terracotta hsl(13 64% 37%); secondary: warm-tan hsl(40 22% 89%); tertiary: garden-sage hsl(92 22% 81%); neutral: warm-cream hsl(40 33% 95%) (+9 more in the sidecar)
-Fonts: Fraunces (headline, day-title, place-card name at regular 400); DM Sans (body, label, caption, eyebrow); ui-monospace (receipt)
+Fonts: Lora (headline, day-title, place-card name at regular 400); Source Sans 3 (body, label, caption, eyebrow); ui-monospace (receipt)
 Spacing: 3xs 0.125rem, 2xs 0.25rem, xs 0.5rem, sm 0.75rem, md 1rem, lg 1.5rem, xl 2rem, 2xl 3rem, 3xl 4rem
 Radius: sm 0.375rem, md 0.75rem, lg 1.5rem, full 9999px
 North Star: "The Everyday Kitchen"
@@ -141,7 +142,7 @@ Don't:
 - Don't copy this palette into a second application theme or add UI colors without discussion.
 - Don't confuse neutral primary text and borders with action-colored emphasis.
 - Don't change category badge fills on hover or rely on category color alone.
-- Don't add decorative textures to convey the cazuela reference; use color and typography.
+- Don't add decorative textures to convey the cazuela reference; use color and generous corners.
 - Don't add a decorative illustration to Home's selected-day card.
 - Don't stack previews or put the main recipe and ingredient editors in dialogs.
 - Don't override Greda behavior in the app before investigating the library.

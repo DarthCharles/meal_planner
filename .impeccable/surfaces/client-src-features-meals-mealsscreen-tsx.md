@@ -17,7 +17,7 @@ THESIS: Search leads. The tan search panel with its meal-time chips is the
 focal point; an A–Z list with a letter rail handles browsing a library of
 40–150 recipes; adding a recipe is always one tap away.
 
-OWN-WORLD: Comal as it is: cream surface, Fraunces title, DM Sans rows, the tan
+OWN-WORLD: Comal as it is: cream surface, Lora title, Source Sans 3 rows, the tan
 (secondary) panel, Greda primitives. Meal-time badges follow the Labeled
 Category Rule and are never the only signal. No new colors, fonts, or textures.
 

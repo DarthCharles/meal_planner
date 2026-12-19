@@ -33,9 +33,7 @@ export function SignInMenuDeck() {
             style={{ translate: shift, rotate: `${rotate}deg`, scale, zIndex: fan.length - index }}
           >
             <div className="mb-md flex flex-wrap items-baseline justify-between gap-x-sm gap-y-2xs">
-              <p className="m-0 font-heading text-[23px] font-semibold">
-                {dayLabel(weekdayNames[(date.getDay() + 6) % 7])}
-              </p>
+              <p className="m-0 text-subtitle">{dayLabel(weekdayNames[(date.getDay() + 6) % 7])}</p>
               <p className="m-0 flex flex-wrap items-baseline gap-x-xs text-caption text-muted-foreground">
                 {index === 0 && <span className="font-medium">{t("menu.day_card.today")}</span>}
                 <span>
