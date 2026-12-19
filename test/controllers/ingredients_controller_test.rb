@@ -30,6 +30,15 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "rejects names the database cannot store" do
+    { "a" * 121 => "too_long", "\u0301" => "blank", "a\u0000b" => "invalid" }.each do |name, code|
+      assert_no_difference "Ingredient.count" do
+        post "/ingredients", params: { name: name, buy_by: "piece" }, as: :json
+      end
+      assert_field_error "name", code, name.inspect
+    end
+  end
+
   test "updates buying fields and rejects invalid ones atomically" do
     ingredient = create_ingredient("Milk", buy_by: "volume")
     patch "/ingredients/#{ingredient.id}", params: { grams_per_ml: "1.03", omit_from_shopping_list: true }, as: :json
@@ -114,6 +123,8 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
 
   test "the catalog runs the same queries for one ingredient as for many" do
     add_recipe_row(create_meal("Soup", :lunch), create_ingredient("Carrot"), 100)
+    get "/me"
+    assert_response :ok
     one = count_selects { get "/ingredients", as: :json }
 
     meal = create_meal("Stew", :dinner)

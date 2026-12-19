@@ -185,10 +185,12 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
 
   test "a database timeout returns database_busy for removal" do
     guest = member(SUBJECT)
+    get "/me"
+    assert_response :ok
     expect_management_token
     expect_delete_login SUBJECT
-    failure = ->(*) { raise ActiveRecord::StatementTimeout }
-    Membership.stub(:transaction, failure) { delete "/household/members/#{guest.id}" }
+    failure = ->(*) { raise ActiveRecord::LockWaitTimeout }
+    Household.stub(:transaction, failure) { delete "/household/members/#{guest.id}" }
     assert_error 503, "database_busy"
   end
 

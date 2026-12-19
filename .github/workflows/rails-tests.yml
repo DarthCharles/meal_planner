@@ -13,11 +13,35 @@ jobs:
     timeout-minutes: 15
     env:
       RAILS_ENV: test
+      PGPASSWORD: meal_planner_ci
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: meal_planner
+          POSTGRES_PASSWORD: meal_planner_ci
+          POSTGRES_DB: meal_planner_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U meal_planner -d meal_planner_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v6
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+      - name: Install PostgreSQL 18 client tools
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-18
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
       - run: bundle exec rails db:create db:schema:load
       - run: bundle exec rails test
       - run: bundle exec rails zeitwerk:check

@@ -39,9 +39,12 @@ class MealIngredientTest < ActiveSupport::TestCase
   test "positions are unique within a meal and ingredients in use cannot be deleted" do
     add_recipe_row(@meal, @carrot, 1, :piece)
     assert_raises(ActiveRecord::RecordNotUnique) do
-      MealIngredient.create!(meal: @meal, ingredient: @carrot, quantity: 1, unit: "g", position: 0)
+      MealIngredient.transaction(requires_new: true) do
+        MealIngredient.create!(meal: @meal, ingredient: @carrot, quantity: 1, unit: "g", position: 0)
+      end
     end
     assert_raises(ActiveRecord::DeleteRestrictionError) { @carrot.destroy! }
-    assert_raises(ActiveRecord::InvalidForeignKey) { @carrot.delete }
+    error = assert_raises(ActiveRecord::StatementInvalid) { @carrot.delete }
+    assert_instance_of PG::RestrictViolation, error.cause
   end
 end

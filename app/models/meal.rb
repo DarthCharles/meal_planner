@@ -3,7 +3,6 @@ class Meal < ApplicationRecord
 
   include NormalizedName
 
-  NAME_LENGTH = 120
   URL_LENGTH = 2048
   SERVINGS = 1..100
   TAGS = %i[meal_meal_types meal_preferred_weekdays].freeze
@@ -26,7 +25,6 @@ class Meal < ApplicationRecord
 
   normalizes_optional_text :instructions, :recipe_url
 
-  validates :name, length: { maximum: NAME_LENGTH }
   validates :servings, numericality: { only_integer: true, in: SERVINGS }
   validates :recipe_url, length: { maximum: URL_LENGTH }, allow_nil: true
   validate :recipe_url_is_http

@@ -2,7 +2,7 @@
 
 ## Project overview
 
-Meal Planner is a Rails 8.1 API with a SQLite database and a React/TypeScript/Vite
+Meal Planner is a Rails 8.1 API with a PostgreSQL database and a React/TypeScript/Vite
 responsive PWA in `client/`. The application manages meals, meal types, days,
 and generated weekly menus.
 

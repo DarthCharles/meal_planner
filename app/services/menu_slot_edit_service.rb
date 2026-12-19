@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
 # Changes which meal fills a slot of a saved menu, under MenuSlotRules. Each
-# edit runs in one IMMEDIATE transaction: the slots are found, then checked
-# against the meal the client last saw in them, then against the rules, and
-# nothing is written until every check passes. Returns the menu preloaded for
+# edit locks the household, finds the slots, checks the meals the client last
+# saw, and applies the rules before writing. Returns the menu preloaded for
 # rendering and broadcasts `menu_changed` after commit.
 class MenuSlotEditService
   # Exchanges the meals of slots `a` and `b`, each `{id:, expected_meal_id:}`.
@@ -16,8 +15,8 @@ class MenuSlotEditService
       raise error if error
 
       first_meal, second_meal = first.meal, second.meal
-      write(first, second_meal)
-      write(second, first_meal)
+      first.update!(meal: second_meal)
+      second.update!(meal: first_meal)
     end
   end
 
@@ -30,15 +29,14 @@ class MenuSlotEditService
       error = rules.replacement_error(slot, meal)
       raise error if error
 
-      write(slot, meal)
+      slot.update!(meal: meal)
     end
   end
 
   private
 
   def edit(household:, menu_id:)
-    # The SQLite adapter starts this transaction in immediate mode before reading the slots.
-    menu = Menu.transaction do |transaction|
+    menu = household.with_write_lock do |transaction|
       menu = household.menus.find_uuid!(menu_id)
       yield MenuSlotRules.for(menu: menu)
       transaction.after_commit { ShoppingListChannel.broadcast_menu_changed(menu.id) }
@@ -51,12 +49,5 @@ class MenuSlotEditService
     return if slot.meal_id == expected_meal_id
 
     raise ApplicationError.conflict(:stale_slot, slot_id: slot.id, meal_id: slot.meal_id)
-  end
-
-  # A unique key the rules did not foresee means the slots changed under us.
-  def write(slot, meal)
-    slot.update!(meal: meal)
-  rescue ActiveRecord::RecordNotUnique
-    raise ApplicationError.conflict(:stale_slot, slot_id: slot.id, meal_id: slot.meal_id_was)
   end
 end

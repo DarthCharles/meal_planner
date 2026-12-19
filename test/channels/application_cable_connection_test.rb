@@ -118,8 +118,8 @@ class CableHandshakeTest < ActionDispatch::IntegrationTest
   end
 
   {
-    "a statement timeout" => -> { raise ActiveRecord::StatementTimeout },
-    "a wrapped SQLite busy error" => -> { raise ActiveRecord::StatementInvalid, cause: SQLite3::BusyException.new }
+    "a lock timeout" => -> { raise ActiveRecord::LockWaitTimeout },
+    "a deadlock" => -> { raise ActiveRecord::Deadlocked }
   }.each do |description, fail_lookup|
     test "#{description} closes the upgrade once and leaves the ticket available" do
       membership = member("cable", role: "owner", joined_at: Time.current)

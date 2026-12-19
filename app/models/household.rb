@@ -12,4 +12,13 @@ class Household < ApplicationRecord
   validates :name, presence: true
 
   after_create { create_setting! }
+
+  # Serialize writes for this household while allowing foreign-key checks.
+  # Reloading under the lock also clears associations cached before the write.
+  def with_write_lock
+    self.class.transaction(requires_new: true) do |transaction|
+      reload(lock: "FOR NO KEY UPDATE")
+      yield transaction
+    end
+  end
 end

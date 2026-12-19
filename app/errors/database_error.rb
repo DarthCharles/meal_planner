@@ -1,6 +1,6 @@
-# Identifies statements that ran out of time waiting for a SQLite lock.
+# Identifies lock contention that prevented a PostgreSQL statement from completing.
 module DatabaseError
   def self.busy?(error)
-    error.is_a?(ActiveRecord::StatementTimeout) || error.cause.is_a?(SQLite3::BusyException)
+    error.is_a?(ActiveRecord::LockWaitTimeout) || error.is_a?(ActiveRecord::Deadlocked)
   end
 end

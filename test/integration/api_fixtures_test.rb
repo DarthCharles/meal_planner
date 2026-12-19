@@ -231,8 +231,8 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
     example "shared-shopping-list.json", "missingItem", :patch, "#{path}/items/#{MISSING_ID}", body: { checked: true }
     example "shared-shopping-list.json", "invalidCheck", :patch, "#{path}/items/#{item}", body: { checked: "true" }
     example "shared-shopping-list.json", "missingMenu", :get, "/menus/#{MISSING_ID}/shopping_list"
-    busy = ->(**) { raise ActiveRecord::StatementInvalid.new("database is locked"), cause: SQLite3::BusyException.new }
-    ShoppingList.stub(:transaction, busy) { example "shared-shopping-list.json", "busy", :post, path }
+    busy = ->(**) { raise ActiveRecord::LockWaitTimeout }
+    Household.stub(:transaction, busy) { example "shared-shopping-list.json", "busy", :post, path }
   end
 
   # Edits after generation: Tuna salad also suits dinner, and two new meals

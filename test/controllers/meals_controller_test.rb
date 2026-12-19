@@ -154,9 +154,20 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a null character is reported on the recipe row that has it" do
+    row = { name: "Rice", quantity: "1", unit: "g" }
+    assert_no_difference ["Meal.count", "Ingredient.count"] do
+      post "/meals", params: { name: "Soup", servings: 1, meal_types: ["dinner"],
+        ingredients: [row, row.merge(note: "diced\u0000")] }, as: :json
+    end
+    assert_field_error "ingredients[1].note", "invalid"
+  end
+
   test "the meal list runs the same queries for one meal as for many" do
     carrot = create_ingredient("Carrot")
     add_recipe_row(create_meal("Soup", :lunch, preferred_days: %i[monday]), carrot, 100)
+    get "/me"
+    assert_response :ok
     one = count_selects { get "/meals", as: :json }
 
     4.times do |index|

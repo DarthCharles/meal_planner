@@ -3,7 +3,7 @@
 [Project documentation](../../README.md)
 
 The backend is a Rails 8.1 API in `app/`, `config/`, `db/`, `lib/`, and
-`test/`, backed by SQLite. This guide covers how its code is organized and the
+`test/`, backed by PostgreSQL. This guide covers how its code is organized and the
 patterns every change follows; [Setup](setup.md) covers installing and running
 it, and the [API reference](../reference/api.md) defines what it serves.
 
@@ -30,7 +30,7 @@ Run from the repository root after [setting up the API](setup.md#set-up-the-api)
 | `TYPELIZER=1 bin/rails typelizer:types:refresh` | Regenerate the client's response types |
 | `FIXTURES=write bundle exec rails test test/integration/api_fixtures_test.rb` | Rewrite the recorded API fixtures |
 
-`db/development.sqlite3` holds a real recipe book. Run `bin/rails db:backup`
+The development database holds a real recipe book. Run `bin/rails db:backup`
 before anything that drops, rebuilds, or bulk-edits it.
 
 ### Back up and restore the database
@@ -41,23 +41,25 @@ Back up the development database with:
 bin/rails db:backup
 ```
 
-The task writes a consistent copy of the database to
-`db/backups/<today>/development.sqlite3`, even while the server is running,
-and checks the copy's integrity. `DIR=path` chooses another directory. It
-never replaces an existing copy. `db/backups/` is ignored by Git, so
-`git clean -fdX` deletes it; keep important copies outside the repository too.
+The task uses `pg_dump` to write a consistent custom-format archive to
+`db/backups/<today>/meal_planner_development.dump`, even while Rails is
+running. It checks that `pg_restore --list` can read the archive before
+publishing it. Choose a different directory with `DIR=path` to keep an
+existing copy. `db/backups/` is ignored by Git, so `git clean -fdX` deletes
+it. Keep important copies outside the repository too.
 
-To restore a copy, stop the server, remove the database's `-wal` and `-shm`
-files if present, and copy the backup over the database. Replace `<date>` with
-the backup's folder:
+Restore into an empty database. This example creates a separate local
+database owned by the app role and applies the whole archive in a single
+transaction. Replace `<date>` with the backup's folder. [PostgreSQL restore options](https://www.postgresql.org/docs/18/app-pgrestore.html)
 
 ```bash
-rm -f db/development.sqlite3-wal db/development.sqlite3-shm
-cp db/backups/<date>/development.sqlite3 db/development.sqlite3
-bin/rails db:migrate
+createdb -h 127.0.0.1 -U meal_planner meal_planner_restore
+pg_restore --host=127.0.0.1 --username=meal_planner --dbname=meal_planner_restore \
+  --no-owner --no-privileges --single-transaction "db/backups/<date>/meal_planner_development.dump"
 ```
 
-`db:migrate` brings a copy made before later migrations up to date.
+Check the restored data before pointing the application at it. Run any
+pending migrations after configuring the restored database for Rails.
 
 ### Schedule menu generation
 
@@ -240,21 +242,29 @@ Cleanup logs identify the Auth0 subject and the dashboard action.
   validation detail codes, keyed by field, with rows as `ingredients[2].unit`.
 - Check in this order and write nothing until every check passes: find the
   records, compare what the client last saw (`stale_slot`), apply the rules,
-  write. Turn a unique-key race (`RecordNotUnique`) into the matching conflict.
+  write. The household lock keeps the checks true until the write.
 - A new code goes into the [error code table](../reference/api.md#error-codes) and gets
   a controller test and a fixture.
 
 ### Transactions and realtime
 
-- A write is one short `Model.transaction`, which the SQLite adapter starts in
-  IMMEDIATE mode; read what you check inside it. When the database stays busy
-  past its timeout, HTTP requests return `503 database_busy` without retrying.
-  Read paths run without a write transaction.
-- Broadcast in `transaction.after_commit`, never inline, and send nothing when
-  nothing changed. A failed broadcast is logged; the change stands.
-- Cable credentials are issued through the bearer-authenticated [ticket API](../reference/api.md#realtime).
-  Issuance clears expired rows, and exchange consumes a ticket with a
-  conditional delete inside an immediate SQLite transaction.
+- Use `household.with_write_lock do |transaction|` for each household write.
+  Its first statement locks and reloads the household with `FOR NO KEY UPDATE`.
+  Fetch and validate the records inside the block. Keep the transaction short
+  and make Auth0 Management API calls outside it. Read paths take no write lock.
+  [PostgreSQL row locks](https://www.postgresql.org/docs/18/explicit-locking.html#LOCKING-ROWS)
+- Emails are unique across households, so the household lock can't prevent
+  that race: rescue `RecordNotUnique`. After a failed statement PostgreSQL
+  refuses the rest of the transaction. To query again inside it, put the
+  failing write in `transaction(requires_new: true)` and rescue outside that
+  savepoint.
+- HTTP returns `503 database_busy` on a lock timeout or deadlock. The
+  configured lock wait is five seconds.
+- Broadcast changed data in `transaction.after_commit`. A failed broadcast
+  is logged, and the committed change stands.
+- The bearer-authenticated [ticket API](../reference/api.md#realtime) clears
+  expired tickets during issuance. Exchange locks the ticket row before
+  checking the clock and deletes it on successful consumption.
 - Every change to the shared shopping list increases its `version`.
 - Inject randomness as `random:` so tests can seed it.
 
@@ -324,8 +334,7 @@ RAILS_ENV=test bundle exec rails zeitwerk:check
 Tests run in one worker. Units, weekdays, meal types, and shopping categories
 are catalogs in code, so there are no record fixtures; tests create their
 records with the builders in `test/support/builders.rb`. Each test runs in a
-transaction, except the threaded shopping-list tests and the `db:backup`
-tests, which delete what they create.
+transaction, except the threaded PostgreSQL tests, which clean up the records they create.
 
 | Directory | Covers |
 | --- | --- |
@@ -334,7 +343,7 @@ tests, which delete what they create.
 | `test/controllers/` | One HTTP example per route and error code |
 | `test/channels/` | The Cable connection, checklist subscriptions, and messages |
 | `test/integration/` | CORS, the account gate and household scoping, an end-to-end shopping flow, and the [API fixtures](#api-fixtures) |
-| `test/support/` | Builders and the `AuthenticatedRequests` helper |
+| `test/support/` | Builders, the `AuthenticatedRequests` helper, and `PostgreSQLConcurrency` for tests on separate connections |
 | `test/lib/` | Menu generation, household retention, and database backup tasks |
 
 To create or reset the test database:

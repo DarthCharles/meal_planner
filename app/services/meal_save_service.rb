@@ -8,9 +8,7 @@ class MealSaveService
   Result = Data.define(:meal, :warnings)
 
   def call(household:, attributes:, meal_id: nil)
-    # The SQLite adapter starts this transaction in immediate mode, so the
-    # name and ingredient checks hold until the write.
-    Meal.transaction do
+    household.with_write_lock do
       meal = meal_id.nil? ? household.meals.build : household.meals.find_uuid!(meal_id)
       form = MealForm.new(household: household, meal: meal, attributes: attributes)
       fields = form.validate

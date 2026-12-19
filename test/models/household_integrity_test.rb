@@ -49,13 +49,18 @@ class HouseholdIntegrityTest < ActiveSupport::TestCase
     household.memberships.create!(user: first, role: "owner", joined_at: Time.current)
 
     assert_raises(ActiveRecord::RecordNotUnique) do
-      @other.memberships.create!(user: first, role: "member", joined_at: Time.current)
+      Membership.transaction(requires_new: true) do
+        @other.memberships.create!(user: first, role: "member", joined_at: Time.current)
+      end
     end
     assert_raises(ActiveRecord::RecordNotUnique) do
-      household.memberships.create!(user: second, role: "owner", joined_at: Time.current)
+      Membership.transaction(requires_new: true) do
+        household.memberships.create!(user: second, role: "owner", joined_at: Time.current)
+      end
     end
-    assert_raises(ActiveRecord::StatementInvalid) do
+    invalid_role = assert_raises(ActiveRecord::StatementInvalid) do
       household.memberships.build(user: second, role: "admin", joined_at: Time.current).save!(validate: false)
     end
+    assert_instance_of PG::CheckViolation, invalid_role.cause
   end
 end

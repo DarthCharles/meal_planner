@@ -18,7 +18,7 @@ covers conventions, agent roles, and when to run checks.
 - Ruby 3.4.12, as set in `Gemfile` and `.ruby-version`
 - Bundler 2.7.2, as recorded in `Gemfile.lock`
 - Node.js 22.12 or newer and npm. Node 24 is recommended.
-- SQLite
+- PostgreSQL 18 and its client tools (`psql`, `pg_dump`, and `pg_restore`)
 - `lsof`, used by `bin/dev`
 
 To install Ruby and Bundler with RVM:
@@ -36,6 +36,79 @@ to `rvm install`.
 
 ## Install
 
+### Set up PostgreSQL
+
+Set up PostgreSQL 18 on the development machine before preparing Rails.
+The Mac uses a local server that can also host other apps' databases.
+
+1. Install the PostgreSQL 18 build of Postgres.app and initialize its server.
+   Put its tools on your path, open a new shell, and check that the client
+   and server both report major version 18. [Postgres.app installation](https://postgresapp.com/documentation/install.html)
+
+   ```bash
+   sudo mkdir -p /etc/paths.d
+   echo /Applications/Postgres.app/Contents/Versions/latest/bin | sudo tee /etc/paths.d/postgresapp
+   psql --version
+   psql -d postgres -c 'SELECT version()'
+   ```
+
+2. Connect as the Mac user's PostgreSQL administrator with
+   `psql -d postgres`. Run `\password` and store the new administrator
+   password in your password manager.
+
+3. In Postgres.app, open **Server Settings** and show the HBA file. Replace
+   the active development instance's local and loopback host rules with these
+   rules. The Unix socket checks the operating-system account. Loopback TCP
+   requires a password. [PostgreSQL authentication rules](https://www.postgresql.org/docs/18/auth-pg-hba-conf.html)
+
+   ```text
+   # TYPE  DATABASE  USER  ADDRESS        METHOD
+   local   all       all                  peer
+   host    all       all   127.0.0.1/32   scram-sha-256
+   host    all       all   ::1/128        scram-sha-256
+   ```
+
+   ```bash
+   psql -d postgres -c 'SELECT pg_reload_conf()'
+   ```
+
+4. In `psql -d postgres`, create the Meal Planner role and databases. Set a
+   separate password at the prompt. The role owns the app databases and can
+   create them with Rails tasks.
+
+   ```sql
+   CREATE ROLE meal_planner LOGIN CREATEDB;
+   \password meal_planner
+   CREATE DATABASE meal_planner_development OWNER meal_planner;
+   CREATE DATABASE meal_planner_cable_development OWNER meal_planner;
+   CREATE DATABASE meal_planner_test OWNER meal_planner;
+   REVOKE CONNECT, TEMPORARY ON DATABASE meal_planner_development FROM PUBLIC;
+   REVOKE CONNECT, TEMPORARY ON DATABASE meal_planner_cable_development FROM PUBLIC;
+   REVOKE CONNECT, TEMPORARY ON DATABASE meal_planner_test FROM PUBLIC;
+   ```
+
+   Repeat the matching `REVOKE` after recreating a database. Rails creates
+   its tables in the default `public` schema.
+
+5. Add this entry to `~/.pgpass` with the app role's password. Escape any
+   colon or backslash in the password with a backslash and set the file's
+   permissions to `0600`. [PostgreSQL password file](https://www.postgresql.org/docs/18/libpq-pgpass.html)
+
+   ```text
+   127.0.0.1:5432:*:meal_planner:<password>
+   ```
+
+   ```bash
+   chmod 600 ~/.pgpass
+   psql -w -h 127.0.0.1 -U meal_planner -d meal_planner_development -c 'SELECT current_user'
+   env -u PGPASSWORD PGPASSFILE=/dev/null psql -w -h 127.0.0.1 -U meal_planner -d meal_planner_development
+   psql -d postgres -c '\l meal_planner*'
+   ```
+
+   The first connection reports `meal_planner`. The second fails because it
+   has no password. The database list shows the app role owns all three
+   databases. Keep Postgres.app running while you use Meal Planner.
+
 ### Set up the API
 
 From the repository root:
@@ -47,11 +120,10 @@ bin/rails server -b 127.0.0.1 -p 3000
 ```
 
 `bin/setup` runs `bundle install` and `db:prepare` in one step, then clears
-logs and temporary files, and restarts the API server if it is running. `db:prepare` creates the development databases and
-loads their schemas, or runs pending migrations on an existing database. Development uses two SQLite
-databases: `db/development.sqlite3` for application data and
-`db/development_cable.sqlite3` for Action Cable messages. A new database starts
-empty: units, weekdays, and meal types are catalogs in code, and a household's
+logs and temporary files, and restarts the API server if it is running.
+`db:prepare` loads the primary and Cable schemas or runs pending migrations.
+A new application database starts empty. Units, weekdays, and meal types are
+catalogs in code, and a household's
 settings row is created with the household. It has no household or user, so
 every API request answers `403 account_required` until a household and its
 owner's user and membership are created. The API listens on
@@ -299,7 +371,7 @@ GitHub Actions runs two independent workflows on every push and pull request:
 
 | Workflow | Steps |
 | --- | --- |
-| `.github/workflows/rails-tests.yml` | Load the schema into a new test database, run `rails test`, run `zeitwerk:check`, regenerate the [client types](backend.md#generated-client-types) and fail if they differ from the committed files |
+| `.github/workflows/rails-tests.yml` | Start a PostgreSQL 18 service with a disposable password, install PostgreSQL 18 client tools, load the test schema, run `rails test`, run `zeitwerk:check`, regenerate the [client types](backend.md#generated-client-types) and fail if they differ from the committed files |
 | `.github/workflows/client-tests.yml` | From `client/`: `npm ci`, install Chromium, `npm run build`, `npm run test:unit`, `npx tsc -p tsconfig.tests.json`, `npm run test:browser` |
 
 ## Deploy
@@ -309,18 +381,23 @@ and the [daily household purge](backend.md#restore-and-purge-households).
 
 ### Databases
 
-Production uses two SQLite databases: `production.sqlite3` for application data
-and `production_cable.sqlite3` for Action Cable messages. Both live in
-`SQLITE_DATABASE_DIRECTORY`, which defaults to `db/`. On hosts where application
-files do not persist, point it at a persistent, writable directory, and keep
-SQLite's sidecar files (`-wal`, `-shm`) with each database. When moving the
-directory, move the existing `production.sqlite3` with it.
+Provision two PostgreSQL 18 databases in the hosted project. Give the
+production app role access to those databases. Set both connection URLs with
+TLS in the host's secret settings.
+
+| Secret | Database |
+| --- | --- |
+| `DATABASE_URL` | Application data |
+| `CABLE_DATABASE_URL` | Solid Cable messages |
+
+Rails requires both URLs at boot. Run database preparation with the direct
+connections before serving traffic.
 
 ```bash
 RAILS_ENV=production bin/rails db:prepare
 ```
 
-This applies application migrations and creates the Cable database.
+This prepares the application and Cable schemas.
 
 ### Origins and realtime
 

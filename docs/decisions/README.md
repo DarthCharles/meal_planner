@@ -14,3 +14,5 @@ Each record explains one choice about how Meal Planner is built and why.
 | [0006](0006-refreshable-shared-shopping-list.md) | The shared shopping list is a refreshable stored copy | Accepted |
 | [0007](0007-solid-cable-in-development.md) | Development uses Solid Cable | Accepted |
 | [0008](0008-generated-response-types.md) | Client response types are generated with Typelizer | Accepted |
+| [0009](0009-postgresql-in-every-environment.md) | Every environment uses PostgreSQL | Accepted |
+| [0010](0010-share-local-postgresql-server.md) | Local apps share a PostgreSQL server | Accepted |

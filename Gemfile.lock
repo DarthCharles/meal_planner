@@ -149,6 +149,11 @@ GEM
       racc (~> 1.4)
     nokogiri (1.19.4-x86_64-linux-gnu)
       racc (~> 1.4)
+    pg (1.7.1)
+    pg (1.7.1-aarch64-linux)
+    pg (1.7.1-arm64-darwin)
+    pg (1.7.1-x86_64-darwin)
+    pg (1.7.1-x86_64-linux)
     pp (0.6.4)
       prettyprint
     prettyprint (0.2.1)
@@ -228,12 +233,6 @@ GEM
       activejob (>= 7.2)
       activerecord (>= 7.2)
       railties (>= 7.2)
-    sqlite3 (2.10.1)
-      mini_portile2 (~> 2.8.0)
-    sqlite3 (2.10.1-aarch64-linux-gnu)
-    sqlite3 (2.10.1-arm64-darwin)
-    sqlite3 (2.10.1-x86_64-darwin)
-    sqlite3 (2.10.1-x86_64-linux-gnu)
     thor (1.5.0)
     timeout (0.6.1)
     tsort (0.2.0)
@@ -263,12 +262,12 @@ DEPENDENCIES
   bootsnap (>= 1.4.2)
   jwt (~> 3.1)
   listen (~> 3.2)
+  pg (~> 1.6)
   pry-rails
   puma (~> 7.0)
   rack-cors
   rails (~> 8.1.4)
   solid_cable (~> 3.0.12)
-  sqlite3 (~> 2.1)
   typelizer (~> 0.15)
   tzinfo-data
 

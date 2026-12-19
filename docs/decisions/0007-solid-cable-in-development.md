@@ -12,8 +12,9 @@ in-process `async` adapter drops broadcasts from those processes.
 
 ## Decision
 
-Development and production both use Solid Cable, with its own SQLite
-database (`db/development_cable.sqlite3` in development).
+Development and production both use Solid Cable with a dedicated database.
+See [Every environment uses PostgreSQL](0009-postgresql-in-every-environment.md)
+for the current database engine.
 
 Not chosen: keeping `async` and relying on polling.
 

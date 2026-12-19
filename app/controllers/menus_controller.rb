@@ -1,6 +1,4 @@
 class MenusController < ApplicationController
-  before_action :find_menu, only: :update
-
   # Summaries, newest week first.
   def index
     render json: { data: MenuSummarySerializer.call(current_household.menus.newest_first) }
@@ -17,8 +15,12 @@ class MenusController < ApplicationController
   end
 
   def update
-    @menu.update!(menu_params)
-    render json: { data: MenuSerializer.call(current_household.menus.with_recipe_details.find(@menu.id)) }
+    menu = current_household.with_write_lock do
+      menu = find_menu(current_household.menus.with_recipe_details)
+      menu.update!(menu_params)
+      menu
+    end
+    render json: { data: MenuSerializer.call(menu) }
   end
 
   # Replans the menu in place; `date` is the client's local date.
@@ -29,8 +31,8 @@ class MenusController < ApplicationController
 
   private
 
-  def find_menu(scope = current_household.menus)
-    @menu = scope.find_uuid!(params[:id])
+  def find_menu(scope)
+    scope.find_uuid!(params[:id])
   end
 
   def menu_params

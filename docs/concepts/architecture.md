@@ -9,14 +9,14 @@ before the guide for the area you will change.
 ## Overview
 
 Meal Planner is two applications in one repository: a Rails API that stores
-recipes, menus, and shopping lists in SQLite, and Comal, a React PWA that
+recipes, menus, and shopping lists in PostgreSQL, and Comal, a React PWA that
 calls it over HTTP with an Auth0 bearer access token.
 
 ```mermaid
 flowchart LR
   Client["Comal PWA<br/>client/"] -- "Authenticated HTTP JSON" --> API["Rails API<br/>app/"]
-  API --> DB[("SQLite<br/>application data")]
-  Channel --> CableDB[("SQLite<br/>Solid Cable messages")]
+  API --> DB[("PostgreSQL<br/>application data")]
+  Channel --> CableDB[("PostgreSQL<br/>Solid Cable messages")]
   API -- "broadcast after commit" --> Channel["ShoppingListChannel"]
   Task["Host scheduler<br/>menu:generate and households:purge"] --> API
 ```
@@ -62,7 +62,7 @@ flowchart LR
 
 ### Databases
 
-- **Does:** SQLite holds application data in one database and Action Cable
+- **Does:** PostgreSQL holds application data in one database and Action Cable
   messages, through Solid Cable, in another.
 - **Code:** `db/schema.rb`; units, weekdays, meal types, and shopping
   categories are catalogs in Ruby, not tables.
@@ -102,8 +102,9 @@ A typical write, such as swapping two meals:
    to the API.
 2. The controller authenticates the user, resolves their household, and
    passes the household and request parameters to the service.
-3. The service looks up the records, checks the rules, and writes in a
-   transaction, or raises an `ApplicationError` that renders with its `code`.
+3. The service locks the household, looks up the current records, checks
+   the rules, and writes. A rejected operation raises an `ApplicationError`
+   that renders with its `code`. See [Transactions and realtime](../development/backend.md#transactions-and-realtime).
 4. A serializer renders the result as `{ "data": … }`, and React Query
    updates its cache.
 

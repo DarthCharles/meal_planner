@@ -6,7 +6,10 @@ class RealtimeTicketService
 
   def issue(membership_id:)
     ticket = SecureRandom.urlsafe_base64(32)
-    RealtimeTicket.transaction do
+    membership = Membership.active_account.find_by(id: membership_id)
+    raise ApplicationError.forbidden(:account_required) unless membership
+
+    membership.household.with_write_lock do
       unless Membership.active_account.exists?(membership_id)
         raise ApplicationError.forbidden(:account_required)
       end
@@ -18,19 +21,20 @@ class RealtimeTicketService
         expires_at: expires_at)
       Result.new(ticket: ticket, expires_at: expires_at)
     end
+  rescue ActiveRecord::RecordNotFound
+    raise ApplicationError.forbidden(:account_required)
   end
 
   def consume(ticket:)
     return unless ticket.is_a?(String) && FORMAT.match?(ticket)
 
     RealtimeTicket.transaction do
-      # SQLite takes the write lock on the first query. Check the clock after
-      # acquiring it so waiting for a writer cannot extend a ticket's lifetime.
-      matching = RealtimeTicket.where(digest: Digest::SHA256.hexdigest(ticket))
-      membership_id = matching.pick(:membership_id)
-      next unless membership_id && Membership.active_account.exists?(membership_id)
+      row = RealtimeTicket.lock.find_by(digest: Digest::SHA256.hexdigest(ticket))
+      next unless row && Membership.active_account.exists?(row.membership_id)
+      next unless row.expires_at > Time.current
 
-      membership_id if matching.where("expires_at > ?", Time.current).delete_all == 1
+      row.delete
+      row.membership_id
     end
   end
 end

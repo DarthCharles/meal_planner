@@ -1,4 +1,4 @@
-# Manages household accounts, keeping Auth0 calls outside SQLite write transactions.
+# Manages household accounts, keeping Auth0 calls outside write transactions.
 class HouseholdAccountService
   Invitation = Data.define(:member, :set_password_url, :expires_at)
 
@@ -7,9 +7,11 @@ class HouseholdAccountService
   end
 
   def rename(household:, actor_id:, name:)
-    with_owner(household, actor_id) do |owner|
-      owner.household.update!(name: name)
-      HouseholdQuery.new.call(household: owner.household)
+    household.with_write_lock do
+      with_owner(household, actor_id) do
+        household.update!(name: name)
+        HouseholdQuery.new.call(household: household)
+      end
     end
   end
 
@@ -22,7 +24,7 @@ class HouseholdAccountService
       subject = @management.create_login(email: form.email, name: form.name)
       user = User.new(issuer: Rails.application.config.x.auth0.issuer,
         subject: subject, email: form.email, name: form.name)
-      member, link = save_invitation(household, user)
+      member, link = save_invitation(household, user, actor_id)
       Invitation.new(member: member, **link.to_h)
     end
   end
@@ -41,7 +43,7 @@ class HouseholdAccountService
       membership = members(household).find_uuid!(id, not_found: :member_not_found)
       raise ApplicationError.conflict(:cannot_remove_self) if membership.id == owner.id
 
-      delete_account(membership)
+      delete_account(household, membership)
     end
   end
 
@@ -50,11 +52,11 @@ class HouseholdAccountService
     if membership.owner? && !joined_peers(membership).exists?
       invites = members(household).invited.where.not(id: actor_id).order(:created_at, :id)
       while (invite = invites.limit(1).to_a.first)
-        delete_account(invite)
+        delete_account(household, invite)
       end
-      return if soft_delete_household(membership)
+      return if soft_delete_household(household, membership)
     end
-    delete_account(membership)
+    delete_account(household, membership)
   end
 
   private
@@ -77,11 +79,13 @@ class HouseholdAccountService
     yield membership
   end
 
-  def save_invitation(household, user)
+  def save_invitation(household, user, actor_id)
     link = @management.create_password_link(subject: user.subject)
-    member = User.transaction do
-      user.save!
-      household.memberships.create!(user: user, role: "member")
+    member = household.with_write_lock do
+      with_owner(household, actor_id) do
+        user.save!
+        household.memberships.create!(user: user, role: "member")
+      end
     end
     [member, link]
   rescue StandardError => error
@@ -95,10 +99,10 @@ class HouseholdAccountService
     raise
   end
 
-  def delete_account(membership)
+  def delete_account(household, membership)
     @management.delete_login(subject: membership.user.subject)
-    Membership.transaction do |transaction|
-      membership = Membership.active.find_by(id: membership.id)
+    household.with_write_lock do |transaction|
+      membership = household.memberships.active.find_by(id: membership.id)
       next unless membership
 
       transaction.after_commit { ApplicationCable::Connection.disconnect_membership(membership_id: membership.id) }
@@ -115,12 +119,14 @@ class HouseholdAccountService
     end
   end
 
-  def soft_delete_household(membership)
+  def soft_delete_household(household, membership)
     user = membership.user
     @management.set_blocked(subject: user.subject, blocked: true)
     begin
-      deleted = Household.transaction do |transaction|
-        raise ActiveRecord::Rollback if joined_peers(membership).exists?
+      deleted = household.with_write_lock do |transaction|
+        membership = household.memberships.active.find_by(id: membership.id)
+        next true if household.deleted_at?
+        next false unless membership&.owner? && !joined_peers(membership).exists?
 
         mark_household_deleted(membership)
         transaction.after_commit { ApplicationCable::Connection.disconnect_membership(membership_id: membership.id) }

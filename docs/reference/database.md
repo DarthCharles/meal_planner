@@ -2,15 +2,12 @@
 
 [Project documentation](../../README.md)
 
-The API stores its data in SQLite. The `users` table stores Auth0 identities.
+The API stores its data in PostgreSQL. The `users` table stores Auth0 identities.
 Households own recipes, ingredients, menus, and settings.
 `db/schema.rb` is the authoritative definition.
 
-| Environment | Database file |
-| --- | --- |
-| Development | `db/development.sqlite3`, plus `db/development_cable.sqlite3` for Action Cable messages |
-| Test | `db/test.sqlite3` |
-| Production | `production.sqlite3`, plus `production_cable.sqlite3` for Action Cable messages, in `SQLITE_DATABASE_DIRECTORY` (default `db/`) |
+The [setup guide](../development/setup.md#set-up-postgresql) lists the local
+databases and describes [production connections](../development/setup.md#databases).
 
 - [Diagram](#diagram)
 - [Conventions](#conventions)
@@ -112,8 +109,8 @@ erDiagram
     string id PK
     string meal_id FK
     string ingredient_id FK
-    int quantity_numerator
-    int quantity_denominator
+    bigint quantity_numerator
+    bigint quantity_denominator
     string unit
     string note
     int position
@@ -176,7 +173,8 @@ application.
 ## Conventions
 
 Each `id` is a UUIDv7 string that the application assigns when it creates the
-record. The API accepts only whole, lowercase UUIDs as record IDs.
+record. The API accepts only whole, lowercase UUIDs as record IDs. Both
+`normalized_name` columns use the PostgreSQL `C` collation.
 
 Units, weekdays, meal types, and shopping categories are fixed catalogs in
 Ruby (`Unit`, `Weekday`, `MealType`, and `ShoppingCategory`), not tables. Columns store their codes:
@@ -250,7 +248,7 @@ One row of a recipe.
 | Column | Rules |
 | --- | --- |
 | `meal_id`, `ingredient_id` | Required references within the same household |
-| `quantity_numerator`, `quantity_denominator` | The exact quantity as a fraction, such as 1 and 3 for ⅓. Both positive integers. |
+| `quantity_numerator`, `quantity_denominator` | The exact quantity as a fraction, such as 1 and 3 for ⅓. Both positive `bigint` values. |
 | `unit` | A unit code. `package` needs an ingredient with a package size. |
 | `note` | Optional text such as `diced`; `NULL` when blank |
 | `position` | Display order within the meal, starting at 0; unique per meal |

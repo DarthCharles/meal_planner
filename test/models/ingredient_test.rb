@@ -50,7 +50,10 @@ class IngredientTest < ActiveSupport::TestCase
       { buy_by: "kg" }, { buy_by: "package", package_name: nil }, { package_size: 140, package_size_unit: nil },
       { package_size: 0, package_size_unit: "g" }, { grams_per_ml: -1 }, { shopping_category: "seafood" }
     ].each do |attributes|
-      assert_raises(ActiveRecord::StatementInvalid, attributes.inspect) { ingredient.update_columns(attributes) }
+      error = assert_raises(ActiveRecord::StatementInvalid, attributes.inspect) do
+        Ingredient.transaction(requires_new: true) { ingredient.update_columns(attributes) }
+      end
+      assert_instance_of PG::CheckViolation, error.cause
     end
   end
 end

@@ -203,6 +203,8 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     schedule_meal(current, first, weekday: :monday, meal_type: :breakfast)
 
     home_path = "/home?date=2026-11-16"
+    get "/me"
+    assert_response :ok
     home_before = count_selects { get home_path }
     assert_response :ok
     assert_operator home_before, :<=, 16

@@ -22,8 +22,7 @@ client changes yourself.
 
 ## Setup and commands
 
-Use Ruby 3.4.12 (declared in `Gemfile`), Bundler, and SQLite. Run from the
-repository root:
+Use Ruby 3.4.12 (declared in `Gemfile`), Bundler, and PostgreSQL 18. Follow the [database setup](../development/setup.md#set-up-postgresql), then run from the repository root.
 
 ```bash
 bundle install

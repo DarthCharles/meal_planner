@@ -5,26 +5,28 @@
 module NormalizedName
   extend ActiveSupport::Concern
 
+  MAXIMUM_LENGTH = 120
+
   included do
     normalizes :name, with: ->(name) { IngredientName.clean(name) }
     before_validation { self.normalized_name = IngredientName.normalize(name) }
 
-    validates :name, presence: true
+    validates :name, presence: true, length: { maximum: MAXIMUM_LENGTH }
+    validate :name_has_letters
     validate :name_unique
 
     scope :by_name, -> { order(:normalized_name, :id) }
-  end
-
-  # Recheck after a unique-index race to report the same error as validation.
-  def name_conflict?
-    name_unique
-    errors.of_kind?(:name, :taken)
   end
 
   private
 
   # The records whose names this one must differ from. Override to narrow it.
   def name_rivals = self.class.where(household_id: household_id)
+
+  # A name of combining marks alone folds to nothing.
+  def name_has_letters
+    errors.add(:name, :blank) if name.present? && normalized_name.blank?
+  end
 
   def name_unique
     return if normalized_name.blank?

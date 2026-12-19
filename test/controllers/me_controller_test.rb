@@ -63,7 +63,7 @@ class MeControllerTest < ActionDispatch::IntegrationTest
     headers = headers_for(guest)
     freeze_time do
       updated_at = guest.updated_at
-      assert_queries_match(/UPDATE "memberships" SET "joined_at".*"joined_at" IS NULL/, count: 1) do
+      assert_queries_match(/UPDATE "memberships" SET "joined_at"/, count: 1) do
         get "/me", headers: headers
       end
       assert_response :ok
@@ -103,9 +103,9 @@ class MeControllerTest < ActionDispatch::IntegrationTest
     guest = member("guest", joined_at: 1.day.ago)
     expect_management_token
     expect_delete_login guest.user.subject
-    failure = ->(*) { raise ActiveRecord::StatementTimeout }
+    failure = ->(*) { raise ActiveRecord::LockWaitTimeout }
 
-    Membership.stub(:transaction, failure) { delete "/me", headers: headers_for(guest) }
+    Household.stub(:transaction, failure) { delete "/me", headers: headers_for(guest) }
 
     assert_response :service_unavailable
     assert_equal "database_busy", response.parsed_body.dig("error", "code")

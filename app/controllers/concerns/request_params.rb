@@ -8,6 +8,16 @@ module RequestParams
 
   private
 
+  # PostgreSQL text can't hold a null character, so `invalid` is reported on
+  # the field that has one, such as `ingredients[2].note`.
+  def reject_null_characters!(value = request.request_parameters, field = nil)
+    case value
+    when Hash then value.each { |key, entry| reject_null_characters!(entry, [field, key].compact.join(".")) }
+    when Array then value.each_with_index { |entry, index| reject_null_characters!(entry, "#{field}[#{index}]") }
+    when String then raise ApplicationError.invalid_field(field, :invalid) if value.include?("\0")
+    end
+  end
+
   # An integer, or a string for validation to parse ("4"); anything else is nil,
   # which validation rejects as not a number.
   def integer_param(key)

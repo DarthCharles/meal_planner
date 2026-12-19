@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Merges a duplicate ingredient into another, in one IMMEDIATE
-# transaction. Every recipe row moves to the target. The target keeps its own
+# Merges a duplicate ingredient into another under the household lock.
+# Every recipe row moves to the target. The target keeps its own
 # buying fields, takes the source's equivalences only where its own are
 # empty, and takes the source's category only when it has none. Shared
 # shopping list items move where their list has no item for the target;
@@ -16,7 +16,7 @@ class IngredientMergeService
   def call(household:, id:, into_id:)
     raise ApplicationError.invalid(:same_ingredient) if id == into_id
 
-    target_id, warnings = Ingredient.transaction do
+    target_id, warnings = household.with_write_lock do
       source = household.ingredients.find_uuid!(id)
       target = household.ingredients.find_uuid!(into_id)
       require_package_size!(source, target)

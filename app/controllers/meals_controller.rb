@@ -21,7 +21,7 @@ class MealsController < ApplicationController
 
   # Archives the meal: menus keep it, the library and generation leave it out.
   def destroy
-    find_meal.archive!
+    current_household.with_write_lock { current_household.meals.find_uuid!(params[:id]).archive! }
     head :no_content
   end
 

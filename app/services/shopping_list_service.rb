@@ -1,11 +1,9 @@
 # frozen_string_literal: true
 
 # A menu's shared shopping list: a stored copy of the calculator
-# lines that every device checks off. Each write is one short IMMEDIATE
-# transaction that raises the list's `version` and broadcasts after commit;
-# a database still locked past its busy timeout raises, and the controller
-# answers 503 database_busy. Raises ApplicationError for a missing menu,
-# list, or item.
+# lines that every device checks off. Writes take the household lock, increase
+# the list's `version` when it changes, and broadcast after commit. Raises
+# ApplicationError for a missing menu, list, or item.
 class ShoppingListService
   # `stale`: the menu, its recipes, buying fields, or people count now give
   # other lines than the list holds.
@@ -21,7 +19,7 @@ class ShoppingListService
   # Returns [Result, created]: a new list at version 1 with one unchecked item
   # per line, or the existing list. Concurrent starts produce one list.
   def start(household:, menu_id:)
-    ShoppingList.transaction(requires_new: true) do |transaction|
+    household.with_write_lock do |transaction|
       menu = household.menus.with_shopping_list.find_uuid!(menu_id)
       calculator = ShoppingListCalculator.new(household: household, menu_id: menu.id)
       if menu.shopping_list
@@ -36,8 +34,6 @@ class ShoppingListService
         [Result.new(list: list, stale: false), true]
       end
     end
-  rescue ActiveRecord::RecordNotUnique
-    [read(household: household, menu_id: menu_id) || raise, false]
   end
 
   # Brings a stale list up to date with the menu, keeping item ids and checks.
@@ -47,7 +43,7 @@ class ShoppingListService
   # `in_menu: false` if checked. New lines become unchecked items. A list that
   # is not stale is returned unchanged.
   def refresh(household:, menu_id:)
-    ShoppingList.transaction(requires_new: true) do |transaction|
+    household.with_write_lock do |transaction|
       menu = household.menus.with_shopping_list.find_uuid!(menu_id)
       list = menu.shopping_list || raise(ApplicationError.not_found(:shopping_list_not_found))
       calculator = ShoppingListCalculator.new(household: household, menu_id: menu.id)
@@ -71,7 +67,7 @@ class ShoppingListService
   # buy as the amount bought; unchecking clears them. Sending the current
   # state writes and broadcasts nothing.
   def check(household:, menu_id:, item_id:, checked:)
-    ShoppingList.transaction(requires_new: true) do |transaction|
+    household.with_write_lock do |transaction|
       menu = household.menus.find_uuid!(menu_id)
       list = menu.shopping_list || raise(ApplicationError.not_found(:shopping_list_not_found))
       item = list.items.find_uuid!(item_id)

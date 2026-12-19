@@ -12,6 +12,8 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
 
   test "starting a list uses a constant number of queries as items grow" do
     add_recipe_row(@meal, "Rice", 100)
+    get "/me"
+    assert_response :ok
     one_item = count_selects { post @path }
     assert_response :created
     assert_equal 1, response.parsed_body.dig("data", "items").size
@@ -204,14 +206,14 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
     assert_nil ShoppingListItem.find(item_id).checked_at
   end
 
-  test "a database still locked past its busy timeout returns database_busy without retrying" do
+  test "a database lock timeout returns database_busy without retrying" do
     attempts = 0
     busy_transaction = lambda do |**|
       attempts += 1
-      raise ActiveRecord::StatementInvalid.new("database is locked"), cause: SQLite3::BusyException.new
+      raise ActiveRecord::LockWaitTimeout
     end
 
-    ShoppingList.stub(:transaction, busy_transaction) { post @path }
+    Household.stub(:transaction, busy_transaction) { post @path }
 
     assert_equal({ "error" => { "code" => "database_busy" } }, response.parsed_body)
     assert_response :service_unavailable

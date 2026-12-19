@@ -10,7 +10,7 @@ module ShoppingCategory
   # ignoring case and accents. Both answer `[]` with a field name.
   def self.sort_lines(lines)
     lines.sort_by do |line|
-      [CODES.index(line[:shopping_category]), IngredientName.normalize(line[:name]), line[:ingredient_id].to_s]
+      [CODES.index(line[:shopping_category]), IngredientName.normalize(line[:name]), line[:ingredient_id].to_s, line[:id].to_s]
     end
   end
 end

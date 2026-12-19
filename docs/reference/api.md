@@ -66,7 +66,7 @@ Each field error has a `code`, and some codes add data:
 | `taken` | `meal_id` or `ingredient_id` | Another record has the same name |
 | `too_long` | `count` | Longer than `count` characters |
 | `inclusion` | — | Not one of the accepted codes or values |
-| `invalid` | — | Malformed value, such as a date, URL, quantity, or weekday list |
+| `invalid` | — | Malformed value, such as a date, URL, quantity, or weekday list, or any text with a null character (`\u0000`) |
 | `not_a_number` | — | Not a number |
 | `not_an_integer` | — | A string holding a number with a fraction, such as `"2.5"` |
 | `in` | `count`: `{"min", "max"}` | An integer outside the range |
@@ -142,7 +142,7 @@ responses, such as `409 stale_slot` for a mismatched expected meal.
 | `authentication_unavailable` | `503` | The signing key is uncached and Auth0's key service is unavailable |
 | `account_service_unavailable` | `503` | The account operation could not complete its Auth0 Management API call |
 | `validation_failed` | `422` | Any request with an invalid field; see [Field errors](#field-errors) |
-| `database_busy` | `503` | Any request while the database stays locked past its busy timeout; try again |
+| `database_busy` | `503` | A PostgreSQL lock wait timed out or PostgreSQL rolled back a deadlock. Try again. |
 | `meal_not_found` | `404` | [Meals](#meals) |
 | `ingredient_not_found` | `404` | [Ingredients](#ingredients) |
 | `ingredient_in_use` | `409` | Ingredients |
@@ -402,7 +402,7 @@ with `Cache-Control: no-store`.
 | `401` | `unauthenticated` | The bearer token is missing or invalid. |
 | `403` | `account_required` | The token's user, membership, or household is missing or soft-deleted. |
 | `503` | `authentication_unavailable` | Rails needs a signing key and Auth0's key service is unavailable. |
-| `503` | `database_busy` | The database stayed locked past its busy timeout. |
+| `503` | `database_busy` | The database lock timed out or the transaction deadlocked. |
 
 ### Connect to Action Cable
 
@@ -415,7 +415,7 @@ origins on `localhost` or `127.0.0.1` with a port, and the exact
 `DEV_CLIENT_ORIGIN` when set. A missing or unlisted origin fails the
 handshake with `404` and leaves the ticket unconsumed.
 
-If the database stays locked past its busy timeout during connect, Rails
+If the ticket transaction times out waiting for a lock or deadlocks, Rails
 sends one disconnect frame with reason `database_busy` and `reconnect: true`.
 The ticket stays unconsumed.
 
@@ -716,6 +716,7 @@ to `null`.
 | Field key | `code` | Cause |
 | --- | --- | --- |
 | `name` | `blank` | Blank name |
+| `name` | `too_long` | Longer than 120 characters |
 | `name` | `taken`, with `ingredient_id` | Another ingredient has the same name |
 | `shopping_category` | `inclusion` | Unknown, blank, or `null` category |
 | `buy_by` | `inclusion` | Missing or unknown `buy_by` |
@@ -1257,7 +1258,7 @@ that is not stale changes nothing and sends no event.
 | `404` | `shopping_list_not_found` | A refresh or `PATCH` before shopping starts |
 | `404` | `shopping_list_item_not_found` | The item is not on this menu's list |
 | `422` | `validation_failed` | `fields.checked` is `inclusion`: `checked` is missing or not a JSON boolean |
-| `503` | `database_busy` | The database stayed locked past its busy timeout; try again |
+| `503` | `database_busy` | The database lock timed out or the transaction deadlocked. Try again. |
 
 ### Checklist events
 

@@ -73,15 +73,15 @@ class HouseholdAccountServiceTest < ActiveSupport::TestCase
     expect_login
     expect_password_link GUEST_SUBJECT
     expect_delete_login GUEST_SUBJECT
-    transaction = User.method(:transaction)
-    failure = lambda do |&write|
-      transaction.call(requires_new: true) do
-        write.call
+    transaction = Household.method(:transaction)
+    failure = lambda do |**options, &write|
+      transaction.call(**options) do |transaction|
+        write.call(transaction)
         raise ActiveRecord::RecordInvalid.new(User.new)
       end
     end
     assert_no_difference ["User.count", "Membership.count"] do
-      User.stub(:transaction, failure) do
+      Household.stub(:transaction, failure) do
         assert_raises(ActiveRecord::RecordInvalid) { invite }
       end
     end
@@ -157,7 +157,7 @@ class HouseholdAccountServiceTest < ActiveSupport::TestCase
 
     expect_delete_login(GUEST_SUBJECT) { assert Membership.exists?(guest.id) }
     failure = ->(*) { raise ActiveRecord::StatementTimeout }
-    Membership.stub(:transaction, failure) do
+    Household.stub(:transaction, failure) do
       assert_raises(ActiveRecord::StatementTimeout) { remove(guest) }
     end
     assert Membership.exists?(guest.id)

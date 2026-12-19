@@ -26,7 +26,7 @@ class MenuGenerationService
   # the menu takes the household default.
   def create(household:, week_start:, people_count: NOT_GIVEN, today: Date.current)
     week = plannable_week!(week_start, today)
-    menu = Menu.transaction do
+    menu = household.with_write_lock do
       existing_id = household.menus.where(week_start: week.start).pick(:id)
       raise ApplicationError.conflict(:menu_exists, menu_id: existing_id) if existing_id
 
@@ -39,11 +39,6 @@ class MenuGenerationService
       menu
     end
     household.menus.with_recipe_details.find(menu.id)
-  rescue ActiveRecord::RecordNotUnique
-    existing_id = household.menus.where(week_start: week.start).pick(:id)
-    raise unless existing_id
-
-    raise ApplicationError.conflict(:menu_exists, menu_id: existing_id)
   end
 
   # Replans every slot of the menu in place: same id, same shopping list,
@@ -51,7 +46,7 @@ class MenuGenerationService
   # so the new plan differs where the library allows. Refuses a week before
   # the one containing `date`, the client's local date.
   def regenerate(household:, menu_id:, date:, people_count: NOT_GIVEN)
-    menu = Menu.transaction do |transaction|
+    menu = household.with_write_lock do |transaction|
       menu = household.menus.preload(:slots).find_uuid!(menu_id)
       raise ApplicationError.conflict(:menu_in_past) if menu.week < Week.containing(date)
 
@@ -81,7 +76,7 @@ class MenuGenerationService
   # Active meals with a type, and how recently each was planned. A replaced
   # menu's meals count as used this week.
   def plan(household:, week:, replacing: nil)
-    candidates = household.meals.active.with_tags.map { |meal| WeeklySchedulePlanner::Candidate.from(meal) }
+    candidates = household.meals.active.with_tags.by_name.map { |meal| WeeklySchedulePlanner::Candidate.from(meal) }
     weeks_away = recent_weeks_away(household: household, week: week)
     replacing&.slots&.each { |slot| weeks_away[slot.meal_id] = 0 }
     WeeklySchedulePlanner.new(candidates, weeks_away: weeks_away, random: @random).call
@@ -96,8 +91,7 @@ class MenuGenerationService
       .where.not(menus: { week_start: week.start })
       .pluck(:meal_id, "menus.week_start")
       .each_with_object({}) do |(meal_id, week_start), weeks_away|
-        # A column of the joined table may come back as text.
-        distance = (week_start.to_date - week.start).to_i.abs / 7
+        distance = (week_start - week.start).to_i.abs / 7
         weeks_away[meal_id] = [weeks_away[meal_id], distance].compact.min
       end
   end

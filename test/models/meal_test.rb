@@ -42,7 +42,8 @@ class MealTest < ActiveSupport::TestCase
     meal.archive!
     assert_equal meal, slot.reload.meal
     assert_equal 1, meal.meal_ingredients.count
-    assert_raises(ActiveRecord::InvalidForeignKey) { meal.delete }
+    error = assert_raises(ActiveRecord::StatementInvalid) { meal.delete }
+    assert_instance_of PG::RestrictViolation, error.cause
   end
 
   test "preferred weekdays read Monday first and restrict days only when present" do

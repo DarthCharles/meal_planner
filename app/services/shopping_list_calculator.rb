@@ -34,7 +34,7 @@ class ShoppingListCalculator
 
   def entries
     entries = {}
-    @menu.slots.each do |slot|
+    @menu.slots.sort_by { |slot| [slot.weekday, slot.meal_type] }.each do |slot|
       meal = slot.meal
       scale = Rational(@menu.people_count, meal.servings)
       meal.meal_ingredients.each do |row|

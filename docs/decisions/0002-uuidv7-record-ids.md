@@ -13,8 +13,8 @@ client might also need to create records before the server sees them.
 ## Decision
 
 Every table uses a UUIDv7 primary key, assigned by the application with
-`SecureRandom.uuid_v7` and stored as text in SQLite. The API accepts only
-whole, lowercase UUIDs as record IDs.
+`SecureRandom.uuid_v7` and stored as text. The API accepts only whole,
+lowercase UUIDs as record IDs.
 
 Not chosen: integer keys plus a separate public ID.
 

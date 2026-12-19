@@ -1,19 +1,15 @@
 require "test_helper"
 
-# Uses separate SQLite connections to invite the same email from two threads.
+# Uses separate PostgreSQL connections to invite the same email from two threads.
 class HouseholdInvitationConcurrencyTest < ActiveSupport::TestCase
   include ManagementRequests
+  include PostgreSQLConcurrency
 
   self.use_transactional_tests = false
 
   teardown do
-    if @owner
-      users = household.memberships.pluck(:user_id)
-      Membership.where(household_id: household.id).delete_all
-      User.where(id: users).delete_all
-      household.setting.destroy!
-      household.destroy!
-    end
+    stop_database_workers
+    purge_test_household(@household)
   end
 
   test "both concurrent invitations reach Auth0 and its conflict leaves one member" do
@@ -44,18 +40,17 @@ class HouseholdInvitationConcurrencyTest < ActiveSupport::TestCase
     results = Rails.application.config.x.stub(:auth0, -> { AuthenticatedRequests::SETTINGS }) do
       Net::HTTP.stub(:start, start) do
         threads = ["same@example.test", " SAME@EXAMPLE.TEST "].map do |email|
-          Thread.new do
-            ActiveRecord::Base.connection_pool.with_connection do
-              service = HouseholdAccountService.new(management: client)
-              service.invite(household: household, actor_id: @owner.id, email: email, name: "Guest").member.id
-            end
+          worker, = on_separate_connection do
+            service = HouseholdAccountService.new(management: client)
+            service.invite(household: Household.find(@owner.household_id), actor_id: @owner.id, email: email, name: "Guest").member.id
           rescue ApplicationError => error
             error.code
           end
+          worker
         end
         emails = threads.size.times.map { login_requests.pop(timeout: 5) }
         threads.size.times { respond << true }
-        outcomes = threads.map(&:value)
+        outcomes = threads.map { |worker| worker_result(worker) }
         assert_equal ["same@example.test", "same@example.test"], emails
         outcomes
       end

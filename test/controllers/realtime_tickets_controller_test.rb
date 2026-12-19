@@ -60,7 +60,7 @@ class RealtimeTicketsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "returns database_busy when the ticket write times out" do
-    failure = ->(*) { raise ActiveRecord::StatementTimeout }
+    failure = ->(*) { raise ActiveRecord::LockWaitTimeout }
     RealtimeTicket.stub(:create!, failure) { post "/realtime/tickets" }
 
     assert_error 503, "database_busy"

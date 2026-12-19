@@ -1,35 +1,29 @@
-# SQLite. Versions 3.8.0 and up are supported.
-#   gem install sqlite3
-#
-#   Ensure the SQLite 3 gem is defined in your Gemfile
-#   gem 'sqlite3'
-#
 default: &default
-  adapter: sqlite3
-  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
-  timeout: 5000
+  adapter: postgresql
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+  variables:
+    lock_timeout: 5000
 
+# Explicit local URLs prevent Rails from merging the production URLs into these
+# connections if the production variables are present in the shell.
 development:
   primary:
     <<: *default
-    database: db/development.sqlite3
+    url: postgresql://meal_planner@127.0.0.1:5432/meal_planner_development
   cable:
     <<: *default
-    database: db/development_cable.sqlite3
+    url: postgresql://meal_planner@127.0.0.1:5432/meal_planner_cable_development
     migrations_paths: db/cable_migrate
 
-# Warning: The database defined as "test" will be erased and
-# re-generated from your development database when you run "rake".
-# Do not set this db to the same as development or production.
 test:
   <<: *default
-  database: db/test.sqlite3
+  url: postgresql://meal_planner@127.0.0.1:5432/meal_planner_test
 
 production:
   primary:
     <<: *default
-    database: <%= File.join(ENV.fetch("SQLITE_DATABASE_DIRECTORY", "db"), "production.sqlite3").to_json %>
+    url: <%= ENV["DATABASE_URL"].to_json %>
   cable:
     <<: *default
-    database: <%= File.join(ENV.fetch("SQLITE_DATABASE_DIRECTORY", "db"), "production_cable.sqlite3").to_json %>
+    url: <%= ENV["CABLE_DATABASE_URL"].to_json %>
     migrations_paths: db/cable_migrate

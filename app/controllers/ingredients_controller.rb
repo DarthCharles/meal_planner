@@ -10,20 +10,22 @@ class IngredientsController < ApplicationController
   end
 
   def create
-    save_ingredient(current_household.ingredients.new, :created)
+    save_ingredient(:created) { current_household.ingredients.new }
   end
 
   def update
-    save_ingredient(current_household.ingredients.find_uuid!(params[:id]), :ok)
+    save_ingredient(:ok) { current_household.ingredients.find_uuid!(params[:id]) }
   end
 
   # A recipe row in any meal, archived or not, keeps its ingredient.
   def destroy
-    ingredient = current_household.ingredients.find_uuid!(params[:id])
-    meal_ids = ingredient.meal_ingredients.distinct.order(:meal_id).pluck(:meal_id)
-    raise ApplicationError.conflict(:ingredient_in_use, meal_ids: meal_ids) if meal_ids.any?
+    current_household.with_write_lock do
+      ingredient = current_household.ingredients.find_uuid!(params[:id])
+      meal_ids = ingredient.meal_ingredients.distinct.order(:meal_id).pluck(:meal_id)
+      raise ApplicationError.conflict(:ingredient_in_use, meal_ids: meal_ids) if meal_ids.any?
 
-    ingredient.destroy!
+      ingredient.destroy!
+    end
     head :no_content
   end
 
@@ -43,13 +45,12 @@ class IngredientsController < ApplicationController
     attributes
   end
 
-  def save_ingredient(ingredient, status)
-    ingredient.update!(ingredient_params)
-    saved = current_household.ingredients.with_meals.find(ingredient.id)
+  def save_ingredient(status)
+    saved = current_household.with_write_lock do
+      ingredient = yield
+      ingredient.update!(ingredient_params)
+      current_household.ingredients.with_meals.find(ingredient.id)
+    end
     render json: { data: IngredientSerializer.call(saved) }, status: status
-  rescue ActiveRecord::RecordNotUnique
-    raise unless ingredient.name_conflict?
-
-    raise ApplicationError.from_errors(ingredient.errors)
   end
 end

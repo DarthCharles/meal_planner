@@ -1,4 +1,8 @@
 Rails.application.configure do
+  %w[DATABASE_URL CABLE_DATABASE_URL].each do |key|
+    raise KeyError, "Set #{key} to boot in production" if ENV[key].blank?
+  end
+
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Code is not reloaded between requests.

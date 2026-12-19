@@ -7,6 +7,7 @@ class ApplicationController < ActionController::API
   rescue_from ApplicationError, with: :render_error
 
   before_action :authenticate_request!
+  before_action :reject_null_characters!
 
   private
 
@@ -24,13 +25,15 @@ class ApplicationController < ActionController::API
   end
 
   def join_household!
-    membership = Membership.active.where(id: current_membership.id)
-    now = Time.current
-    current_membership.joined_at = if membership.invited.update_all(joined_at: now) == 1
-      now
-    else
-      membership.pick(:joined_at) || raise(ApplicationError.forbidden(:account_required))
+    @current_membership = current_household.with_write_lock do
+      membership = current_household.memberships.active_account.find_by(id: current_membership.id)
+      raise ApplicationError.forbidden(:account_required) unless membership
+
+      membership.update_column(:joined_at, Time.current) if membership.invited?
+      membership
     end
+  rescue ActiveRecord::RecordNotFound
+    raise ApplicationError.forbidden(:account_required)
   end
 
   def bearer_token

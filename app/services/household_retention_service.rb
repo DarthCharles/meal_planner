@@ -19,10 +19,17 @@ class HouseholdRetentionService
 
     user = membership.user
     @management.set_blocked(subject: user.subject, blocked: false)
-    Household.transaction do
-      household.update!(deleted_at: nil)
-      membership.update!(deleted_at: nil)
-      user.update!(deleted_at: nil)
+    household.with_write_lock do
+      if household.deleted_at?
+        owner = household.memberships.find_by(id: membership.id, role: "owner")
+        unless household.deleted_at >= @cutoff && owner
+          raise RestoreError, "Household is outside the restore window or its owner changed"
+        end
+
+        household.update!(deleted_at: nil)
+        owner.update!(deleted_at: nil)
+        owner.user.update!(deleted_at: nil)
+      end
     end
     Result.new(household_id: household.id)
   rescue Auth0ManagementClient::LoginNotFound
@@ -36,9 +43,10 @@ class HouseholdRetentionService
 
     accounts = household.memberships.order(:id).preload(:user).map(&:user)
     accounts.each { |user| @management.delete_login(subject: user.subject) }
-    Household.transaction do
-      next unless expired_households.exists?(household.id)
+    household.with_write_lock do
+      next unless household.deleted_at && household.deleted_at < @cutoff
 
+      user_ids = household.memberships.pluck(:user_id)
       # Menus own the slots that reference meals. Meals own recipe rows
       # that reference ingredients.
       Menu.where(household_id: household.id).delete_all
@@ -46,7 +54,7 @@ class HouseholdRetentionService
       Ingredient.where(household_id: household.id).delete_all
       HouseholdSetting.where(household_id: household.id).delete_all
       Membership.where(household_id: household.id).delete_all
-      User.where(id: accounts.map(&:id)).delete_all
+      User.where(id: user_ids).delete_all
       household.destroy!
     end
   end
