@@ -163,8 +163,6 @@ function PastDays({ days, locale, onOpen }: DayGroupProps) {
   );
 }
 
-const dayColumns = ["wide:grid-cols-1", "wide:grid-cols-2", "wide:grid-cols-3", "wide:grid-cols-4"];
-
 function CompactDays({ days, locale, onOpen }: DayGroupProps) {
   const shortWeekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
   const fullDate = new Intl.DateTimeFormat(locale, {
@@ -175,10 +173,11 @@ function CompactDays({ days, locale, onOpen }: DayGroupProps) {
   const dayNumber = new Intl.DateTimeFormat(locale, { day: "numeric" });
   const { t } = useI18n();
   const columns = days.length > 4 ? 3 : days.length;
+  const gridColumns = days.length > 4 ? "wide:grid-cols-3" : "wide:auto-cols-fr wide:grid-flow-col";
 
   return (
-    <Card className="border-secondary">
-      <div className={`px-xs wide:grid wide:px-md wide:py-md ${dayColumns[columns - 1]}`}>
+    <Card className={days.length === 1 ? "border-secondary wide:w-1/3" : "border-secondary"}>
+      <div className={`px-xs wide:grid wide:px-md wide:py-md ${gridColumns}`}>
         {days.map((day, index) => {
           const date = calendarDate(day.date);
           const narrowDivider = index > 0 ? "max-wide:border-t" : "";

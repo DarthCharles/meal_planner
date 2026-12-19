@@ -422,6 +422,27 @@ for (const { date, days, columns } of [
 }
 
 test(
+  "uses one column for a single later day on wide screens",
+  { tag: "@responsive" },
+  async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-12T12:00:00"));
+    await page.goto("/");
+    const later = page.getByRole("region", { name: "Later this week" });
+    const selected = page.getByRole("region", { name: "Today", exact: true });
+    await expect(later.getByRole("heading", { level: 4 })).toHaveCount(1);
+
+    const laterCard = (await later.locator(":scope > div").boundingBox())!;
+    const selectedCard = (await selected.locator(":scope > div").boundingBox())!;
+    expect(laterCard.x).toBe(selectedCard.x);
+    if (page.viewportSize()!.width >= 901) {
+      expect(laterCard.width).toBeLessThan(selectedCard.width / 2);
+    } else {
+      expect(laterCard.width).toBe(selectedCard.width);
+    }
+  },
+);
+
+test(
   "keeps the Spanish week title and shopping link on the same row",
   { tag: "@responsive" },
   async ({ page }) => {
