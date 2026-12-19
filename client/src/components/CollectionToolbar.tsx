@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { Button, Input } from "@darthcharles/greda";
 import { Search, SlidersHorizontal } from "@darthcharles/greda/icons";
@@ -8,8 +8,10 @@ import { useI18n } from "../i18n";
 export function CollectionToolbar({
   header,
   search,
+  onVisibleHeightChange,
 }: {
   header: ReactNode;
+  onVisibleHeightChange: (height: number) => void;
   search?: {
     label: string;
     placeholder: string;
@@ -20,6 +22,9 @@ export function CollectionToolbar({
 }) {
   const { t } = useI18n();
   const boundary = useRef<HTMLDivElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
+  const headerRow = useRef<HTMLDivElement>(null);
+  const searchRow = useRef<HTMLDivElement>(null);
   const filters = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -39,15 +44,40 @@ export function CollectionToolbar({
   }, []);
 
   const showFilters = !compact || expanded;
+  const compactSearch = !showFilters && !!search;
+
+  useLayoutEffect(() => {
+    const wrapper = toolbar.current;
+    if (!wrapper) return;
+
+    const compactRow = compactSearch ? searchRow.current : null;
+    const reportHeight = () => {
+      const bounds = wrapper.getBoundingClientRect();
+      const bottom = compactRow?.getBoundingClientRect().bottom ?? bounds.bottom;
+      onVisibleHeightChange(bottom - bounds.top);
+    };
+    reportHeight();
+
+    const observer = new ResizeObserver(reportHeight);
+    observer.observe(wrapper);
+    if (compactRow && headerRow.current) {
+      observer.observe(headerRow.current);
+      observer.observe(compactRow);
+    }
+    return () => observer.disconnect();
+  }, [onVisibleHeightChange, compactSearch]);
 
   return (
     <>
       <div ref={boundary} aria-hidden="true" className="h-px" />
       <div
+        ref={toolbar}
         data-testid="collection-toolbar"
         className={`pointer-events-none sticky top-0 z-10 pb-xs ${showFilters ? "bg-background" : ""}`}
       >
-        <div className="pointer-events-auto bg-background">{header}</div>
+        <div ref={headerRow} className="pointer-events-auto bg-background">
+          {header}
+        </div>
         {search && (
           // Keep the search row and filters in flow so the list never moves on collapse.
           <div
@@ -55,6 +85,7 @@ export function CollectionToolbar({
           >
             <div className="h-xl">
               <div
+                ref={searchRow}
                 data-testid={showFilters ? undefined : "compact-collection-toolbar"}
                 className={
                   showFilters

@@ -16,8 +16,8 @@ import { CollectionGroup } from "../../components/CollectionGroup";
 import { CollectionHeader } from "../../components/CollectionHeader";
 import { CollectionRow } from "../../components/CollectionRow";
 import { CollectionRowsSkeleton } from "../../components/CollectionRowsSkeleton";
+import { CollectionScreen } from "../../components/CollectionScreen";
 import { searchableName } from "../../components/collectionSearch";
-import { CollectionToolbar } from "../../components/CollectionToolbar";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { useIngredients } from "../meals/queries";
@@ -81,64 +81,64 @@ export function IngredientsScreen() {
   };
 
   return (
-    <section aria-labelledby="ingredients-title" className="min-w-0 pb-xl">
-      <CollectionToolbar
-        header={
-          <CollectionHeader
-            titleId="ingredients-title"
-            title={t(unused ? "ingredients.screen.unused" : "ingredients.screen.title")}
-            count={
-              ready && (
-                <>
-                  {filterDescription
-                    ? t("collection.filtered_count", { count, filters: filterDescription })
-                    : count}
-                  {category !== "uncategorized" &&
-                    !!uncategorized &&
-                    ` · ${t("ingredients.screen.uncategorized_count", { count: uncategorized })}`}
-                </>
-              )
-            }
-            actionLabel={t("ingredients.screen.add_ingredient")}
-            onAdd={addIngredient}
-          />
-        }
-        search={
-          ready && !!catalog?.length
-            ? {
-                label: t("ingredients.screen.search_ingredients"),
-                placeholder: t("collection.search_count", {
-                  entries: t("ingredients.screen.ingredient_count", {
-                    count: catalog.length,
-                  }),
+    <CollectionScreen
+      titleId="ingredients-title"
+      header={
+        <CollectionHeader
+          titleId="ingredients-title"
+          title={t(unused ? "ingredients.screen.unused" : "ingredients.screen.title")}
+          count={
+            ready && (
+              <>
+                {filterDescription
+                  ? t("collection.filtered_count", { count, filters: filterDescription })
+                  : count}
+                {category !== "uncategorized" &&
+                  !!uncategorized &&
+                  ` · ${t("ingredients.screen.uncategorized_count", { count: uncategorized })}`}
+              </>
+            )
+          }
+          actionLabel={t("ingredients.screen.add_ingredient")}
+          onAdd={addIngredient}
+        />
+      }
+      search={
+        ready && !!catalog?.length
+          ? {
+              label: t("ingredients.screen.search_ingredients"),
+              placeholder: t("collection.search_count", {
+                entries: t("ingredients.screen.ingredient_count", {
+                  count: catalog.length,
                 }),
-                value: search,
-                onChange: setSearch,
-                filters: (
-                  <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger
-                      aria-label={t("ingredients.screen.category")}
-                      className="h-auto w-fit max-w-full min-w-0 [&>span]:line-clamp-none [&>span]:whitespace-normal [&>svg]:shrink-0"
-                    >
-                      <span className="shrink-0 text-caption text-muted-foreground">
-                        {t("ingredients.screen.category")}
-                      </span>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{t("collection.all")}</SelectItem>
-                      {categories.map(({ code }) => (
-                        <SelectItem key={code} value={code}>
-                          {t(`reference.shopping_categories.${code}`)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ),
-              }
-            : undefined
-        }
-      />
+              }),
+              value: search,
+              onChange: setSearch,
+              filters: (
+                <Select value={category} onValueChange={setCategory}>
+                  <SelectTrigger
+                    aria-label={t("ingredients.screen.category")}
+                    className="h-auto w-fit max-w-full min-w-0 [&>span]:line-clamp-none [&>span]:whitespace-normal [&>svg]:shrink-0"
+                  >
+                    <span className="shrink-0 text-caption text-muted-foreground">
+                      {t("ingredients.screen.category")}
+                    </span>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("collection.all")}</SelectItem>
+                    {categories.map(({ code }) => (
+                      <SelectItem key={code} value={code}>
+                        {t(`reference.shopping_categories.${code}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ),
+            }
+          : undefined
+      }
+    >
       {(unused || unusedCount > 0) && (
         <div className="flex justify-end">
           <Button type="button" variant="link" onClick={() => setUnused(!unused)}>
@@ -196,7 +196,7 @@ export function IngredientsScreen() {
         <div
           role="region"
           aria-label={t("ingredients.screen.ingredient_catalog")}
-          className="grid gap-sm wide:gap-md"
+          className="grid min-w-0 gap-sm wide:gap-md"
         >
           {groups.map(({ code, items }) => (
             <CollectionGroup
@@ -242,6 +242,6 @@ export function IngredientsScreen() {
           ))}
         </div>
       )}
-    </section>
+    </CollectionScreen>
   );
 }

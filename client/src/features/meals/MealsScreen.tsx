@@ -10,11 +10,12 @@ import { CollectionGroup } from "../../components/CollectionGroup";
 import { CollectionHeader } from "../../components/CollectionHeader";
 import { CollectionRow } from "../../components/CollectionRow";
 import { CollectionRowsSkeleton } from "../../components/CollectionRowsSkeleton";
+import { CollectionScreen } from "../../components/CollectionScreen";
 import { searchableName } from "../../components/collectionSearch";
-import { CollectionToolbar } from "../../components/CollectionToolbar";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
+import { LetterRail, recipeGroupId } from "./LetterRail";
 import { mealTypeCodes, mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 import { useArchivedMeals, useMeals } from "./queries";
 
@@ -76,51 +77,49 @@ export function MealsScreen() {
   };
 
   return (
-    <section aria-labelledby="meals-title" className="min-w-0 pb-xl">
-      <CollectionToolbar
-        header={
-          <CollectionHeader
-            titleId="meals-title"
-            title={t(archived ? "meals.screen.archived_title" : "meals.screen.title")}
-            count={
-              meals &&
-              (filterLabel
-                ? t("collection.filtered_count", { count, filters: filterLabel })
-                : count)
+    <CollectionScreen
+      titleId="meals-title"
+      header={
+        <CollectionHeader
+          titleId="meals-title"
+          title={t(archived ? "meals.screen.archived_title" : "meals.screen.title")}
+          count={
+            meals &&
+            (filterLabel ? t("collection.filtered_count", { count, filters: filterLabel }) : count)
+          }
+          actionLabel={t("meals.screen.add_recipe")}
+          onAdd={addRecipe}
+        />
+      }
+      search={
+        meals?.length
+          ? {
+              label: t("meals.screen.search_recipes"),
+              placeholder: t("collection.search_count", {
+                entries: t("meals.screen.recipe_count", { count: meals.length }),
+              }),
+              value: search,
+              onChange: setSearch,
+              filters: (
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  size="sm"
+                  aria-label={t("meals.form.meal_time")}
+                  value={filter}
+                  onValueChange={(value) => value && setFilter(value)}
+                >
+                  {["all", ...mealTypeCodes].map((type) => (
+                    <ToggleGroupItem key={type} value={type}>
+                      {type === "all" ? t("collection.all") : mealTypeLabel(type)}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              ),
             }
-            actionLabel={t("meals.screen.add_recipe")}
-            onAdd={addRecipe}
-          />
-        }
-        search={
-          meals?.length
-            ? {
-                label: t("meals.screen.search_recipes"),
-                placeholder: t("collection.search_count", {
-                  entries: t("meals.screen.recipe_count", { count: meals.length }),
-                }),
-                value: search,
-                onChange: setSearch,
-                filters: (
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    aria-label={t("meals.form.meal_time")}
-                    value={filter}
-                    onValueChange={(value) => value && setFilter(value)}
-                  >
-                    {["all", ...mealTypeCodes].map((type) => (
-                      <ToggleGroupItem key={type} value={type}>
-                        {type === "all" ? t("collection.all") : mealTypeLabel(type)}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                ),
-              }
-            : undefined
-        }
-      />
+          : undefined
+      }
+    >
       {(archived || !!archivedMeals?.length || archiveError) && (
         <div className="flex justify-end">
           <Button type="button" variant="link" onClick={() => setArchived(!archived)}>
@@ -162,33 +161,36 @@ export function MealsScreen() {
         />
       )}
       {!!letters.length && (
-        <div
-          aria-label={t("meals.screen.meal_library")}
-          role="region"
-          className="grid min-w-0 gap-sm wide:gap-md"
-        >
-          {letters.map((letter) => (
-            <CollectionGroup key={letter} title={letter}>
-              {groups.get(letter)?.map((meal) => (
-                <CollectionRow
-                  key={meal.id}
-                  name={meal.name}
-                  link={previewLink({ meal: meal.id, name: meal.name })}
-                  marker={meal.meal_types.map((type) => (
-                    <Badge
-                      key={type}
-                      variant="secondary"
-                      className={`whitespace-normal ${mealTypeColorClassName(type)}`}
-                    >
-                      {mealTypeLabel(type)}
-                    </Badge>
-                  ))}
-                />
-              ))}
-            </CollectionGroup>
-          ))}
+        <div className="flex gap-xs">
+          <div
+            aria-label={t("meals.screen.meal_library")}
+            role="region"
+            className="grid min-w-0 flex-1 gap-sm wide:gap-md"
+          >
+            {letters.map((letter) => (
+              <CollectionGroup key={letter} id={recipeGroupId(letter)} title={letter}>
+                {groups.get(letter)?.map((meal) => (
+                  <CollectionRow
+                    key={meal.id}
+                    name={meal.name}
+                    link={previewLink({ meal: meal.id, name: meal.name })}
+                    marker={meal.meal_types.map((type) => (
+                      <Badge
+                        key={type}
+                        variant="secondary"
+                        className={`whitespace-normal ${mealTypeColorClassName(type)}`}
+                      >
+                        {mealTypeLabel(type)}
+                      </Badge>
+                    ))}
+                  />
+                ))}
+              </CollectionGroup>
+            ))}
+          </div>
+          <LetterRail letters={letters} />
         </div>
       )}
-    </section>
+    </CollectionScreen>
   );
 }

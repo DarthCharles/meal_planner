@@ -7,19 +7,28 @@ test("Meals files accented recipes by letter, combines filters, and keeps them o
 }) => {
   const oatmeal = api.meals.find((meal) => meal.id === mealNamed("Oatmeal").id)!;
   oatmeal.name = "Óatmeal";
+  api.meals.find((meal) => meal.name === "Rice bowl")!.name = "Rice and oat bowl";
+  api.meals.find((meal) => meal.name === "Lentil soup")!.name = "7 lentil soups";
   await page.goto("/");
   await navigateTo(page, "My meals");
 
   const library = page.getByRole("region", { name: "Your meal library" });
+  const rail = page.getByRole("navigation", { name: "Recipes by letter" });
+  const letters = ["O", "P", "R", "T", "#"];
+  await expect(library.getByRole("heading", { level: 3 })).toHaveText(letters);
+  await expect(rail.getByRole("link")).toHaveText(letters);
+  await expect(rail.getByRole("link", { name: "Other" })).toHaveAttribute("href", "#recipes-other");
   const group = library.getByRole("group", { name: "O", exact: true });
   const recipe = group.getByRole("link", { name: "Óatmeal", exact: true });
   await expect(recipe).toHaveAccessibleDescription("Breakfast");
 
   const search = page.getByRole("searchbox", { name: "Search recipes" });
   await search.fill("oat");
+  await expect(rail.getByRole("link")).toHaveText(["O", "R"]);
   const breakfast = page.getByRole("radio", { name: "Breakfast" });
   await breakfast.click();
   await expect(library.getByRole("listitem")).toHaveCount(1);
+  await expect(rail).toHaveCount(0);
   await recipe.click();
   const preview = page.getByRole("dialog", { name: "Óatmeal", exact: true });
   await expect(preview).toBeVisible();
@@ -93,7 +102,10 @@ test("Meals browses the archive and returns to active recipes", async ({ page, a
   await expect(page.getByRole("link", { name: "Lentil soup", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Archived · 1" }).click();
   await expect(page.getByRole("heading", { name: "Archived recipes" })).toBeVisible();
-  await page.getByRole("link", { name: "Lentil soup", exact: true }).click();
+  const archivedRecipe = page.getByRole("link", { name: "Lentil soup", exact: true });
+  await expect(archivedRecipe).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Recipes by letter" })).toHaveCount(0);
+  await archivedRecipe.click();
   const preview = page.getByRole("dialog", { name: "Lentil soup", exact: true });
   await expect(preview.getByText(/^This recipe is archived/)).toBeVisible();
   await preview.getByRole("button", { name: "Close", exact: true }).click();
@@ -148,9 +160,23 @@ test("Ingredients combines category and usage filters and keeps them on Back", a
   const row = catalog.getByRole("link", { name: "Ánise", exact: true });
   await expect(catalog.getByRole("listitem")).toHaveCount(25);
   await expect(page.getByText("· 25 uncategorized", { exact: false })).toHaveCount(0);
-  const toolbar = (await page.getByTestId("collection-toolbar").boundingBox())!;
-  await page.evaluate((top) => window.scrollBy(0, top + 12), toolbar.y);
+  const toolbar = page.getByTestId("collection-toolbar");
+  const rowScrollY = await toolbar.evaluate(
+    (element) => element.getBoundingClientRect().top + scrollY + 12,
+  );
   const filters = page.getByRole("button", { name: "Filters", exact: true });
+  const uncategorized = catalog.getByRole("group", { name: "Uncategorized", exact: true });
+  await uncategorized.evaluate((group) =>
+    window.scrollBy(0, group.getBoundingClientRect().top + 24),
+  );
+  await expect(filters).toHaveAttribute("aria-expanded", "false");
+  const compact = (await page.getByTestId("compact-collection-toolbar").boundingBox())!;
+  const bandTop = await uncategorized
+    .getByRole("heading")
+    .evaluate((heading) => heading.parentElement!.getBoundingClientRect().top);
+  expect(bandTop).toBeCloseTo(compact.y + compact.height, 0);
+
+  await page.evaluate((top) => window.scrollTo(0, top), rowScrollY);
   await expect(filters).toHaveAttribute("aria-expanded", "false");
   const chooseCategory = catalog.getByRole("button", { name: "Choose category for Ánise" });
   await expect(row.getByRole("button")).toHaveCount(0);
@@ -261,9 +287,16 @@ test(
     expect(secondBounds.y).toBeGreaterThan(firstBounds.y);
     expect(secondBounds.x).toBeCloseTo(firstBounds.x, 0);
     const library = page.getByRole("region", { name: "Your meal library" });
-    await expect(page.getByRole("navigation", { name: "Recipes by letter" })).toHaveCount(0);
+    const rail = page.getByRole("navigation", { name: "Recipes by letter" });
+    await expect(rail).toBeInViewport({ ratio: 1 });
     const toolbar = page.getByTestId("collection-toolbar");
-    expect((await library.boundingBox())!.width).toBeCloseTo((await toolbar.boundingBox())!.width);
+    const libraryBounds = (await library.boundingBox())!;
+    const railBounds = (await rail.boundingBox())!;
+    const toolbarBounds = (await toolbar.boundingBox())!;
+    expect(railBounds.x).toBeGreaterThan(libraryBounds.x + libraryBounds.width);
+    expect(railBounds.x + railBounds.width).toBeLessThanOrEqual(
+      toolbarBounds.x + toolbarBounds.width,
+    );
 
     const row = page.getByRole("link", { name: longName, exact: true });
     await expect(row).toBeInViewport();
@@ -288,7 +321,11 @@ test(
     await expect(filters).toHaveAttribute("aria-expanded", "false");
     const wrapper = (await toolbar.boundingBox())!;
     const compact = (await page.getByTestId("compact-collection-toolbar").boundingBox())!;
-    const exposedY = (compact.y + compact.height + wrapper.y + wrapper.height) / 2;
+    const bandBottom = await group
+      .getByRole("heading")
+      .evaluate((heading) => heading.parentElement!.getBoundingClientRect().bottom);
+    const coveredUntil = Math.max(compact.y + compact.height, bandBottom);
+    const exposedY = (coveredUntil + wrapper.y + wrapper.height) / 2;
     const recipe = page.getByRole("link", { name: "Dinner recipe 22", exact: true });
     await recipe.evaluate((element, y) => {
       const row = element.getBoundingClientRect();
@@ -317,6 +354,65 @@ test(
 );
 
 test(
+  "the recipe rail jumps below the visible toolbar without changing the URL",
+  { tag: "@responsive" },
+  async ({ page, api }) => {
+    const sample = mealNamed("Pasta");
+    for (const initial of ["A", "Z"]) {
+      for (let i = 0; i < 30; i++) {
+        api.meals.push({
+          ...sample,
+          id: `0193a1f2-0000-7000-8000-${String(api.meals.length + 6000).padStart(12, "0")}`,
+          name: `${initial} recipe ${i}`,
+        });
+      }
+    }
+    await page.goto("/meals");
+
+    const rail = page.getByRole("navigation", { name: "Recipes by letter" });
+    const library = page.getByRole("region", { name: "Your meal library" });
+    const fullToolbar = page.getByTestId("collection-toolbar");
+    const compactToolbar = page.getByTestId("compact-collection-toolbar");
+    const filters = page.getByRole("button", { name: "Filters", exact: true });
+    const lastLetter = rail.getByRole("link", { name: "Z", exact: true });
+    await expect(lastLetter).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await lastLetter.click();
+    await expect(filters).toHaveAttribute("aria-expanded", "false");
+
+    const lastGroup = library.getByRole("group", { name: "Z", exact: true });
+    const lastHeading = lastGroup.getByRole("heading", { name: "Z", exact: true });
+    await expect(lastHeading).toBeInViewport({ ratio: 1 });
+    const compactBounds = (await compactToolbar.boundingBox())!;
+    expect((await lastHeading.boundingBox())!.y).toBeGreaterThanOrEqual(
+      compactBounds.y + compactBounds.height,
+    );
+    await expect(page).toHaveURL(/\/meals$/);
+
+    await page.evaluate(() => window.scrollBy(0, 160));
+    const visibleToolbar = (await compactToolbar.boundingBox())!;
+    const toolbarBottom = visibleToolbar.y + visibleToolbar.height;
+    expect((await lastGroup.boundingBox())!.y).toBeLessThan(toolbarBottom);
+    await expect(lastHeading).toBeInViewport({ ratio: 1 });
+    const bandTop = await lastHeading.evaluate(
+      (heading) => heading.parentElement!.getBoundingClientRect().top,
+    );
+    expect(bandTop).toBeCloseTo(toolbarBottom, 0);
+
+    await filters.click();
+    await expect(filters).toHaveAttribute("aria-expanded", "true");
+    await rail.getByRole("link", { name: "L", exact: true }).click();
+    const earlierHeading = library.getByRole("heading", { name: "L", exact: true });
+    await expect(earlierHeading).toBeInViewport({ ratio: 1 });
+    const fullBounds = (await fullToolbar.boundingBox())!;
+    expect((await earlierHeading.boundingBox())!.y).toBeGreaterThanOrEqual(
+      fullBounds.y + fullBounds.height,
+    );
+    await expect(page).toHaveURL(/\/meals$/);
+  },
+);
+
+test(
   "a short library keeps its scroll range and row positions when the toolbar collapses",
   { tag: "@responsive" },
   async ({ page, api }) => {
@@ -330,9 +426,11 @@ test(
       });
     }
     await page.goto("/meals");
-    const recipes = page.getByRole("region", { name: "Your meal library" }).getByRole("link");
+    const library = page.getByRole("region", { name: "Your meal library" });
+    const recipes = library.getByRole("link");
     const toolbar = page.getByTestId("collection-toolbar");
     await expect(recipes).toHaveCount(api.meals.length);
+    expect((await library.boundingBox())!.width).toBe((await toolbar.boundingBox())!.width);
 
     // Trim the fixtures so the scroll range ends just beyond the toolbar threshold.
     const first = (await recipes.nth(0).boundingBox())!;

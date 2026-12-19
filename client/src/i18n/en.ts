@@ -454,6 +454,8 @@ export const en = {
     },
     screen: {
       meal_library: "Your meal library",
+      recipes_by_letter: "Recipes by letter",
+      other_recipes: "Other",
       title: "Meals",
       add_recipe: "Add",
       search_recipes: "Search recipes",

@@ -34,9 +34,12 @@ An **ingredient** belongs to the catalog that every recipe shares:
 ## Browse recipes
 
 **My Meals** groups active recipes by their first letter and shows their meal
-times. Combine name search and meal-time filters to narrow the list.
-Search ignores case and accents. **Archived** switches to
-archived recipes when any exist.
+times. Select a letter at the right to jump to that group. **#** groups names
+that begin with a number, symbol, or a letter outside A–Z after accents are
+removed. Combine name search and meal-time filters to narrow the list.
+Search ignores case and accents. **Archived** switches to archived recipes
+when any exist. The letters reflect the recipes shown and appear when there
+are at least two groups.
 
 Select a recipe to open its preview in a phone drawer or desktop dialog.
 Choose **Edit meal** to load the current recipe into the editor. If the

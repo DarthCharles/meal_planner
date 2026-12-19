@@ -460,6 +460,8 @@ export const es: typeof en = {
     },
     screen: {
       meal_library: "Tu colección de comidas",
+      recipes_by_letter: "Recetas por letra",
+      other_recipes: "Otras",
       title: "Comidas",
       add_recipe: "Agregar",
       search_recipes: "Buscar recetas",
