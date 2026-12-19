@@ -504,7 +504,6 @@ export const es: typeof en = {
       lucky: "Probar suerte",
       lucky_description: "Selecciona una receta al azar que no esté en el menú de esta semana.",
       saving: "Reemplazando comida…",
-      saved: "Se reemplazó la comida.",
       saved_slot: "Se actualizó %{type} del %{day} a %{name}.",
       schedule_changed: "El menú cambió. Vuelve a elegir una receta.",
       refresh_failed: "No se pudo actualizar el menú. Intenta de nuevo antes de elegir una receta.",
@@ -514,16 +513,20 @@ export const es: typeof en = {
     day_card: {
       today: "Hoy",
     },
-    hero: {
-      add_first_recipe: "Agrega tu primera receta",
-      add_recipe: "Agregar una receta",
-      recipe_help:
-        "Guarda las comidas que te gusta preparar. Comal usa tus recetas para crear menús semanales y listas de compras.",
-      finding_menu: "Buscando tu menú…",
-      today: "Menú de hoy",
-      no_today: "No hay un plan para hoy.",
+    home: {
+      choose_day: "Día de la semana",
+      nothing_planned: "No hay comidas planeadas para este día.",
+      past_days: "Días pasados, %{dates}",
+      later_this_week: "Más adelante esta semana",
+      plan_help: "Planea la próxima semana o abre otra en Menús guardados.",
+      type_mismatch: "No está marcada para este horario de comida",
+      shopping_short: "Compras",
     },
     next_week: {
+      loading: "Cargando el plan de la próxima semana…",
+      load_error: "No pudimos cargar el plan de la próxima semana. Inténtalo de nuevo.",
+      refresh_error:
+        "No pudimos actualizar el plan de la próxima semana. Tu último plan cargado sigue aquí.",
       title: "Próxima semana",
       view: "Ver menú de la próxima semana",
       plan: "Planear próxima semana",
@@ -538,7 +541,7 @@ export const es: typeof en = {
       saved_intro: "Consulta tus próximos planes, el menú de esta semana y las semanas anteriores.",
       loading_saved: "Cargando menús guardados…",
       no_saved: "Aún no hay menús guardados",
-      saved_help: "Tus planes semanales aparecerán aquí cuando se guarden.",
+      saved_help: "Cuando planees una semana, aparecerá aquí.",
       saved_weeks: "Semanas guardadas",
       change_week: "Cambiar semana",
       back_to_menu: "Volver al menú",
@@ -548,6 +551,10 @@ export const es: typeof en = {
       past_week: "Semana anterior",
     },
     screen: {
+      add_first_recipe: "Agrega tu primera receta",
+      recipe_help:
+        "Guarda las comidas que te gusta preparar. Comal usa tus recetas para crear menús semanales y listas de compras.",
+      finding_menu: "Buscando tu menú…",
       load_error: "No pudimos cargar tu menú. Inténtalo de nuevo.",
       refresh_error: "No pudimos actualizar tu menú. Tu último plan cargado sigue aquí.",
       retrying: "Intentando de nuevo…",

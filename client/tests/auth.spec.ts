@@ -110,7 +110,7 @@ test("prints an initialization failure on the returning ticket and permits a fre
   await page.getByRole("radio", { name: "English" }).click();
   expect(api.requests).toHaveLength(0);
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today", exact: true })).toBeVisible();
   await expect(page).toHaveURL("/");
 });
 
@@ -123,7 +123,7 @@ test("replaces an unsafe callback destination with Home", async ({ page }) => {
   });
   await page.goto("/callback?code=mock&state=mock");
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today", exact: true })).toBeVisible();
 });
 
 test("checks the member's account before mounting the app", async ({ page, api }) => {
@@ -138,7 +138,7 @@ test("checks the member's account before mounting the app", async ({ page, api }
   } finally {
     hold.release();
   }
-  await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today", exact: true })).toBeVisible();
   expect(api.calls("GET", "/me")).toHaveLength(1);
 });
 
@@ -292,7 +292,7 @@ for (const { reply, message } of [
     expect(api.requests.map(({ path }) => path)).toEqual(["/me"]);
     failure.stop();
     await page.getByRole("button", { name: "Try again", exact: true }).click();
-    await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Today", exact: true })).toBeVisible();
     expect(api.calls("GET", "/me")).toHaveLength(2);
   });
 }
@@ -405,7 +405,7 @@ test("uses Welcome when storage access is blocked", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Plan a delicious week, one meal at a time.")).toBeVisible();
   await signIn(page).click();
-  await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByText("Plan a delicious week, one meal at a time.")).toBeVisible();
@@ -430,7 +430,8 @@ test.describe("sign-in date in the device time zone", () => {
     await page.getByRole("radio", { name: "English" }).click();
 
     await signIn(page).click();
-    await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+    const today = page.getByRole("region", { name: "Today", exact: true });
+    await expect(today.getByText("Saturday, December 12", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Menu", exact: true }).click();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page.getByText("Your menu and your list are waiting.")).toBeVisible();
@@ -585,7 +586,7 @@ test("an expired settings write rolls back and waits for the user to try again",
 
 test("clears cached data before signing in again", async ({ page, api }) => {
   await page.goto("/");
-  await expect(page.getByRole("region", { name: "Today’s menu" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today", exact: true })).toBeVisible();
   expect(await cachedQueries(page)).toBeGreaterThan(0);
 
   const hold = api.hold("GET", "/settings");

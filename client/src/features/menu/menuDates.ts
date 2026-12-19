@@ -1,6 +1,6 @@
 import { addDays, formatISO, intlFormat, parseISO } from "date-fns";
 
-import type { Week } from "@api/types";
+import type { MenuDay, Week } from "@api/types";
 
 import { formatLocale, t } from "../../i18n";
 
@@ -16,6 +16,15 @@ export function calendarDate(value: string) {
 
 export function isCurrentWeek(week: Week, today: string) {
   return week.week_start <= today && today <= week.week_end;
+}
+
+export function partitionHomeDays(days: MenuDay[], today: string, selectedDate?: string) {
+  return {
+    selected:
+      days.find((day) => day.date === selectedDate) ?? days.find((day) => day.date === today),
+    past: days.filter((day) => day.date < today),
+    later: days.filter((day) => day.date > today),
+  };
 }
 
 function isNextWeek(week: Week, today: string) {
@@ -45,10 +54,10 @@ export function formatMenuDateRange(week: Week, includeYear = true) {
   return `${format(week.week_start)} — ${format(week.week_end)}`;
 }
 
-export function formatCompactMenuDateRange(week: Week) {
+export function formatCompactMenuDateRange(week: Week, includeYear = true) {
   return new Intl.DateTimeFormat(formatLocale(), {
     month: "short",
     day: "numeric",
-    year: "numeric",
+    year: includeYear ? "numeric" : undefined,
   }).formatRange(calendarDate(week.week_start), calendarDate(week.week_end));
 }

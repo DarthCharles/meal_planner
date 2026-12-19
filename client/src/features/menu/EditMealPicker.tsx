@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button, Input, Label, RadioGroup, RadioGroupItem } from "@darthcharles/greda";
 import { Dices, X } from "@darthcharles/greda/icons";
 
-import type { Menu, SlotSwap } from "@api/types";
+import type { SlotSwap } from "@api/types";
 
 import { isApiError } from "../../api";
 import { searchableName } from "../../components/collectionSearch";
@@ -42,7 +42,6 @@ export function EditMealPicker({
   menuId,
   slotId,
   initialSlot,
-  today,
   close,
   blockDismissal,
   setMissingMenuId,
@@ -51,11 +50,10 @@ export function EditMealPicker({
   menuId: string;
   slotId: string;
   initialSlot: ScheduledSlot;
-  today?: string;
   close: () => void;
   blockDismissal: (blocked: boolean) => void;
-  setMissingMenuId?: (menuId: string | undefined) => void;
-  onSaved: (menu: Menu, swapped: boolean) => void;
+  setMissingMenuId: (menuId: string | undefined) => void;
+  onSaved: (swapped: boolean) => void;
 }) {
   const { t } = useI18n();
   const searchId = useId();
@@ -69,7 +67,7 @@ export function EditMealPicker({
     isFetching: fetchingMenu,
     fetchStatus,
     refetch: reloadMenu,
-  } = useEditedMenu(menuId, today);
+  } = useEditedMenu(menuId);
   const {
     mutateAsync,
     isPending: saving,
@@ -92,7 +90,6 @@ export function EditMealPicker({
     refetch: reloadOptions,
   } = useSlotOptions(menuId, slotId, ready);
   const missingMenu =
-    menu === null ||
     isApiError(menuError, "menu_not_found") ||
     isApiError(saveError, "menu_not_found") ||
     isApiError(optionsError, "menu_not_found");
@@ -180,8 +177,8 @@ export function EditMealPicker({
         };
     blockDismissal(true);
     try {
-      const confirmed = await mutateAsync(change);
-      onSaved(confirmed, !!selected.swap);
+      await mutateAsync(change);
+      onSaved(!!selected.swap);
       close();
     } catch (error) {
       if (isApiError(error, ...slotConflictCodes)) setChoice(undefined);
@@ -270,7 +267,7 @@ export function EditMealPicker({
           </div>
         ) : !current ? (
           <p className="m-0 text-body text-muted-foreground" role="status">
-            {t("menu.hero.finding_menu")}
+            {t("menu.screen.finding_menu")}
           </p>
         ) : (
           <>

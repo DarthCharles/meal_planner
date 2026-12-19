@@ -172,7 +172,7 @@ Warm clay, cream, charcoal, and sage, applied through Greda's semantic roles.
 ### Neutral
 
 - **Warm Cream**: page background, and text on dinner badges and primary actions.
-- **Raised Cream**: heroes, cards, rows, popovers, dialogs, search inputs, the
+- **Raised Cream**: cards, rows, popovers, dialogs, search inputs, the
   editing bar, and receipt paper.
 - **Charcoal**: main text and dinner badge fills. Secondary and muted charcoal
   carry supporting text.
@@ -190,7 +190,7 @@ utilities rather than the light values in the frontmatter.
 
 **The Semantic Role Rule.** Background, text, and border roles are independent: Greda's primary background is Terracotta, while primary text and borders are neutral. Use the action text and border roles for Terracotta emphasis.
 
-**The Labeled Category Rule.** Breakfast uses sage and lunch tan, both with secondary charcoal text; dinner reverses to a charcoal fill with cream text (`bg-foreground text-background`). Other meal types use the primary surface. Every badge keeps its text label. Category fills do not change on hover and do not stand in for selected-control styling.
+**The Labeled Category Rule.** Meal-time badges use sage for breakfast and tan for lunch, both with secondary charcoal text. Dinner uses charcoal with cream text (`bg-foreground text-background`). Other meal types use the primary surface. Badges keep their text labels and fills on hover. Home shows meal times as plain muted labels.
 
 ## Typography
 
@@ -205,8 +205,8 @@ both as variable fonts.
 ### Hierarchy
 
 - **Headline** (Fraunces 600, 32px, -0.04em): screen titles such as My Meals and
-  Saved Menus. Home's section titles use 28px, and Today's heading 28px rising
-  to 36px from tablet width. The wordmark uses Fraunces 700 at 24px, 27px from tablet.
+  Saved Menus. Home uses Greda's title role for **This week** and its display
+  role for the selected day. The wordmark uses Fraunces 700 at 24px, 27px from tablet.
 - **Title** (Fraunces 600): day names on weekly cards (23px).
 - **Body** (DM Sans 400, 16px): field values, meal names, and running text. Greda
   sets the size of field values.
@@ -239,8 +239,11 @@ Spacing uses Greda's named scale from `3xs` (2px) to `3xl` (64px): `gap-xs`
   shared header: a 32px title with the Add action below it on phones and beside
   it from tablet width, then a full-width search field and, for meals, the
   meal-time filters.
-- **Home.** Today's hero stacks its meals below wide width and shows them in
-  three equal columns from 901px.
+- **Home.** The week header, date ribbon, selected-day card, later-days card,
+  and past-days fold appear in that order within the page shell. The fold opens
+  a card of earlier days. From wide, selected meals share a row, day groups use
+  one column per day up to four or three columns for five or six days, and the
+  selected day’s date sits beside its heading.
 - **Saved Menus.** Below desktop width, one column shows the selected week with a
   Change week control; from desktop width, the week list sits in a 260px column
   beside it.
@@ -276,7 +279,7 @@ page. Shadows are reserved for elements that float or need to read as objects.
 
 Corners use Greda's radius tokens, never arbitrary values: `rounded-sm` (6px) for
 meal-time labels, `rounded-md` (12px) for controls, fields, and notices, and
-`rounded-xl` (24px) for cards and heroes. Greda components bring their own radius.
+`rounded-xl` (24px) for cards. Greda components bring their own radius.
 
 The logo is a 44px Terracotta tile rotated -6°, with 12px corners except a 4px
 lower-left corner; the flower inside counter-rotates to stay upright. Receipt
@@ -298,15 +301,16 @@ opacity with a waiting cursor.
 ### Chips
 
 Meal-time badges are noninteractive labels using the category colors above,
-shown on Today's hero rows and in recipe previews. Filters and preferred-day
+shown in the recipe library and recipe previews. Filters and preferred-day
 choices are separate outline toggles that take the sage tertiary fill when
 pressed, with `aria-pressed`. Do not turn badges into selection controls.
 
 ### Cards / Containers
 
-- **Day cards:** Greda's `Card` with the secondary border
-  on every day, today included, 8px by 12px padding growing to 12px by 16px from tablet width.
-- **Hero:** raised cream with `rounded-xl` corners and no shadow or illustration.
+- **Day cards:** Greda's `Card` uses the secondary border, including for today.
+  Home uses one card for the selected day and one for each group of days.
+  Saved Menus day cards use 8px by 12px padding, growing to 12px by 16px from
+  tablet width.
 - **Collection lists:** raised cream rows divided by borders inside one rounded list.
 - **Notices:** muted fill, `rounded-md` corners, compact text.
 
@@ -327,9 +331,12 @@ Navigation items are links with active-page semantics; actions are buttons.
 
 ### Meal Rows
 
-Meal rows are full-width ghost buttons with the clay interaction fill on hover, a caption-size meal-time label above a wrapping body-size meal
-name, and a 16px chevron. On Today's hero, rows sit directly on the hero with a meal-time badge
-instead of the plain label.
+Meal rows are full-width ghost buttons with the clay interaction fill on hover
+and wrapping recipe names. Home's selected-day card places a muted meal-time
+label above a larger recipe name, with a trailing chevron. The compact day
+groups place the label before the recipe name on narrower screens and above
+it in wide columns. Hairlines separate the days. Saved Menus places a
+caption-size label above the name with a trailing chevron.
 
 In menu editing, each row gains a swap grip and a Replace control, and a fixed
 editing bar spans the bottom of the screen on raised cream above a top border.
@@ -406,7 +413,7 @@ and refresh errors keep the last loaded content visible.
 - **Don't** confuse neutral primary text and borders with action-colored emphasis.
 - **Don't** change category badge fills on hover or rely on category color alone.
 - **Don't** add decorative textures to convey the cazuela reference; use color and typography.
-- **Don't** add a decorative illustration to the menu hero.
+- **Don't** add a decorative illustration to Home's selected-day card.
 - **Don't** stack previews or put the main recipe and ingredient editors in dialogs.
 - **Don't** override Greda behavior in the app before investigating the library.
 

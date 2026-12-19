@@ -8,14 +8,12 @@ import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { useMealDialog } from "../meals/useMealDialog";
-import {
-  formatCompactMenuDateRange,
-  formatMenuDateRange,
-  localDateKey,
-  menuPeriod,
-} from "./menuDates";
+import { FirstRecipePrompt } from "./FirstRecipePrompt";
+import { formatCompactMenuDateRange, formatMenuDateRange, menuPeriod } from "./menuDates";
 import { MenuView } from "./MenuView";
-import { useMenu, useMenuEditStatus, useMenuSummaries } from "./queries";
+import { NextWeekPlan } from "./NextWeekPlan";
+import { useHome, useMenu, useMenuEditStatus, useMenuSummaries, usePlanWeek } from "./queries";
+import { useLocalDate } from "./useLocalDate";
 
 export function SavedMenusScreen() {
   const { t } = useI18n();
@@ -35,7 +33,24 @@ export function SavedMenusScreen() {
   const changeWeek = useRef<HTMLButtonElement>(null);
   const backToMenu = useRef<HTMLButtonElement>(null);
   const restoreWeekPickerFocus = useRef(false);
-  const today = localDateKey(new Date());
+  const weekHeading = useRef<HTMLHeadingElement>(null);
+  const weekToFocus = useRef<string>();
+  const today = useLocalDate();
+  const {
+    data: home,
+    isPending: loadingPlan,
+    isFetching: fetchingPlan,
+    isError: planLoadFailed,
+    error: planLoadError,
+    refetch: refetchPlan,
+  } = useHome(today);
+  const { mutate: planWeek, isPending: generating, error: generationError } = usePlanWeek();
+  const needsFirstRecipe =
+    !!home && !home.has_meals && !home.current_menu && !home.next_week_menu_id;
+  const showEmptyList = !loading && !error && savedMenus.length === 0;
+  const emptyStateLayout = showEmptyList
+    ? "rounded-xl border border-secondary bg-card p-lg"
+    : "mb-lg";
   const selected = savedMenus.find((menu) => menu.id === selectedId) ?? savedMenus[0];
   const {
     data: menu,
@@ -45,7 +60,9 @@ export function SavedMenusScreen() {
     isFetching: fetchingMenu,
     fetchStatus: menuFetchStatus,
   } = useMenu(selected?.id);
-  const { isSaving, showMissingMenuNotice, setMissingMenuId } = useMenuEditStatus(selected?.id);
+  const { isSaving, isRegenerating, showMissingMenuNotice, setMissingMenuId } = useMenuEditStatus(
+    selected?.id,
+  );
   const shoppingListLink = selected && (
     <Button asChild>
       <Link to={`/menus/${selected.id}/shopping-list`} state={{ from: "/saved-menus" }}>
@@ -58,15 +75,35 @@ export function SavedMenusScreen() {
   useLayoutEffect(() => {
     if (showWeekPicker) {
       backToMenu.current?.focus();
+    } else if (weekToFocus.current && selected?.id === weekToFocus.current) {
+      weekHeading.current?.focus();
+      weekToFocus.current = undefined;
     } else if (restoreWeekPickerFocus.current) {
       changeWeek.current?.focus();
       restoreWeekPickerFocus.current = false;
     }
-  }, [showWeekPicker]);
+  }, [selected?.id, showWeekPicker]);
 
   function closeWeekPicker() {
     restoreWeekPickerFocus.current = true;
     setShowWeekPicker(false);
+  }
+
+  function viewNextWeek(menuId: string) {
+    if (selected?.id === menuId && !showWeekPicker) {
+      weekHeading.current?.focus();
+      return;
+    }
+    weekToFocus.current = menuId;
+    setSelectedId(menuId);
+    setShowWeekPicker(false);
+  }
+
+  function generateNextWeek() {
+    if (!home) return;
+    if (selected) setSelectedId(selected.id);
+    const menuId = home.next_week_menu_id;
+    planWeek(menuId ? { menuId, today } : { weekStart: home.next_week.week_start });
   }
 
   return (
@@ -98,11 +135,50 @@ export function SavedMenusScreen() {
           </Button>
         </div>
       )}
+      <div className={showWeekPicker ? "hidden desktop:block" : undefined}>
+        {planLoadFailed && (
+          <div className="mb-md space-y-xs">
+            <Notice>
+              {errorMessage(
+                planLoadError,
+                home ? "menu.next_week.refresh_error" : "menu.next_week.load_error",
+              )}
+            </Notice>
+            <Button variant="outline" disabled={fetchingPlan} onClick={() => void refetchPlan()}>
+              {t(fetchingPlan ? "menu.screen.retrying" : "common.try_again")}
+            </Button>
+          </div>
+        )}
+        {loadingPlan && <p role="status">{t("menu.next_week.loading")}</p>}
+        {home && !needsFirstRecipe && (
+          <div className="mb-lg">
+            <NextWeekPlan
+              week={home.next_week}
+              savedMenuId={home.next_week_menu_id}
+              disabled={fetchingPlan || planLoadFailed}
+              onViewMenu={viewNextWeek}
+              generateMenu={generateNextWeek}
+              generating={generating}
+              error={generationError}
+            />
+          </div>
+        )}
+      </div>
       {loading && <p role="status">{t("menu.saved.loading_saved")}</p>}
-      {!loading && !error && !savedMenus.length && (
-        <div className="rounded-xl border border-secondary bg-card p-lg">
-          <h3 className="mb-xs font-heading text-xl font-semibold">{t("menu.saved.no_saved")}</h3>
-          <p className="m-0 text-sm text-muted-foreground">{t("menu.saved.saved_help")}</p>
+      {(showEmptyList || needsFirstRecipe) && (
+        <div
+          className={showWeekPicker ? `hidden desktop:block ${emptyStateLayout}` : emptyStateLayout}
+        >
+          {showEmptyList && (
+            <h3 className="mb-xs font-heading text-xl font-semibold">{t("menu.saved.no_saved")}</h3>
+          )}
+          {needsFirstRecipe ? (
+            <div className="space-y-xs">
+              <FirstRecipePrompt />
+            </div>
+          ) : (
+            <p className="m-0 text-sm text-muted-foreground">{t("menu.saved.saved_help")}</p>
+          )}
         </div>
       )}
       {!!savedMenus.length && (
@@ -152,6 +228,8 @@ export function SavedMenusScreen() {
                   </p>
                   <h3
                     id="saved-menu-title"
+                    ref={weekHeading}
+                    tabIndex={-1}
                     className="m-0 font-heading text-xl leading-tight font-semibold tracking-[-.03em] desktop:text-2xl"
                   >
                     {formatCompactMenuDateRange(selected)}
@@ -172,7 +250,7 @@ export function SavedMenusScreen() {
                 </Button>
               </div>
               {!menu && <div className="mb-md">{shoppingListLink}</div>}
-              {loadingMenu && <p role="status">{t("menu.hero.finding_menu")}</p>}
+              {loadingMenu && <p role="status">{t("menu.screen.finding_menu")}</p>}
               {menuError && (
                 <div className="mb-lg space-y-sm">
                   <Notice>{errorMessage(menuError)}</Notice>
@@ -187,11 +265,13 @@ export function SavedMenusScreen() {
               )}
               {menu && (
                 <MenuView
+                  key={menu.id}
                   menu={menu}
-                  loading={false}
                   header={shoppingListLink}
                   onOpenMeal={openMeal}
-                  selectionEnabled={!showWeekPicker && !menuError && menuFetchStatus === "idle"}
+                  selectionEnabled={
+                    !showWeekPicker && !isRegenerating && !menuError && menuFetchStatus === "idle"
+                  }
                   isSaving={isSaving}
                   setMissingMenuId={setMissingMenuId}
                 />

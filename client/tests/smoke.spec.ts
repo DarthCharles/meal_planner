@@ -1,21 +1,8 @@
-// One test per screen the redesign replaces: it loads and its main action reaches the API.
 import { expect, navigateTo, test } from "./fixtures/app";
 import { mealNamed, menuId } from "./fixtures/data";
 
-test("Home shows today's meals and plans next week", async ({ page, api }) => {
-  await page.goto("/");
-  const today = page.getByRole("region", { name: "Today’s menu" });
-  await expect(today.getByText("Oatmeal")).toBeVisible();
-  await page.getByRole("button", { name: "Plan next week" }).click();
-  await expect(page.getByRole("link", { name: "View next week’s menu" })).toBeVisible();
-  expect(api.calls("POST", "/menus").map((request) => request.body)).toEqual([
-    { week_start: "2026-12-14" },
-  ]);
-  expect(api.calls("GET", "/home")[0].query.get("date")).toBe("2026-12-09");
-});
-
-test("the slot picker replaces a scheduled meal", async ({ page, api }) => {
-  await page.goto("/");
+test("the slot picker replaces a scheduled meal in Saved Menus", async ({ page, api }) => {
+  await page.goto("/saved-menus");
   await page.getByRole("button", { name: "Edit menu" }).first().click();
   await page.getByRole("button", { name: "Edit Wednesday lunch" }).click();
   const picker = page.getByRole("dialog", { name: "Edit Wednesday lunch" });
@@ -42,7 +29,7 @@ test("the app speaks Spanish, including API errors", async ({ page, api }) => {
   await page.addInitScript(() => localStorage.setItem("comal.locale", "es"));
   api.override("GET", "/settings", { status: 503, body: { error: { code: "database_busy" } } });
   await page.goto("/");
-  await expect(page.getByRole("region", { name: "Menú de hoy" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Hoy", exact: true })).toBeVisible();
   await page.goto("/settings");
   await expect(
     page.getByText("El servidor está ocupado. Intenta de nuevo en un momento."),

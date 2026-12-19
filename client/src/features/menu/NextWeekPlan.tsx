@@ -1,5 +1,4 @@
 import { Button } from "@darthcharles/greda";
-import { Link } from "react-router";
 
 import type { Week } from "@api/types";
 
@@ -13,6 +12,7 @@ export function NextWeekPlan({
   week,
   savedMenuId,
   disabled,
+  onViewMenu,
   generateMenu,
   generating,
   error,
@@ -20,6 +20,7 @@ export function NextWeekPlan({
   week: Week;
   savedMenuId: string | null;
   disabled: boolean;
+  onViewMenu: (menuId: string) => void;
   generateMenu: () => void;
   generating: boolean;
   error: Error | null;
@@ -58,19 +59,17 @@ export function NextWeekPlan({
       className="grid gap-sm rounded-2xl border border-secondary bg-card p-md tablet:grid-cols-[minmax(0,1fr)_auto] tablet:items-center tablet:p-lg"
     >
       <div>
-        <h2 id="next-week-title" className="m-0 font-heading text-[26px] font-semibold">
+        <h3 id="next-week-title" className="m-0 font-heading text-[26px] font-semibold">
           {t("menu.next_week.title")}
-        </h2>
+        </h3>
         <p className="mt-2xs mb-0 text-caption text-muted-foreground">
           {formatMenuDateRange(week, false)}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-xs">
         {hasSavedMenu && (
-          <Button asChild className="h-auto grow whitespace-normal">
-            <Link to="/saved-menus" state={{ selectedMenuId: savedMenuId }}>
-              {t("menu.next_week.view")}
-            </Link>
+          <Button className="h-auto grow whitespace-normal" onClick={() => onViewMenu(savedMenuId)}>
+            {t("menu.next_week.view")}
           </Button>
         )}
         <Button

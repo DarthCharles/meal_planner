@@ -190,7 +190,7 @@
     "typographyMeta": {
       "headline": {
         "displayName": "Screen Title",
-        "purpose": "Fraunces screen titles such as My Meals and Saved Menus; Home sections use 28px and Today's heading 28px rising to 36px from tablet width."
+        "purpose": "Fraunces screen titles such as My Meals and Saved Menus. Home uses Greda's title role for This week and its display role for the selected day."
       },
       "day-title": {
         "displayName": "Day Title",
@@ -323,7 +323,7 @@
       "name": "Breakfast Badge",
       "kind": "chip",
       "refersTo": "meal-type-breakfast",
-      "description": "Noninteractive meal-time badge on Today's hero; lunch uses tan and dinner reverses to charcoal.",
+      "description": "Noninteractive meal-time badge in the recipe library and recipe previews. Home uses plain muted meal-time labels.",
       "html": "<span class=\"ds-badge\">Breakfast</span>",
       "css": ".ds-badge{display:inline-flex;align-items:center;padding:4px;border:0;border-radius:var(--radius-sm,6px);background:hsl(var(--surface-tertiary, 92 22% 81%));color:hsl(var(--text-secondary, 28 7% 28%));font:400 12px/1.5 \"DM Sans\", sans-serif}"
     },
@@ -404,7 +404,7 @@
       "Don't confuse neutral primary text and borders with action-colored emphasis.",
       "Don't change category badge fills on hover or rely on category color alone.",
       "Don't add decorative textures to convey the cazuela reference; use color and typography.",
-      "Don't add a decorative illustration to the menu hero.",
+      "Don't add a decorative illustration to Home's selected-day card.",
       "Don't stack previews or put the main recipe and ingredient editors in dialogs.",
       "Don't override Greda behavior in the app before investigating the library."
     ]

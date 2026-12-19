@@ -17,11 +17,11 @@ Menus are shared within your household.
 
 ## Plan next week
 
-Home shows a **Next week** card with the dates of the coming Monday–Sunday.
+Open **Saved Menus** and find the **Next week** card above your saved weeks.
 
 - **Plan next week** creates that week's menu.
-- When the week already has a menu, **View next week’s menu** opens it in Saved
-  Menus, and **Regenerate menu** replaces it. Regenerating asks for
+- When the week already has a menu, **View next week’s menu** selects that
+  week, and **Regenerate menu** replaces it. Regenerating asks for
   confirmation, because it replaces the planned meals. A shopping list already
   started keeps its checkmarks and offers to
   [update](shopping-lists.md#update-a-list-after-the-menu-changes).
@@ -34,21 +34,22 @@ menus. Archived recipes are left out. Planning fails with a message naming the
 meal times that lack enough recipes when the library cannot fill every slot
 with a different recipe each day.
 
-Home sends the device's local date, and the API answers which week is current
-and which is next: next week starts on the Monday after the current week.
+Saved Menus uses the device's local date to find the coming Monday–Sunday.
 
 ## See today and this week
 
-Home shows the menu that covers the device's local date:
+Home opens on **This week**, with today's meals in the selected day card.
 
-- **Today’s menu** lists today's recipes. When today has none, Home says
-  **Nothing planned for today**.
-- **This week** shows a card for each day, with today's card marked.
+- Choose a day in the date ribbon to see its date and meals. The meal time
+  appears above each recipe name. Choose a meal to open its recipe.
+- The rest of the week appears in one card below the selected day. Expand
+  the **Past days** row at the end of the page to see earlier days. The row
+  lists the dates it covers and remembers its state until you reload.
 - **Shopping list** opens the week's [shopping list](shopping-lists.md).
 
-When no menu covers today, Home offers **Browse saved menus** if any menus are saved and, if next week
-is not planned yet, a button to add a recipe. With an empty recipe library,
-Home asks you to add your first recipe before planning.
+When the current week has no menu, **Browse saved menus** takes you to planning
+or another saved week. If you have no active recipes, Home offers **Add your
+first recipe**.
 
 ## Browse saved menus
 
@@ -64,8 +65,8 @@ the list of weeks. From 760 px, the list and the selected week appear side by si
 
 ## Edit a menu
 
-Choose **Edit menu** on the weekly cards, on Home or in Saved Menus, including
-past weeks. Changes save as you make them; choose **Done** to stop editing.
+In Saved Menus, select a week and choose **Edit menu**. You can edit past weeks.
+Changes save as you make them. Choose **Done** to stop editing.
 Editing changes recipes in slots and never adds or removes slots.
 
 Use the arrows beside a scheduled meal to search for a recipe by name. Search

@@ -498,7 +498,6 @@ export const en = {
       lucky: "I’m feeling lucky",
       lucky_description: "Select a random recipe that isn’t on this week’s menu.",
       saving: "Replacing meal…",
-      saved: "Meal replaced.",
       saved_slot: "%{day} %{type} updated to %{name}.",
       schedule_changed: "The schedule changed. Choose a recipe again.",
       refresh_failed: "Could not refresh the schedule. Try again before choosing a recipe.",
@@ -509,16 +508,19 @@ export const en = {
     day_card: {
       today: "Today",
     },
-    hero: {
-      add_first_recipe: "Add your first recipe",
-      add_recipe: "Add a recipe",
-      recipe_help:
-        "Save the meals you love to cook. Comal uses your recipes to build weekly menus and shopping lists.",
-      finding_menu: "Finding your menu…",
-      today: "Today’s menu",
-      no_today: "Nothing planned for today.",
+    home: {
+      choose_day: "Day of the week",
+      nothing_planned: "Nothing planned for this day.",
+      past_days: "Past days, %{dates}",
+      later_this_week: "Later this week",
+      plan_help: "Plan next week or open another week in Saved Menus.",
+      type_mismatch: "Not tagged for this meal time",
+      shopping_short: "Shopping",
     },
     next_week: {
+      loading: "Loading next week’s plan…",
+      load_error: "We couldn’t load next week’s plan. Please try again.",
+      refresh_error: "We couldn’t refresh next week’s plan. Your last loaded plan is still here.",
       title: "Next week",
       view: "View next week’s menu",
       plan: "Plan next week",
@@ -533,7 +535,7 @@ export const en = {
       saved_intro: "Browse upcoming plans, this week's menu, and past weeks.",
       loading_saved: "Loading saved menus…",
       no_saved: "No saved menus yet",
-      saved_help: "Your weekly plans will appear here when they are saved.",
+      saved_help: "Once you plan a week, it will appear here.",
       saved_weeks: "Saved weeks",
       change_week: "Change week",
       back_to_menu: "Back to menu",
@@ -543,6 +545,10 @@ export const en = {
       past_week: "Past week",
     },
     screen: {
+      add_first_recipe: "Add your first recipe",
+      recipe_help:
+        "Save the meals you love to cook. Comal uses your recipes to build weekly menus and shopping lists.",
+      finding_menu: "Finding your menu…",
       load_error: "We couldn’t load your menu. Please try again.",
       refresh_error: "We couldn’t refresh your menu. Your last loaded plan is still here.",
       retrying: "Trying again…",

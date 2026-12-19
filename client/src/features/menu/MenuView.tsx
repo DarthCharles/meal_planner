@@ -1,6 +1,6 @@
 import { type ReactNode, useRef, useState } from "react";
 
-import { Button, Skeleton, Toggle } from "@darthcharles/greda";
+import { Button, Toggle } from "@darthcharles/greda";
 import { ArrowLeftRight } from "@darthcharles/greda/icons";
 
 import type { Meal, Menu, MenuDay, MenuSlot } from "@api/types";
@@ -12,89 +12,39 @@ import { EditMealPicker, editMealTitle, editSlotLabel } from "./EditMealPicker";
 import { localDateKey } from "./menuDates";
 import { findSlot, type ScheduledSlot } from "./slots";
 
+type MenuViewProps = {
+  menu: Menu;
+  header: ReactNode;
+  onOpenMeal: (meal: Meal) => void;
+  selectionEnabled: boolean;
+  isSaving: boolean;
+  setMissingMenuId: (menuId: string | undefined) => void;
+};
+
 export function MenuView({
   menu,
-  loading,
   header,
-  children,
-  onOpenMeal,
-  selectionEnabled = true,
-  isSaving = false,
-  setMissingMenuId,
-  homeDate,
-}: {
-  menu: Menu | null;
-  loading: boolean;
-  header?: ReactNode;
-  children?: ReactNode;
-  onOpenMeal: (meal: Meal) => void;
-  selectionEnabled?: boolean;
-  isSaving?: boolean;
-  setMissingMenuId?: (menuId: string | undefined) => void;
-  homeDate?: string;
-}) {
-  if (loading)
-    return (
-      <div className="mt-lg grid grid-cols-1 gap-md tablet:grid-cols-2 wide:grid-cols-3">
-        <Skeleton className="h-[330px] rounded-xl" />
-        <Skeleton className="h-[330px] rounded-xl" />
-        <Skeleton className="h-[330px] rounded-xl" />
-      </div>
-    );
-  if (!menu) return null;
-  return (
-    <WeeklyMenu
-      key={menu.id}
-      menu={menu}
-      header={header}
-      onOpenMeal={onOpenMeal}
-      selectionEnabled={selectionEnabled}
-      isSaving={isSaving}
-      setMissingMenuId={setMissingMenuId}
-      homeDate={homeDate}
-    >
-      {children}
-    </WeeklyMenu>
-  );
-}
-
-function WeeklyMenu({
-  menu,
-  header,
-  children,
   onOpenMeal,
   selectionEnabled,
   isSaving,
   setMissingMenuId,
-  homeDate,
-}: {
-  menu: Menu;
-  header?: ReactNode;
-  children?: ReactNode;
-  onOpenMeal: (meal: Meal) => void;
-  selectionEnabled: boolean;
-  isSaving: boolean;
-  setMissingMenuId?: (menuId: string | undefined) => void;
-  homeDate?: string;
-}) {
+}: MenuViewProps) {
   const { t } = useI18n();
   const { openDialog } = useDialog();
   const [editing, setEditing] = useState(false);
-  const [savedEdit, setSavedEdit] = useState<{ swapped: boolean; slot?: ScheduledSlot }>();
+  const [savedEdit, setSavedEdit] = useState<{ swapped: boolean; slotId: string }>();
   const editButton = useRef<HTMLButtonElement>(null);
   const canEdit = selectionEnabled && !isSaving;
   const hasEditableSlot = menu.days.some((day) => day.slots.length > 0);
-  const saveStatus = savedEdit?.swapped
-    ? t("menu.swap.saved")
-    : savedEdit?.slot
-      ? t("menu.replace.saved_slot", {
-          ...editSlotLabel({
-            weekday: savedEdit.slot.day.weekday,
-            meal_type: savedEdit.slot.slot.meal_type,
-          }),
-          name: savedEdit.slot.slot.meal.name,
-        })
-      : savedEdit && t("menu.replace.saved");
+  const savedSlot = savedEdit && findSlot(menu, savedEdit.slotId);
+  const saveStatus =
+    savedSlot &&
+    (savedEdit?.swapped
+      ? t("menu.swap.saved")
+      : t("menu.replace.saved_slot", {
+          ...editSlotLabel({ weekday: savedSlot.day.weekday, meal_type: savedSlot.slot.meal_type }),
+          name: savedSlot.slot.meal.name,
+        }));
 
   function finishEditing() {
     setSavedEdit(undefined);
@@ -120,13 +70,10 @@ function WeeklyMenu({
               menuId={menu.id}
               slotId={menuSlot.id}
               initialSlot={slot}
-              today={homeDate}
               close={close}
               blockDismissal={blockDismissal}
               setMissingMenuId={setMissingMenuId}
-              onSaved={(confirmed, swapped) =>
-                setSavedEdit({ swapped, slot: findSlot(confirmed, menuSlot.id) })
-              }
+              onSaved={(swapped) => setSavedEdit({ swapped, slotId: menuSlot.id })}
             />
           ),
         });
@@ -152,7 +99,6 @@ function WeeklyMenu({
           {t("menu.edit.start")}
         </Toggle>
       </div>
-      {children}
       <div role="status" className="sr-only">
         {saveStatus}
       </div>

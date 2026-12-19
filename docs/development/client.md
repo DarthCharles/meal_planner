@@ -80,8 +80,8 @@ URLs at any other host. CI sets `/api` for its build step.
 | Route | Screen |
 | --- | --- |
 | `/callback` | Auth0 sign-in callback |
-| `/` | Home: today's meals, this week, and next week's plan |
-| `/saved-menus` | Saved Menus |
+| `/` | Home week view and current week's shopping-list entry |
+| `/saved-menus` | Saved Menus, next-week planning, and menu editing |
 | `/menus/:menuId/shopping-list` | One menu's shopping list |
 | `/meals` | My Meals |
 | `/meals/new`, `/meals/:id/edit` | Recipe editor |
@@ -267,9 +267,12 @@ is shared across languages. User-entered text is never translated.
 #### Dates
 
 The API's dates are calendar dates (`YYYY-MM-DD`), shown as local dates. Home
-sends the device's local date to `GET /home`, and the API decides which weeks
-are current and next. Today, and the Upcoming, Current, and Past labels, compare
-those calendar dates with the device's local date.
+and Saved Menus share the date-keyed `GET /home` query. Home takes its week and
+menu from that response, and Saved Menus uses the next-week metadata for
+planning. Both screens keep the last loaded response for the same week while
+the new day's request is pending or if it fails. The API decides the week
+boundaries. Today and the Upcoming, Current, and Past labels compare those
+calendar dates with the device's local date.
 
 ### Styling
 
@@ -351,5 +354,7 @@ dialog system. `tests/auth.spec.ts` covers sign-in, the account gate, token rene
 and sign-out across tabs. The shopping list and auth specs cover ticket issuance,
 reconnection, polling, and socket cleanup. `tests/libraries.spec.ts` covers My
 Meals and My Ingredients.
-`tests/smoke.spec.ts` has one test each for Home, the slot picker, Saved
-Menus, Spanish with API errors, and an editor URL with an invalid ID.
+`tests/home.spec.ts` covers the week ribbon, responsive day grids, meal
+previews, and loading and error states. `tests/saved-menus.spec.ts` covers planning and
+regeneration. `tests/smoke.spec.ts` covers browsing saved weeks, the slot
+picker, Spanish API errors, and an editor URL with an invalid ID.

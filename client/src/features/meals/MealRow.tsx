@@ -4,7 +4,7 @@ import { ChevronRight } from "@darthcharles/greda/icons";
 import type { Meal } from "@api/types";
 
 import { useI18n } from "../../i18n";
-import { mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
+import { mealTypeLabel } from "./mealTypes";
 
 export function MealRow({
   meal,
@@ -12,17 +12,14 @@ export function MealRow({
   onOpen,
   showChevron = true,
   className = "",
-  variant = "default",
 }: {
   meal: Meal;
   mealType?: string;
   onOpen: (meal: Meal) => void;
   showChevron?: boolean;
   className?: string;
-  variant?: "default" | "hero";
 }) {
   const { t } = useI18n();
-  const hero = variant === "hero";
   const label = mealType ? mealTypeLabel(mealType) : t("meals.row.generic_type");
   return (
     <Button
@@ -32,14 +29,8 @@ export function MealRow({
       className={`h-auto w-full min-w-0 justify-start text-left whitespace-normal ${className}`}
       onClick={() => onOpen(meal)}
     >
-      <span
-        className={`min-w-0 flex-1 ${hero ? "flex items-center gap-xs tablet:grid" : "grid gap-2xs"}`}
-      >
-        <span
-          className={`text-caption wrap-anywhere ${hero ? `${mealTypeColorClassName(mealType)} w-fit max-w-[50%] shrink-0 rounded-sm px-2xs py-2xs tablet:max-w-full` : "text-muted-foreground"}`}
-        >
-          {label}
-        </span>
+      <span className="grid min-w-0 flex-1 gap-2xs">
+        <span className="text-caption wrap-anywhere text-muted-foreground">{label}</span>
         <span className="min-w-0 text-body break-words text-pretty text-foreground">
           {meal.name}
         </span>

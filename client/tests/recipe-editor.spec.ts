@@ -179,7 +179,7 @@ test("a menu preview shows its snapshot, and editing refreshes even cached detai
   const previewRequest = api.hold("GET", path);
   await page.goto("/");
   await page
-    .getByRole("region", { name: "Today’s menu" })
+    .getByRole("region", { name: "Today", exact: true })
     .getByRole("button", { name: /Tuna salad/ })
     .click();
   const preview = page.getByRole("dialog", { name: meal.name, exact: true });
