@@ -35,7 +35,7 @@ function getCachedWeek(client: QueryClient, today: string) {
 export function useHome(today: string) {
   const client = useQueryClient();
   const cachedWeek = () => getCachedWeek(client, today);
-  const { data, isPending, isError, error, isFetching, refetch } = useQuery({
+  const { data, isPending, isError, error, isFetching, refetch } = useQuery<Home>({
     queryKey: queryKeys.home(today),
     queryFn: ({ signal }) => menusApi.getHome(today, signal),
     placeholderData: cachedWeek,
