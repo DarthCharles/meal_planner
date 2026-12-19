@@ -226,8 +226,9 @@ both as variable fonts.
 ## Layout
 
 The app is mobile-first, supports a minimum width of 320px, and centers in a
-1240px shell with 16px side padding, 24px from tablet width. The header is 70px
-tall, 86px from tablet width; pages below Home start 12px under it.
+1120px shell with 16px side padding, 24px from tablet width and 48px from wide
+width. The header is 70px tall, 86px from tablet width; pages below Home start
+12px under it.
 
 Breakpoints are **tablet** (641px), **desktop** (760px), and **wide** (901px).
 Spacing uses Greda's named scale from `3xs` (2px) to `3xl` (64px): `gap-xs`

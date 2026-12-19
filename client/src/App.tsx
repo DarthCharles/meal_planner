@@ -50,7 +50,7 @@ function App() {
     }
   }, [background, location]);
   return (
-    <div className="mx-auto min-h-screen max-w-[1240px] px-md pb-2xl tablet:px-lg">
+    <div className="page-shell min-h-screen pb-2xl">
       <AppHeader />
 
       <main>

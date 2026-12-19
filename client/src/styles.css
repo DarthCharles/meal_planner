@@ -8,6 +8,11 @@
   --breakpoint-wide: 901px;
 }
 
+/* Width and side margins shared by every signed-in page and its fixed bars. */
+@utility page-shell {
+  @apply mx-auto max-w-[1120px] px-md tablet:px-lg wide:px-2xl;
+}
+
 @layer base {
   body {
     @apply min-w-[320px] bg-background font-sans text-foreground leading-[normal];

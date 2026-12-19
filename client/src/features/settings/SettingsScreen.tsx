@@ -42,7 +42,7 @@ export function SettingsScreen() {
   }, [accountRole, callerRole, queryClient]);
 
   return (
-    <section aria-labelledby="settings-title" className="grid w-full max-w-prose gap-lg pb-xl">
+    <section aria-labelledby="settings-title" className="grid gap-lg pb-xl">
       <header>
         <h2 id="settings-title" className="m-0 text-title">
           {t("settings.title")}
