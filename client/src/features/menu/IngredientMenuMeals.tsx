@@ -65,7 +65,7 @@ export function IngredientMenuMeals({
             <li key={meal.id}>
               <Button
                 variant="link"
-                className="h-auto min-h-11 max-w-full flex-col items-start whitespace-normal px-0 text-left text-body"
+                className="h-auto max-w-full flex-col items-start whitespace-normal text-left"
                 data-meal-id={meal.id}
                 aria-label={meal.name}
                 onClick={() =>
@@ -99,7 +99,7 @@ export function IngredientMenuMeals({
       )}
       {ingredientExists && (
         <div className="border-t border-primary pt-md">
-          <Button variant="link" className="min-h-11 px-0" onClick={onEdit}>
+          <Button variant="link" onClick={onEdit}>
             {t("ingredients.form.edit_ingredient")}
           </Button>
         </div>

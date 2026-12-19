@@ -30,7 +30,7 @@ export function MenuHero({
   return (
     <section
       aria-labelledby="menu-hero-title"
-      className="mt-xs grid gap-sm rounded-[30px] border border-secondary bg-card p-md tablet:grid-cols-[minmax(0,1fr)_auto] tablet:gap-lg tablet:p-lg"
+      className="mt-xs grid gap-sm rounded-xl border border-secondary bg-card p-md tablet:grid-cols-[minmax(0,1fr)_auto] tablet:gap-lg tablet:p-lg"
     >
       <div className="min-w-0">
         <h2
@@ -58,7 +58,7 @@ export function MenuHero({
         </ul>
       )}
       <div className="grid min-w-0 justify-items-stretch gap-2xs text-center tablet:col-start-2 tablet:row-start-1 tablet:justify-self-end">
-        <Button asChild variant="outline" className="h-auto min-h-11 whitespace-normal">
+        <Button asChild variant="outline" className="h-auto whitespace-normal">
           <Link
             to={`/menus/${menu.id}/shopping-list`}
             state={{ from: "/" }}

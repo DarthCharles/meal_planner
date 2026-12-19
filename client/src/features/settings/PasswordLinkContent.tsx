@@ -79,7 +79,7 @@ export function PasswordLinkContent({
           <Textarea
             aria-label={t("settings.link_message_label")}
             aria-describedby={copyHintId}
-            className="w-full min-w-0 text-body wrap-anywhere md:text-body"
+            className="w-full wrap-anywhere"
             readOnly
             rows={4}
             value={message}

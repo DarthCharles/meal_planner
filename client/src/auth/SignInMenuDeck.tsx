@@ -29,7 +29,7 @@ export function SignInMenuDeck() {
         return (
           <Card
             key={day}
-            className={`[grid-area:1/1] origin-[50%_130%] rounded-[20px] border bg-card px-sm py-xs shadow-sm wide:px-md wide:py-sm ${index === 0 ? "border-action" : "border-secondary"}`}
+            className="origin-[50%_130%] border-secondary px-sm py-xs [grid-area:1/1] wide:px-md wide:py-sm"
             style={{ translate: shift, rotate: `${rotate}deg`, scale, zIndex: fan.length - index }}
           >
             <div className="mb-md flex flex-wrap items-baseline justify-between gap-x-sm gap-y-2xs">
@@ -47,7 +47,7 @@ export function SignInMenuDeck() {
               {mealTypeCodes.map((type) => (
                 <li key={type} className="grid min-h-[57px] content-center gap-2xs px-xs py-xs">
                   <span
-                    className={`w-fit rounded-[5px] px-2xs py-2xs text-caption ${mealTypeColorClassName(type)}`}
+                    className={`w-fit rounded-sm px-2xs py-2xs text-caption ${mealTypeColorClassName(type)}`}
                   >
                     {t(`reference.meal_types.${type}`)}
                   </span>

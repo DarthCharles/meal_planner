@@ -13,7 +13,7 @@ export function DialogError({ message }: { message: string }) {
 }
 
 export function SheetButton(props: Omit<ComponentProps<typeof Button>, "className">) {
-  return <Button className="h-auto min-h-12 w-full whitespace-normal wrap-anywhere" {...props} />;
+  return <Button className="h-auto w-full whitespace-normal wrap-anywhere" {...props} />;
 }
 
 export function DialogActions({

@@ -447,9 +447,6 @@ for (const labels of [
       const unused = page.getByRole("button", { name: labels.unused });
       const choose = page.getByRole("button", { name: labels.choose, exact: true });
       await expect(choose).toBeVisible();
-      const marker = (await choose.boundingBox())!;
-      expect(marker.width).toBeGreaterThanOrEqual(44);
-      expect(marker.height).toBeGreaterThanOrEqual(44);
 
       for (const option of [labels.all, labels.long]) {
         if (option !== labels.all) {
@@ -486,7 +483,6 @@ for (const labels of [
         const categoryBox = (await category.boundingBox())!;
         const unusedBox = (await unused.boundingBox())!;
         expect(categoryBox.y + categoryBox.height).toBeLessThanOrEqual(unusedBox.y);
-        expect(unusedBox.height).toBeGreaterThanOrEqual(44);
       }
     },
   );

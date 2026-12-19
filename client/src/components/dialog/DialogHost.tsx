@@ -69,7 +69,7 @@ export function DialogHost({
         data-dialog-instance={dialog.id}
         // Greda 3.1.1 always inserts a close button in DialogContent. The wrapper
         // keeps our localized close and feature controls outside this selector.
-        className={`${isDrawer ? "gap-xs" : "overscroll-contain [&>button]:hidden"} ${scrollBody ? "flex flex-col overflow-y-hidden" : ""} ${wide ? "[--dialog-width:48rem]" : ""} ${wide && isDrawer ? "px-md tablet:px-lg" : ""}`}
+        className={`${isDrawer ? "" : "overscroll-contain [&>button]:hidden"} ${scrollBody ? "flex flex-col overflow-y-hidden" : ""} ${wide ? "[--dialog-width:48rem]" : ""}`}
         style={fullHeightDrawer ? { height: "100dvh", maxHeight: "100dvh" } : undefined}
         onEscapeKeyDown={(event) => {
           if (blockedRef.current) event.preventDefault();
@@ -104,11 +104,7 @@ export function DialogHost({
               <DialogTitle
                 ref={titleRef}
                 tabIndex={-1}
-                className={
-                  hideTitle
-                    ? "sr-only"
-                    : "mb-0 break-words font-heading text-[27px] font-semibold leading-tight tracking-[-.04em] outline-none"
-                }
+                className={hideTitle ? "sr-only" : "break-words outline-none"}
               >
                 {titleText}
               </DialogTitle>
@@ -119,7 +115,7 @@ export function DialogHost({
                 disabled={dismissalBlocked}
                 variant="ghost"
                 size="icon"
-                className="size-11 shrink-0 rounded-full"
+                className="shrink-0"
                 aria-label={t("common.close")}
               >
                 <X aria-hidden="true" className="size-4" />

@@ -51,7 +51,7 @@ export function MealDialogContent({ initialMeal, onClose, onSaved }: MealDialogC
       {(authError || (catalogsUnavailable && optionsError)) && (
         <Button
           variant="outline"
-          className="my-sm min-h-11"
+          className="my-sm"
           disabled={fetchingTypes || fetchingUnits}
           onClick={() => {
             if (typesError) void retryTypes();

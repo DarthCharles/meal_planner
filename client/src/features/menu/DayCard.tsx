@@ -23,10 +23,7 @@ export function DayCard({
 }) {
   const { t } = useI18n();
   return (
-    <Card
-      role="article"
-      className={`rounded-[20px] border bg-card px-sm py-xs shadow-sm tablet:px-md tablet:py-sm ${featured ? "border-action" : "border-secondary"}`}
-    >
+    <Card role="article" className="border-secondary px-sm py-xs tablet:px-md tablet:py-sm">
       <div className="mb-md flex flex-wrap items-baseline justify-between gap-x-sm gap-y-2xs">
         <h4 className="m-0 font-heading text-[23px] font-semibold">{dayLabel(day.weekday)}</h4>
         <div className="flex flex-wrap items-baseline gap-x-xs text-caption text-muted-foreground">

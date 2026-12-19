@@ -36,9 +36,9 @@ export function MenuView({
   if (loading)
     return (
       <div className="mt-lg grid grid-cols-1 gap-md tablet:grid-cols-2 wide:grid-cols-3">
-        <Skeleton className="h-[330px] rounded-[20px]" />
-        <Skeleton className="h-[330px] rounded-[20px]" />
-        <Skeleton className="h-[330px] rounded-[20px]" />
+        <Skeleton className="h-[330px] rounded-xl" />
+        <Skeleton className="h-[330px] rounded-xl" />
+        <Skeleton className="h-[330px] rounded-xl" />
       </div>
     );
   if (!menu) return null;
@@ -192,7 +192,7 @@ function WeeklyMenu({
             </div>
             <Button
               type="button"
-              className="min-h-11 shrink-0"
+              className="shrink-0"
               onClick={(event) => {
                 finishEditing();
                 if (event.detail === 0) editButton.current?.focus();

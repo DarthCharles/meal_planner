@@ -12,7 +12,7 @@ export function ShoppingListScreen() {
   const { t } = useI18n();
   return (
     <section aria-labelledby="shopping-list-title" className="pb-xl">
-      <Button asChild variant="link" className="mb-sm min-h-11 px-0">
+      <Button asChild variant="link" className="mb-sm">
         <Link to={returnTo} state={{ selectedMenuId: menuId }}>
           <ArrowLeft aria-hidden="true" className="mr-xs size-4" />
           {t("shopping_list.back")}

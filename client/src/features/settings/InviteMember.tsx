@@ -87,12 +87,9 @@ export function InviteMember({
       })}
     >
       <div className="grid gap-xs">
-        <Label htmlFor={`${id}-name`} className="text-label">
-          {t("settings.name")}
-        </Label>
+        <Label htmlFor={`${id}-name`}>{t("settings.name")}</Label>
         <Input
           id={`${id}-name`}
-          className="h-11 text-body md:text-body"
           readOnly={pending}
           aria-invalid={!!errors.name}
           aria-describedby={errors.name ? `${id}-name-error` : undefined}
@@ -107,15 +104,12 @@ export function InviteMember({
         )}
       </div>
       <div className="grid gap-xs">
-        <Label htmlFor={`${id}-email`} className="text-label">
-          {t("settings.email")}
-        </Label>
+        <Label htmlFor={`${id}-email`}>{t("settings.email")}</Label>
         <Input
           id={`${id}-email`}
           type="email"
           autoCapitalize="none"
           spellCheck={false}
-          className="h-11 text-body md:text-body"
           readOnly={pending}
           aria-invalid={!!errors.email}
           aria-describedby={errors.email ? `${id}-email-error` : undefined}

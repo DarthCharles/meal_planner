@@ -181,7 +181,6 @@ export function ShoppingReceipt({
                             <Button
                               type="button"
                               variant="link"
-                              className="min-h-11 px-0"
                               aria-label={t("shopping_list.retry_check", { name: item.name })}
                               onClick={() => checklist.onCheck(saved, intent.checked)}
                             >

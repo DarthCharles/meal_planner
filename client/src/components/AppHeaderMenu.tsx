@@ -67,11 +67,7 @@ export function AppHeaderMenu() {
   }
 
   const trigger = (
-    <Button
-      ref={triggerRef}
-      variant="outline"
-      className="h-auto min-h-11 min-w-11 shrink-0 px-xs text-xs tablet:px-sm tablet:text-sm"
-    >
+    <Button ref={triggerRef} variant="outline" className="shrink-0">
       <MenuIcon aria-hidden="true" />
       {t("app_header.menu")}
     </Button>
@@ -101,7 +97,7 @@ export function AppHeaderMenu() {
               className={({ isActive }) =>
                 buttonVariants({
                   variant: isActive ? "default" : "ghost",
-                  className: "min-h-11 w-full justify-start",
+                  className: "w-full justify-start",
                 })
               }
               onClick={(event) => {
@@ -128,7 +124,7 @@ export function AppHeaderMenu() {
       <hr className="my-2xs border-t border-primary" />
       <Button
         variant="ghost"
-        className="min-h-11 w-full justify-start"
+        className="w-full justify-start"
         onClick={() => closeThen(() => openCreateMeal(triggerRef.current))}
       >
         <Plus aria-hidden="true" />
@@ -136,7 +132,7 @@ export function AppHeaderMenu() {
       </Button>
       <Button
         variant="ghost"
-        className="min-h-11 w-full justify-start"
+        className="w-full justify-start"
         onClick={() => void signOut?.().catch(() => undefined)}
       >
         <LogOut aria-hidden="true" />
@@ -171,7 +167,7 @@ export function AppHeaderMenu() {
         <DrawerTrigger asChild>{trigger}</DrawerTrigger>
         <DrawerContent
           aria-describedby={undefined}
-          className="max-w-none gap-xs"
+          className="max-w-none"
           onOpenAutoFocus={onOpenAutoFocus}
           onCloseAutoFocus={onCloseAutoFocus}
         >
@@ -188,7 +184,6 @@ export function AppHeaderMenu() {
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-64 max-w-[calc(100vw_-_2_*_var(--space-md))] p-xs"
         aria-label={menuLabel}
         onOpenAutoFocus={onOpenAutoFocus}
         onCloseAutoFocus={onCloseAutoFocus}

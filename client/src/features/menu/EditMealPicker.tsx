@@ -211,7 +211,7 @@ export function EditMealPicker({
               type="search"
               enterKeyHint="search"
               placeholder={t("menu.replace.search")}
-              className="min-h-11 w-full min-w-0 bg-card pr-12 text-body md:text-body [&::-webkit-search-cancel-button]:hidden"
+              className="w-full min-w-0 pr-2xl [&::-webkit-search-cancel-button]:hidden"
               value={search}
               disabled={saving}
               onKeyDown={(event) => {
@@ -226,7 +226,7 @@ export function EditMealPicker({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="absolute inset-y-0 right-0 size-11"
+                className="absolute inset-y-0 right-0"
                 aria-label={t("menu.replace.clear_search")}
                 disabled={saving}
                 onClick={() => {
@@ -242,7 +242,7 @@ export function EditMealPicker({
             <Button
               type="button"
               variant="outline"
-              className="h-11 w-11 shrink-0 px-0 desktop:w-auto desktop:px-sm"
+              className="shrink-0"
               disabled={!canPick && !saving}
               aria-disabled={saving || undefined}
               aria-label={t("menu.replace.lucky")}
@@ -264,12 +264,7 @@ export function EditMealPicker({
         ) : menuFailed ? (
           <div className="space-y-xs">
             <Notice>{errorMessage(menuError, "menu.replace.refresh_failed")}</Notice>
-            <Button
-              variant="outline"
-              className="min-h-11"
-              disabled={fetchingMenu}
-              onClick={() => void reloadMenu()}
-            >
+            <Button variant="outline" disabled={fetchingMenu} onClick={() => void reloadMenu()}>
               {t(fetchingMenu ? "menu.screen.retrying" : "common.try_again")}
             </Button>
           </div>
@@ -284,7 +279,6 @@ export function EditMealPicker({
                 <Notice>{errorMessage(optionsError)}</Notice>
                 <Button
                   variant="outline"
-                  className="min-h-11"
                   disabled={checkingOptions || saving}
                   onClick={() => void reloadOptions()}
                 >
@@ -300,7 +294,6 @@ export function EditMealPicker({
             {matches.length ? (
               <RadioGroup
                 aria-label={t("menu.replace.choices")}
-                className="gap-0"
                 value={selected?.key ?? ""}
                 disabled={!canPick}
                 onValueChange={(value) => {
@@ -316,7 +309,7 @@ export function EditMealPicker({
                     <Label
                       key={option.key}
                       htmlFor={id}
-                      className="flex min-h-11 min-w-0 items-center justify-between gap-sm border-b border-primary px-xs py-xs text-body last:border-b-0"
+                      className="flex min-h-11 min-w-0 items-center justify-between gap-sm border-b border-primary px-xs py-xs last:border-b-0"
                     >
                       <span className="min-w-0 wrap-anywhere">
                         {option.name}
@@ -384,7 +377,7 @@ export function EditMealPicker({
           ) : null}
           <Button
             type="button"
-            className="min-h-11 w-full desktop:w-auto desktop:justify-self-end"
+            className="w-full desktop:w-auto desktop:justify-self-end"
             disabled={!canConfirm && !saving}
             aria-disabled={saving || undefined}
             onClick={() => void saveMeal()}

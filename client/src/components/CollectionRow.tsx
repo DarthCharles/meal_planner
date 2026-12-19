@@ -23,11 +23,7 @@ export function CollectionRow({
 
   return (
     <li className="flex items-center gap-xs border-t border-secondary">
-      <Item
-        asChild
-        size="sm"
-        className="min-h-13 min-w-0 flex-1 flex-wrap gap-xs rounded-none px-0 py-xs text-left tablet:flex-nowrap"
-      >
+      <Item asChild size="sm" className="min-w-0 flex-1 flex-wrap text-left tablet:flex-nowrap">
         <Link
           {...link}
           aria-haspopup="dialog"
@@ -35,14 +31,11 @@ export function CollectionRow({
           aria-describedby={describedBy || undefined}
         >
           <ItemContent className="min-w-0 basis-[8ch] tablet:basis-0">
-            <ItemTitle id={nameId} className="block text-body font-medium wrap-anywhere">
+            <ItemTitle id={nameId} className="block wrap-anywhere">
               {name}
             </ItemTitle>
             {description && (
-              <ItemDescription
-                id={descriptionId}
-                className="line-clamp-none text-caption wrap-anywhere"
-              >
+              <ItemDescription id={descriptionId} className="line-clamp-none wrap-anywhere">
                 {description}
               </ItemDescription>
             )}

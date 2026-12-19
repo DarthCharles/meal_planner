@@ -28,11 +28,7 @@ export function CollectionHeader({
           </p>
         )}
       </div>
-      <Button
-        type="button"
-        className="h-auto min-h-11 max-w-[50%] whitespace-normal"
-        onClick={onAdd}
-      >
+      <Button type="button" className="h-auto max-w-[50%] whitespace-normal" onClick={onAdd}>
         <Plus aria-hidden="true" className="size-4 shrink-0" />
         {actionLabel}
       </Button>

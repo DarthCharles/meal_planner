@@ -41,12 +41,7 @@ export function ShoppingListContent({ menuId }: { menuId: string }) {
           {list && (
             <p className="text-caption text-muted-foreground">{t("shopping_list.stale_checks")}</p>
           )}
-          <Button
-            variant="outline"
-            className="min-h-11"
-            disabled={isFetching}
-            onClick={() => void read()}
-          >
+          <Button variant="outline" disabled={isFetching} onClick={() => void read()}>
             {t("common.try_again")}
           </Button>
         </div>
@@ -76,7 +71,7 @@ export function ShoppingListContent({ menuId }: { menuId: string }) {
                 </div>
               </Notice>
               {refreshError && <p role="alert">{errorMessage(refreshError)}</p>}
-              <Button className="min-h-11" disabled={isRefreshing} onClick={() => refresh()}>
+              <Button disabled={isRefreshing} onClick={() => refresh()}>
                 {t(isRefreshing ? "shopping_list.refreshing" : "shopping_list.refresh")}
               </Button>
             </div>
@@ -148,7 +143,6 @@ function ShoppingListPreview({
                       </p>
                     )}
                     <Button
-                      className="min-h-11"
                       disabled={startDisabled || isStarting || saving || isFetching || !!error}
                       onClick={start}
                     >

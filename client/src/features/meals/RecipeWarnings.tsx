@@ -55,7 +55,7 @@ export function RecipeWarnings({
           );
         })}
       </ul>
-      <Button className="min-h-11 justify-self-end" onClick={onDone}>
+      <Button className="justify-self-end" onClick={onDone}>
         {t("meals.warnings.done")}
       </Button>
     </section>

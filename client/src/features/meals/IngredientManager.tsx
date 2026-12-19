@@ -182,13 +182,7 @@ export function IngredientManager({ units }: { units: UnitCatalog[] }) {
       {error && (
         <p role="alert" className="m-0 text-caption text-destructive">
           {t("meals.ingredient_manager.load_ingredients_error")}{" "}
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="text-label"
-            onClick={() => void refetch()}
-          >
+          <Button type="button" variant="link" size="sm" onClick={() => void refetch()}>
             {t("meals.ingredient_manager.retry_ingredients")}
           </Button>
         </p>
@@ -233,7 +227,6 @@ export function IngredientManager({ units }: { units: UnitCatalog[] }) {
           <Button
             type="button"
             variant="link"
-            className="min-h-11 px-0"
             onClick={() => {
               pendingValidation.current = null;
               insert(removed.index, removed.ingredient, { shouldFocus: false });
@@ -252,7 +245,7 @@ export function IngredientManager({ units }: { units: UnitCatalog[] }) {
           ref={addButton}
           type="button"
           variant="link"
-          className="text-label min-h-11 justify-self-start px-0"
+          className="justify-self-start"
           onClick={addIngredient}
         >
           <Plus aria-hidden="true" className="size-4 shrink-0" />
@@ -382,7 +375,7 @@ function IngredientRow({
       >
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-xs py-sm">
           <div ref={setContainer} className="col-span-2 grid min-w-0 gap-xs">
-            <Label htmlFor={`${fieldId}-name`} className="text-label">
+            <Label htmlFor={`${fieldId}-name`}>
               {t("meals.ingredient_manager.ingredient_name")}
             </Label>
             <Controller
@@ -448,14 +441,12 @@ function IngredientRow({
                       }
                       event.preventDefault();
                     }}
-                    className="text-body h-11 min-w-0 rounded-[10px] shadow-none md:text-body"
                     aria-invalid={!!errors.ingredients?.[index]?.name}
                     aria-describedby={rowErrors?.name ? `${fieldId}-name-error` : undefined}
                   />
                   <ComboboxContent
                     container={container}
                     aria-label={t("common.ingredients")}
-                    className="max-h-[220px] overflow-y-auto"
                     emptyText={t("meals.ingredient_manager.empty_options")}
                     loadingText={t("meals.ingredient_manager.loading_options_list")}
                     creatingText={t("meals.ingredient_manager.creating_option")}
@@ -481,12 +472,10 @@ function IngredientRow({
             )}
           </div>
           <div className="grid min-w-0 gap-xs">
-            <Label htmlFor={`${fieldId}-quantity`} className="text-label">
-              {t("meals.ingredient_manager.quantity")}
-            </Label>
+            <Label htmlFor={`${fieldId}-quantity`}>{t("meals.ingredient_manager.quantity")}</Label>
             <Input
               id={`${fieldId}-quantity`}
-              className="text-body h-11 min-w-0 rounded-[10px] px-sm shadow-none tabular-nums md:text-body"
+              className="min-w-0 tabular-nums"
               placeholder="1/2"
               autoComplete="off"
               onKeyDown={(event) => {
@@ -518,9 +507,7 @@ function IngredientRow({
             )}
           </div>
           <div className="grid min-w-0 gap-xs">
-            <Label htmlFor={`${fieldId}-unit`} className="text-label">
-              {t("meals.ingredient_manager.unit")}
-            </Label>
+            <Label htmlFor={`${fieldId}-unit`}>{t("meals.ingredient_manager.unit")}</Label>
             <Controller
               control={control}
               name={`ingredients.${index}.unit`}
@@ -550,7 +537,7 @@ function IngredientRow({
                     ref={field.ref}
                     onBlur={field.onBlur}
                     type="button"
-                    className="text-body h-11 min-w-0 w-full gap-xs rounded-[10px] px-sm shadow-none"
+                    className="w-full min-w-0"
                     aria-invalid={!!errors.ingredients?.[index]?.unit}
                     aria-describedby={rowErrors?.unit ? `${fieldId}-unit-error` : undefined}
                   >
@@ -600,10 +587,9 @@ function IngredientRow({
               className="grid min-w-0 gap-sm pb-xs data-[state=closed]:hidden"
             >
               <div className="grid min-w-0 gap-xs">
-                <Label className="text-label grid min-w-0 gap-xs">
+                <Label className="grid min-w-0 gap-xs">
                   {t("meals.ingredient_manager.preparation_note")}
                   <Input
-                    className="text-body h-11 md:text-body"
                     {...register(`ingredients.${index}.note`)}
                     aria-invalid={!!rowErrors?.note}
                     aria-describedby={rowErrors?.note ? `${fieldId}-note-error` : undefined}
@@ -621,11 +607,7 @@ function IngredientRow({
                 )}
               </div>
               {active && ingredientId && (
-                <Button
-                  asChild
-                  variant="link"
-                  className="text-label min-h-11 justify-self-start px-0"
-                >
+                <Button asChild variant="link" className="justify-self-start">
                   <Link to={`/ingredients/${ingredientId}/edit`} target="_blank" rel="noopener">
                     {t("ingredients.form.edit_ingredient")}
                     <span className="sr-only">
@@ -643,7 +625,7 @@ function IngredientRow({
                 type="button"
                 variant="link"
                 size="sm"
-                className="text-label mr-auto min-h-11 min-w-11 px-xs text-destructive"
+                className="mr-auto text-destructive"
                 aria-label={t("meals.ingredient_manager.remove_ingredient", {
                   name: name || t("meals.ingredient_manager.ingredient"),
                 })}
@@ -655,13 +637,12 @@ function IngredientRow({
             <Button
               type="button"
               variant="ghost"
-              className="min-h-11"
               aria-label={t("meals.ingredient_manager.cancel_edit")}
               onClick={onCancel}
             >
               {t("common.cancel")}
             </Button>
-            <Button type="button" variant="default" className="min-h-11" onClick={onFinish}>
+            <Button type="button" variant="default" onClick={onFinish}>
               {t(
                 adding
                   ? "meals.ingredient_manager.add_and_continue"

@@ -53,7 +53,7 @@ export function CollectionToolbar({
           <div
             className={`relative grid gap-sm rounded-lg p-md ${showFilters ? "pointer-events-auto bg-secondary" : ""}`}
           >
-            <div className="h-14">
+            <div className="h-xl">
               <div
                 data-testid={showFilters ? undefined : "compact-collection-toolbar"}
                 className={
@@ -76,7 +76,7 @@ export function CollectionToolbar({
                       placeholder={search.placeholder}
                       value={search.value}
                       onChange={(event) => search.onChange(event.target.value)}
-                      className={`pl-2xl ${showFilters ? "min-h-14" : "min-h-11"}`}
+                      className="pl-2xl"
                     />
                   </div>
                   {compact && (
@@ -87,7 +87,7 @@ export function CollectionToolbar({
                       aria-label={t("collection.filters")}
                       aria-controls={filtersId}
                       aria-expanded={showFilters}
-                      className="min-h-11 min-w-11 shrink-0"
+                      className="shrink-0"
                       onClick={() => setExpanded(!showFilters)}
                     >
                       <SlidersHorizontal aria-hidden="true" />

@@ -23,7 +23,6 @@ export function PreferredDaysField() {
               type="button"
               variant="link"
               size="sm"
-              className="px-0 text-label"
               disabled={field.value.length === 0}
               onBlur={field.onBlur}
               onClick={() => field.onChange([])}

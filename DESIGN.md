@@ -56,10 +56,6 @@ rounded:
   sm: "0.375rem"
   md: "0.75rem"
   lg: "1.5rem"
-  field: "10px"
-  day-card: "20px"
-  dialog: "24px"
-  hero: "30px"
   full: "9999px"
 spacing:
   3xs: "0.125rem"
@@ -76,7 +72,7 @@ components:
     backgroundColor: "{colors.terracotta}"
     textColor: "{colors.warm-cream}"
     rounded: "{rounded.md}"
-    height: "36px"
+    height: "32px"
     padding: "8px 16px"
     typography: "{typography.label}"
   button-primary-hover:
@@ -85,18 +81,18 @@ components:
     backgroundColor: "{colors.secondary-control}"
     textColor: "{colors.charcoal}"
     rounded: "{rounded.md}"
-    height: "36px"
+    height: "32px"
     padding: "8px 16px"
   button-outline:
     backgroundColor: "{colors.warm-cream}"
     textColor: "{colors.charcoal}"
     rounded: "{rounded.md}"
-    height: "36px"
+    height: "32px"
     padding: "8px 16px"
   button-ghost:
     backgroundColor: "transparent"
     rounded: "{rounded.md}"
-    height: "36px"
+    height: "32px"
     padding: "8px 16px"
   button-link:
     textColor: "{colors.terracotta}"
@@ -104,22 +100,22 @@ components:
   input-search:
     backgroundColor: "{colors.raised-cream}"
     rounded: "{rounded.md}"
-    height: "44px"
+    height: "32px"
     padding: "4px 12px"
   meal-type-breakfast:
     backgroundColor: "{colors.garden-sage}"
     textColor: "{colors.secondary-text}"
-    rounded: "5px"
+    rounded: "{rounded.sm}"
     padding: "4px"
   day-card:
     backgroundColor: "{colors.raised-cream}"
     textColor: "{colors.charcoal}"
-    rounded: "{rounded.day-card}"
-    padding: "8px 12px"
-  meal-row:
-    backgroundColor: "{colors.raised-cream}"
     rounded: "{rounded.lg}"
     padding: "8px 12px"
+  meal-row:
+    backgroundColor: "transparent"
+    rounded: "{rounded.md}"
+    padding: "8px 16px"
 ---
 
 # Design System: Comal
@@ -129,13 +125,12 @@ Name: Comal
 Colors: primary: terracotta hsl(13 64% 37%); secondary: warm-tan hsl(40 22% 89%); tertiary: garden-sage hsl(92 22% 81%); neutral: warm-cream hsl(40 33% 95%) (+9 more in the sidecar)
 Fonts: Fraunces (headline, day-title, place-card name at regular 400); DM Sans (body, label, caption, eyebrow); ui-monospace (receipt)
 Spacing: 3xs 0.125rem, 2xs 0.25rem, xs 0.5rem, sm 0.75rem, md 1rem, lg 1.5rem, xl 2rem, 2xl 3rem, 3xl 4rem
-Radius: sm 0.375rem, md 0.75rem, lg 1.5rem, field 10px, day-card 20px, dialog 24px, hero 30px, full 9999px
+Radius: sm 0.375rem, md 0.75rem, lg 1.5rem, full 9999px
 North Star: "The Everyday Kitchen"
 Rules:
 - The Semantic Role Rule. Background, text, and border roles are independent: Greda's primary background is Terracotta, while primary text and borders are neutral.
 - The Labeled Category Rule. Breakfast uses sage and lunch tan, both with secondary charcoal text; dinner reverses to a charcoal fill with cream text (`bg-foreground text-background`).
 - The Greda Type Rule. Apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for supporting text, instead of composing sizes by hand.
-- The Today Border Rule. Today's day card uses the action-colored border and keeps the same raised cream fill and subtle shadow as the other day cards, which use the neutral border.
 - The One Receipt Rule. The receipt's monospace, dashed rules, and torn edge belong to the shopping list. The returning sign-in ticket is the one approved exception; no other surface borrows them.
 - The Danger Area Rule. A destructive area, such as the Household screen's Your account group, keeps the layout of the groups around it and changes only color: a softened destructive border (`border-destructive/35`) and a faint destructive tint (`bg-destructive/5`), with its action in destructive text.
 Elevation:

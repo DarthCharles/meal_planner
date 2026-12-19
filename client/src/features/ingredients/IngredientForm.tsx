@@ -80,15 +80,13 @@ function SelectField({
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   return (
     <div ref={setContainer} className="grid min-w-0 content-start gap-xs">
-      <Label htmlFor={id} className="text-label">
-        {label}
-      </Label>
+      <Label htmlFor={id}>{label}</Label>
       <Select value={value} onValueChange={onChange} disabled={disabled}>
         <SelectTrigger
           id={id}
           ref={inputRef}
           type="button"
-          className="h-auto min-h-11 w-full min-w-0 whitespace-normal text-left text-body"
+          className="h-auto w-full min-w-0 whitespace-normal text-left"
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
         >
@@ -127,7 +125,7 @@ function TextField({
   const id = useId();
   return (
     <div className="grid min-w-0 content-start gap-xs">
-      <Label className="text-label grid min-w-0 gap-xs">
+      <Label className="grid min-w-0 gap-xs">
         {label}
         {children(error ? id : undefined)}
       </Label>
@@ -234,7 +232,6 @@ function IngredientFormContent({
         <TextField label={t("ingredients.form.name")} error={errors.name?.message}>
           {(describedBy) => (
             <Input
-              className="text-body h-11 md:text-body"
               {...register("name", {
                 validate: (value) => !!value.trim() || t("ingredients.form.ingredient_required"),
               })}
@@ -332,7 +329,7 @@ function IngredientFormContent({
             >
               {(describedBy) => (
                 <Input
-                  className="text-body h-11 tabular-nums md:text-body"
+                  className="tabular-nums"
                   inputMode="decimal"
                   disabled={busy}
                   {...register("package_size", {
@@ -380,7 +377,7 @@ function IngredientFormContent({
             >
               {(describedBy) => (
                 <Input
-                  className="text-body h-11 tabular-nums md:text-body"
+                  className="tabular-nums"
                   inputMode="decimal"
                   disabled={busy}
                   {...register("grams_per_piece", numberRules)}
@@ -395,7 +392,7 @@ function IngredientFormContent({
             >
               {(describedBy) => (
                 <Input
-                  className="text-body h-11 tabular-nums md:text-body"
+                  className="tabular-nums"
                   inputMode="decimal"
                   disabled={busy}
                   {...register("grams_per_ml", numberRules)}
@@ -413,7 +410,7 @@ function IngredientFormContent({
             control={control}
             render={({ field, fieldState }) => (
               <div className="grid gap-xs">
-                <Label className="flex min-h-11 items-center gap-sm text-body">
+                <Label className="flex min-h-11 items-center gap-sm">
                   <Checkbox
                     ref={field.ref}
                     checked={field.value}
@@ -440,11 +437,11 @@ function IngredientFormContent({
             </p>
           )}
           {!ingredient && (
-            <Button type="button" variant="ghost" className="min-h-11" onClick={close}>
+            <Button type="button" variant="ghost" onClick={close}>
               {t("common.cancel")}
             </Button>
           )}
-          <Button type="submit" className="min-h-11" disabled={busy}>
+          <Button type="submit" disabled={busy}>
             {saving ? t("common.saving") : t("ingredients.form.save_ingredient")}
           </Button>
         </div>
@@ -464,7 +461,7 @@ function IngredientFormContent({
           {ingredient.meals.length === 0 ? (
             <Button
               variant="ghost"
-              className="min-h-11 text-destructive"
+              className="text-destructive"
               disabled={busy}
               onClick={() => {
                 if (busy) return;

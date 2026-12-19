@@ -587,7 +587,6 @@ test(
     expect(second.y + second.height).toBeLessThan(last.y);
     expect(first.width).toBe(second.width);
     expect(second.width).toBe(last.width);
-    for (const size of [first, second, last]) expect(size.height).toBeGreaterThanOrEqual(44);
     await testInfo.attach("Household link sheet at 320px", {
       body: await page.screenshot(),
       contentType: "image/png",
@@ -645,15 +644,6 @@ test(
       expect(await child.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
         Math.ceil(item.width),
       );
-    }
-    for (const action of [
-      decrease(page),
-      increase(page),
-      ...(await guest.getByRole("button").all()),
-      page.getByRole("button", { name: "Add a member" }),
-      account(page).getByRole("button", { name: leaveLabel }),
-    ]) {
-      expect((await box(action)).height).toBeGreaterThanOrEqual(44);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       page.viewportSize()!.width,

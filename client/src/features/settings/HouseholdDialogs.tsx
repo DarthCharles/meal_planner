@@ -54,12 +54,9 @@ export function RenameHousehold({ name, close, blockDismissal }: Controls & { na
       })}
     >
       <div className="grid gap-xs">
-        <Label htmlFor={id} className="text-label">
-          {t("settings.name")}
-        </Label>
+        <Label htmlFor={id}>{t("settings.name")}</Label>
         <Input
           id={id}
-          className="h-11 text-body md:text-body"
           readOnly={isPending}
           aria-invalid={!!fieldError}
           aria-describedby={fieldError ? `${id}-error` : undefined}

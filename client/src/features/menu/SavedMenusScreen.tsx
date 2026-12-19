@@ -47,7 +47,7 @@ export function SavedMenusScreen() {
   } = useMenu(selected?.id);
   const { isSaving, showMissingMenuNotice, setMissingMenuId } = useMenuEditStatus(selected?.id);
   const shoppingListLink = selected && (
-    <Button asChild className="min-h-11">
+    <Button asChild>
       <Link to={`/menus/${selected.id}/shopping-list`} state={{ from: "/saved-menus" }}>
         <ShoppingBasket aria-hidden="true" />
         {t("shopping_list.title")}
@@ -100,7 +100,7 @@ export function SavedMenusScreen() {
       )}
       {loading && <p role="status">{t("menu.saved.loading_saved")}</p>}
       {!loading && !error && !savedMenus.length && (
-        <div className="rounded-[20px] border border-secondary bg-card p-lg">
+        <div className="rounded-xl border border-secondary bg-card p-lg">
           <h3 className="mb-xs font-heading text-xl font-semibold">{t("menu.saved.no_saved")}</h3>
           <p className="m-0 text-sm text-muted-foreground">{t("menu.saved.saved_help")}</p>
         </div>
@@ -113,12 +113,7 @@ export function SavedMenusScreen() {
           >
             {showWeekPicker && (
               <div className="mb-sm desktop:hidden">
-                <Button
-                  ref={backToMenu}
-                  variant="link"
-                  className="mb-xs min-h-11 px-0"
-                  onClick={closeWeekPicker}
-                >
+                <Button ref={backToMenu} variant="link" className="mb-xs" onClick={closeWeekPicker}>
                   <ArrowLeft aria-hidden="true" className="size-4" />
                   {t("menu.saved.back_to_menu")}
                 </Button>
@@ -137,7 +132,7 @@ export function SavedMenusScreen() {
                     setSelectedId(menu.id);
                     if (showWeekPicker) closeWeekPicker();
                   }}
-                  className="h-auto min-h-11 flex-col items-start gap-2xs whitespace-normal px-md py-sm text-left"
+                  className="h-auto flex-col items-start whitespace-normal text-left"
                 >
                   <span>{formatMenuDateRange(menu)}</span>
                   <span className="text-xs text-muted-foreground">{menuPeriod(menu, today)}</span>
@@ -169,7 +164,7 @@ export function SavedMenusScreen() {
                   aria-controls="saved-week-picker"
                   aria-expanded={showWeekPicker}
                   aria-describedby="saved-menu-title"
-                  className="h-auto min-h-11 min-w-11 px-sm desktop:hidden"
+                  className="desktop:hidden"
                   onClick={() => setShowWeekPicker(true)}
                 >
                   <CalendarDays aria-hidden="true" />

@@ -66,7 +66,7 @@ export function SettingsScreen() {
               {owner && (
                 <Button
                   variant="ghost"
-                  className="min-h-11 shrink-0 px-sm text-action"
+                  className="shrink-0"
                   onClick={() =>
                     openDialog({
                       title: t("settings.edit_name"),
@@ -99,7 +99,7 @@ export function SettingsScreen() {
                   <Button
                     ref={addMember}
                     variant="ghost"
-                    className="-mx-sm min-h-11 flex-1 justify-start px-sm text-action"
+                    className="-mx-md flex-1 justify-start"
                     onClick={() =>
                       openDialog({
                         title: t("settings.add_member"),
@@ -141,7 +141,7 @@ function Group({
         {title}
       </h3>
       <div
-        className={`rounded-[20px] border shadow-sm ${destructive ? "border-destructive/35 bg-destructive/5" : "border-secondary bg-card"}`}
+        className={`rounded-xl border ${destructive ? "border-destructive/35 bg-destructive/5" : "border-secondary bg-card"}`}
       >
         {children}
       </div>
@@ -164,7 +164,7 @@ function ReadError({
       <p role="alert" className="m-0 text-body text-destructive">
         {errorMessage(error)}
       </p>
-      <Button variant="outline" className="min-h-11" disabled={pending} onClick={retry}>
+      <Button variant="outline" disabled={pending} onClick={retry}>
         {t("common.try_again")}
       </Button>
     </div>
@@ -210,11 +210,7 @@ function MemberRow({
   const name = member.name || member.email || t("settings.unnamed_member");
   const invited = member.status === "invited";
   const role = member.role === "owner" ? "owner" : invited ? "invited" : "member";
-  const fills = {
-    owner: "bg-foreground text-background",
-    member: "surface-tertiary text-secondary",
-    invited: "surface-secondary text-secondary",
-  };
+  const variants = { owner: "default", member: "secondary", invited: "outline" } as const;
 
   return (
     <li
@@ -232,16 +228,15 @@ function MemberRow({
             {you && <p className="m-0 text-caption text-muted-foreground">{t("settings.you")}</p>}
           </div>
         </div>
-        <Badge variant={null} className={`shrink-0 rounded-full border-transparent ${fills[role]}`}>
+        <Badge variant={variants[role]} className="shrink-0">
           {t(`settings.roles.${role}`)}
         </Badge>
       </div>
       {canManage && (
-        <div className="-mx-sm flex flex-wrap gap-xs">
+        <div className="-mx-md flex flex-wrap gap-xs">
           {invited && (
             <Button
               variant="ghost"
-              className="min-h-11 px-sm text-action"
               aria-label={t("settings.new_link_for", { name })}
               onClick={() =>
                 openDialog({
@@ -256,7 +251,7 @@ function MemberRow({
           )}
           <Button
             variant="ghost"
-            className="min-h-11 px-sm text-destructive"
+            className="text-destructive"
             aria-label={t("settings.remove_member_named", { name })}
             onClick={() =>
               openDialog({
@@ -285,7 +280,7 @@ function AccountRow({ consequence }: { consequence: ReturnType<typeof leaveConse
     <div className="px-md pt-2xs pb-sm">
       <Button
         variant="ghost"
-        className="-mx-sm h-auto min-h-11 justify-start px-sm text-left whitespace-normal text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:ring-destructive"
+        className="-mx-md h-auto justify-start text-left whitespace-normal text-destructive hover:text-destructive"
         onClick={() =>
           openDialog({
             title: t("settings.leave_title"),

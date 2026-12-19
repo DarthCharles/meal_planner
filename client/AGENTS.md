@@ -103,8 +103,12 @@ The client uses `VITE_API_URL` when set, and otherwise targets
 
 ### Design system and layout
 
-- Read a library component's source before customizing it. Work with its API and
-  styles instead of overriding them from outside.
+- Greda decides its components' size, spacing, radius, shadow, color, and
+  typography. Do not override them with `className`; use it for layout, such as
+  width, position, and wrapping. The one exception is the menu day card's
+  `border-secondary`. Propose a missing size or variant in Greda.
+- For the app's own elements, use Greda's tokens, such as `rounded-md`, instead
+  of arbitrary values.
 - Use design tokens, and confirm that a utility class exists. Unknown Tailwind
   classes fail silently.
 - Let content and layout determine sizes. Measure what must be known instead of
@@ -116,7 +120,7 @@ The client uses `VITE_API_URL` when set, and otherwise targets
 - Labels say exactly what a control does.
 - Show available data immediately and refresh it in the background.
 - Handle loading, empty, error, and long-content states in both languages, from
-  320px up. Touch targets are at least 44px.
+  320px up.
 - Preserve focus, scroll position, and user input across navigation.
 - When rewriting a component, keep its existing behavior unless the task changes
   it. Report anything removed.

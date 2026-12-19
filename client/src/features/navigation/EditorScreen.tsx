@@ -119,7 +119,7 @@ export function EditorScreen({
   }, []);
   return (
     <section role="region" aria-labelledby="editor-title" className="pb-xl pt-sm">
-      <Button variant="link" className="mb-sm min-h-11 px-0" onClick={finishEditor}>
+      <Button variant="link" className="mb-sm" onClick={finishEditor}>
         <ArrowLeft aria-hidden="true" className="mr-xs size-4" />
         {t("editor.back")}
       </Button>

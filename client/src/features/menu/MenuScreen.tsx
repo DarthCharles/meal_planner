@@ -39,19 +39,14 @@ export function MenuScreen() {
           <Notice>
             {errorMessage(error, home ? "menu.screen.refresh_error" : "menu.screen.load_error")}
           </Notice>
-          <Button
-            variant="outline"
-            className="min-h-11"
-            disabled={isFetching}
-            onClick={() => void refetch()}
-          >
+          <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
             {t(isFetching ? "menu.screen.retrying" : "common.try_again")}
           </Button>
         </div>
       )}
       {loading && (
         <>
-          <section className="mt-xs rounded-[30px] bg-card p-md tablet:p-lg">
+          <section className="mt-xs rounded-xl bg-card p-md tablet:p-lg">
             <p className="m-0 text-body text-secondary" role="status">
               {t("menu.hero.finding_menu")}
             </p>
@@ -84,7 +79,7 @@ export function MenuScreen() {
         </>
       )}
       {home && !currentMenu && (
-        <section className="mt-xs rounded-[30px] bg-card p-md tablet:p-lg">
+        <section className="mt-xs rounded-xl bg-card p-md tablet:p-lg">
           <h2 className="m-0 font-heading text-[28px] font-semibold">
             {t("menu.screen.no_current_week")}
           </h2>
@@ -98,14 +93,13 @@ export function MenuScreen() {
               {canAddRecipe && (
                 <Button
                   variant={firstRecipe ? "default" : "outline"}
-                  className="min-h-11"
                   onClick={({ currentTarget }) => openCreateMeal(currentTarget)}
                 >
                   {t(firstRecipe ? "menu.hero.add_first_recipe" : "menu.hero.add_recipe")}
                 </Button>
               )}
               {home.has_menus && (
-                <Button asChild variant="outline" className="min-h-11">
+                <Button asChild variant="outline">
                   <Link to="/saved-menus">{t("menu.screen.browse_saved")}</Link>
                 </Button>
               )}

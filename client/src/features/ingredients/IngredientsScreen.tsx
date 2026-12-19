@@ -118,7 +118,7 @@ export function IngredientsScreen() {
                   <Select value={category} onValueChange={setCategory}>
                     <SelectTrigger
                       aria-label={t("ingredients.screen.category")}
-                      className="h-auto min-h-11 w-fit max-w-full min-w-0 gap-xs [&>span]:line-clamp-none [&>span]:whitespace-normal [&>svg]:shrink-0"
+                      className="h-auto w-fit max-w-full min-w-0 [&>span]:line-clamp-none [&>span]:whitespace-normal [&>svg]:shrink-0"
                     >
                       <span className="shrink-0 text-caption text-muted-foreground">
                         {t("ingredients.screen.category")}
@@ -141,12 +141,7 @@ export function IngredientsScreen() {
       />
       {(unused || unusedCount > 0) && (
         <div className="flex justify-end">
-          <Button
-            type="button"
-            variant="link"
-            className="min-h-11 px-0"
-            onClick={() => setUnused(!unused)}
-          >
+          <Button type="button" variant="link" onClick={() => setUnused(!unused)}>
             {unused
               ? t("ingredients.screen.back_to_ingredients")
               : t("ingredients.screen.unused_count", { count: unusedCount })}
@@ -224,7 +219,7 @@ export function IngredientsScreen() {
                       <Button
                         type="button"
                         variant="ghost"
-                        className="h-auto min-h-11 min-w-11 max-w-[55%] px-0"
+                        className="h-auto max-w-[55%]"
                         aria-label={t("ingredients.screen.choose_ingredient_category", {
                           name: ingredient.name,
                         })}
@@ -235,10 +230,7 @@ export function IngredientsScreen() {
                           )
                         }
                       >
-                        <Badge
-                          variant="secondary"
-                          className="bg-accent whitespace-normal text-accent-foreground"
-                        >
+                        <Badge variant="secondary" className="whitespace-normal">
                           {t("ingredients.screen.choose_category")}
                         </Badge>
                       </Button>

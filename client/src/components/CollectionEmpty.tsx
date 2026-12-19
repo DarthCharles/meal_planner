@@ -16,7 +16,7 @@ export function CollectionEmpty({
       <h3 className="m-0 text-title wrap-anywhere">{title}</h3>
       {description && <p className="mt-xs mb-0 text-body text-muted-foreground">{description}</p>}
       {action && (
-        <Button type="button" variant="outline" className="mt-sm min-h-11" onClick={action.run}>
+        <Button type="button" variant="outline" className="mt-sm" onClick={action.run}>
           {action.label}
         </Button>
       )}

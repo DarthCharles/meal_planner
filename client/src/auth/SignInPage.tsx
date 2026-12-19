@@ -18,26 +18,16 @@ function SignInLanguage() {
       type="single"
       size="sm"
       aria-label={t("app_header.language")}
-      className="w-fit shrink-0 flex-nowrap gap-3xs rounded-full border border-secondary bg-card p-3xs text-card-foreground wide:absolute wide:top-[3.5rem] wide:right-3xl"
+      className="w-fit shrink-0 flex-nowrap wide:absolute wide:top-[3.5rem] wide:right-3xl"
       value={locale}
       onValueChange={(code) => {
         if (code === "en" || code === "es") setLocale(code);
       }}
     >
-      <ToggleGroupItem
-        value="en"
-        lang="en"
-        aria-label="English"
-        className="min-h-11 min-w-11 rounded-full text-label"
-      >
+      <ToggleGroupItem value="en" lang="en" aria-label="English">
         EN
       </ToggleGroupItem>
-      <ToggleGroupItem
-        value="es"
-        lang="es"
-        aria-label="Español"
-        className="min-h-11 min-w-11 rounded-full text-label"
-      >
+      <ToggleGroupItem value="es" lang="es" aria-label="Español">
         ES
       </ToggleGroupItem>
     </ToggleGroup>

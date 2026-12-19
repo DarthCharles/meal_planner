@@ -29,14 +29,14 @@ export function MealRow({
       type="button"
       variant="ghost"
       aria-label={t("meals.row.view_meal", { type: label, name: meal.name })}
-      className={`flex h-auto min-h-[44px] w-full min-w-0 items-center justify-start gap-sm rounded-xl text-left whitespace-normal hover:bg-accent ${hero ? "bg-transparent px-xs py-sm wide:min-h-[88px]" : "bg-card px-sm py-xs"} ${className}`}
+      className={`h-auto w-full min-w-0 justify-start text-left whitespace-normal ${className}`}
       onClick={() => onOpen(meal)}
     >
       <span
         className={`min-w-0 flex-1 ${hero ? "flex items-center gap-xs tablet:grid" : "grid gap-2xs"}`}
       >
         <span
-          className={`text-caption wrap-anywhere ${hero ? `${mealTypeColorClassName(mealType)} w-fit max-w-[50%] shrink-0 rounded-[5px] px-2xs py-2xs tablet:max-w-full` : "text-muted-foreground"}`}
+          className={`text-caption wrap-anywhere ${hero ? `${mealTypeColorClassName(mealType)} w-fit max-w-[50%] shrink-0 rounded-sm px-2xs py-2xs tablet:max-w-full` : "text-muted-foreground"}`}
         >
           {label}
         </span>

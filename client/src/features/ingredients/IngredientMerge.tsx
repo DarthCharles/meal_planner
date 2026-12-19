@@ -62,11 +62,10 @@ export function IngredientMerge({
       returnFocus: button,
       content: ({ close }) => (
         <div className="mt-lg flex flex-wrap justify-end gap-xs">
-          <Button variant="outline" className="min-h-11" onClick={close}>
+          <Button variant="outline" onClick={close}>
             {t("common.cancel")}
           </Button>
           <Button
-            className="min-h-11"
             onClick={() => {
               close();
               merge(into.value);
@@ -91,9 +90,7 @@ export function IngredientMerge({
         {t("ingredients.merge.help", { name: ingredient.name })}
       </p>
       <div ref={setContainer} className="grid min-w-0 gap-xs">
-        <Label htmlFor={inputId} className="text-label">
-          {t("ingredients.merge.target")}
-        </Label>
+        <Label htmlFor={inputId}>{t("ingredients.merge.target")}</Label>
         <Combobox
           options={options}
           value={target}
@@ -105,11 +102,10 @@ export function IngredientMerge({
           error={catalogError ? errorMessage(catalogError) : undefined}
           disabled={disabled || merging}
         >
-          <ComboboxInput id={inputId} className="text-body h-11 min-w-0 md:text-body" />
+          <ComboboxInput id={inputId} />
           <ComboboxContent
             container={container}
             aria-label={t("ingredients.merge.target")}
-            className="max-h-[220px] overflow-y-auto"
             emptyText={t("meals.ingredient_manager.empty_options")}
             loadingText={t("meals.ingredient_manager.loading_options_list")}
             getStatusText={(count) => t("meals.ingredient_manager.options_available", { count })}
@@ -127,7 +123,7 @@ export function IngredientMerge({
       )}
       <Button
         variant="outline"
-        className="min-h-11 justify-self-start"
+        className="justify-self-start"
         aria-haspopup="dialog"
         disabled={disabled || merging || !target}
         onClick={(event) => confirm(event.currentTarget)}

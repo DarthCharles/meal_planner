@@ -15,20 +15,20 @@ export function ScheduledMealRow({
   edit?: { label: string; disabled: boolean; open: (button: HTMLButtonElement) => void };
 }) {
   return (
-    <div className="flex min-w-0 items-center rounded-xl">
+    <div className="flex min-w-0 items-center">
       <MealRow
         meal={slot.meal}
         mealType={slot.meal_type}
         onOpen={onOpen}
         showChevron={!edit}
-        className="min-h-[57px] flex-1 tablet:min-h-[67px]"
+        className="flex-1"
       />
       {edit && (
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="size-11 shrink-0 p-0 aria-disabled:opacity-50 [&_svg]:size-5"
+          className="shrink-0 aria-disabled:opacity-50"
           aria-label={edit.label}
           title={edit.label}
           aria-haspopup="dialog"

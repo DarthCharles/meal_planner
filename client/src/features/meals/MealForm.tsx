@@ -129,10 +129,9 @@ export function MealForm({
         <div className="grid min-w-0 gap-md">
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(5.5rem,24%)] items-start gap-xs">
             <div className="grid min-w-0 content-start gap-xs">
-              <Label className="text-label grid min-w-0 gap-xs">
+              <Label className="grid min-w-0 gap-xs">
                 {t("meals.form.name")}
                 <Input
-                  className="text-body h-11 min-w-0 rounded-[10px] px-sm shadow-none md:text-body"
                   maxLength={120}
                   {...register("name", { validate: (value) => !!value.trim() })}
                   aria-invalid={!!errors.name}
@@ -143,10 +142,10 @@ export function MealForm({
               {serverError("name")}
             </div>
             <div className="grid min-w-0 content-start gap-xs">
-              <Label className="text-label grid min-w-0 gap-xs">
+              <Label className="grid min-w-0 gap-xs">
                 {t("recipe.servings_label")}
                 <Input
-                  className="text-body h-11 min-w-0 rounded-[10px] px-sm shadow-none tabular-nums md:text-body"
+                  className="min-w-0 tabular-nums"
                   type="number"
                   inputMode="numeric"
                   min="1"
@@ -162,26 +161,21 @@ export function MealForm({
               {serverError("servings")}
             </div>
           </div>
-          <Label className="text-label grid min-w-0 gap-xs">
+          <Label className="grid min-w-0 gap-xs">
             <span>
               {t("meals.form.instructions")}{" "}
               <span className="text-caption text-muted-foreground">{t("common.optional")}</span>
             </span>
-            <Textarea
-              className="h-auto resize-y rounded-[10px] p-sm text-body shadow-none md:text-body"
-              {...register("instructions")}
-              rows={3}
-            />
+            <Textarea className="resize-y" {...register("instructions")} rows={3} />
           </Label>
           <div className="grid min-w-0 content-start gap-xs">
-            <Label className="text-label grid min-w-0 gap-xs">
+            <Label className="grid min-w-0 gap-xs">
               <span>
                 {t("meals.form.recipe_url")}{" "}
                 <span className="text-caption text-muted-foreground">{t("common.optional")}</span>
               </span>
               <Input
                 type="url"
-                className="h-auto rounded-[10px] p-sm text-body shadow-none md:text-body"
                 {...register("recipe_url")}
                 aria-invalid={!!errors.recipe_url}
                 aria-describedby={describedBy("recipe_url")}
@@ -239,13 +233,7 @@ export function MealForm({
               {error}
             </p>
           )}
-          <Button
-            type="submit"
-            variant="default"
-            className="min-h-11"
-            loading={saving}
-            disabled={submissionBlocked}
-          >
+          <Button type="submit" variant="default" loading={saving} disabled={submissionBlocked}>
             {saving
               ? t("common.saving")
               : initialMeal

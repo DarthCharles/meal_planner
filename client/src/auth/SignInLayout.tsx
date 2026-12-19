@@ -19,7 +19,7 @@ export function SignInLayout({ variant, controls, artifact, children }: SignInLa
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-[28rem] flex-col overflow-x-clip bg-background pb-[clamp(1.5rem,4.75svh,2.5rem)] wide:relative wide:grid wide:max-w-none wide:grid-cols-2 wide:p-md">
       <div
-        className={`wide:grid wide:grid-rows-[2.75rem_1fr_2.75rem] wide:rounded-[30px] wide:surface-secondary wide:p-2xl ${compact ? "px-lg pt-[clamp(1.5rem,6svh,3.25rem)]" : "contents"}`}
+        className={`wide:grid wide:grid-rows-[2.75rem_1fr_2.75rem] wide:rounded-xl wide:surface-secondary wide:p-2xl ${compact ? "px-lg pt-[clamp(1.5rem,6svh,3.25rem)]" : "contents"}`}
       >
         <header
           className={`flex items-center justify-between gap-sm ${compact ? "" : "max-wide:mb-xl max-wide:px-lg max-wide:pt-[clamp(1.5rem,6svh,3.25rem)]"}`}
@@ -65,13 +65,7 @@ export function SignInButton({
   onClick,
 }: PropsWithChildren<{ disabled?: boolean; loading: boolean; onClick?: () => void }>) {
   return (
-    <Button
-      size="lg"
-      className="min-h-[3.25rem] w-full text-body font-semibold"
-      loading={loading}
-      disabled={disabled}
-      onClick={onClick}
-    >
+    <Button size="lg" className="w-full" loading={loading} disabled={disabled} onClick={onClick}>
       {loading && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
       {children}
     </Button>

@@ -62,7 +62,7 @@ export function PeopleStepper({ savedCount }: { savedCount: number }) {
             type="button"
             variant="secondary"
             size="icon"
-            className="size-11 aria-disabled:opacity-65 disabled:cursor-default"
+            className="aria-disabled:opacity-65"
             aria-label={t("settings.decrease_people")}
             disabled={count <= 1}
             aria-disabled={isPending || undefined}
@@ -74,7 +74,7 @@ export function PeopleStepper({ savedCount }: { savedCount: number }) {
             type="button"
             variant="secondary"
             size="icon"
-            className="size-11 aria-disabled:opacity-65 disabled:cursor-default"
+            className="aria-disabled:opacity-65"
             aria-label={t("settings.increase_people")}
             disabled={count >= 100}
             aria-disabled={isPending || undefined}

@@ -48,7 +48,7 @@ export function IngredientUsage({
               <Button
                 data-meal-id={meal.id}
                 variant="link"
-                className="h-auto min-h-11 max-w-full whitespace-normal px-0 text-left text-body"
+                className="h-auto max-w-full whitespace-normal text-left"
                 onClick={() =>
                   preview({ ingredient: ingredientId, meal: meal.id, name: meal.name })
                 }
@@ -62,7 +62,7 @@ export function IngredientUsage({
         <p className="m-0 text-body">{t("ingredients.form.unused_ingredient")}</p>
       )}
       <div className="border-t border-primary pt-md">
-        <Button variant="link" className="min-h-11 px-0" onClick={onEdit}>
+        <Button variant="link" onClick={onEdit}>
           {t("ingredients.form.edit_ingredient")}
         </Button>
       </div>

@@ -21,7 +21,7 @@ function PlaceCard({ email, name }: { email?: string; name?: string }) {
       <Card
         aria-hidden="true"
         data-testid="place-card"
-        className={`overflow-hidden rounded-[20px] border-secondary bg-card text-card-foreground shadow-md ${signInCardWidth}`}
+        className={`overflow-hidden ${signInCardWidth}`}
       >
         <div className="h-xl border-b border-secondary surface-secondary" />
         <div className="p-md text-center tablet:p-lg">

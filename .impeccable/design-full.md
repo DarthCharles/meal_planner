@@ -52,10 +52,6 @@ rounded:
   sm: "0.375rem"
   md: "0.75rem"
   lg: "1.5rem"
-  field: "10px"
-  day-card: "20px"
-  dialog: "24px"
-  hero: "30px"
   full: "9999px"
 spacing:
   3xs: "0.125rem"
@@ -72,7 +68,7 @@ components:
     backgroundColor: "{colors.terracotta}"
     textColor: "{colors.warm-cream}"
     rounded: "{rounded.md}"
-    height: "36px"
+    height: "32px"
     padding: "8px 16px"
     typography: "{typography.label}"
   button-primary-hover:
@@ -81,18 +77,18 @@ components:
     backgroundColor: "{colors.secondary-control}"
     textColor: "{colors.charcoal}"
     rounded: "{rounded.md}"
-    height: "36px"
+    height: "32px"
     padding: "8px 16px"
   button-outline:
     backgroundColor: "{colors.warm-cream}"
     textColor: "{colors.charcoal}"
     rounded: "{rounded.md}"
-    height: "36px"
+    height: "32px"
     padding: "8px 16px"
   button-ghost:
     backgroundColor: "transparent"
     rounded: "{rounded.md}"
-    height: "36px"
+    height: "32px"
     padding: "8px 16px"
   button-link:
     textColor: "{colors.terracotta}"
@@ -100,22 +96,22 @@ components:
   input-search:
     backgroundColor: "{colors.raised-cream}"
     rounded: "{rounded.md}"
-    height: "44px"
+    height: "32px"
     padding: "4px 12px"
   meal-type-breakfast:
     backgroundColor: "{colors.garden-sage}"
     textColor: "{colors.secondary-text}"
-    rounded: "5px"
+    rounded: "{rounded.sm}"
     padding: "4px"
   day-card:
     backgroundColor: "{colors.raised-cream}"
     textColor: "{colors.charcoal}"
-    rounded: "{rounded.day-card}"
-    padding: "8px 12px"
-  meal-row:
-    backgroundColor: "{colors.raised-cream}"
     rounded: "{rounded.lg}"
     padding: "8px 12px"
+  meal-row:
+    backgroundColor: "transparent"
+    rounded: "{rounded.md}"
+    padding: "8px 16px"
 ---
 
 # Design System: Comal
@@ -159,9 +155,10 @@ Warm clay, cream, charcoal, and sage, applied through Greda's semantic roles.
 ### Primary
 
 - **Terracotta**: primary actions, action links, keyboard focus, the logo tile,
-  selected language and current navigation destination, and today's card border.
+  selected language and current navigation destination.
   Its darker hover value belongs to primary controls.
-- **Clay Interaction**: hover and focus fills on outline, ghost, and row controls.
+- **Clay Interaction**: hover and focus fills on secondary, outline, ghost, and
+  row controls.
 
 ### Secondary
 
@@ -211,8 +208,8 @@ both as variable fonts.
   Saved Menus. Home's section titles use 28px, and Today's heading 28px rising
   to 36px from tablet width. The wordmark uses Fraunces 700 at 24px, 27px from tablet.
 - **Title** (Fraunces 600): day names on weekly cards (23px).
-- **Body** (DM Sans 400, 16px): field values, meal names, and running text. Field
-  values stay at body size on every viewport.
+- **Body** (DM Sans 400, 16px): field values, meal names, and running text. Greda
+  sets the size of field values.
 - **Label** (DM Sans 500, 14px): field and group labels, and control text.
 - **Caption** (DM Sans 400, 12px): hints, optional markers, validation messages,
   metadata, and meal-time labels.
@@ -250,15 +247,15 @@ Spacing uses Greda's named scale from `3xs` (2px) to `3xl` (64px): `gap-xs`
   container, with no narrower width of their own.
 - **Sign-in.** Welcome and Returning share one frame, light scheme only. On
   phones the column is at most 448px: brand mark and Fraunces wordmark top
-  left, the pill-shaped EN/ES toggle top right, the artifact centered below,
+  left, the EN/ES toggle top right, the artifact centered below,
   a Fraunces line under it (24px), and the full-width action with its Auth0
   caption in the thumb zone. From 901px the page splits into two full-height
-  columns: a warm tan panel with 30px corners holds the brand and artifact on
+  columns: a warm tan panel with `rounded-xl` corners holds the brand and artifact on
   the left, and the right column centers the line (34px, semibold,
   left-aligned) and the action group at most 400px wide, with EN/ES at the top
   right of the page. Space for status messages is reserved so they never
   shift the action.
-- **Touch.** Interactive targets are at least 44px tall. Translated labels and
+- **Touch.** Greda sets control sizes; the app does not enlarge them. Translated labels and
   long names wrap rather than truncate.
 
 ## Elevation & Depth
@@ -268,23 +265,17 @@ page. Shadows are reserved for elements that float or need to read as objects.
 
 ### Shadow Vocabulary
 
-- **Subtle** (`0 1px 2px hsl(var(--base-black) / 0.08)`): day cards and supporting controls.
-- **Raised** (`0 8px 24px hsl(var(--base-black) / 0.12)`): primary buttons and receipt paper.
+- **Subtle** (`0 1px 2px hsl(var(--base-black) / 0.08)`): small raised details.
+- **Raised** (`0 8px 24px hsl(var(--base-black) / 0.12)`): receipt paper.
 - **Dialog** (`0 24px 70px hsl(var(--base-black) / 0.24)`): dialogs and drawers.
-
-**The Today Border Rule.** Today's day card uses the action-colored border and keeps the same raised cream fill and subtle shadow as the other day cards, which use the neutral border.
 
 **The Danger Area Rule.** A destructive area, such as the Household screen's Your account group, keeps the layout of the groups around it and changes only color: a softened destructive border (`border-destructive/35`) and a faint destructive tint (`bg-destructive/5`), with its action in destructive text.
 
 ## Shapes
 
-Corners are generous and soft. Controls use Greda's medium radius (12px), and
-the app sets Greda's large radius to the same 12px; do not reintroduce the
-theme's default 24px large radius. Form fields use 10px corners.
-
-Day cards use 20px corners, heroes 30px, dialogs 24px, and meal-time badges a
-compact 5px. Filter and day toggles keep the standard button shape. Collection
-lists round only their outer corners (12px), with straight separators between rows.
+Corners use Greda's radius tokens, never arbitrary values: `rounded-sm` (6px) for
+meal-time labels, `rounded-md` (12px) for controls, fields, and notices, and
+`rounded-xl` (24px) for cards and heroes. Greda components bring their own radius.
 
 The logo is a 44px Terracotta tile rotated -6°, with 12px corners except a 4px
 lower-left corner; the flower inside counter-rotates to stay upright. Receipt
@@ -294,12 +285,14 @@ paper is square, with a torn lower edge.
 
 ### Buttons
 
-Tactile and confident, using Greda's `Button` directly. Default buttons are 36px
-tall; touch-critical actions (navigation, toggles, retry, and form actions) use
-a 44px minimum. Primary buttons darken on hover; secondary buttons use the
-secondary-control fill; outline and ghost buttons take the clay interaction fill
-on hover; link buttons use action text and underline on hover. Focus keeps
-Greda's ring. Disabled buttons drop to 65% opacity with a waiting cursor.
+Tactile and confident, using Greda's `Button` directly, in Greda's sizes: 32px
+by default, 28px small, and 48px large. Buttons whose label can wrap grow with
+it. Primary buttons darken on hover; secondary buttons use the
+secondary-control fill with a neutral border; secondary, outline, and ghost
+buttons take the clay interaction fill on hover, and secondary buttons also take
+the action border; link buttons use action text and underline on hover. Buttons
+have no shadow. Focus keeps Greda's offset ring. Disabled buttons drop to 65%
+opacity with a waiting cursor.
 
 ### Chips
 
@@ -310,17 +303,16 @@ pressed, with `aria-pressed`. Do not turn badges into selection controls.
 
 ### Cards / Containers
 
-- **Day cards:** raised cream, 20px corners, subtle shadow, neutral border
-  (action border for today), 8px by 12px padding growing to 12px by 16px from tablet width.
-- **Hero:** raised cream with 30px corners and no shadow or illustration.
+- **Day cards:** Greda's `Card` with the secondary border
+  on every day, today included, 8px by 12px padding growing to 12px by 16px from tablet width.
+- **Hero:** raised cream with `rounded-xl` corners and no shadow or illustration.
 - **Collection lists:** raised cream rows divided by borders inside one rounded list.
-- **Notices:** muted fill, 10px corners, compact text.
+- **Notices:** muted fill, `rounded-md` corners, compact text.
 
 ### Inputs / Fields
 
-Fields use Greda's border and focus ring, 10px corners, a 44px height, and
-body-size values. Search fields use the raised cream fill. Labels sit above
-fields; errors appear as caption text beside the field they describe, and
+Fields use Greda's size, typography, border, corners, and offset focus ring, with
+no shadow. Labels sit above fields; errors appear as caption text beside the field they describe, and
 invalid fields take the destructive border. Selects and comboboxes inside a
 dialog render in that dialog's layer.
 
@@ -334,11 +326,9 @@ Navigation items are links with active-page semantics; actions are buttons.
 
 ### Meal Rows
 
-Meal rows are full-width ghost buttons on raised cream with the clay interaction
-fill on hover, a caption-size meal-time label above a wrapping body-size meal
-name, and a 16px chevron. Weekly rows are at least 57px tall, 67px from tablet
-width. On Today's hero, rows sit directly on the hero with a meal-time badge
-instead of the plain label, reaching 88px tall in the three-column layout.
+Meal rows are full-width ghost buttons with the clay interaction fill on hover, a caption-size meal-time label above a wrapping body-size meal
+name, and a 16px chevron. On Today's hero, rows sit directly on the hero with a meal-time badge
+instead of the plain label.
 
 In menu editing, each row gains a swap grip and a Replace control, and a fixed
 editing bar spans the bottom of the screen on raised cream above a top border.
@@ -350,23 +340,24 @@ Recipe and ingredient previews open in Greda's `Drawer` below 760px, with a
 drag handle, and in Greda's centered `Dialog` from 760px. One preview shows at a
 time; Back moves through previews and Close dismisses them all. Previews never
 stack, and full editing happens on editor pages, not in dialogs. An eyebrow can
-sit above a dialog title; the close control is a 44px round icon button.
+sit above a dialog title; the title uses Greda's dialog
+typography and the close control is a ghost icon button.
 
 ### Sign-in Compositions
 
 The signed-out screen shows one of two decorative artifacts from the app itself,
 both hidden from assistive technology, in the shared frame described in Layout.
-The action is a large primary button (52px minimum, body-size semibold text)
+The action is a large primary button
 that shows a spinner while redirecting and is disabled offline.
 
 - **Welcome** (before this device's first sign-in) shows a still fan of three
   menu day cards (today in front; tomorrow shifted right and rotated 10°
   behind it, the day after shifted left and rotated −10°, slightly scaled
   down), drawn as the weekly menu draws them: raised
-  cream, 20px corners, subtle shadow, a Fraunces 23px weekday title with Today
+  cream in Greda's `Card`, a Fraunces 23px weekday title with Today
   and the date as a muted caption, and sample breakfast, lunch, and dinner
   dishes under the colored meal-type labels (sage, tan, charcoal) in 57px
-  rows. Only today's card carries the action-colored border. Status appears
+  rows. Every card carries the secondary border. Status appears
   above the action.
 - **Returning** (after a sign-in on this device) shows the shopping receipt
   ticket, the approved exception to The One Receipt Rule: the same paper,

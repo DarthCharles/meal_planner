@@ -22,11 +22,7 @@ export function MealDetails({
       <div className="grid min-w-0 gap-md">
         <div className="flex flex-wrap gap-xs">
           {meal.meal_types.map((type) => (
-            <Badge
-              key={type}
-              variant="secondary"
-              className={`border-0 uppercase ${mealTypeColorClassName(type)}`}
-            >
+            <Badge key={type} variant="secondary" className={mealTypeColorClassName(type)}>
               {mealTypeLabel(type)}
             </Badge>
           ))}

@@ -39,7 +39,7 @@ export function MergeWarnings({
           </ul>
         </>
       )}
-      <Button variant="outline" className="min-h-11 justify-self-end" onClick={onDone}>
+      <Button variant="outline" className="justify-self-end" onClick={onDone}>
         {t("meals.warnings.done")}
       </Button>
     </section>

@@ -3,9 +3,9 @@ import { Skeleton } from "@darthcharles/greda";
 export function CollectionRowsSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="grid gap-md">
-      <div aria-hidden="true" className="grid gap-xs rounded-md bg-secondary p-xs">
-        <Skeleton className="h-11 w-full bg-card" />
-        <Skeleton className="h-11 w-4/5 bg-card" />
+      <div aria-hidden="true" className="grid gap-xs">
+        <Skeleton className="h-xl w-full" />
+        <Skeleton className="h-xl w-4/5" />
       </div>
       <div aria-hidden="true">
         <Skeleton className="my-sm h-5 w-1/4" />

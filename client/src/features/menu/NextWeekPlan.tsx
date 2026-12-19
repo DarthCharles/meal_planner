@@ -36,11 +36,10 @@ export function NextWeekPlan({
       returnFocus: button,
       content: ({ close }) => (
         <div className="mt-lg flex flex-wrap justify-end gap-xs">
-          <Button variant="outline" className="min-h-11" onClick={close}>
+          <Button variant="outline" onClick={close}>
             {t("common.cancel")}
           </Button>
           <Button
-            className="min-h-11"
             onClick={() => {
               close();
               generateMenu();
@@ -68,7 +67,7 @@ export function NextWeekPlan({
       </div>
       <div className="flex flex-wrap items-center gap-xs">
         {hasSavedMenu && (
-          <Button asChild className="h-auto min-h-11 grow whitespace-normal">
+          <Button asChild className="h-auto grow whitespace-normal">
             <Link to="/saved-menus" state={{ selectedMenuId: savedMenuId }}>
               {t("menu.next_week.view")}
             </Link>
@@ -76,7 +75,7 @@ export function NextWeekPlan({
         )}
         <Button
           variant={hasSavedMenu ? "outline" : "default"}
-          className="h-auto min-h-11 grow whitespace-normal"
+          className="h-auto grow whitespace-normal"
           aria-haspopup={hasSavedMenu ? "dialog" : undefined}
           disabled={disabled || generating}
           onClick={(event) => {

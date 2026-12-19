@@ -221,12 +221,12 @@
       {
         "name": "subtle",
         "value": "0 1px 2px hsl(var(--base-black) / 0.08)",
-        "purpose": "Day cards and supporting controls."
+        "purpose": "Small raised details."
       },
       {
         "name": "raised",
         "value": "0 8px 24px hsl(var(--base-black) / 0.12)",
-        "purpose": "Primary buttons and receipt paper."
+        "purpose": "Receipt paper."
       },
       {
         "name": "dialog",
@@ -277,7 +277,7 @@
       "refersTo": "button-primary",
       "description": "Primary action: Terracotta fill that darkens on hover.",
       "html": "<button class=\"ds-button-primary\" type=\"button\">Plan my week</button>",
-      "css": ".ds-button-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:hsl(var(--primary, 13 64% 37%));color:hsl(var(--primary-foreground, 40 33% 95%));font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:var(--shadow, 0 8px 24px hsl(24 10% 13% / 0.12));cursor:pointer}.ds-button-primary:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-primary:hover{background:hsl(var(--primary-hover, 13 64% 32%));}.ds-button-primary:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}.ds-button-primary:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-primary:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-primary:active{transform:none}}"
+      "css": ".ds-button-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:hsl(var(--primary, 13 64% 37%));color:hsl(var(--primary-foreground, 40 33% 95%));font:500 14px/1.5 \"DM Sans\", sans-serif;cursor:pointer}.ds-button-primary:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-primary:hover{background:hsl(var(--primary-hover, 13 64% 32%));}.ds-button-primary:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}.ds-button-primary:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-primary:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-primary:active{transform:none}}"
     },
     {
       "name": "Secondary Button",
@@ -285,7 +285,7 @@
       "refersTo": "button-secondary",
       "description": "Secondary action and filled supporting controls.",
       "html": "<button class=\"ds-button-secondary\" type=\"button\">Add a meal</button>",
-      "css": ".ds-button-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:hsl(var(--secondary, 40 18% 87%));color:hsl(var(--foreground, 24 10% 13%));font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:var(--shadow-sm, 0 1px 2px hsl(24 10% 13% / 0.08));cursor:pointer}.ds-button-secondary:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-secondary:hover{background:hsl(var(--secondary, 40 18% 87%) / 0.8);}.ds-button-secondary:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}.ds-button-secondary:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-secondary:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-secondary:active{transform:none}}"
+      "css": ".ds-button-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:8px 16px;border:1px solid hsl(var(--border, 34 7% 42%));border-radius:var(--radius,12px);background:hsl(var(--secondary, 40 18% 87%));color:hsl(var(--foreground, 24 10% 13%));font:500 14px/1.5 \"DM Sans\", sans-serif;cursor:pointer}.ds-button-secondary:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-secondary:hover{background:hsl(var(--accent, 13 48% 88%));border-color:hsl(var(--border-action,13 64% 37%));}.ds-button-secondary:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}.ds-button-secondary:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-secondary:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-secondary:active{transform:none}}"
     },
     {
       "name": "Outline Button",
@@ -293,7 +293,7 @@
       "refersTo": "button-outline",
       "description": "Outline action; also the resting state of filter and day toggles.",
       "html": "<button class=\"ds-button-outline\" type=\"button\">Retry</button>",
-      "css": ".ds-button-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border:1px solid hsl(var(--border, 34 7% 42%));border-radius:var(--radius,12px);background:hsl(var(--surface-primary, 40 33% 95%));color:hsl(var(--foreground, 24 10% 13%));font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:var(--shadow-sm, 0 1px 2px hsl(24 10% 13% / 0.08));cursor:pointer}.ds-button-outline:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-outline:hover{background:hsl(var(--accent, 13 48% 88%));}.ds-button-outline:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}.ds-button-outline:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-outline:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-outline:active{transform:none}}"
+      "css": ".ds-button-outline{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:8px 16px;border:1px solid hsl(var(--border, 34 7% 42%));border-radius:var(--radius,12px);background:hsl(var(--surface-primary, 40 33% 95%));color:hsl(var(--foreground, 24 10% 13%));font:500 14px/1.5 \"DM Sans\", sans-serif;cursor:pointer}.ds-button-outline:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-outline:hover{background:hsl(var(--accent, 13 48% 88%));}.ds-button-outline:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}.ds-button-outline:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-outline:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-outline:active{transform:none}}"
     },
     {
       "name": "Ghost Button",
@@ -301,7 +301,7 @@
       "refersTo": "button-ghost",
       "description": "Quiet action and non-current menu choices; clay fill on hover.",
       "html": "<button class=\"ds-button-ghost\" type=\"button\">Edit</button>",
-      "css": ".ds-button-ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:transparent;color:inherit;font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:none;cursor:pointer}.ds-button-ghost:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-ghost:hover{background:hsl(var(--accent, 13 48% 88%));}.ds-button-ghost:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}.ds-button-ghost:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-ghost:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-ghost:active{transform:none}}"
+      "css": ".ds-button-ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:transparent;color:inherit;font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:none;cursor:pointer}.ds-button-ghost:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-ghost:hover{background:hsl(var(--accent, 13 48% 88%));}.ds-button-ghost:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}.ds-button-ghost:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-ghost:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-ghost:active{transform:none}}"
     },
     {
       "name": "Link Button",
@@ -309,15 +309,15 @@
       "refersTo": "button-link",
       "description": "Inline action text that underlines on hover.",
       "html": "<button class=\"ds-button-link\" type=\"button\">View recipes</button>",
-      "css": ".ds-button-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:transparent;color:hsl(var(--primary, 13 64% 37%));font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:none;cursor:pointer}.ds-button-link:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-link:hover{background:transparent;text-decoration:underline;text-underline-offset:4px;}.ds-button-link:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}.ds-button-link:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-link:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-link:active{transform:none}}"
+      "css": ".ds-button-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:transparent;color:hsl(var(--primary, 13 64% 37%));font:500 14px/1.5 \"DM Sans\", sans-serif;box-shadow:none;cursor:pointer}.ds-button-link:not([aria-pressed]){transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1),transform var(--duration,150ms)}.ds-button-link:hover{background:transparent;text-decoration:underline;text-underline-offset:4px;}.ds-button-link:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}.ds-button-link:not([aria-pressed]):not([aria-haspopup]):active{transform:translateY(1px)}.ds-button-link:disabled{pointer-events:none;opacity:.65;cursor:wait}@media(prefers-reduced-motion:reduce){.ds-button-link:active{transform:none}}"
     },
     {
       "name": "Search Field",
       "kind": "input",
       "refersTo": "input-search",
-      "description": "Full-width collection search on raised cream, 44px tall.",
+      "description": "Full-width collection search on raised cream.",
       "html": "<input class=\"ds-search\" type=\"search\" aria-label=\"Search meals\" placeholder=\"Search meals\">",
-      "css": ".ds-search{width:100%;min-height:44px;padding:4px 12px;border:1px solid hsl(var(--border, 34 7% 42%));border-radius:var(--radius,12px);background:hsl(var(--card, 42 40% 98%));color:hsl(var(--foreground, 24 10% 13%));font:400 16px/1.5 \"DM Sans\", sans-serif;box-shadow:var(--shadow-sm, 0 1px 2px hsl(24 10% 13% / 0.08));transition:border-color var(--duration,150ms)}.ds-search::placeholder{color:hsl(var(--text-muted, 30 6% 33%))}.ds-search[aria-invalid=\"true\"]{border-color:hsl(var(--destructive, 356 55% 36%))}.ds-search:disabled{opacity:.5;cursor:not-allowed}.ds-search:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}"
+      "css": ".ds-search{width:100%;min-height:32px;padding:4px 12px;border:1px solid hsl(var(--border, 34 7% 42%));border-radius:var(--radius,12px);background:hsl(var(--card, 42 40% 98%));color:hsl(var(--foreground, 24 10% 13%));font:400 16px/1.5 \"DM Sans\", sans-serif;transition:border-color var(--duration,150ms)}.ds-search::placeholder{color:hsl(var(--text-muted, 30 6% 33%))}.ds-search[aria-invalid=\"true\"]{border-color:hsl(var(--destructive, 356 55% 36%))}.ds-search:disabled{opacity:.5;cursor:not-allowed}.ds-search:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}"
     },
     {
       "name": "Breakfast Badge",
@@ -325,15 +325,15 @@
       "refersTo": "meal-type-breakfast",
       "description": "Noninteractive meal-time badge on Today's hero; lunch uses tan and dinner reverses to charcoal.",
       "html": "<span class=\"ds-badge\">Breakfast</span>",
-      "css": ".ds-badge{display:inline-flex;align-items:center;padding:4px;border:0;border-radius:5px;background:hsl(var(--surface-tertiary, 92 22% 81%));color:hsl(var(--text-secondary, 28 7% 28%));font:400 12px/1.5 \"DM Sans\", sans-serif}"
+      "css": ".ds-badge{display:inline-flex;align-items:center;padding:4px;border:0;border-radius:var(--radius-sm,6px);background:hsl(var(--surface-tertiary, 92 22% 81%));color:hsl(var(--text-secondary, 28 7% 28%));font:400 12px/1.5 \"DM Sans\", sans-serif}"
     },
     {
       "name": "Day Card",
       "kind": "card",
       "refersTo": "day-card",
-      "description": "Weekly day card; today takes the action-colored border.",
-      "html": "<article class=\"ds-day\" data-today=\"true\"><h4 class=\"ds-day-title\">Monday</h4><p class=\"ds-day-copy\">Your planned meals</p></article>",
-      "css": ".ds-day{padding:8px 12px;border:1px solid hsl(var(--border, 34 7% 42%));border-radius:20px;background:hsl(var(--card, 42 40% 98%));color:hsl(var(--foreground, 24 10% 13%));box-shadow:var(--shadow-sm, 0 1px 2px hsl(24 10% 13% / 0.08))}.ds-day-title{margin:0 0 16px;font:600 23px Fraunces,serif}.ds-day-copy{margin:0;font:400 12px/1.5 \"DM Sans\", sans-serif;color:hsl(var(--text-muted, 30 6% 33%))}@media(min-width:641px){.ds-day{padding:12px 16px}}.ds-day[data-today=\"true\"]{border-color:hsl(var(--border-action,13 64% 37%))}"
+      "description": "Weekly day card; every day takes the secondary border.",
+      "html": "<article class=\"ds-day\"><h4 class=\"ds-day-title\">Monday</h4><p class=\"ds-day-copy\">Your planned meals</p></article>",
+      "css": ".ds-day{padding:8px 12px;border:1px solid hsl(var(--border, 34 7% 42%));border-radius:var(--radius-lg,24px);background:hsl(var(--card, 42 40% 98%));color:hsl(var(--foreground, 24 10% 13%));box-shadow:none}.ds-day-title{margin:0 0 16px;font:600 23px Fraunces,serif}.ds-day-copy{margin:0;font:400 12px/1.5 \"DM Sans\", sans-serif;color:hsl(var(--text-muted, 30 6% 33%))}@media(min-width:641px){.ds-day{padding:12px 16px}}"
     },
     {
       "name": "Meal Row",
@@ -341,7 +341,7 @@
       "refersTo": "meal-row",
       "description": "Full-width ghost row opening a recipe preview.",
       "html": "<button class=\"ds-row\" type=\"button\"><span class=\"ds-row-content\"><span class=\"ds-row-label\">Breakfast</span><strong class=\"ds-row-name\">Your recipe</strong></span><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m9 18 6-6-6-6\"/></svg></button>",
-      "css": ".ds-row{display:flex;align-items:center;gap:12px;width:100%;min-height:57px;padding:8px 12px;border:1px solid transparent;border-radius:var(--radius-lg,12px);background:hsl(var(--card, 42 40% 98%));color:hsl(var(--foreground, 24 10% 13%));text-align:left;cursor:pointer;transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1)}.ds-row-content{display:grid;gap:4px;flex:1;min-width:0}.ds-row-label{font:400 12px/1.5 \"DM Sans\", sans-serif;color:hsl(var(--text-muted, 30 6% 33%))}.ds-row-name{overflow-wrap:break-word;font:400 16px/1.5 \"DM Sans\", sans-serif}.ds-row svg{color:hsl(var(--text-muted, 30 6% 33%));flex-shrink:0}.ds-row:hover{background:hsl(var(--accent, 13 48% 88%))}.ds-row:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}@media(min-width:641px){.ds-row{min-height:67px}}"
+      "css": ".ds-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius,12px);background:transparent;color:hsl(var(--foreground, 24 10% 13%));text-align:left;cursor:pointer;transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1)}.ds-row-content{display:grid;gap:4px;flex:1;min-width:0}.ds-row-label{font:400 12px/1.5 \"DM Sans\", sans-serif;color:hsl(var(--text-muted, 30 6% 33%))}.ds-row-name{overflow-wrap:break-word;font:400 16px/1.5 \"DM Sans\", sans-serif}.ds-row svg{color:hsl(var(--text-muted, 30 6% 33%));flex-shrink:0}.ds-row:hover{background:hsl(var(--accent, 13 48% 88%))}.ds-row:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}"
     },
     {
       "name": "Filter Toggle",
@@ -349,7 +349,7 @@
       "refersTo": "button-outline",
       "description": "Meal-time filter and preferred-day toggle: outline at rest, Garden Sage when pressed.",
       "html": "<button class=\"ds-toggle\" type=\"button\" aria-pressed=\"true\">Breakfast</button><button class=\"ds-toggle\" type=\"button\" aria-pressed=\"false\">Lunch</button>",
-      "css": ".ds-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;margin-right:8px;border:1px solid hsl(var(--border, 34 7% 42%));border-radius:var(--radius,12px);background:hsl(var(--surface-primary, 40 33% 95%));color:hsl(var(--foreground, 24 10% 13%));font:500 14px/1.5 \"DM Sans\", sans-serif;cursor:pointer;transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1)}.ds-toggle:hover{background:hsl(var(--accent, 13 48% 88%))}.ds-toggle[aria-pressed=\"true\"],.ds-toggle[aria-pressed=\"true\"]:hover{background:hsl(var(--surface-tertiary, 92 22% 81%))}.ds-toggle:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}"
+      "css": ".ds-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:8px 16px;margin-right:8px;border:1px solid hsl(var(--border, 34 7% 42%));border-radius:var(--radius,12px);background:hsl(var(--surface-primary, 40 33% 95%));color:hsl(var(--foreground, 24 10% 13%));font:500 14px/1.5 \"DM Sans\", sans-serif;cursor:pointer;transition:background-color var(--duration,150ms) cubic-bezier(.4,0,.2,1)}.ds-toggle:hover{background:hsl(var(--accent, 13 48% 88%))}.ds-toggle[aria-pressed=\"true\"],.ds-toggle[aria-pressed=\"true\"]:hover{background:hsl(var(--surface-tertiary, 92 22% 81%))}.ds-toggle:focus-visible{outline:2px solid hsl(var(--primary, 13 64% 37%));outline-offset:2px}"
     }
   ],
   "narrative": {
@@ -378,11 +378,6 @@
         "name": "The Greda Type Rule",
         "body": "Apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for supporting text, instead of composing sizes by hand.",
         "section": "typography"
-      },
-      {
-        "name": "The Today Border Rule",
-        "body": "Today's day card uses the action-colored border and keeps the same raised cream fill and subtle shadow as the other day cards, which use the neutral border.",
-        "section": "elevation"
       },
       {
         "name": "The One Receipt Rule",

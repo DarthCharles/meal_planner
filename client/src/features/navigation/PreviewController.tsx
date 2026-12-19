@@ -88,7 +88,7 @@ export function PreviewController() {
             {ingredientId && (
               <Button
                 variant="link"
-                className="mb-md h-auto min-h-11 whitespace-normal px-0"
+                className="mb-md h-auto whitespace-normal"
                 onClick={() => {
                   if (location.state?.previewParent) navigate(-1);
                   else {

@@ -16,7 +16,7 @@ export function CollectionError({
   return (
     <div className="mb-md grid justify-items-start gap-xs">
       <Notice>{message}</Notice>
-      <Button variant="outline" className="min-h-11" disabled={retrying} onClick={onRetry}>
+      <Button variant="outline" disabled={retrying} onClick={onRetry}>
         {retryLabel}
       </Button>
     </div>

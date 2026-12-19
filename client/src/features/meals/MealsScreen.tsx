@@ -123,12 +123,7 @@ export function MealsScreen() {
       />
       {(archived || !!archivedMeals?.length || archiveError) && (
         <div className="flex justify-end">
-          <Button
-            type="button"
-            variant="link"
-            className="min-h-11 px-0"
-            onClick={() => setArchived(!archived)}
-          >
+          <Button type="button" variant="link" onClick={() => setArchived(!archived)}>
             {archived
               ? t("meals.screen.active_recipes")
               : archivedMeals?.length
@@ -183,7 +178,7 @@ export function MealsScreen() {
                     <Badge
                       key={type}
                       variant="secondary"
-                      className={`whitespace-normal uppercase ${mealTypeColorClassName(type)}`}
+                      className={`whitespace-normal ${mealTypeColorClassName(type)}`}
                     >
                       {mealTypeLabel(type)}
                     </Badge>
