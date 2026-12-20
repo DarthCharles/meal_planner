@@ -130,7 +130,7 @@ Radius: sm 0.375rem, md 0.75rem, lg 1.5rem, full 9999px
 North Star: "The Everyday Kitchen"
 Rules:
 - The Semantic Role Rule. Background, text, and border roles are independent: Greda's primary background is Terracotta, while primary text and borders are neutral.
-- The Labeled Category Rule. Meal-time badges use sage for breakfast, tan for lunch, and charcoal with cream text for dinner (`bg-foreground text-background`). Home uses plain muted meal-time labels.
+- The Labeled Category Rule. Meal-time badges use sage for breakfast, tan for lunch, and charcoal with cream text for dinner (`bg-foreground text-background`). Home and the week page use plain muted meal-time labels.
 - The Greda Type Rule. Apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for supporting text, instead of composing sizes by hand.
 - The One Receipt Rule. The receipt's monospace, dashed rules, and torn edge belong to the shopping list. The returning sign-in ticket is the one approved exception; no other surface borrows them.
 - The Danger Area Rule. A destructive area, such as the Household screen's Your account group, keeps the layout of the groups around it and changes only color: a softened destructive border (`border-destructive/35`) and a faint destructive tint (`bg-destructive/5`), with its action in destructive text.

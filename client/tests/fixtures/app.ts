@@ -841,6 +841,8 @@ function respond(
       }
       const meal = api.meals.find((entry) => entry.id === body.meal_id);
       if (!meal) return fieldError("meal_id", "not_found");
+      if (meal.archived_at) return fieldError("meal_id", "archived");
+      if (!meal.meal_types.includes(slot.meal_type)) return error(422, "incompatible_meal_type");
       if (menu.days.some((day) => day.slots.some((entry) => entry.meal.id === meal.id))) {
         return error(409, "meal_already_scheduled");
       }

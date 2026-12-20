@@ -1,8 +1,8 @@
-import { addDays, formatISO, intlFormat, parseISO } from "date-fns";
+import { formatISO, intlFormat, parseISO } from "date-fns";
 
 import type { MenuDay, Week } from "@api/types";
 
-import { formatLocale, t } from "../../i18n";
+import { formatLocale } from "../../i18n";
 
 /** The device's local calendar date as `YYYY-MM-DD`, the form the API takes and returns. */
 export function localDateKey(now: Date) {
@@ -27,28 +27,20 @@ export function partitionHomeDays(days: MenuDay[], today: string, selectedDate?:
   };
 }
 
-function isNextWeek(week: Week, today: string) {
-  const shift = (value: string) => localDateKey(addDays(calendarDate(value), -7));
-  return shift(week.week_start) <= today && today <= shift(week.week_end);
+export function formatMenuMonth(date: string, includeYear = true) {
+  const locale = formatLocale();
+  const label = new Intl.DateTimeFormat(locale, {
+    month: "long",
+    year: includeYear ? "numeric" : undefined,
+  }).format(calendarDate(date));
+  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
 }
 
-export function menuPeriod(week: Week, today: string, label: "archive" | "header" = "archive") {
-  if (week.week_start > today) {
-    return label === "header" && isNextWeek(week, today)
-      ? t("menu.next_week.title")
-      : t("menu.saved.upcoming");
-  }
-  if (week.week_end < today) {
-    return t(label === "header" ? "menu.saved.past_week" : "menu.saved.past");
-  }
-  return t(label === "header" ? "menu.screen.this_week" : "menu.saved.current");
-}
-
-export function formatMenuDateRange(week: Week, includeYear = true) {
+export function formatMenuDateRange(week: Week) {
   const format = (value: string) =>
     intlFormat(
       calendarDate(value),
-      { month: "short", day: "numeric", year: includeYear ? "numeric" : undefined },
+      { month: "short", day: "numeric", year: "numeric" },
       { locale: formatLocale() },
     );
   return `${format(week.week_start)} — ${format(week.week_end)}`;

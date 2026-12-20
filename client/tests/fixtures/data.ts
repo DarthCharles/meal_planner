@@ -1,3 +1,5 @@
+import { addDays, formatISO, parseISO } from "date-fns";
+
 import type {
   Household,
   HouseholdInvitation,
@@ -49,6 +51,21 @@ export const shoppingCategories = data<ShoppingCategoryCatalog[]>(
 export const meals = () => data<Meal[]>(mealContract.list);
 export const ingredients = () => data<Ingredient[]>(ingredientContract.list);
 export const menu = () => data<Menu>(menuContract.show);
+
+export function menuForWeek(weekStart: string, id: number): Menu {
+  const start = parseISO(weekStart);
+  const dateAt = (offset: number) => formatISO(addDays(start, offset), { representation: "date" });
+  const original = menu();
+
+  return {
+    ...original,
+    id: `0193a1f2-0001-7000-8000-${String(id).padStart(12, "0")}`,
+    week_start: weekStart,
+    week_end: dateAt(6),
+    days: original.days.map((day, index) => ({ ...day, date: dateAt(index) })),
+  };
+}
+
 export const me = () => data<Me>(authenticationContract.me);
 export const household = () => data<Household>(householdContract.read);
 export const invitation = () => data<HouseholdInvitation>(householdContract.invite);

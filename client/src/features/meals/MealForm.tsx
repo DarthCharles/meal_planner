@@ -4,6 +4,7 @@ import { Controller, FormProvider, useForm } from "react-hook-form";
 import type { Meal, MealTypeCatalog, UnitCatalog } from "@api/types";
 
 import { isApiError } from "../../api";
+import { ActionBar } from "../../components/ActionBar";
 import { useI18n } from "../../i18n";
 import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
 import type { MealFormValues, RecipeWarning } from "../../types";
@@ -122,7 +123,7 @@ export function MealForm({
   return (
     <FormProvider {...methods}>
       <form
-        className="@container grid min-w-0 gap-md max-desktop:[&_:is(input,textarea,button)]:scroll-mb-[9rem]"
+        className="@container min-w-0 space-y-md [@media(min-height:421px)]:[&_:is(input,textarea,button)]:scroll-mb-[calc(8rem+env(safe-area-inset-bottom))]"
         noValidate
         onSubmit={handleSubmit(submit, () => resetSave())}
       >
@@ -223,24 +224,26 @@ export function MealForm({
           <PreferredDaysField />
           {serverError("preferred_days")}
         </div>
-        <div className="sticky bottom-0 z-[5] flex flex-wrap items-center justify-end gap-x-md gap-y-xs bg-background py-xs [@media(max-height:420px)]:static">
-          {error && (
-            <p
-              id="meal-form-error"
-              role="alert"
-              className="m-0 mr-auto max-w-prose text-caption wrap-anywhere text-pretty text-destructive"
-            >
-              {error}
-            </p>
-          )}
-          <Button type="submit" variant="default" loading={saving} disabled={submissionBlocked}>
-            {saving
-              ? t("common.saving")
-              : initialMeal
-                ? t("meals.form.update_meal")
-                : t("meals.form.save_meal")}
-          </Button>
-        </div>
+        <ActionBar>
+          <div className="flex flex-wrap items-center justify-end gap-x-md gap-y-xs">
+            {error && (
+              <p
+                id="meal-form-error"
+                role="alert"
+                className="m-0 mr-auto max-w-prose text-caption wrap-anywhere text-pretty text-destructive"
+              >
+                {error}
+              </p>
+            )}
+            <Button type="submit" variant="default" loading={saving} disabled={submissionBlocked}>
+              {saving
+                ? t("common.saving")
+                : initialMeal
+                  ? t("meals.form.update_meal")
+                  : t("meals.form.save_meal")}
+            </Button>
+          </div>
+        </ActionBar>
       </form>
     </FormProvider>
   );

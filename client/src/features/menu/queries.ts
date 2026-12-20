@@ -1,7 +1,13 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 
 import type { QueryClient, QueryFilters } from "@tanstack/react-query";
-import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useIsMutating,
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import type {
   Home,
@@ -14,9 +20,10 @@ import type {
 
 import { getSessionBlock, isApiError, menusApi, shoppingListApi } from "../../api";
 import { queryKeys } from "../../queryKeys";
-import type { ReplacePayload, ShoppingListEvent, SwapPayload } from "../../types";
+import type { ShoppingListEvent } from "../../types";
 import { isCurrentWeek } from "./menuDates";
 import { applyItem, eventAction, newerList } from "./shoppingSync";
+import type { SlotChange } from "./slotChanges";
 import { useShoppingListSync } from "./useShoppingListSync";
 
 function getCachedWeek(client: QueryClient, today: string) {
@@ -35,11 +42,12 @@ function getCachedWeek(client: QueryClient, today: string) {
 export function useHome(today: string) {
   const client = useQueryClient();
   const cachedWeek = () => getCachedWeek(client, today);
-  const { data, isPending, isError, error, isFetching, refetch } = useQuery<Home>({
-    queryKey: queryKeys.home(today),
-    queryFn: ({ signal }) => menusApi.getHome(today, signal),
-    placeholderData: cachedWeek,
-  });
+  const { data, isPending, isError, error, isFetching, fetchStatus, isPlaceholderData, refetch } =
+    useQuery<Home>({
+      queryKey: queryKeys.home(today),
+      queryFn: ({ signal }) => menusApi.getHome(today, signal),
+      placeholderData: cachedWeek,
+    });
   // QueryObserver only returns placeholder data while the new query is pending.
   return {
     data: data ?? (isError ? cachedWeek() : undefined),
@@ -47,6 +55,7 @@ export function useHome(today: string) {
     isError,
     error,
     isFetching,
+    hasUnconfirmedData: isError || isPlaceholderData || fetchStatus !== "idle",
     refetch,
   };
 }
@@ -128,10 +137,6 @@ function slotChangeFilter(menuId: string) {
   };
 }
 
-type SlotChange =
-  | { kind: "replace"; slotId: string; payload: ReplacePayload }
-  | { kind: "swap"; payload: SwapPayload };
-
 /** Errors after which the menu or its options no longer match what the picker showed. */
 export const slotConflictCodes = [
   "stale_slot",
@@ -143,12 +148,11 @@ export const slotConflictCodes = [
   "validation_failed",
 ];
 
-export function useSlotChange(menuId: string, setMissingMenuId: (id: string | undefined) => void) {
+export function useSlotChange(menuId: string) {
   const client = useQueryClient();
   const { mutationKey } = slotChangeFilter(menuId);
   const mutation = useMutation({
     mutationKey,
-    onMutate: () => setMissingMenuId(undefined),
     mutationFn: (change: SlotChange) =>
       change.kind === "replace"
         ? menusApi.replaceSlotMeal(menuId, change.slotId, change.payload)
@@ -163,7 +167,6 @@ export function useSlotChange(menuId: string, setMissingMenuId: (id: string | un
     },
     onError: async (error) => {
       if (isApiError(error, "menu_not_found")) {
-        setMissingMenuId(menuId);
         await client.invalidateQueries({ queryKey: queryKeys.menus });
       } else if (isApiError(error, ...slotConflictCodes)) {
         await Promise.all([
@@ -186,22 +189,14 @@ export function useSlotChange(menuId: string, setMissingMenuId: (id: string | un
 const planWeekMutationKey = [...queryKeys.menus, "plan"];
 type PlanWeek = { weekStart: string } | { menuId: string; today: string };
 
-export function useMenuEditStatus(menuId = "") {
-  const [missingMenuId, setMissingMenuId] = useState<string>();
-  const isRegenerating =
-    useIsMutating({
-      mutationKey: planWeekMutationKey,
-      exact: true,
-      predicate: ({ state }) => {
-        const plan = state.variables as PlanWeek | undefined;
-        return plan !== undefined && "menuId" in plan && plan.menuId === menuId;
-      },
-    }) > 0;
+export function useMenuEditStatus(menuId: string) {
+  const { isPending: isRegenerating, error: regenerationError } = useLatestPlanAttempt(
+    (plan) => "menuId" in plan && plan.menuId === menuId,
+  );
   return {
     isSaving: useIsMutating(slotChangeFilter(menuId)) > 0,
     isRegenerating,
-    showMissingMenuNotice: missingMenuId !== undefined && missingMenuId !== menuId,
-    setMissingMenuId,
+    regenerationError,
   };
 }
 
@@ -214,19 +209,60 @@ function addSummary(summaries: MenuSummary[] | undefined, menu: Menu) {
   ].sort((left, right) => right.week_start.localeCompare(left.week_start));
 }
 
-/** Plans a new week, or replans the week's existing menu. */
+function useLatestPlanAttempt(matches: (plan: PlanWeek) => boolean) {
+  const attempts = useMutationState({
+    filters: {
+      mutationKey: planWeekMutationKey,
+      exact: true,
+      predicate: ({ state }) => {
+        const plan = state.variables as PlanWeek | undefined;
+        return plan !== undefined && matches(plan);
+      },
+    },
+  });
+  const latest = attempts[attempts.length - 1];
+  return { isPending: latest?.status === "pending", error: latest?.error ?? null };
+}
+
+export function usePlanningWeek(weekStart: string) {
+  return useLatestPlanAttempt((plan) => "weekStart" in plan && plan.weekStart === weekStart);
+}
+
+/** Plans a new week, or replans a saved menu without locking edits on other weeks. */
 export function usePlanWeek() {
   const client = useQueryClient();
-  const isPending = useIsMutating({ mutationKey: planWeekMutationKey }) > 0;
-  const { mutate, error, reset } = useMutation({
+
+  function refreshList() {
+    return Promise.all([
+      client.invalidateQueries({ queryKey: queryKeys.homeEntries }),
+      client.invalidateQueries({ queryKey: queryKeys.menuSummaries }),
+    ]);
+  }
+
+  return useMutation({
     mutationKey: planWeekMutationKey,
     mutationFn: (plan: PlanWeek) =>
       "weekStart" in plan
         ? menusApi.createMenu(plan.weekStart)
         : menusApi.regenerateMenu(plan.menuId, plan.today),
-    onSuccess: async (menu) => {
-      // An older GET response must not overwrite the planned menu.
-      await client.cancelQueries({ queryKey: queryKeys.menus });
+    onSuccess: async (menu, plan) => {
+      if ("menuId" in plan) {
+        await storeMenu(client, menu);
+        await Promise.all([
+          client.invalidateQueries({
+            queryKey: queryKeys.slotOptions(menu.id),
+            refetchType: "none",
+          }),
+          invalidateMenuShopping(client, menu.id),
+        ]);
+        return;
+      }
+
+      // An older GET response must not overwrite the new menu or its summary.
+      await Promise.all([
+        client.cancelQueries({ queryKey: queryKeys.homeEntries }),
+        client.cancelQueries({ queryKey: queryKeys.menuSummaries }),
+      ]);
       client.setQueriesData<Home>({ queryKey: queryKeys.homeEntries }, (home) =>
         home && home.next_week.week_start === menu.week_start
           ? { ...home, next_week_menu_id: menu.id, has_menus: true }
@@ -236,17 +272,15 @@ export function usePlanWeek() {
         addSummary(summaries, menu),
       );
       client.setQueryData(queryKeys.menu(menu.id), menu);
-      await Promise.all([
-        client.invalidateQueries({ queryKey: queryKeys.menus }),
-        invalidateMenuShopping(client, menu.id),
-      ]);
+      await refreshList();
     },
-    onError: (error) => {
-      if (isApiError(error, "menu_exists", "menu_in_past", "menu_not_found"))
-        void client.invalidateQueries({ queryKey: queryKeys.menus });
+    onError: (error, plan) => {
+      if (isApiError(error, "menu_exists")) return refreshList();
+      if ("menuId" in plan && isApiError(error, "menu_not_found", "menu_in_past")) {
+        return client.invalidateQueries({ queryKey: queryKeys.menus });
+      }
     },
   });
-  return { mutate, error, reset, isPending };
 }
 
 export function useUpdateMenuPeople(menuId: string) {

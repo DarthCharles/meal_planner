@@ -299,7 +299,6 @@ export const es: typeof en = {
     optional: "(opcional)",
     cancel: "Cancelar",
     saving: "Guardando…",
-    weekly_table: "Tu mesa semanal",
     ingredients: "Ingredientes",
   },
   ingredients: {
@@ -455,7 +454,6 @@ export const es: typeof en = {
       weekend: "Fin de semana (viernes a domingo)",
     },
     row: {
-      generic_type: "Comida",
       view_meal: "Ver %{type}: %{name}",
     },
     screen: {
@@ -478,13 +476,14 @@ export const es: typeof en = {
   },
   menu: {
     edit: {
+      editing: "Editando",
+      autosave: "Los cambios se guardan al instante",
+      change: "Cambiar",
       start: "Editar menú",
       done: "Listo",
+      change_slot: "Cambiar %{type} del %{day}: %{name}",
       meal_title: "Editar %{type} del %{day}",
-      meal_hint: "Usa las flechas para reemplazar o intercambiar una comida.",
-      no_edits: "Esta semana no hay comidas disponibles para editar.",
       no_options: "No hay recetas para intercambiar o reemplazar esta comida.",
-      menu_not_found: "El menú que estabas editando ya no está disponible.",
     },
     swap: {
       scheduled: "En el menú · %{day}",
@@ -492,7 +491,6 @@ export const es: typeof en = {
       prompt: "%{name} ya está en el menú para %{from}. ¿Intercambiar por %{current} de %{to}?",
       confirm: "Intercambiar comidas",
       saving: "Guardando el intercambio…",
-      saved: "Se intercambiaron las comidas.",
     },
     replace: {
       current: "Comida actual: %{name}",
@@ -506,11 +504,21 @@ export const es: typeof en = {
       lucky: "Probar suerte",
       lucky_description: "Selecciona una receta al azar que no esté en el menú de esta semana.",
       saving: "Reemplazando comida…",
-      saved_slot: "Se actualizó %{type} del %{day} a %{name}.",
       schedule_changed: "El menú cambió. Vuelve a elegir una receta.",
       refresh_failed: "No se pudo actualizar el menú. Intenta de nuevo antes de elegir una receta.",
-      slot_missing: "Este turno ya no está disponible. Cierra el selector para regresar al menú.",
-      menu_missing: "Este menú ya no está disponible. Cierra el selector para continuar.",
+    },
+    undo: {
+      notifications: "Cambios en el menú ({hotkey})",
+      action: "Deshacer",
+      replaced: "Cambiaste %{type} del %{day} por %{name}",
+      swapped: "Intercambiaste %{type} del %{day} por %{name}",
+      saving: "Deshaciendo…",
+      undone: "Cambio deshecho",
+      stale: "La comida del turno cambió. No se deshizo el cambio.",
+      already_scheduled:
+        "No se puede deshacer este cambio. La receta anterior ya está planeada en otro turno de la semana.",
+      impossible:
+        "No se puede deshacer este cambio. Las comidas anteriores ya no se pueden usar en el menú.",
     },
     day_card: {
       today: "Hoy",
@@ -530,27 +538,39 @@ export const es: typeof en = {
       refresh_error:
         "No pudimos actualizar el plan de la próxima semana. Tu último plan cargado sigue aquí.",
       title: "Próxima semana",
-      view: "Ver menú de la próxima semana",
+      open: "Abrir",
+      planned: "Planeada",
+      plan_help: "Aún no está planeada. Comal elige cada comida de tus recetas.",
       plan: "Planear próxima semana",
       planning: "Planeando…",
+      go_to_meals: "Ir a Mis comidas",
+    },
+    saved: {
+      title: "Menús guardados",
+      loading_saved: "Cargando menús guardados…",
+      load_error: "No pudimos cargar los menús guardados. Inténtalo de nuevo.",
+      refresh_error:
+        "No pudimos actualizar los menús guardados. Las últimas semanas cargadas siguen aquí.",
+      week_count: { one: "%{count} semana", other: "%{count} semanas" },
+      not_planned: "Sin planear",
+      past_weeks: "Semanas anteriores",
+      later_weeks: "Semanas posteriores",
+      upcoming_weeks: "Próximas semanas",
+      upcoming: "Próxima",
+      current: "Actual",
+      past: "Anterior",
+    },
+    week: {
+      actions: "Acciones de la semana",
+      more: "Más acciones de la semana",
+      label: "Menú de la semana",
+      back: "Volver a Menús guardados",
       regenerate: "Volver a generar menú",
-      replace_title: "¿Reemplazar el menú de la próxima semana?",
+      regenerating: "Generando de nuevo…",
+      replace_title: "¿Reemplazar este menú?",
       replace_help:
         "Se reemplazarán las comidas planeadas para %{dates}. Una lista de compras ya empezada conserva sus marcas y ofrece actualizarse.",
       replace: "Reemplazar menú",
-    },
-    saved: {
-      saved_intro: "Consulta tus próximos planes, el menú de esta semana y las semanas anteriores.",
-      loading_saved: "Cargando menús guardados…",
-      no_saved: "Aún no hay menús guardados",
-      saved_help: "Cuando planees una semana, aparecerá aquí.",
-      saved_weeks: "Semanas guardadas",
-      change_week: "Cambiar semana",
-      back_to_menu: "Volver al menú",
-      upcoming: "Próximo",
-      current: "Actual",
-      past: "Anterior",
-      past_week: "Semana anterior",
     },
     screen: {
       add_first_recipe: "Agrega tu primera receta",

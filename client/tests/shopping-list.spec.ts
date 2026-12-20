@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import type { ShoppingListEvent } from "../src/types";
 import { advanceShoppingListPoll, expect, openConnectedShoppingList, test } from "./fixtures/app";
-import { contracts, menuId, startedList } from "./fixtures/data";
+import { contracts, menuForWeek, menuId, startedList } from "./fixtures/data";
 
 const screenPath = `/menus/${menuId}/shopping-list`;
 const listPath = `/menus/${menuId}/shopping_list`;
@@ -23,6 +23,47 @@ async function setVisibility(page: Page, visibilityState: "visible" | "hidden") 
     document.dispatchEvent(new Event("visibilitychange"));
   }, visibilityState);
 }
+
+test("returns to Home, the week page, or Saved Menus according to the entry point", async ({
+  page,
+  api,
+}) => {
+  const shoppingList = page.getByRole("link", { name: "Shopping list" });
+  const back = page.getByRole("link", { name: "Back to menus" });
+  await page.goto("/");
+  await shoppingList.click();
+  await back.click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+
+  const next = menuForWeek("2026-12-14", 100);
+  api.menus.push(next);
+  await page.goto("/saved-menus");
+  const nextWeek = page.getByRole("region", { name: "Next week", exact: true });
+  await nextWeek.getByRole("link", { name: "Shopping list" }).click();
+  await back.click();
+  await expect(page).toHaveURL("/saved-menus");
+
+  await nextWeek.getByRole("link", { name: "Open", exact: true }).click();
+  await shoppingList.click();
+  await back.click();
+  await expect(page).toHaveURL(`/menus/${next.id}`);
+  await page.getByRole("link", { name: "Back to Saved Menus" }).click();
+  await expect(page).toHaveURL("/saved-menus");
+});
+
+test("ignores a return path to a different week", async ({ page }) => {
+  await page.goto(screenPath);
+  const otherWeek = menuForWeek("2026-12-14", 100);
+  await page.evaluate((from) => {
+    history.replaceState({ ...history.state, usr: { from } }, "");
+  }, `/menus/${otherWeek.id}`);
+  await page.reload();
+  const back = page.getByRole("link", { name: "Back to menus" });
+  await expect(back).toHaveAttribute("href", "/saved-menus");
+  await back.click();
+  await expect(page).toHaveURL("/saved-menus");
+});
 
 test("previews the menu, starts shopping, and keeps a check without reading again", async ({
   page,

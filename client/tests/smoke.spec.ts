@@ -1,16 +1,23 @@
 import { expect, navigateTo, test } from "./fixtures/app";
 import { mealNamed, menuId } from "./fixtures/data";
 
-test("the slot picker replaces a scheduled meal in Saved Menus", async ({ page, api }) => {
-  await page.goto("/saved-menus");
+test("replacing a repeated recipe confirms the change without offering Undo", async ({
+  page,
+  api,
+}) => {
+  await page.goto(`/menus/${menuId}`);
   await page.getByRole("button", { name: "Edit menu" }).first().click();
-  await page.getByRole("button", { name: "Edit Wednesday lunch" }).click();
+  await page
+    .getByRole("button", { name: "Change Wednesday lunch: Tuna salad", exact: true })
+    .click();
   const picker = page.getByRole("dialog", { name: "Edit Wednesday lunch" });
   await picker.getByRole("radio", { name: "Lentil soup" }).click();
   await picker.getByRole("button", { name: "Replace meal", exact: true }).click();
+  const toast = page.getByRole("region", { name: /^Menu changes/ });
   await expect(
-    page.getByRole("status").filter({ hasText: "Wednesday lunch updated to Lentil soup." }),
-  ).toHaveCount(1);
+    toast.getByText("Replaced Wednesday lunch with Lentil soup", { exact: true }),
+  ).toBeVisible();
+  await expect(toast.getByRole("button", { name: "Undo", exact: true })).toHaveCount(0);
   const [request] = api.calls("PATCH", new RegExp(`^/menus/${menuId}/slots/`));
   expect(request.body).toEqual({
     expected_meal_id: mealNamed("Tuna salad").id,
@@ -18,10 +25,13 @@ test("the slot picker replaces a scheduled meal in Saved Menus", async ({ page, 
   });
 });
 
-test("Saved Menus lists saved weeks and opens one", async ({ page }) => {
+test("Saved Menus lists saved weeks and opens one", async ({ page, api }) => {
   await page.goto("/");
   await navigateTo(page, "Saved Menus");
-  await expect(page.getByRole("navigation", { name: "Saved weeks" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Saved menus", exact: true })).toBeVisible();
+  expect(api.calls("GET", `/menus/${menuId}`)).toEqual([]);
+  await page.getByRole("link", { name: /^This week.*Current$/ }).click();
+  await expect(page).toHaveURL(`/menus/${menuId}`);
   await expect(page.getByText("Oatmeal").first()).toBeVisible();
 });
 

@@ -17,13 +17,16 @@ Menus are shared within your household.
 
 ## Plan next week
 
-Open **Saved Menus** and find the **Next week** card above your saved weeks.
+Open **Saved Menus** and find the **Next week** card.
 
-- **Plan next week** creates that week's menu.
-- When the week already has a menu, **View next week’s menu** selects that
-  week, and **Regenerate menu** replaces it. Regenerating asks for
-  confirmation, because it replaces the planned meals. A shopping list already
-  started keeps its checkmarks and offers to
+- **Plan next week** creates the menu in place. If you have no recipes or
+  menus yet, the card offers **Add your first recipe**.
+- Once the week is planned, **Open** takes you to its menu and **Shopping
+  list** opens its shopping list directly.
+- To replace the meals on a current or upcoming menu, open the week, open
+  **More week actions**, and choose **Regenerate menu**. Comal asks you to
+  confirm. A shopping list
+  already started keeps its checkmarks and offers to
   [update](shopping-lists.md#update-a-list-after-the-menu-changes).
 
 The planner fills every slot with a recipe tagged for its meal time and never
@@ -32,9 +35,10 @@ days as it can, then repeats recipes as little as it can, then uses as few
 recipes from nearby weeks as it can, and picks at random among equally good
 menus. Archived recipes are left out. Planning fails with a message naming the
 meal times that lack enough recipes when the library cannot fill every slot
-with a different recipe each day.
+with a different recipe each day. Use **Go to My Meals** in the card to open your
+recipe library.
 
-Saved Menus uses the device's local date to find the coming Monday–Sunday.
+Saved Menus uses the device's local date to show the upcoming week.
 
 ## See today and this week
 
@@ -53,24 +57,37 @@ first recipe**.
 
 ## Browse saved menus
 
-Saved Menus lists every menu, newest week first, labeled **Upcoming**,
-**Current**, or **Past** relative to the device's date. Selecting a week shows
-its days and a link to its shopping list.
+**Saved Menus** shows the saved-week count, the **Next week** card, and the
+**This week** row. A current menu has a **Current** badge. When other weeks
+are saved but this week has no menu, its row reads **Not planned**.
 
-Menus show recipes as they are now: editing a recipe changes it in every menu,
-past ones included.
+**Past weeks** run newest first. Each week belongs to the month of its Monday.
+The newest month opens automatically, and older years have their own folds.
+Menus after next week appear under **Later weeks**.
 
-Below 760 px wide, Saved Menus opens on the selected week; **Change week** opens
-the list of weeks. From 760 px, the list and the selected week appear side by side.
+Choose a saved week to see its meals. On smaller screens, the current week
+opens at today. Use the pinned date ribbon to jump to a day. The highlighted
+date follows as you scroll, and **Shopping list** is in the bottom bar. On
+wide screens the days are compact rows and the actions are next to the
+heading. Choose a meal to open its recipe.
+
+**Back to Saved Menus** and browser Back restore the list's scroll position and folds.
+Opening Saved Menus from the header starts at the top. The folds stay as you
+left them until you reload. On wide screens, **Past weeks** appears beside
+the **Next week** card and **This week** row.
+
+Menus show recipes as they are now. Editing a recipe changes it in every
+menu, including past weeks.
 
 ## Edit a menu
 
-In Saved Menus, select a week and choose **Edit menu**. You can edit past weeks.
-Changes save as you make them. Choose **Done** to stop editing.
-Editing changes recipes in slots and never adds or removes slots.
+Open a week from **Saved Menus**, then choose **Edit menu** on the week page.
+You can edit past weeks. Changes save as you make them. Choose **Done** to
+stop editing. Editing changes recipes in slots and never adds or removes
+slots.
 
-Use the arrows beside a scheduled meal to search for a recipe by name. Search
-ignores accents. The picker shows unused recipes that fit the meal time and
+The **Editing** bar identifies the week you're editing. Choose **Change** on a
+scheduled meal to open the picker. Search ignores accents. The picker shows unused recipes that fit the meal time and
 scheduled recipes that can swap with the selected slot. Each scheduled option
 shows its day. If a recipe is available to swap from more than one slot, choose
 the occurrence you want to move.
@@ -83,12 +100,20 @@ the occurrence you want to move.
   either choice.
 - Choose **Close** or press Escape before confirming to leave the menu as it was.
 
+After a change saves, choose **Undo** to reverse it. If the previous recipe
+is still scheduled in another slot after a replacement, the notification
+confirms the change without offering Undo. Each new change replaces the
+previous Undo option. Choosing **Done** closes the notification.
+
 ### When a save fails
 
 Swaps and replacements save one at a time for each menu. If someone else changed
 the menu first, the app reloads it and explains that the menu changed; make the
-change again on the updated menu. If the menu or slot no longer exists, the app
-says so. Other failures leave the menu as it was so you can try again.
+change again on the updated menu. If the menu or slot no longer exists, Comal
+explains what happened and leaves edit mode. Undo also checks the slot's
+current meal. If the slot has changed, Comal reloads the menu. If a previous
+meal is archived or no longer fits, Comal explains why it can't undo the
+change.
 
 Both changes update the live shopping list. A list that shopping has already
 started on keeps its saved items and offers to

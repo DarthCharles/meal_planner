@@ -63,7 +63,7 @@ URLs at any other host. CI sets `/api` for its build step.
 | `src/api/types/` | Response types generated from the API's serializers, imported as `@api/types`; see [Generated client types](backend.md#generated-client-types) |
 | `src/types.ts` | Request payloads, form values, and the warning and checklist event shapes the generator does not cover |
 | `src/queryClient.ts`, `src/queryKeys.ts` | React Query client and cache keys |
-| `src/features/menu/` | Home, Saved Menus, menu editing, and shopping lists |
+| `src/features/menu/` | Home, the Saved Menus list, individual week pages, menu editing, and shopping lists |
 | `src/features/meals/` | My Meals, recipe previews, and the recipe form |
 | `src/features/ingredients/` | My Ingredients, the ingredient form with its buying fields, and merging |
 | `src/features/navigation/` | Previews, editor pages, and unsaved-change prompts |
@@ -81,7 +81,8 @@ URLs at any other host. CI sets `/api` for its build step.
 | --- | --- |
 | `/callback` | Auth0 sign-in callback |
 | `/` | Home week view and current week's shopping-list entry |
-| `/saved-menus` | Saved Menus, next-week planning, and menu editing |
+| `/saved-menus` | Saved Menus list and next-week planning |
+| `/menus/:menuId` | One week’s menu, with editing and regeneration |
 | `/menus/:menuId/shopping-list` | One menu's shopping list |
 | `/meals` | My Meals |
 | `/meals/new`, `/meals/:id/edit` | Recipe editor |
@@ -267,12 +268,30 @@ is shared across languages. User-entered text is never translated.
 #### Dates
 
 The API's dates are calendar dates (`YYYY-MM-DD`), shown as local dates. Home
-and Saved Menus share the date-keyed `GET /home` query. Home takes its week and
-menu from that response, and Saved Menus uses the next-week metadata for
-planning. Both screens keep the last loaded response for the same week while
-the new day's request is pending or if it fails. The API decides the week
-boundaries. Today and the Upcoming, Current, and Past labels compare those
-calendar dates with the device's local date.
+and Saved Menus share the date-keyed `GET /home` query for current- and
+next-week metadata. Both screens keep the last loaded response for the same
+week while the new day's request is pending or if it fails. Saved Menus loads
+the `GET /menus` summaries independently and groups past weeks by the month
+of their start date. The week page reads `GET /menus/:id` for the menu and
+`GET /home` for the **Next week** label. The API decides the week boundaries.
+The client compares date strings with the device's local date to label a menu
+Upcoming, Current, or Past.
+
+### Week page and editing
+
+`WeekScreen` reads the menu and composes the week page. `WeekMenu` uses
+`WeekDay` for both read and edit mode at every width. Below the `wide`
+breakpoint, `useWeekScroll` tracks the pinned ribbon's active day. At `wide`,
+week actions sit in the header.
+
+`ActionBar` is the shared sticky footer for the narrow week page and the recipe
+editor. It stays in the page flow, includes safe-area padding, and becomes a
+regular footer on very short screens.
+
+The edit mode uses the existing slot picker dialog and the shared slot
+mutation. `slotChanges.ts` builds the reverse request from a successful change.
+The week page's toast offers Undo and uses the same mutation and cache updates
+as an edit.
 
 ### Styling
 
@@ -355,6 +374,8 @@ and sign-out across tabs. The shopping list and auth specs cover ticket issuance
 reconnection, polling, and socket cleanup. `tests/libraries.spec.ts` covers My
 Meals and My Ingredients.
 `tests/home.spec.ts` covers the week ribbon, responsive day grids, meal
-previews, and loading and error states. `tests/saved-menus.spec.ts` covers planning and
-regeneration. `tests/smoke.spec.ts` covers browsing saved weeks, the slot
-picker, Spanish API errors, and an editor URL with an invalid ID.
+previews, and loading and error states. `tests/saved-menus.spec.ts` covers planning,
+archive grouping, navigation, the pinned day ribbon, responsive layout,
+regeneration, and undoing slot changes.
+`tests/smoke.spec.ts` covers browsing saved weeks, the slot picker, Spanish API
+errors, and an editor URL with an invalid ID.

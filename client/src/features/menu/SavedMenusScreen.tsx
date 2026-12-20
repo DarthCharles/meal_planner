@@ -1,278 +1,201 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { Badge, Card, Skeleton } from "@darthcharles/greda";
+import { useLocation } from "react-router";
 
-import { Button } from "@darthcharles/greda";
-import { ArrowLeft, CalendarDays, ShoppingBasket } from "@darthcharles/greda/icons";
-import { Link, useLocation } from "react-router";
+import type { Week } from "@api/types";
 
-import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
-import { errorMessage } from "../../i18n/apiMessages";
-import { useMealDialog } from "../meals/useMealDialog";
-import { FirstRecipePrompt } from "./FirstRecipePrompt";
-import { formatCompactMenuDateRange, formatMenuDateRange, menuPeriod } from "./menuDates";
-import { MenuView } from "./MenuView";
-import { NextWeekPlan } from "./NextWeekPlan";
-import { useHome, useMenu, useMenuEditStatus, useMenuSummaries, usePlanWeek } from "./queries";
+import { formatCompactMenuDateRange } from "./menuDates";
+import { NextWeekCard } from "./NextWeekCard";
+import { useHome, useMenuSummaries } from "./queries";
+import { SavedLoadError } from "./SavedLoadError";
+import { PastWeeks, WeekLinks, WeekRow } from "./SavedWeekGroups";
+import { groupSavedWeeks } from "./savedWeeks";
 import { useLocalDate } from "./useLocalDate";
+import { useSavedMenusScroll } from "./useSavedMenusScroll";
 
 export function SavedMenusScreen() {
   const { t } = useI18n();
-  const {
-    data: savedMenus = [],
-    isPending: loading,
-    error,
-    refetch,
-    isFetching,
-  } = useMenuSummaries();
-  const { openMeal } = useMealDialog();
-  const location = useLocation();
-  const [selectedId, setSelectedId] = useState<string | null>(
-    location.state?.selectedMenuId ?? null,
-  );
-  const [showWeekPicker, setShowWeekPicker] = useState(false);
-  const changeWeek = useRef<HTMLButtonElement>(null);
-  const backToMenu = useRef<HTMLButtonElement>(null);
-  const restoreWeekPickerFocus = useRef(false);
-  const weekHeading = useRef<HTMLHeadingElement>(null);
-  const weekToFocus = useRef<string>();
   const today = useLocalDate();
+  const location = useLocation();
+  const { data: menus, isPending, error, isFetching, refetch } = useMenuSummaries();
   const {
     data: home,
     isPending: loadingPlan,
+    isError: planFailed,
+    error: planError,
     isFetching: fetchingPlan,
-    isError: planLoadFailed,
-    error: planLoadError,
+    hasUnconfirmedData,
     refetch: refetchPlan,
   } = useHome(today);
-  const { mutate: planWeek, isPending: generating, error: generationError } = usePlanWeek();
-  const needsFirstRecipe =
-    !!home && !home.has_meals && !home.current_menu && !home.next_week_menu_id;
-  const showEmptyList = !loading && !error && savedMenus.length === 0;
-  const emptyStateLayout = showEmptyList
-    ? "rounded-xl border border-secondary bg-card p-lg"
-    : "mb-lg";
-  const selected = savedMenus.find((menu) => menu.id === selectedId) ?? savedMenus[0];
-  const {
-    data: menu,
-    isPending: loadingMenu,
-    error: menuError,
-    refetch: refetchMenu,
-    isFetching: fetchingMenu,
-    fetchStatus: menuFetchStatus,
-  } = useMenu(selected?.id);
-  const { isSaving, isRegenerating, showMissingMenuNotice, setMissingMenuId } = useMenuEditStatus(
-    selected?.id,
+  const { current, next, later, years, newestMonth } = groupSavedWeeks(
+    menus ?? [],
+    today,
+    home?.next_week,
   );
-  const shoppingListLink = selected && (
-    <Button asChild>
-      <Link to={`/menus/${selected.id}/shopping-list`} state={{ from: "/saved-menus" }}>
-        <ShoppingBasket aria-hidden="true" />
-        {t("shopping_list.title")}
-      </Link>
-    </Button>
-  );
-
-  useLayoutEffect(() => {
-    if (showWeekPicker) {
-      backToMenu.current?.focus();
-    } else if (weekToFocus.current && selected?.id === weekToFocus.current) {
-      weekHeading.current?.focus();
-      weekToFocus.current = undefined;
-    } else if (restoreWeekPickerFocus.current) {
-      changeWeek.current?.focus();
-      restoreWeekPickerFocus.current = false;
-    }
-  }, [selected?.id, showWeekPicker]);
-
-  function closeWeekPicker() {
-    restoreWeekPickerFocus.current = true;
-    setShowWeekPicker(false);
-  }
-
-  function viewNextWeek(menuId: string) {
-    if (selected?.id === menuId && !showWeekPicker) {
-      weekHeading.current?.focus();
-      return;
-    }
-    weekToFocus.current = menuId;
-    setSelectedId(menuId);
-    setShowWeekPicker(false);
-  }
-
-  function generateNextWeek() {
-    if (!home) return;
-    if (selected) setSelectedId(selected.id);
-    const menuId = home.next_week_menu_id;
-    planWeek(menuId ? { menuId, today } : { weekStart: home.next_week.week_start });
-  }
+  const savedMenusKey = useSavedMenusScroll(location, !isPending && !loadingPlan);
+  const currentWeek = home?.current_week ?? current;
+  const hasMenus = home?.has_menus || !!menus?.length;
+  const showArchiveColumn = !!(error || isPending || newestMonth);
 
   return (
-    <section aria-labelledby="saved-menus-title" className="pb-lg tablet:pb-xl">
-      <header className={showWeekPicker && selected ? "hidden desktop:block" : undefined}>
-        <p className="mb-xs hidden text-[10px] font-bold tracking-[.13em] text-muted-foreground uppercase desktop:block">
-          {t("common.weekly_table")}
-        </p>
-        <h2 id="saved-menus-title" className="mb-sm text-title">
-          {t("navigation.saved_menus")}
+    <section aria-labelledby="saved-menus-title" className="space-y-md pb-lg tablet:pb-xl">
+      <header>
+        <h2 id="saved-menus-title" className="m-0 text-title">
+          {t("menu.saved.title")}
         </h2>
-        <p className="mb-lg hidden text-sm text-muted-foreground desktop:block">
-          {t("menu.saved.saved_intro")}
-        </p>
+        {menus && (
+          <p className="mt-2xs mb-0 text-caption text-muted">
+            {t("menu.saved.week_count", { count: menus.length })}
+          </p>
+        )}
       </header>
-      {showMissingMenuNotice && (
-        <div className="mb-md">
-          <Notice>{t("menu.edit.menu_not_found")}</Notice>
-        </div>
-      )}
-      {error && (
-        <div className="mb-lg space-y-sm">
-          <Notice>{errorMessage(error)}</Notice>
-          <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
-            {t("common.try_again")}
-          </Button>
-        </div>
-      )}
-      <div className={showWeekPicker ? "hidden desktop:block" : undefined}>
-        {planLoadFailed && (
-          <div className="mb-md space-y-xs">
-            <Notice>
-              {errorMessage(
-                planLoadError,
-                home ? "menu.next_week.refresh_error" : "menu.next_week.load_error",
-              )}
-            </Notice>
-            <Button variant="outline" disabled={fetchingPlan} onClick={() => void refetchPlan()}>
-              {t(fetchingPlan ? "menu.screen.retrying" : "common.try_again")}
-            </Button>
-          </div>
-        )}
-        {loadingPlan && <p role="status">{t("menu.next_week.loading")}</p>}
-        {home && !needsFirstRecipe && (
-          <div className="mb-lg">
-            <NextWeekPlan
-              week={home.next_week}
-              savedMenuId={home.next_week_menu_id}
-              disabled={fetchingPlan || planLoadFailed}
-              onViewMenu={viewNextWeek}
-              generateMenu={generateNextWeek}
-              generating={generating}
-              error={generationError}
-            />
-          </div>
-        )}
-      </div>
-      {loading && <p role="status">{t("menu.saved.loading_saved")}</p>}
-      {(showEmptyList || needsFirstRecipe) && (
+      <div
+        className={
+          showArchiveColumn ? "grid items-start gap-lg wide:grid-cols-5 wide:gap-2xl" : undefined
+        }
+      >
         <div
-          className={showWeekPicker ? `hidden desktop:block ${emptyStateLayout}` : emptyStateLayout}
+          className={`min-w-0 space-y-sm ${showArchiveColumn ? "wide:sticky wide:top-lg wide:col-span-2" : ""}`}
         >
-          {showEmptyList && <h3 className="mb-xs text-subtitle">{t("menu.saved.no_saved")}</h3>}
-          {needsFirstRecipe ? (
-            <div className="space-y-xs">
-              <FirstRecipePrompt />
-            </div>
-          ) : (
-            <p className="m-0 text-sm text-muted-foreground">{t("menu.saved.saved_help")}</p>
+          {planFailed && (
+            <SavedLoadError
+              error={planError}
+              message={home ? "menu.next_week.refresh_error" : "menu.next_week.load_error"}
+              fetching={fetchingPlan}
+              retry={() => void refetchPlan()}
+            />
           )}
-        </div>
-      )}
-      {!!savedMenus.length && (
-        <div className="grid min-w-0 gap-lg desktop:grid-cols-[260px_minmax(0,1fr)]">
-          <div
-            id="saved-week-picker"
-            className={`min-w-0 desktop:block ${showWeekPicker ? "" : "hidden"}`}
-          >
-            {showWeekPicker && (
-              <div className="mb-sm desktop:hidden">
-                <Button ref={backToMenu} variant="link" className="mb-xs" onClick={closeWeekPicker}>
-                  <ArrowLeft aria-hidden="true" className="size-4" />
-                  {t("menu.saved.back_to_menu")}
-                </Button>
-                <h2 className="m-0 text-title">{t("menu.saved.change_week")}</h2>
-              </div>
-            )}
-            <nav aria-label={t("menu.saved.saved_weeks")} className="flex flex-col gap-xs">
-              {savedMenus.map((menu) => (
-                <Button
-                  key={menu.id}
-                  variant={selected?.id === menu.id ? "secondary" : "outline"}
-                  aria-current={selected?.id === menu.id ? "true" : undefined}
-                  onClick={() => {
-                    setSelectedId(menu.id);
-                    if (showWeekPicker) closeWeekPicker();
-                  }}
-                  className="h-auto flex-col items-start whitespace-normal text-left"
-                >
-                  <span>{formatMenuDateRange(menu)}</span>
-                  <span className="text-xs text-muted-foreground">{menuPeriod(menu, today)}</span>
-                </Button>
-              ))}
-            </nav>
-          </div>
-          {selected && (
-            <section
-              aria-labelledby="saved-menu-title"
-              className={`min-w-0 ${showWeekPicker ? "hidden desktop:block" : ""}`}
-            >
-              <div className="@container mb-sm grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-xs desktop:mb-md desktop:block">
-                <div className="min-w-0 space-y-3xs">
-                  <p className="m-0 text-caption text-muted-foreground">
-                    {menuPeriod(selected, today, "header")}
-                  </p>
-                  <h3
-                    id="saved-menu-title"
-                    ref={weekHeading}
-                    tabIndex={-1}
-                    className="m-0 text-subtitle"
-                  >
-                    {formatCompactMenuDateRange(selected)}
-                  </h3>
-                </div>
-                <Button
-                  ref={changeWeek}
-                  variant="outline"
-                  aria-label={t("menu.saved.change_week")}
-                  aria-controls="saved-week-picker"
-                  aria-expanded={showWeekPicker}
-                  aria-describedby="saved-menu-title"
-                  className="desktop:hidden"
-                  onClick={() => setShowWeekPicker(true)}
-                >
-                  <CalendarDays aria-hidden="true" />
-                  <span className="hidden @min-[350px]:inline">{t("menu.saved.change_week")}</span>
-                </Button>
-              </div>
-              {!menu && <div className="mb-md">{shoppingListLink}</div>}
-              {loadingMenu && <p role="status">{t("menu.screen.finding_menu")}</p>}
-              {menuError && (
-                <div className="mb-lg space-y-sm">
-                  <Notice>{errorMessage(menuError)}</Notice>
-                  <Button
-                    variant="outline"
-                    disabled={fetchingMenu}
-                    onClick={() => void refetchMenu()}
-                  >
-                    {t("common.try_again")}
-                  </Button>
-                </div>
-              )}
-              {menu && (
-                <MenuView
-                  key={menu.id}
-                  menu={menu}
-                  header={shoppingListLink}
-                  onOpenMeal={openMeal}
-                  selectionEnabled={
-                    !showWeekPicker && !isRegenerating && !menuError && menuFetchStatus === "idle"
-                  }
-                  isSaving={isSaving}
-                  setMissingMenuId={setMissingMenuId}
-                />
-              )}
+          {loadingPlan && <SavedSkeleton plan showCurrent={!(currentWeek && hasMenus)} />}
+          {home && (
+            <NextWeekCard
+              key={home.next_week.week_start}
+              week={home.next_week}
+              menuId={home.next_week_menu_id ?? next?.id}
+              disabled={hasUnconfirmedData}
+              needsFirstRecipe={!hasMenus && !home.has_meals}
+              savedMenusKey={savedMenusKey}
+            />
+          )}
+          {currentWeek && hasMenus && (
+            <CurrentWeek
+              week={currentWeek}
+              menuId={home?.current_menu?.id ?? current?.id}
+              savedMenusKey={savedMenusKey}
+            />
+          )}
+          {later.length > 0 && (
+            <section aria-labelledby="later-weeks-title" className="grid gap-xs">
+              <h3 id="later-weeks-title" className="m-0 text-subtitle">
+                {t(home ? "menu.saved.later_weeks" : "menu.saved.upcoming_weeks")}
+              </h3>
+              <WeekLinks weeks={later} savedMenusKey={savedMenusKey} includeYear />
             </section>
           )}
         </div>
-      )}
+        {showArchiveColumn && (
+          <div className="min-w-0 space-y-sm wide:col-span-3">
+            {error && (
+              <SavedLoadError
+                error={error}
+                message={menus ? "menu.saved.refresh_error" : "menu.saved.load_error"}
+                fetching={isFetching}
+                retry={() => void refetch()}
+              />
+            )}
+            {isPending && <SavedSkeleton />}
+            {newestMonth && (
+              <PastWeeks
+                years={years}
+                today={today}
+                newestMonth={newestMonth}
+                savedMenusKey={savedMenusKey}
+              />
+            )}
+          </div>
+        )}
+      </div>
     </section>
+  );
+}
+
+function CurrentWeek({
+  week,
+  menuId,
+  savedMenusKey,
+}: {
+  week: Week;
+  menuId?: string;
+  savedMenusKey: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <section aria-labelledby="saved-current-week-title">
+      <Card className="border-secondary">
+        <div className="p-xs">
+          <WeekRow
+            dates={<span className="text-subtitle">{formatCompactMenuDateRange(week, false)}</span>}
+            menuId={menuId}
+            savedMenusKey={savedMenusKey}
+            label={
+              <h3 id="saved-current-week-title" className="m-0 text-label text-secondary">
+                {t("menu.screen.this_week")}
+              </h3>
+            }
+            status={
+              menuId ? (
+                <Badge variant="secondary">{t("menu.saved.current")}</Badge>
+              ) : (
+                <span className="text-caption text-muted">{t("menu.saved.not_planned")}</span>
+              )
+            }
+          />
+        </div>
+      </Card>
+    </section>
+  );
+}
+
+function SavedSkeleton({
+  plan = false,
+  showCurrent = false,
+}: {
+  plan?: boolean;
+  showCurrent?: boolean;
+}) {
+  const { t } = useI18n();
+
+  return (
+    <div role="status">
+      <p className="sr-only">{t(plan ? "menu.next_week.loading" : "menu.saved.loading_saved")}</p>
+      <div aria-hidden="true" className="space-y-sm">
+        {plan && (
+          <Card className="border-secondary">
+            <div className="space-y-xs p-md">
+              <Skeleton className="h-sm w-3xl" />
+              <Skeleton className="h-xl w-2/3" />
+              <Skeleton className="h-md w-full" />
+              <Skeleton className="h-2xl w-1/2" />
+            </div>
+          </Card>
+        )}
+        {showCurrent && (
+          <Card className="border-secondary">
+            <div className="space-y-xs p-md">
+              <Skeleton className="h-sm w-1/2" />
+              <Skeleton className="h-md w-2/3" />
+            </div>
+          </Card>
+        )}
+        {!plan && (
+          <div className="divide-y *:border-secondary">
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="flex h-2xl items-center px-md">
+                <Skeleton className="h-md w-1/2" />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

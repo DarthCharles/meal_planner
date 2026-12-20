@@ -13,6 +13,7 @@ import { errorMessage } from "../../i18n/apiMessages";
 import { mealTypeLabel } from "../meals/mealTypes";
 import { dayLabel } from "../meals/preferredDays";
 import { slotConflictCodes, useEditedMenu, useSlotChange, useSlotOptions } from "./queries";
+import type { MissingSlot, SlotChange } from "./slotChanges";
 import { findSlot, type ScheduledSlot } from "./slots";
 
 type MealOption = { key: string; mealId: string; name: string; swap?: SlotSwap };
@@ -40,22 +41,21 @@ export function editMealTitle({ day, slot }: ScheduledSlot) {
 
 export function EditMealPicker({
   menuId,
-  slotId,
   initialSlot,
   close,
   blockDismissal,
-  setMissingMenuId,
+  onMissing,
   onSaved,
 }: {
   menuId: string;
-  slotId: string;
   initialSlot: ScheduledSlot;
   close: () => void;
   blockDismissal: (blocked: boolean) => void;
-  setMissingMenuId: (menuId: string | undefined) => void;
-  onSaved: (swapped: boolean) => void;
+  onMissing: (code: MissingSlot) => void;
+  onSaved: (change: SlotChange, mealName: string) => void;
 }) {
   const { t } = useI18n();
+  const slotId = initialSlot.slot.id;
   const searchId = useId();
   const searchInput = useRef<HTMLInputElement>(null);
   const firstMatch = useRef<HTMLButtonElement>(null);
@@ -74,7 +74,7 @@ export function EditMealPicker({
     error: saveError,
     reset,
     isLocked,
-  } = useSlotChange(menuId, setMissingMenuId);
+  } = useSlotChange(menuId);
   const [search, setSearch] = useState("");
   const [choice, setChoice] = useState<MealChoice>();
   const [choiceChanged, setChoiceChanged] = useState(false);
@@ -133,6 +133,12 @@ export function EditMealPicker({
   }
 
   useEffect(() => {
+    if (!missingMenu && !missingSlot) return;
+    onMissing(missingMenu ? "menu_not_found" : "slot_not_found");
+    close();
+  }, [close, missingMenu, missingSlot, onMissing]);
+
+  useEffect(() => {
     if (choice) {
       document.getElementById(`${searchId}-${choice.key}`)?.scrollIntoView({ block: "nearest" });
     }
@@ -162,7 +168,7 @@ export function EditMealPicker({
 
   async function saveMeal() {
     if (!choice || !selected || !canConfirm || isLocked()) return;
-    const change = selected.swap
+    const change: SlotChange = selected.swap
       ? {
           kind: "swap" as const,
           payload: {
@@ -178,7 +184,7 @@ export function EditMealPicker({
     blockDismissal(true);
     try {
       await mutateAsync(change);
-      onSaved(!!selected.swap);
+      onSaved(change, selected.name);
       close();
     } catch (error) {
       if (isApiError(error, ...slotConflictCodes)) setChoice(undefined);
@@ -254,11 +260,7 @@ export function EditMealPicker({
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2xs">
-        {missingMenu || missingSlot ? (
-          <Notice>
-            {t(missingMenu ? "menu.replace.menu_missing" : "menu.replace.slot_missing")}
-          </Notice>
-        ) : menuFailed ? (
+        {menuFailed ? (
           <div className="space-y-xs">
             <Notice>{errorMessage(menuError, "menu.replace.refresh_failed")}</Notice>
             <Button variant="outline" disabled={fetchingMenu} onClick={() => void reloadMenu()}>

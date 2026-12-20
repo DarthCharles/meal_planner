@@ -56,7 +56,7 @@ for (const { label, path } of [
     } else if (label === "a preview") {
       await expect(page.getByRole("dialog", { name: meal.name })).toBeVisible();
     } else {
-      await expect(page.getByRole("navigation", { name: "Saved weeks" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Saved menus", exact: true })).toBeVisible();
     }
     await expect(page).toHaveURL(path);
   });

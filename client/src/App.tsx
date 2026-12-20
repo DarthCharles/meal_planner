@@ -9,6 +9,7 @@ import { MealsScreen } from "./features/meals/MealsScreen";
 import { MenuScreen } from "./features/menu/MenuScreen";
 import { SavedMenusScreen } from "./features/menu/SavedMenusScreen";
 import { ShoppingListScreen } from "./features/menu/ShoppingListScreen";
+import { WeekScreen } from "./features/menu/WeekScreen";
 import { EditorScreen } from "./features/navigation/EditorScreen";
 import { PreviewController } from "./features/navigation/PreviewController";
 import { editorBackground } from "./features/navigation/useWorkspaceNavigation";
@@ -50,7 +51,7 @@ function App() {
     }
   }, [background, location]);
   return (
-    <div className="page-shell min-h-screen pb-2xl">
+    <div className="page-shell min-h-screen pb-2xl has-[[data-slot=action-bar]]:pb-0">
       <AppHeader />
 
       <main>
@@ -60,6 +61,7 @@ function App() {
             <Route element={<PageLayout />}>
               <Route path="/meals" element={<MealsScreen />} />
               <Route path="/ingredients" element={<IngredientsScreen />} />
+              <Route path="/menus/:menuId" element={<WeekScreen />} />
               <Route path="/menus/:menuId/shopping-list" element={<ShoppingListScreen />} />
               <Route path="/saved-menus" element={<SavedMenusScreen />} />
               <Route path="/settings" element={<SettingsScreen />} />

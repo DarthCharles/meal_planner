@@ -6,7 +6,9 @@ Every menu has a shopping list. Before shopping starts, the list is a live
 calculation that follows the menu and its recipes. **Start shopping** saves it,
 and from then on every device sees the same saved items and checkmarks.
 
-Open it with **Shopping list** on Home or on a week in Saved Menus.
+Open it with **Shopping list** on Home, on the **Next week** card in Saved
+Menus, or on a week page. **Back to menus** returns to the screen you opened
+it from. If you open the shopping list directly, the link goes to Saved Menus.
 
 ## Concepts
 

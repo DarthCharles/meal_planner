@@ -222,3 +222,43 @@ test("falls back to example options when the recipe options cannot load", async 
   ).toBeVisible();
   await expect(editorScreen(page).getByLabel("Meal name", { exact: true })).toBeVisible();
 });
+
+test(
+  "keeps the recipe footer and the last focused field reachable on a narrow phone",
+  {
+    tag: "@responsive",
+  },
+  async ({ page }) => {
+    test.skip(page.viewportSize()?.width !== 320, "This fit check uses the 320px layout.");
+    await page.setViewportSize({ width: 320, height: 620 });
+    const editor = await newMeal(page);
+    const bar = editor.locator('[data-slot="action-bar"]');
+    const save = editor.getByRole("button", { name: "Save meal", exact: true });
+    const lastField = editor.getByRole("button", { name: "Sunday", exact: true });
+    const boxes = async () => {
+      const [last, dock] = await Promise.all([lastField.boundingBox(), bar.boundingBox()]);
+      return { last: last!, dock: dock! };
+    };
+
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await lastField.focus();
+    await expect(lastField).toBeFocused();
+    await expect
+      .poll(async () => {
+        const { last, dock } = await boxes();
+        return last.y >= 0 && last.y + last.height <= dock.y;
+      })
+      .toBe(true);
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const { dock } = await boxes();
+    expect(dock.x).toBeCloseTo(0, 0);
+    expect(dock.width).toBeCloseTo(320, 0);
+    expect(dock.y + dock.height).toBeCloseTo(620, 0);
+
+    await page.setViewportSize({ width: 320, height: 400 });
+    await expect(bar).toHaveCSS("position", "static");
+    await save.scrollIntoViewIfNeeded();
+    await expect(save).toBeInViewport({ ratio: 1 });
+  },
+);
