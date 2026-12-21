@@ -259,7 +259,10 @@ export function EditMealPicker({
                   <PickerRow
                     key={swap.slot_id}
                     name={name}
-                    detail={t("menu.picker.swap_slot", labels)}
+                    detail={t("menu.picker.swap_slot", {
+                      ...labels,
+                      meal_time: mealTypeLabel(swap.meal_type),
+                    })}
                     actionRef={index === 0 ? firstMatch : undefined}
                     actionLabel={t("menu.picker.swap_recipe", { name, ...labels })}
                     actionText={t("menu.picker.swap")}

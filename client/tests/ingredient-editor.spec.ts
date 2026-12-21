@@ -48,12 +48,17 @@ test("saves the name, category, and buying fields together", async ({ page, api 
 test("shows the API's field errors beside their fields", async ({ page, api }) => {
   api.override("PATCH", /^\/ingredients\//, contracts.ingredients.invalid.response);
   const editor = await openIngredient(page, "Rice");
-  await editor.getByLabel("Ingredient name", { exact: true }).fill("Arroz");
+  const name = editor.getByLabel("Ingredient name", { exact: true });
+  await expect(name).toHaveAccessibleDescription(/Renaming this ingredient updates its name/);
+  await name.fill("Arroz");
   await editor.getByRole("button", { name: "Save ingredient", exact: true }).click();
   await expect(editor.getByText("This field is required.", { exact: true })).toBeVisible();
   await expect(editor.getByText("Choose one of the options.", { exact: true })).toBeVisible();
-  await expect(editor.getByLabel("Ingredient name", { exact: true })).toHaveValue("Arroz");
-  await expect(editor.getByLabel("Ingredient name", { exact: true })).toBeFocused();
+  await expect(name).toHaveValue("Arroz");
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription(
+    /This field is required.*Renaming this ingredient updates its name/,
+  );
 });
 
 test("creates an ingredient and keeps editing it", async ({ page, api }) => {

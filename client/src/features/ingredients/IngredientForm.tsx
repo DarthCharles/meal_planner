@@ -116,20 +116,29 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 function TextField({
   label,
+  description,
   error,
   children,
 }: {
   label: ReactNode;
+  description?: string;
   error?: string;
   children: (describedBy: string | undefined) => ReactNode;
 }) {
   const id = useId();
+  const descriptionId = `${id}-description`;
+  const describedBy = [error && id, description && descriptionId].filter(Boolean).join(" ");
   return (
     <div className="grid min-w-0 content-start gap-xs">
       <Label className="grid min-w-0 gap-xs">
         {label}
-        {children(error ? id : undefined)}
+        {children(describedBy || undefined)}
       </Label>
+      {description && (
+        <p id={descriptionId} className="m-0 text-caption text-muted-foreground">
+          {description}
+        </p>
+      )}
       <FieldError id={id} message={error} />
     </div>
   );
@@ -235,7 +244,11 @@ function IngredientFormContent({
           resetDelete();
         })}
       >
-        <TextField label={t("ingredients.form.name")} error={errors.name?.message}>
+        <TextField
+          label={t("ingredients.form.name")}
+          description={ingredient ? t("ingredients.form.rename_ingredient_help") : undefined}
+          error={errors.name?.message}
+        >
           {(describedBy) => (
             <Input
               {...register("name", {
@@ -268,12 +281,6 @@ function IngredientFormContent({
             />
           )}
         />
-        {ingredient && (
-          <p className="m-0 text-caption text-muted-foreground">
-            {t("ingredients.form.rename_ingredient_help")}
-          </p>
-        )}
-
         <fieldset className="grid min-w-0 gap-md rounded-lg border border-primary bg-muted/50 p-md tablet:p-lg">
           <legend className="px-2xs text-subtitle">{t("ingredients.buying.title")}</legend>
           <Controller

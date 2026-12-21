@@ -274,6 +274,9 @@ test(
       const row = picker.getByRole("listitem").filter({
         has: page.getByRole("button", { name: actionName }),
       });
+      if (term === "ensalada") {
+        await expect(row.getByText("Comida del martes", { exact: true })).toBeVisible();
+      }
       const nameBox = (await row.getByText(recipe, { exact: true }).boundingBox())!;
       expect(actionBox.width).toBeGreaterThanOrEqual(44);
       expect(actionBox.height).toBeGreaterThanOrEqual(44);

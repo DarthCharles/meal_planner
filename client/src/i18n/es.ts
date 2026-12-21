@@ -492,7 +492,7 @@ export const es: typeof en = {
       refresh_failed: "No se pudo actualizar el menú. Intenta de nuevo antes de elegir una receta.",
       swaps: "Intercambiar con otro día",
       replacements: "Reemplazar con una receta",
-      swap_slot: "%{type} del %{day}",
+      swap_slot: "%{meal_time} del %{day}",
       swap: "Cambiar",
       swap_recipe: "Cambiar por %{name} (%{type} del %{day})",
       use: "Usar",
