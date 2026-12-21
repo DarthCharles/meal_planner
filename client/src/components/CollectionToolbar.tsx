@@ -69,7 +69,8 @@ export function CollectionToolbar({
 
   return (
     <>
-      <div ref={boundary} aria-hidden="true" className="h-px" />
+      {/* The marker ends where the toolbar starts so it consumes no page spacing. */}
+      <div ref={boundary} aria-hidden="true" className="absolute -top-px size-px" />
       <div
         ref={toolbar}
         data-testid="collection-toolbar"

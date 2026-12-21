@@ -13,7 +13,7 @@ export function CollectionScreen({ titleId, header, search, children }: Collecti
   return (
     <section
       aria-labelledby={titleId}
-      className="min-w-0 pb-xl"
+      className="relative min-w-0 pb-xl"
       style={{ "--collection-toolbar-height": `${toolbarHeight}px` } as CSSProperties}
     >
       <CollectionToolbar header={header} search={search} onVisibleHeightChange={setToolbarHeight} />

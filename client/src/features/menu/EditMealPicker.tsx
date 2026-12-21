@@ -54,7 +54,7 @@ export function EditMealPicker({
   onMissing: (code: MissingSlot) => void;
   onSaved: (change: SlotChange, mealName: string) => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const slotId = initialSlot.slot.id;
   const searchInput = useRef<HTMLInputElement>(null);
   const firstMatch = useRef<HTMLButtonElement>(null);
@@ -260,8 +260,8 @@ export function EditMealPicker({
                     key={swap.slot_id}
                     name={name}
                     detail={t("menu.picker.swap_slot", {
-                      ...labels,
-                      meal_time: mealTypeLabel(swap.meal_type),
+                      day: labels.day,
+                      meal_time: locale === "es" ? mealTypeLabel(swap.meal_type) : labels.type,
                     })}
                     actionRef={index === 0 ? firstMatch : undefined}
                     actionLabel={t("menu.picker.swap_recipe", { name, ...labels })}

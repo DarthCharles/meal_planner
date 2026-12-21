@@ -486,7 +486,7 @@ export const en = {
       refresh_failed: "Could not refresh the schedule. Try again before choosing a recipe.",
       swaps: "Swap with another day",
       replacements: "Replace with a recipe",
-      swap_slot: "%{day} %{type}",
+      swap_slot: "%{day} %{meal_time}",
       swap: "Swap",
       swap_recipe: "Swap with %{name} from %{day} %{type}",
       use: "Use",

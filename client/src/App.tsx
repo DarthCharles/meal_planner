@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { Button } from "@darthcharles/greda";
-import { Link, Outlet, Route, Routes, useLocation } from "react-router";
+import { Link, Route, Routes, useLocation } from "react-router";
 
 import { AppHeader } from "./components/AppHeader";
 import { IngredientsScreen } from "./features/ingredients/IngredientsScreen";
@@ -15,14 +15,6 @@ import { PreviewController } from "./features/navigation/PreviewController";
 import { editorBackground } from "./features/navigation/useWorkspaceNavigation";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
 import { useI18n } from "./i18n";
-
-function PageLayout() {
-  return (
-    <div className="pt-sm">
-      <Outlet />
-    </div>
-  );
-}
 
 function App() {
   const { t } = useI18n();
@@ -54,46 +46,41 @@ function App() {
     <div className="page-shell min-h-screen pb-2xl has-[[data-page-footer]:not([hidden]_*)]:pb-0">
       <AppHeader />
 
-      <main>
+      <main className="pt-sm">
         <div hidden={!!background}>
           <Routes location={background ?? location}>
             <Route path="/" element={<MenuScreen />} />
-            <Route element={<PageLayout />}>
-              <Route path="/meals" element={<MealsScreen />} />
-              <Route path="/ingredients" element={<IngredientsScreen />} />
-              <Route path="/menus/:menuId" element={<WeekScreen />} />
-              <Route path="/menus/:menuId/shopping-list" element={<ShoppingListScreen />} />
-              <Route path="/saved-menus" element={<SavedMenusScreen />} />
-              <Route path="/settings" element={<SettingsScreen />} />
-              <Route
-                path="/meals/new"
-                element={<EditorScreen key="new-meal" kind="meal" create />}
-              />
-              <Route
-                path="/meals/:id/edit"
-                element={<EditorScreen key={location.pathname} kind="meal" />}
-              />
-              <Route
-                path="/ingredients/new"
-                element={<EditorScreen key="new-ingredient" kind="ingredient" create />}
-              />
-              <Route
-                path="/ingredients/:id/edit"
-                element={<EditorScreen key={location.pathname} kind="ingredient" />}
-              />
-              <Route
-                path="*"
-                element={
-                  <section className="pb-xl">
-                    <h2 className="mb-sm text-title">{t("app.not_found.title")}</h2>
-                    <p className="mb-md text-sm text-muted-foreground">{t("app.not_found.help")}</p>
-                    <Button asChild>
-                      <Link to="/">{t("app.not_found.go_to_menu")}</Link>
-                    </Button>
-                  </section>
-                }
-              />
-            </Route>
+            <Route path="/meals" element={<MealsScreen />} />
+            <Route path="/ingredients" element={<IngredientsScreen />} />
+            <Route path="/menus/:menuId" element={<WeekScreen />} />
+            <Route path="/menus/:menuId/shopping-list" element={<ShoppingListScreen />} />
+            <Route path="/saved-menus" element={<SavedMenusScreen />} />
+            <Route path="/settings" element={<SettingsScreen />} />
+            <Route path="/meals/new" element={<EditorScreen key="new-meal" kind="meal" create />} />
+            <Route
+              path="/meals/:id/edit"
+              element={<EditorScreen key={location.pathname} kind="meal" />}
+            />
+            <Route
+              path="/ingredients/new"
+              element={<EditorScreen key="new-ingredient" kind="ingredient" create />}
+            />
+            <Route
+              path="/ingredients/:id/edit"
+              element={<EditorScreen key={location.pathname} kind="ingredient" />}
+            />
+            <Route
+              path="*"
+              element={
+                <section className="pb-xl">
+                  <h2 className="mb-sm text-title">{t("app.not_found.title")}</h2>
+                  <p className="mb-md text-sm text-muted-foreground">{t("app.not_found.help")}</p>
+                  <Button asChild>
+                    <Link to="/">{t("app.not_found.go_to_menu")}</Link>
+                  </Button>
+                </section>
+              }
+            />
           </Routes>
         </div>
         {background && (

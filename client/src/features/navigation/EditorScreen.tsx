@@ -121,7 +121,7 @@ export function EditorScreen({
     <section
       role="region"
       aria-labelledby="editor-title"
-      className="pb-xl pt-sm has-[[data-page-footer]]:pb-0"
+      className="pb-xl has-[[data-page-footer]]:pb-0"
     >
       <Button variant="link" className="mb-sm" onClick={finishEditor}>
         <ArrowLeft aria-hidden="true" className="mr-xs size-4" />
