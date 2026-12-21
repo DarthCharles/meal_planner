@@ -30,6 +30,11 @@ when the task explicitly requires them.
   before implementing dependent changes. Backend changes belong with Rails
   tests; update client types, API calls, and mocked fixtures to match the final
   contract. Passing mocked browser tests does not establish Rails integration.
+- Use resources carefully. Batch related changes before running checks, and
+  rerun only the checks a change can affect. Do not reread files or logs already
+  read. Take only the screenshots needed to judge a change. The coordinating
+  agent holds new requests while a worker runs pre-commit checks and sends them
+  together afterward. Start a fresh session when the context grows long.
 - Single-area tasks can be completed by the responsible agent without launching
   another agent. These files define working roles and instructions; they do not
   launch agent processes or configure persistent agent instances.
