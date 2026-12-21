@@ -52,12 +52,6 @@ export function PasswordLinkContent({
     <div className="grid min-w-0 gap-sm">
       {email && <p className="m-0 text-body wrap-anywhere">{email}</p>}
       <div className="grid gap-xs">
-        {canShare && (
-          <SheetButton type="button" onClick={() => void share()}>
-            <Share aria-hidden="true" />
-            {t("settings.share")}
-          </SheetButton>
-        )}
         <SheetButton
           type="button"
           variant={canShare ? "outline" : "default"}
@@ -66,6 +60,12 @@ export function PasswordLinkContent({
           <Copy aria-hidden="true" />
           {t("settings.copy")}
         </SheetButton>
+        {canShare && (
+          <SheetButton type="button" onClick={() => void share()}>
+            <Share aria-hidden="true" />
+            {t("settings.share")}
+          </SheetButton>
+        )}
       </div>
       <p role="status" className="m-0 text-caption text-muted-foreground empty:sr-only">
         {feedback === "copied" ? t("settings.copied") : null}

@@ -50,7 +50,10 @@ test("plans in place from an empty list, then offers both links for next week", 
   }
   await expect(openNext(page)).toBeFocused();
   await expect(nextCard(page).getByRole("status")).toHaveText("Planned");
-  await expect(nextCard(page).getByRole("link", { name: "Shopping list" })).toBeVisible();
+  const plannedActions = nextCard(page).getByRole("link");
+  await expect(plannedActions).toHaveCount(2);
+  await expect(plannedActions.nth(0)).toHaveAccessibleName("Shopping list");
+  await expect(plannedActions.nth(1)).toHaveAccessibleName("Open");
   await expect(page.getByText("1 week", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "This week" })).toBeVisible();
   await expect(page.getByText("Not planned", { exact: true })).toBeVisible();
@@ -645,8 +648,7 @@ test("undoes a replacement and a swap, replacing the previous toast and clearing
   const undo = page.getByRole("button", { name: "Undo", exact: true });
 
   await editLunch.click();
-  await picker.getByRole("radio", { name: "Lentil soup" }).click();
-  await picker.getByRole("button", { name: "Replace meal" }).click();
+  await picker.getByRole("button", { name: "Use Lentil soup", exact: true }).click();
   await expect(
     page.getByText("Replaced Wednesday lunch with Lentil soup", { exact: true }),
   ).toBeVisible();
@@ -670,8 +672,9 @@ test("undoes a replacement and a swap, replacing the previous toast and clearing
   );
 
   await editLunch.click();
-  await picker.getByRole("radio", { name: /Tuna salad.*Tuesday/i }).click();
-  await picker.getByRole("button", { name: "Swap meals" }).click();
+  await picker
+    .getByRole("button", { name: "Swap with Tuna salad from Tuesday lunch", exact: true })
+    .click();
   await expect(
     page.getByText("Swapped Wednesday lunch with Tuna salad", { exact: true }),
   ).toBeVisible();
@@ -690,8 +693,7 @@ test("undoes a replacement and a swap, replacing the previous toast and clearing
     },
   ]);
   await editLunch.click();
-  await picker.getByRole("radio", { name: "Lentil soup" }).click();
-  await picker.getByRole("button", { name: "Replace meal" }).click();
+  await picker.getByRole("button", { name: "Use Lentil soup", exact: true }).click();
   const firstChange = page.getByText("Replaced Wednesday lunch with Lentil soup", { exact: true });
   await expect(firstChange).toBeVisible();
   await expect(undo).toBeVisible();
@@ -699,8 +701,7 @@ test("undoes a replacement and a swap, replacing the previous toast and clearing
   const editThursday = weekPage(page).getByRole("button", { name: /^Change Thursday lunch: / });
   await editThursday.click();
   const thursdayPicker = page.getByRole("dialog", { name: "Edit Thursday lunch" });
-  await thursdayPicker.getByRole("radio", { name: "Pasta", exact: true }).click();
-  await thursdayPicker.getByRole("button", { name: "Replace meal" }).click();
+  await thursdayPicker.getByRole("button", { name: "Use Pasta", exact: true }).click();
   const secondChange = page.getByText("Replaced Thursday lunch with Pasta", { exact: true });
   await expect(secondChange).toBeVisible();
   await expect(firstChange).toHaveCount(0);
@@ -724,8 +725,7 @@ test("shows a refresh error in the editing bar and keeps Undo distinct from refr
     .getByRole("button", { name: /^Change Wednesday lunch: / })
     .click();
   const picker = page.getByRole("dialog", { name: "Edit Wednesday lunch" });
-  await picker.getByRole("radio", { name: "Lentil soup" }).click();
-  await picker.getByRole("button", { name: "Replace meal" }).click();
+  await picker.getByRole("button", { name: "Use Lentil soup", exact: true }).click();
   const undo = page.getByRole("button", { name: "Undo", exact: true });
   await expect(undo).toBeEnabled();
 
@@ -774,8 +774,7 @@ for (const scenario of [
     const editLunch = weekPage(page).getByRole("button", { name: /^Change Wednesday lunch: / });
     await editLunch.click();
     const picker = page.getByRole("dialog", { name: "Edit Wednesday lunch" });
-    await picker.getByRole("radio", { name: "Lentil soup" }).click();
-    await picker.getByRole("button", { name: "Replace meal" }).click();
+    await picker.getByRole("button", { name: "Use Lentil soup", exact: true }).click();
     const undo = page.getByRole("button", { name: "Undo", exact: true });
     await expect(undo).toBeVisible();
 
@@ -855,19 +854,34 @@ test(
     await expect(days).toHaveCount(7);
 
     const { width, height } = page.viewportSize()!;
-    const boxes = await Promise.all([
-      edit.boundingBox(),
-      shopping.boundingBox(),
-      overflow.boundingBox(),
-    ]);
+    const controls = [overflow, shopping, edit];
+    const boxes = await Promise.all(controls.map((control) => control.boundingBox()));
     const middle = boxes[0]!.y + boxes[0]!.height / 2;
     boxes.forEach((box) => {
       expect(box!.y + box!.height / 2).toBeCloseTo(middle, 0);
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     });
-    for (const control of [edit, shopping, overflow]) {
-      expect(await control.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    expect(boxes[0]!.x + boxes[0]!.width).toBeLessThan(boxes[1]!.x);
+    expect(boxes[1]!.x + boxes[1]!.width).toBeLessThan(boxes[2]!.x);
+    expect(boxes[1]!.width).toBeCloseTo(boxes[2]!.width, 0);
+    await overflow.focus();
+    for (const control of controls.slice(1)) {
+      await page.keyboard.press("Tab");
+      await expect(control).toBeFocused();
+    }
+    for (const control of controls) {
+      const contentFits = await control.evaluate((node) => {
+        const bounds = node.getBoundingClientRect();
+        const contents = document.createRange();
+        contents.selectNodeContents(node);
+        const rects = [...contents.getClientRects()];
+        return (
+          rects.length > 0 &&
+          rects.every(({ left, right }) => left >= bounds.left - 1 && right <= bounds.right + 1)
+        );
+      });
+      expect(contentFits).toBe(true);
     }
 
     if (width >= 901) {

@@ -22,8 +22,8 @@ panel, grouped list, and rows. Greda Select for the category control. No new
 colors, fonts, or textures; status badges use the existing secondary and accent
 roles.
 
-STORY: Search, the Category select, and the **Unused** and **Not on list ·
-N** chips combine. The panel collapses to a compact bar on scroll. A row opens
+STORY: Search and the Category select combine. **Unused · N** switches the same
+list to unused ingredients, with a way back. The panel collapses to a compact bar on scroll. A row opens
 an ingredient preview in a phone drawer or desktop dialog. **Choose category**
 on an uncategorized row opens the ingredient editor. Closing the preview or
 cancelling the editor preserves scroll, search, and filters.

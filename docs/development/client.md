@@ -284,14 +284,18 @@ Upcoming, Current, or Past.
 breakpoint, `useWeekScroll` tracks the pinned ribbon's active day. At `wide`,
 week actions sit in the header.
 
-`ActionBar` is the shared sticky footer for the narrow week page and the recipe
-editor. It stays in the page flow, includes safe-area padding, and becomes a
-regular footer on very short screens.
+`ActionBar` keeps the narrow week page actions and both editors’ save controls
+within reach. It stays in the page flow, includes safe-area padding, and stops
+sticking on very short screens. Bars at the end of a page supply its bottom
+spacing. Editing an existing ingredient keeps the normal page spacing below
+the Merge and Delete sections that follow its form.
 
-The edit mode uses the existing slot picker dialog and the shared slot
-mutation. `slotChanges.ts` builds the reverse request from a successful change.
-The week page's toast offers Undo and uses the same mutation and cache updates
-as an edit.
+`EditMealPicker` opens in the shared dialog shell. The slot-options query
+supplies eligible swaps and replacements, and the meals query adds meal times
+to replacement rows as they become available. Each row submits its change
+through the shared slot mutation. `slotChanges.ts` builds the reverse request
+from a successful change. The week page’s Undo toast uses the same mutation
+and cache updates.
 
 ### Styling
 

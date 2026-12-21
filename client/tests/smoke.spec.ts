@@ -11,8 +11,7 @@ test("replacing a repeated recipe confirms the change without offering Undo", as
     .getByRole("button", { name: "Change Wednesday lunch: Tuna salad", exact: true })
     .click();
   const picker = page.getByRole("dialog", { name: "Edit Wednesday lunch" });
-  await picker.getByRole("radio", { name: "Lentil soup" }).click();
-  await picker.getByRole("button", { name: "Replace meal", exact: true }).click();
+  await picker.getByRole("button", { name: "Use Lentil soup", exact: true }).click();
   const toast = page.getByRole("region", { name: /^Menu changes/ });
   await expect(
     toast.getByText("Replaced Wednesday lunch with Lentil soup", { exact: true }),

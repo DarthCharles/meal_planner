@@ -48,29 +48,16 @@ export function WeekActions({
         </p>
       )}
       <div role="group" aria-label={t("menu.week.actions")} className="flex items-center gap-xs">
-        <Button
-          ref={editButton}
-          className="grow wide:grow-0"
-          disabled={!canEdit}
-          onClick={startEditing}
-        >
-          {t("menu.edit.start")}
-        </Button>
-        <Button asChild variant="outline" className="grow wide:grow-0">
-          <Link
-            to={`/menus/${menuId}/shopping-list`}
-            state={{ from: `/menus/${menuId}`, savedMenusKey }}
-            aria-label={t("shopping_list.title")}
-          >
-            <ShoppingBasket aria-hidden="true" />
-            <span className="min-[375px]:hidden">{t("menu.home.shopping_short")}</span>
-            <span className="hidden min-[375px]:inline">{t("shopping_list.title")}</span>
-          </Link>
-        </Button>
         {showRegenerate && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button ref={more} variant="outline" size="icon" aria-label={t("menu.week.more")}>
+              <Button
+                ref={more}
+                variant="outline"
+                size="icon"
+                className="shrink-0"
+                aria-label={t("menu.week.more")}
+              >
                 <Ellipsis aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
@@ -94,6 +81,25 @@ export function WeekActions({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+        <Button asChild variant="outline" className="min-w-0 flex-1">
+          <Link
+            to={`/menus/${menuId}/shopping-list`}
+            state={{ from: `/menus/${menuId}`, savedMenusKey }}
+            aria-label={t("shopping_list.title")}
+          >
+            <ShoppingBasket aria-hidden="true" />
+            <span className="min-[375px]:hidden">{t("menu.home.shopping_short")}</span>
+            <span className="hidden min-[375px]:inline">{t("shopping_list.title")}</span>
+          </Link>
+        </Button>
+        <Button
+          ref={editButton}
+          className="min-w-0 flex-1"
+          disabled={!canEdit}
+          onClick={startEditing}
+        >
+          {t("menu.edit.start")}
+        </Button>
       </div>
     </div>
   );

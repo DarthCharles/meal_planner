@@ -53,6 +53,7 @@ test("shows the API's field errors beside their fields", async ({ page, api }) =
   await expect(editor.getByText("This field is required.", { exact: true })).toBeVisible();
   await expect(editor.getByText("Choose one of the options.", { exact: true })).toBeVisible();
   await expect(editor.getByLabel("Ingredient name", { exact: true })).toHaveValue("Arroz");
+  await expect(editor.getByLabel("Ingredient name", { exact: true })).toBeFocused();
 });
 
 test("creates an ingredient and keeps editing it", async ({ page, api }) => {
@@ -69,6 +70,57 @@ test("creates an ingredient and keeps editing it", async ({ page, api }) => {
     omit_from_shopping_list: true,
   });
 });
+
+test("saves a category from the Ingredients list shortcut", async ({ page, api }) => {
+  const ingredient = api.ingredients.find(({ name }) => name === "Garlic")!;
+  ingredient.shopping_category = "uncategorized";
+  await page.goto("/ingredients");
+  await page.getByRole("button", { name: "Choose category for Garlic", exact: true }).click();
+  await expect(page).toHaveURL(`/ingredients/${ingredient.id}/edit?section=category`);
+  const editor = editorScreen(page);
+  const category = editor.getByRole("combobox", { name: "Shopping category" });
+  await expect(category).toBeFocused();
+
+  await choose(editor, page, "Shopping category", "Dairy & eggs");
+  await editor.getByRole("button", { name: "Save ingredient", exact: true }).click();
+  await expect(editor.getByRole("status")).toHaveText("Ingredient saved.");
+  expect(api.calls("PATCH", `/ingredients/${ingredient.id}`)[0].body).toMatchObject({
+    shopping_category: "dairy_eggs",
+  });
+});
+
+test(
+  "keeps Save and the focused fields reachable with merge and delete after the bar",
+  { tag: "@responsive" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 620 });
+    const editor = await openIngredient(page, "Garlic");
+    const save = editor.getByRole("button", { name: "Save ingredient", exact: true });
+    const bar = editor.locator('[data-slot="action-bar"]');
+    await expect(save).toBeInViewport({ ratio: 1 });
+
+    const lastField = editor.getByRole("checkbox", {
+      name: "Leave it off shopping lists, like salt or water",
+    });
+    await lastField.focus();
+    await expect(lastField).toBeFocused();
+    await expect(lastField).toBeInViewport({ ratio: 1 });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    const fieldBox = (await lastField.boundingBox())!;
+    const barBox = (await bar.boundingBox())!;
+    expect(fieldBox.y + fieldBox.height).toBeLessThanOrEqual(barBox.y);
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const merge = editor.getByRole("button", { name: "Merge…", exact: true });
+    const remove = editor.getByRole("button", { name: "Delete ingredient", exact: true });
+    await expect(merge).toBeInViewport({ ratio: 1 });
+    await expect(remove).toBeInViewport({ ratio: 1 });
+    const endBar = (await bar.boundingBox())!;
+    const mergeBox = (await merge.boundingBox())!;
+    expect(endBar.y + endBar.height).toBeLessThan(mergeBox.y);
+    await remove.click({ trial: true });
+  },
+);
 
 test("deletes an unused ingredient and explains one in use", async ({ page, api }) => {
   const onion = await openIngredient(page, "Onion");

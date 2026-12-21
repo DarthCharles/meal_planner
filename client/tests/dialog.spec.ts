@@ -193,3 +193,22 @@ test("the header menu focuses the current page and returns focus on Escape", asy
   await expect(menu).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+test(
+  "tapping the edge of a navigation link opens that link",
+  { tag: "@responsive" },
+  async ({ page }) => {
+    test.skip(
+      !(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)),
+      "Expanded touch targets only apply to coarse pointers.",
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/ingredients");
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    const home = page.getByRole("link", { name: "My Menu", exact: true });
+    await expect(home).toBeVisible();
+    const box = (await home.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 1);
+    await expect(page).toHaveURL("/");
+  },
+);

@@ -1,28 +1,28 @@
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
-import { Button, Input, Label, RadioGroup, RadioGroupItem } from "@darthcharles/greda";
-import { Dices, X } from "@darthcharles/greda/icons";
-
-import type { SlotSwap } from "@api/types";
+import { Button, Input } from "@darthcharles/greda";
+import { Dices, LoaderCircle, X } from "@darthcharles/greda/icons";
 
 import { isApiError } from "../../api";
+import { CollectionRowsSkeleton } from "../../components/CollectionRowsSkeleton";
 import { searchableName } from "../../components/collectionSearch";
 import { Notice } from "../../components/Notice";
-import { getLocale, t, useI18n } from "../../i18n";
+import { formatList, getLocale, t, useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { mealTypeLabel } from "../meals/mealTypes";
 import { dayLabel } from "../meals/preferredDays";
-import { slotConflictCodes, useEditedMenu, useSlotChange, useSlotOptions } from "./queries";
+import { useMeals } from "../meals/queries";
+import { useEditedMenu, useSlotChange, useSlotOptions } from "./queries";
 import type { MissingSlot, SlotChange } from "./slotChanges";
 import { findSlot, type ScheduledSlot } from "./slots";
-
-type MealOption = { key: string; mealId: string; name: string; swap?: SlotSwap };
-
-type MealChoice = {
-  key: string;
-  expectedMealId: string;
-  expectedPartnerMealId?: string;
-};
 
 export function editSlotLabel({ weekday, meal_type }: { weekday: string; meal_type: string }) {
   const day = dayLabel(weekday);
@@ -56,35 +56,33 @@ export function EditMealPicker({
 }) {
   const { t } = useI18n();
   const slotId = initialSlot.slot.id;
-  const searchId = useId();
   const searchInput = useRef<HTMLInputElement>(null);
   const firstMatch = useRef<HTMLButtonElement>(null);
-  const noMatch = useRef<HTMLParagraphElement>(null);
+  const emptySwaps = useRef<HTMLParagraphElement>(null);
+  const replacementId = useId();
+  const [search, setSearch] = useState("");
+  const [randomPick, setRandomPick] = useState<{ id: string; name: string }>();
   const {
     data: menu,
     isError: menuFailed,
     error: menuError,
     isFetching: fetchingMenu,
-    fetchStatus,
+    fetchStatus: menuFetchStatus,
     refetch: reloadMenu,
   } = useEditedMenu(menuId);
   const {
     mutateAsync,
     isPending: saving,
+    variables: changeInProgress,
     error: saveError,
-    reset,
     isLocked,
   } = useSlotChange(menuId);
-  const [search, setSearch] = useState("");
-  const [choice, setChoice] = useState<MealChoice>();
-  const [choiceChanged, setChoiceChanged] = useState(false);
-  const found = menu ? findSlot(menu, slotId) : undefined;
-  const current = found && found.day.weekday === initialSlot.day.weekday ? found : undefined;
-  const ready = !!current && !menuFailed && fetchStatus === "idle";
+  const found = menu && findSlot(menu, slotId);
+  const current = found?.day.weekday === initialSlot.day.weekday ? found : undefined;
+  const ready = !!current && !menuFailed && menuFetchStatus === "idle";
   const {
     data: slotOptions,
-    isPending: loadingOptions,
-    isFetching: checkingOptions,
+    fetchStatus: optionsFetchStatus,
     isError: optionsFailed,
     error: optionsError,
     refetch: reloadOptions,
@@ -97,40 +95,27 @@ export function EditMealPicker({
     (!!menu && !menuFailed && !current) ||
     isApiError(optionsError, "slot_not_found") ||
     isApiError(saveError, "slot_not_found");
-  const usable = !optionsFailed && !checkingOptions && slotOptions?.slot_id === slotId;
-  const unused: MealOption[] = usable
-    ? slotOptions.replacements.map((meal) => ({
-        key: `meal-${meal.id}`,
-        mealId: meal.id,
-        name: meal.name,
-      }))
-    : [];
-  const swaps: MealOption[] = usable
-    ? slotOptions.swaps.map((swap) => ({
-        key: `swap-${swap.slot_id}`,
-        mealId: swap.meal.id,
-        name: swap.meal.name,
-        swap,
-      }))
-    : [];
-  const options = [...unused, ...swaps];
+
+  const options = slotOptions?.slot_id === slotId ? slotOptions : undefined;
+  const swaps = options?.swaps ?? [];
+  const replacements = options?.replacements ?? [];
+  const { data: meals, isError: mealsFailed } = useMeals({
+    enabled: ready && !missingMenu && !missingSlot && replacements.length > 0,
+  });
+  const mealTypes = new Map(mealsFailed ? [] : meals?.map((meal) => [meal.id, meal.meal_types]));
   const searchTerm = searchableName(search.trim());
-  const matches = options.filter((option) => searchableName(option.name).includes(searchTerm));
-  const canPick = ready && !missingMenu && !missingSlot && !saving && usable;
-  const firstAvailable = canPick ? matches[0] : undefined;
-  const showSearch = !missingMenu && !missingSlot && !menuFailed && options.length > 0;
-  const selected =
-    choice && choice.expectedMealId === current?.slot.meal.id
-      ? options.find(
-          (option) =>
-            option.key === choice.key && option.swap?.meal.id === choice.expectedPartnerMealId,
-        )
-      : undefined;
-  const canConfirm = !!selected && canPick;
-  if (choice && canPick && !selected) {
-    setChoice(undefined);
-    setChoiceChanged(true);
-  }
+  const matches = (name: string) => searchableName(name).includes(searchTerm);
+  const matchingSwaps = swaps.filter(({ meal }) => matches(meal.name));
+  const matchingReplacements = replacements.filter(({ name }) => matches(name));
+  const canPick =
+    ready &&
+    !missingMenu &&
+    !missingSlot &&
+    !saving &&
+    !!options &&
+    !optionsFailed &&
+    optionsFetchStatus === "idle";
+  const expectedMealId = current?.slot.meal.id;
 
   useEffect(() => {
     if (!missingMenu && !missingSlot) return;
@@ -138,253 +123,289 @@ export function EditMealPicker({
     close();
   }, [close, missingMenu, missingSlot, onMissing]);
 
-  useEffect(() => {
-    if (choice) {
-      document.getElementById(`${searchId}-${choice.key}`)?.scrollIntoView({ block: "nearest" });
-    }
-  }, [choice, searchId]);
-
-  function choose(option: MealOption) {
-    if (!current || !canPick) return;
-    setChoice({
-      key: option.key,
-      expectedMealId: current.slot.meal.id,
-      expectedPartnerMealId: option.swap?.meal.id,
-    });
-    setChoiceChanged(false);
-    reset();
-  }
+  useLayoutEffect(() => {
+    if (!randomPick) return;
+    const button = document.getElementById(`${replacementId}-${randomPick.id}`);
+    button?.closest("li")?.scrollIntoView({ block: "nearest" });
+    button?.focus({ preventScroll: true });
+  }, [randomPick, replacementId]);
 
   function rollMeal() {
-    if (!current || !canPick || isLocked()) return;
+    if (!canPick || isLocked()) return;
     const pool =
-      unused.length > 1 ? unused.filter((option) => option.key !== selected?.key) : unused;
-    const option = pool[Math.floor(Math.random() * pool.length)];
-    if (!option) return;
-
-    if (!matches.includes(option)) setSearch("");
-    choose(option);
+      replacements.length > 1
+        ? replacements.filter(({ id }) => id !== randomPick?.id)
+        : replacements;
+    const meal = pool[Math.floor(Math.random() * pool.length)];
+    if (!meal) return;
+    if (!matches(meal.name)) setSearch("");
+    setRandomPick({ id: meal.id, name: meal.name });
   }
 
-  async function saveMeal() {
-    if (!choice || !selected || !canConfirm || isLocked()) return;
-    const change: SlotChange = selected.swap
-      ? {
-          kind: "swap" as const,
-          payload: {
-            a: { slot_id: slotId, expected_meal_id: choice.expectedMealId },
-            b: { slot_id: selected.swap.slot_id, expected_meal_id: selected.swap.meal.id },
-          },
-        }
-      : {
-          kind: "replace" as const,
-          slotId,
-          payload: { expected_meal_id: choice.expectedMealId, meal_id: selected.mealId },
-        };
+  async function saveMeal(change: SlotChange, name: string) {
+    if (!canPick || isLocked()) return;
+    setRandomPick(undefined);
     blockDismissal(true);
     try {
       await mutateAsync(change);
-      onSaved(change, selected.name);
+      onSaved(change, name);
       close();
-    } catch (error) {
-      if (isApiError(error, ...slotConflictCodes)) setChoice(undefined);
+    } catch {
+      // The mutation exposes the error and refreshes stale menu data.
     } finally {
       blockDismissal(false);
     }
   }
 
-  const saveErrorMessage = errorMessage(saveError);
-  const swapSlot = selected?.swap;
-  const choosingSwap = choice?.expectedPartnerMealId !== undefined;
-
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-xs">
-      <p className="m-0 shrink-0 text-caption text-muted-foreground wrap-anywhere">
-        {t("menu.replace.current", { name: (current ?? initialSlot).slot.meal.name })}
+      <p className="m-0 shrink-0 wrap-anywhere rounded-md surface-secondary px-sm py-xs text-body">
+        {t("menu.picker.current", { name: (current ?? initialSlot).slot.meal.name })}
       </p>
-      {showSearch && (
+      {!menuFailed && !missingMenu && !missingSlot && (
         <div className="flex shrink-0 items-center gap-xs">
-          <div className="relative min-w-0 flex-1">
-            <Label htmlFor={searchId} className="sr-only">
-              {t("menu.replace.search")}
-            </Label>
-            <Input
-              ref={searchInput}
-              id={searchId}
-              type="search"
-              enterKeyHint="search"
-              placeholder={t("menu.replace.search")}
-              className="w-full min-w-0 pr-2xl [&::-webkit-search-cancel-button]:hidden"
-              value={search}
-              disabled={saving}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-                event.preventDefault();
-                (firstMatch.current ?? noMatch.current)?.focus();
-              }}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            {search && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute inset-y-0 right-0"
-                aria-label={t("menu.replace.clear_search")}
-                disabled={saving}
-                onClick={() => {
-                  setSearch("");
-                  searchInput.current?.focus();
-                }}
-              >
-                <X aria-hidden="true" className="size-4" />
-              </Button>
-            )}
-          </div>
-          {unused.length > 0 && (
+          <Input
+            ref={searchInput}
+            type="text"
+            role="searchbox"
+            enterKeyHint="search"
+            aria-label={t("menu.picker.search")}
+            placeholder={t("menu.picker.search")}
+            className="min-w-0 flex-1"
+            value={search}
+            disabled={saving}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              if (canPick) (firstMatch.current ?? emptySwaps.current)?.focus();
+            }}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setRandomPick(undefined);
+            }}
+          />
+          {search && (
             <Button
-              type="button"
+              variant="ghost"
+              size="icon"
+              className="shrink-0"
+              aria-label={t("menu.picker.clear_search")}
+              disabled={saving}
+              onClick={() => {
+                setSearch("");
+                setRandomPick(undefined);
+                searchInput.current?.focus();
+              }}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          )}
+          {replacements.length > 0 && (
+            <Button
               variant="outline"
               className="shrink-0"
-              disabled={!canPick && !saving}
-              aria-disabled={saving || undefined}
-              aria-label={t("menu.replace.lucky")}
-              aria-description={t("menu.replace.lucky_description")}
+              disabled={!canPick}
+              aria-label={t("menu.picker.lucky")}
+              aria-description={t("menu.picker.lucky_description")}
               onClick={rollMeal}
             >
               <Dices aria-hidden="true" />
-              <span className="hidden desktop:inline">{t("menu.replace.lucky")}</span>
+              <span className="hidden desktop:inline">{t("menu.picker.lucky")}</span>
             </Button>
           )}
         </div>
       )}
-
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2xs">
+      <p className="sr-only" role="status" aria-atomic="true">
+        {saving
+          ? t("menu.picker.saving")
+          : randomPick && t("menu.picker.random_recipe", { name: randomPick.name })}
+      </p>
+      {saveError && !missingMenu && !missingSlot && <Notice>{errorMessage(saveError)}</Notice>}
+      <div className="min-h-0 flex-1 space-y-sm overflow-y-auto overscroll-contain p-2xs">
         {menuFailed ? (
           <div className="space-y-xs">
-            <Notice>{errorMessage(menuError, "menu.replace.refresh_failed")}</Notice>
+            <Notice>{errorMessage(menuError, "menu.picker.refresh_failed")}</Notice>
             <Button variant="outline" disabled={fetchingMenu} onClick={() => void reloadMenu()}>
               {t(fetchingMenu ? "menu.screen.retrying" : "common.try_again")}
             </Button>
           </div>
-        ) : !current ? (
-          <p className="m-0 text-body text-muted-foreground" role="status">
-            {t("menu.screen.finding_menu")}
-          </p>
-        ) : (
+        ) : optionsFailed && !saving ? (
+          <div className="space-y-xs">
+            <Notice>{errorMessage(optionsError)}</Notice>
+            <Button
+              variant="outline"
+              disabled={!ready || optionsFetchStatus !== "idle"}
+              onClick={() => void reloadOptions()}
+            >
+              {t(optionsFetchStatus === "fetching" ? "menu.screen.retrying" : "common.try_again")}
+            </Button>
+          </div>
+        ) : options && expectedMealId !== undefined ? (
           <>
-            {optionsFailed && (
-              <div className="mb-xs space-y-xs">
-                <Notice>{errorMessage(optionsError)}</Notice>
-                <Button
-                  variant="outline"
-                  disabled={checkingOptions || saving}
-                  onClick={() => void reloadOptions()}
-                >
-                  {t(checkingOptions ? "menu.screen.retrying" : "common.try_again")}
-                </Button>
-              </div>
-            )}
-            {loadingOptions && !optionsFailed && (
-              <p className="m-0 text-caption text-muted-foreground" role="status">
-                {t("menu.replace.loading")}
-              </p>
-            )}
-            {matches.length ? (
-              <RadioGroup
-                aria-label={t("menu.replace.choices")}
-                value={selected?.key ?? ""}
-                disabled={!canPick}
-                onValueChange={(value) => {
-                  const option = matches.find(({ key }) => key === value);
-                  if (!option) return;
-                  searchInput.current?.blur();
-                  choose(option);
-                }}
-              >
-                {matches.map((option) => {
-                  const id = `${searchId}-${option.key}`;
-                  return (
-                    <Label
-                      key={option.key}
-                      htmlFor={id}
-                      className="flex min-h-11 min-w-0 items-center justify-between gap-sm border-b border-primary px-xs py-xs last:border-b-0"
-                    >
-                      <span className="min-w-0 wrap-anywhere">
-                        {option.name}
-                        {option.swap && (
-                          <span className="block text-caption text-muted-foreground">
-                            {t("menu.swap.scheduled", editSlotLabel(option.swap))}
-                          </span>
-                        )}
-                      </span>
-                      <RadioGroupItem
-                        ref={option === firstAvailable ? firstMatch : undefined}
-                        id={id}
-                        value={option.key}
-                        disabled={!canPick}
-                        className="shrink-0"
-                      />
-                    </Label>
-                  );
-                })}
-              </RadioGroup>
-            ) : options.length > 0 ? (
-              <p
-                ref={noMatch}
-                tabIndex={-1}
-                className="m-0 text-body text-muted-foreground"
-                role="status"
-              >
-                {t("menu.replace.no_match")}
-              </p>
-            ) : usable ? (
-              <p className="m-0 text-body text-muted-foreground" role="status">
-                {t("menu.edit.no_options")}
-              </p>
-            ) : null}
+            <PickerSection
+              title={t("menu.picker.swaps")}
+              count={matchingSwaps.length}
+              empty={t(swaps.length ? "menu.picker.no_swap_match" : "menu.picker.no_swaps")}
+              emptyRef={emptySwaps}
+            >
+              {matchingSwaps.map((swap, index) => {
+                const { name } = swap.meal;
+                const labels = editSlotLabel(swap);
+                const pending =
+                  saving &&
+                  changeInProgress?.kind === "swap" &&
+                  changeInProgress.payload.b.slot_id === swap.slot_id;
+                return (
+                  <PickerRow
+                    key={swap.slot_id}
+                    name={name}
+                    detail={t("menu.picker.swap_slot", labels)}
+                    actionRef={index === 0 ? firstMatch : undefined}
+                    actionLabel={t("menu.picker.swap_recipe", { name, ...labels })}
+                    actionText={t("menu.picker.swap")}
+                    disabled={!canPick}
+                    pending={pending}
+                    onAction={() =>
+                      void saveMeal(
+                        {
+                          kind: "swap",
+                          payload: {
+                            a: { slot_id: slotId, expected_meal_id: expectedMealId },
+                            b: { slot_id: swap.slot_id, expected_meal_id: swap.meal.id },
+                          },
+                        },
+                        name,
+                      )
+                    }
+                  />
+                );
+              })}
+            </PickerSection>
+            <PickerSection
+              title={t("menu.picker.replacements")}
+              count={matchingReplacements.length}
+              empty={t(
+                replacements.length
+                  ? "menu.picker.no_replacement_match"
+                  : "menu.picker.no_replacements",
+              )}
+            >
+              {matchingReplacements.map(({ id, name }, index) => {
+                const types = mealTypes.get(id);
+                const pending =
+                  saving &&
+                  changeInProgress?.kind === "replace" &&
+                  changeInProgress.payload.meal_id === id;
+                return (
+                  <PickerRow
+                    key={id}
+                    name={name}
+                    detail={types && formatList(types.map(mealTypeLabel))}
+                    actionRef={!matchingSwaps.length && index === 0 ? firstMatch : undefined}
+                    actionId={`${replacementId}-${id}`}
+                    actionLabel={t("menu.picker.use_recipe", { name })}
+                    actionText={t("menu.picker.use")}
+                    disabled={!canPick}
+                    pending={pending}
+                    onAction={() =>
+                      void saveMeal(
+                        {
+                          kind: "replace",
+                          slotId,
+                          payload: { expected_meal_id: expectedMealId, meal_id: id },
+                        },
+                        name,
+                      )
+                    }
+                  />
+                );
+              })}
+            </PickerSection>
           </>
+        ) : (
+          <CollectionRowsSkeleton label={t("menu.picker.loading")} />
         )}
       </div>
-
-      {!missingMenu && !missingSlot && (
-        <div className="grid min-w-0 shrink-0 gap-xs border-t border-primary pt-xs">
-          {current && !menuFailed && (saveError || choiceChanged) && (
-            <Notice>{saveError ? saveErrorMessage : t("menu.replace.schedule_changed")}</Notice>
-          )}
-          {saving ? (
-            <p className="m-0 text-caption text-muted-foreground" role="status">
-              {t(choosingSwap ? "menu.swap.saving" : "menu.replace.saving")}
-            </p>
-          ) : selected ? (
-            <p className="m-0 text-body wrap-anywhere" role="status">
-              {swapSlot && current
-                ? t("menu.swap.prompt", {
-                    name: selected.name,
-                    from: t("menu.swap.slot", editSlotLabel(swapSlot)),
-                    current: current.slot.meal.name,
-                    to: t(
-                      "menu.swap.slot",
-                      editSlotLabel({
-                        weekday: current.day.weekday,
-                        meal_type: current.slot.meal_type,
-                      }),
-                    ),
-                  })
-                : t("menu.replace.selected", { name: selected.name })}
-            </p>
-          ) : null}
-          <Button
-            type="button"
-            className="w-full desktop:w-auto desktop:justify-self-end"
-            disabled={!canConfirm && !saving}
-            aria-disabled={saving || undefined}
-            onClick={() => void saveMeal()}
-          >
-            {t(choosingSwap ? "menu.swap.confirm" : "menu.replace.confirm")}
-          </Button>
-        </div>
-      )}
     </div>
+  );
+}
+
+function PickerSection({
+  title,
+  count,
+  empty,
+  emptyRef,
+  children,
+}: {
+  title: string;
+  count: number;
+  empty: string;
+  emptyRef?: Ref<HTMLParagraphElement>;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId}>
+      <h3 className="m-0 flex items-baseline justify-between gap-xs text-label">
+        <span id={titleId}>{title}</span>
+        <span className="text-caption text-muted-foreground">{count}</span>
+      </h3>
+      {count ? (
+        <ul className="m-0 list-none p-0">{children}</ul>
+      ) : (
+        <p
+          ref={emptyRef}
+          tabIndex={emptyRef ? -1 : undefined}
+          className="m-0 border-t border-secondary py-xs text-caption text-muted-foreground"
+        >
+          {empty}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function PickerRow({
+  name,
+  detail,
+  actionRef,
+  actionId,
+  actionLabel,
+  actionText,
+  disabled,
+  pending,
+  onAction,
+}: {
+  name: string;
+  detail?: string;
+  actionRef?: Ref<HTMLButtonElement>;
+  actionId?: string;
+  actionLabel: string;
+  actionText: string;
+  disabled: boolean;
+  pending: boolean;
+  onAction: () => void;
+}) {
+  return (
+    <li className="flex min-w-0 items-center justify-between gap-xs border-t border-secondary py-2xs">
+      <div className="min-w-0 wrap-anywhere">
+        <p className="m-0 text-body">{name}</p>
+        {detail && <p className="m-0 text-caption text-muted-foreground">{detail}</p>}
+      </div>
+      <Button
+        ref={actionRef}
+        id={actionId}
+        variant="link"
+        size="lg"
+        className="shrink-0"
+        aria-label={actionLabel}
+        disabled={disabled}
+        loading={pending}
+        onClick={onAction}
+      >
+        {pending && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
+        {actionText}
+      </Button>
+    </li>
   );
 }

@@ -38,6 +38,6 @@ Data from `GET /meals` and `GET /meals?archived=true`. Rows show the name and
 meal-time badges only. The count describes what is shown. Long names wrap;
 badges stay visible. States: empty library (invitation, no panel or rail), no
 results (names the query, one action clears all), loading skeletons, load error
-with Try again. Restoring an archived recipe waits for a backend route. Shares
+with Try again. Archived recipes cannot be restored. Shares
 the screen header, search panel, grouped list, and row with Ingredients. Wide
 screens: the same page with a max width.

@@ -14,27 +14,27 @@ mode) and `edit-picker.html` (slot picker), phone, 390 × 844. Plan:
 ## Direction contract
 
 THESIS: Reworking a whole week is fast. Edit mode makes every meal changeable in
-place; each change saves at once with an Undo; one full-page picker handles both
+place; each change saves at once with an Undo; one picker dialog handles both
 swapping and replacing.
 
-OWN-WORLD: The week page's layout and components, with a dark header bar
-(`bg-foreground text-background`) labelled **Editing** so the mode is
+OWN-WORLD: The week page's layout and components, with a tan header panel
+(`bg-secondary`, as the library search panel) labelled **Editing** so the mode is
 unmistakable. Greda primitives, Toast for Undo. No new colors, fonts, or
 textures, and no marks on changed slots.
 
 STORY: **Change** on any slot row (the whole row is the target) opens the
-picker as a full page: the slot, its current meal, one search field, **Swap with
+picker as a dialog: the slot, its current meal, one search field, **Swap with
 another day** and **Replace with a recipe** sections with counts, and a small
 random-pick action beside the search that proposes a recipe to review before
 confirming. **Swap** or **Use** saves, closes the picker, and shows one Undo
 toast, replaced by the next change and closed when edit mode ends. Preferred
-days are not flagged. Back leaves the picker unchanged; **Done** leaves edit
+days are not flagged. Closing the picker changes nothing; **Done** leaves edit
 mode. Past weeks can be edited.
 
-FIRST VIEWPORT: Edit mode: the dark Editing bar with the week, the pinned
+FIRST VIEWPORT: Edit mode: the tan Editing panel with the week, the pinned
 ribbon, day cards with badge, meal name, and Change on each row, the toast when
-present, and the fixed "Changes save as you go" bar with **Done**. Picker: Back,
-"Thursday, Dec 17 · Lunch", "Change lunch", Now, search, then both sections.
+present, and the fixed "Changes save as you go" bar with **Done**. Picker: a title
+naming the slot, the current meal, search, then both sections.
 
 ## Boundaries and acceptance
 
@@ -43,4 +43,4 @@ sends the reverse change. Errors: `stale_slot` reloads and says the slot
 changed; `meal_already_scheduled` reloads the options; a missing menu or slot
 leaves edit mode; an Undo to an archived meal says it cannot. Empty sections say
 why. Long names wrap and actions stay visible. Wide screens: the same pages,
-full width with a max width; the picker stays a page.
+full width with a max width; the picker stays a dialog.

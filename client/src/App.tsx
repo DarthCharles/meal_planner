@@ -51,7 +51,7 @@ function App() {
     }
   }, [background, location]);
   return (
-    <div className="page-shell min-h-screen pb-2xl has-[[data-slot=action-bar]]:pb-0">
+    <div className="page-shell min-h-screen pb-2xl has-[[data-page-footer]:not([hidden]_*)]:pb-0">
       <AppHeader />
 
       <main>

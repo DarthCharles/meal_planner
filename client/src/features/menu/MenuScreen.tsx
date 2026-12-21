@@ -16,6 +16,22 @@ export function MenuScreen() {
   const today = useLocalDate();
   const { data: home, isPending, isError, error, isFetching, refetch } = useHome(today);
   const menu = home?.current_menu;
+  const browseSaved = (home?.has_menus || home?.has_meals) && (
+    <Button
+      asChild
+      variant="outline"
+      size="lg"
+      className={home.has_meals ? undefined : "min-w-0 flex-1 whitespace-normal"}
+    >
+      <Link to="/saved-menus">
+        {home.has_meals ? (
+          t("menu.screen.browse_saved")
+        ) : (
+          <span className="min-w-24">{t("menu.screen.browse_saved")}</span>
+        )}
+      </Link>
+    </Button>
+  );
 
   return (
     <div className="space-y-md pb-lg tablet:space-y-lg tablet:pb-xl">
@@ -67,14 +83,9 @@ export function MenuScreen() {
             {t("menu.screen.no_current_week")}
           </h3>
           {(home.has_menus || home.has_meals) && (
-            <>
-              <p className="m-0 text-body text-muted">{t("menu.home.plan_help")}</p>
-              <Button asChild variant="outline" size="lg">
-                <Link to="/saved-menus">{t("menu.screen.browse_saved")}</Link>
-              </Button>
-            </>
+            <p className="m-0 text-body text-muted">{t("menu.home.plan_help")}</p>
           )}
-          {!home.has_meals && <FirstRecipePrompt />}
+          {home.has_meals ? browseSaved : <FirstRecipePrompt secondaryAction={browseSaved} />}
         </section>
       )}
     </div>

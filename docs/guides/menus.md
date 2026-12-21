@@ -87,18 +87,19 @@ stop editing. Editing changes recipes in slots and never adds or removes
 slots.
 
 The **Editing** bar identifies the week you're editing. Choose **Change** on a
-scheduled meal to open the picker. Search ignores accents. The picker shows unused recipes that fit the meal time and
-scheduled recipes that can swap with the selected slot. Each scheduled option
-shows its day. If a recipe is available to swap from more than one slot, choose
-the occurrence you want to move.
+scheduled meal to open the picker. Search filters both lists by recipe name,
+ignoring case and accents. Each section shows how many choices match.
 
-- Select a scheduled recipe, review the two meals and slots, then choose
-  **Swap meals** to exchange them. Both recipes must fit the other slot's meal
-  time. Swaps are between different days and keep each recipe unique within a day.
-- Select an unused recipe, then choose **Replace meal**. **I’m feeling lucky**
-  picks a random unused recipe for you to review. Preferred days do not limit
+- Under **Swap with another day**, choose **Swap** next to the recipe and day
+  you want. Both recipes must fit the other slot’s meal time. Swaps are
+  between different days and keep each recipe unique within a day.
+- Under **Replace with a recipe**, choose **Use** next to an unused recipe
+  that fits the slot. **I’m feeling lucky** jumps to a random replacement
+  recipe so you can decide whether to use it. Preferred days do not limit
   either choice.
-- Choose **Close** or press Escape before confirming to leave the menu as it was.
+
+**Swap** and **Use** save immediately and close the picker. Choose **Close**
+or press Escape to leave without making a change.
 
 After a change saves, choose **Undo** to reverse it. If the previous recipe
 is still scheduled in another slot after a replacement, the notification

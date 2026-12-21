@@ -138,7 +138,7 @@ function slotChangeFilter(menuId: string) {
 }
 
 /** Errors after which the menu or its options no longer match what the picker showed. */
-export const slotConflictCodes = [
+const slotConflictCodes = [
   "stale_slot",
   "meal_already_scheduled",
   "slot_not_found",
@@ -179,7 +179,7 @@ export function useSlotChange(menuId: string) {
   });
   return {
     mutateAsync: mutation.mutateAsync,
-    reset: mutation.reset,
+    variables: mutation.variables,
     isPending: mutation.isPending,
     error: mutation.error,
     isLocked: () => client.isMutating(slotChangeFilter(menuId)) > 0,

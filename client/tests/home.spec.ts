@@ -129,6 +129,17 @@ for (const locale of ["en", "es"] as const) {
       await expect(editorScreen(page)).toBeVisible();
     });
 
+    test("puts the first recipe action after browsing older menus", async ({ page, api }) => {
+      api.meals.length = 0;
+      await page.clock.setFixedTime(new Date("2026-12-16T12:00:00"));
+      await page.goto("/");
+      const saved = page.getByRole("link", { name: labels.savedMenus });
+      const create = page.getByRole("button", { name: labels.firstRecipe });
+      await saved.focus();
+      await page.keyboard.press("Tab");
+      await expect(create).toBeFocused();
+    });
+
     test("shows loading and retries a failed first read", async ({ page, api }) => {
       const failure = api.override("GET", "/home", "abort");
       const request = api.hold("GET", "/home");

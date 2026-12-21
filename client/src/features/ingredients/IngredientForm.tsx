@@ -17,6 +17,7 @@ import { Controller, useForm, useWatch } from "react-hook-form";
 import type { Ingredient, ShoppingCategoryCatalog } from "@api/types";
 
 import { isApiError } from "../../api";
+import { ActionBar } from "../../components/ActionBar";
 import { unitLabel, useI18n } from "../../i18n";
 import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
 import type { IngredientFormValues, MergeWarning } from "../../types";
@@ -192,6 +193,17 @@ function IngredientFormContent({
   const busy = saving || deleting;
   const formError =
     saveError && !isApiError(saveError, "validation_failed") ? errorMessage(saveError) : undefined;
+  useEffect(() => {
+    if (!saveError) return;
+    const messages = fieldErrorMessages(saveError);
+    const first = ingredientFields.find((field) => messages[field]);
+    for (const field of ingredientFields) {
+      const message = messages[field];
+      if (message) setError(field, { type: "server", message });
+    }
+    // The fields are enabled again when the mutation's error reaches the form.
+    if (first) setFocus(first);
+  }, [saveError, setError, setFocus]);
   const numberRules = {
     validate: (value: string) =>
       !value.trim() || validBuyingNumber(value) || t("ingredients.buying.number_error"),
@@ -208,12 +220,6 @@ function IngredientFormContent({
           setSaved(true);
           if (!ingredient) onCreated?.(savedIngredient);
         },
-        onError: (failure) => {
-          for (const [key, message] of Object.entries(fieldErrorMessages(failure))) {
-            const field = ingredientFields.find((name) => name === key);
-            if (field) setError(field, { type: "server", message }, { shouldFocus: true });
-          }
-        },
       },
     );
   };
@@ -223,7 +229,7 @@ function IngredientFormContent({
       <form
         id={formId}
         noValidate
-        className="grid min-w-0 gap-md"
+        className="min-w-0 space-y-md [@media(min-height:421px)]:[&_:is(input,button)]:scroll-mb-[calc(8rem+env(safe-area-inset-bottom))]"
         onSubmit={handleSubmit(submit, () => {
           resetSave();
           resetDelete();
@@ -423,26 +429,31 @@ function IngredientFormContent({
           />
         </fieldset>
 
-        {formError && (
-          <p role="alert" className="m-0 text-sm text-destructive">
-            {formError}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center justify-end gap-xs">
-          {saved && !isDirty && (
-            <p role="status" className="m-0 mr-auto text-sm">
-              {t("ingredients.form.saved")}
-            </p>
-          )}
-          {!ingredient && (
-            <Button type="button" variant="ghost" onClick={close}>
-              {t("common.cancel")}
+        <ActionBar pageFooter={!ingredient}>
+          <div className="flex flex-wrap items-center justify-end gap-x-md gap-y-xs">
+            {formError && (
+              <p
+                role="alert"
+                className="m-0 mr-auto max-w-prose text-caption wrap-anywhere text-destructive"
+              >
+                {formError}
+              </p>
+            )}
+            {saved && !isDirty && (
+              <p role="status" className="m-0 mr-auto text-caption">
+                {t("ingredients.form.saved")}
+              </p>
+            )}
+            {!ingredient && (
+              <Button type="button" variant="ghost" onClick={close}>
+                {t("common.cancel")}
+              </Button>
+            )}
+            <Button type="submit" loading={saving} disabled={deleting}>
+              {saving ? t("common.saving") : t("ingredients.form.save_ingredient")}
             </Button>
-          )}
-          <Button type="submit" disabled={busy}>
-            {saving ? t("common.saving") : t("ingredients.form.save_ingredient")}
-          </Button>
-        </div>
+          </div>
+        </ActionBar>
       </form>
 
       {ingredient && (

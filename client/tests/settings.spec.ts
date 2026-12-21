@@ -582,7 +582,7 @@ test(
     const copy = dialog(page).getByRole("button", { name: "Copy link" });
     const done = dialog(page).getByRole("button", { name: "Done" });
     await share.tap({ trial: true });
-    const [first, second, last] = await Promise.all([box(share), box(copy), box(done)]);
+    const [first, second, last] = await Promise.all([box(copy), box(share), box(done)]);
     expect(first.y + first.height).toBeLessThan(second.y);
     expect(second.y + second.height).toBeLessThan(last.y);
     expect(first.width).toBe(second.width);

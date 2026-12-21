@@ -73,7 +73,7 @@ export function AppHeaderMenu() {
     <div className="flex flex-col gap-2xs">
       <nav
         ref={navigationRef}
-        className="flex flex-col gap-2xs"
+        className="flex flex-col gap-2xs pointer-coarse:gap-sm"
         aria-label={t("navigation.primary_navigation")}
       >
         {(

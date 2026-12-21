@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { Button, Card } from "@darthcharles/greda";
+import { ShoppingBasket } from "@darthcharles/greda/icons";
 import { Link } from "react-router";
 
 import type { Week } from "@api/types";
@@ -66,18 +67,21 @@ export function NextWeekCard({
             {menuId ? t("menu.next_week.planned") : ""}
           </p>
           {menuId ? (
-            <div className="flex flex-wrap gap-xs">
-              <Button asChild size="lg" className="grow">
-                <Link ref={openLink} to={`/menus/${menuId}`} state={{ savedMenusKey }}>
-                  {t("menu.next_week.open")}
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="grow">
+            <div className="flex gap-xs">
+              <Button asChild size="lg" variant="outline" className="min-w-0 flex-1">
                 <Link
                   to={`/menus/${menuId}/shopping-list`}
                   state={{ from: "/saved-menus", savedMenusKey }}
+                  aria-label={t("shopping_list.title")}
                 >
-                  {t("shopping_list.title")}
+                  <ShoppingBasket aria-hidden="true" />
+                  <span className="min-[375px]:hidden">{t("menu.home.shopping_short")}</span>
+                  <span className="hidden min-[375px]:inline">{t("shopping_list.title")}</span>
+                </Link>
+              </Button>
+              <Button asChild size="lg" className="min-w-0 flex-1">
+                <Link ref={openLink} to={`/menus/${menuId}`} state={{ savedMenusKey }}>
+                  {t("menu.next_week.open")}
                 </Link>
               </Button>
             </div>

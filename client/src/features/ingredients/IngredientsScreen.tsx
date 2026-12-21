@@ -120,7 +120,7 @@ export function IngredientsScreen() {
                     aria-label={t("ingredients.screen.category")}
                     className="h-auto w-fit max-w-full min-w-0 [&>span]:line-clamp-none [&>span]:whitespace-normal [&>svg]:shrink-0"
                   >
-                    <span className="shrink-0 text-caption text-muted-foreground">
+                    <span className="me-xs shrink-0 text-caption text-muted-foreground">
                       {t("ingredients.screen.category")}
                     </span>
                     <SelectValue />

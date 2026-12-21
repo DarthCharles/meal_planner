@@ -43,7 +43,7 @@ export function WeekScreen() {
   return (
     <section
       aria-label={t("menu.week.label")}
-      className="space-y-sm pb-xl has-[[data-slot=action-bar]]:pb-0"
+      className="space-y-sm pb-xl has-[[data-page-footer]]:pb-0"
     >
       {menuId ? (
         <WeekContent

@@ -249,7 +249,7 @@ export function WeekMenu({
         {!editing && loadNotice}
         <div ref={sticky} className="sticky top-0 z-10 bg-background">
           {editing && (
-            <header className="flex flex-wrap items-center justify-between gap-xs rounded-md bg-foreground px-md py-xs text-background">
+            <header className="flex flex-wrap items-center justify-between gap-xs rounded-md bg-secondary px-md py-xs text-foreground">
               <div className="min-w-0">
                 <p className="m-0 text-label">{t("menu.edit.editing")}</p>
                 <h2 className="m-0 text-subtitle">{dates}</h2>

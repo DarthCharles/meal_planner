@@ -30,15 +30,15 @@ export function DialogActions({
   const { t } = useI18n();
   return (
     <div className="grid gap-xs">
+      <SheetButton type="button" variant="ghost" onClick={close} disabled={pending}>
+        {t("common.cancel")}
+      </SheetButton>
       <SheetButton
         type="submit"
         variant={destructive ? "destructive" : "default"}
         disabled={pending}
       >
         {pending ? t("common.saving") : action}
-      </SheetButton>
-      <SheetButton type="button" variant="ghost" onClick={close} disabled={pending}>
-        {t("common.cancel")}
       </SheetButton>
     </div>
   );
