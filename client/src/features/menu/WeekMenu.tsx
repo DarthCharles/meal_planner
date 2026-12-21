@@ -236,7 +236,7 @@ export function WeekMenu({
               <div className="min-w-0">
                 <div className="mb-2xs flex items-center gap-xs">
                   <span className="text-label text-secondary">{weekLabel}</span>
-                  <Badge variant="secondary">{t(status)}</Badge>
+                  <Badge variant={current ? "default" : "secondary"}>{t(status)}</Badge>
                 </div>
                 <h2 ref={heading} tabIndex={-1} className="m-0 text-display outline-none">
                   {dates}

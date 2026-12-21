@@ -143,7 +143,7 @@ function CurrentWeek({
             }
             status={
               menuId ? (
-                <Badge variant="secondary">{t("menu.saved.current")}</Badge>
+                <Badge variant="default">{t("menu.saved.current")}</Badge>
               ) : (
                 <span className="text-caption text-muted">{t("menu.saved.not_planned")}</span>
               )

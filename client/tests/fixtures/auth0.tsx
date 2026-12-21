@@ -20,6 +20,7 @@ type MockAuth = {
   loginWithRedirect: (options: {
     appState: AppState;
     authorizationParams?: AuthorizationParams;
+    openUrl?: (url: string) => Promise<void> | void;
   }) => Promise<void>;
   logout: (options?: LogoutOptions) => Promise<void>;
 };
@@ -118,7 +119,7 @@ export function Auth0Provider({
   );
 
   const loginWithRedirect = useCallback<MockAuth["loginWithRedirect"]>(
-    async ({ appState, authorizationParams: overrides }) => {
+    async ({ appState, authorizationParams: overrides, openUrl }) => {
       const params = { ...authorizationParams, ...overrides };
       const authorize = new URL("/authorize", `https://${domain}`);
       authorize.searchParams.set("client_id", clientId);
@@ -135,7 +136,8 @@ export function Auth0Provider({
       sessionStorage.setItem(transactionKey, JSON.stringify(appState));
       const callback = new URL(params.redirect_uri);
       callback.search = "code=mock&state=mock";
-      window.location.assign(callback);
+      if (openUrl) await openUrl(callback.href);
+      else window.location.assign(callback);
     },
     [authorizationParams, clientId, domain],
   );

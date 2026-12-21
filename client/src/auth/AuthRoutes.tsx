@@ -43,6 +43,7 @@ function SignInScreen({ returnTo, failed }: { returnTo: string; failed: boolean 
       await loginWithRedirect({
         authorizationParams: { ui_locales: auth0Locale(getLocale()) },
         appState: { returnTo: safeReturnTo(returnTo, window.location.origin) },
+        openUrl: (url) => window.location.replace(url),
       });
     } catch {
       setRedirectState("failed");

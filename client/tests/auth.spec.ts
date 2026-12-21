@@ -62,6 +62,19 @@ for (const { label, path } of [
   });
 }
 
+test("Back after sign-in returns to the page before the signed-out deep link", async ({ page }) => {
+  const path = "/saved-menus#weeks";
+  await startSignedOut(page);
+  await page.goto("/offline.html");
+  await page.goto(path);
+  await signIn(page).click();
+  await expect(page.getByRole("heading", { name: "Saved menus", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(path);
+
+  await page.goBack();
+  await expect(page).toHaveURL("/offline.html");
+});
+
 for (const { previous, locale, encodedLocale, language, signInLabel } of [
   {
     previous: "en",
