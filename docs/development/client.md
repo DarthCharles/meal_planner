@@ -207,6 +207,9 @@ changes. If the opener is removed while the
 dialog is open, `fallbackFocus` can name a connected element to receive focus
 when it closes. Content can call `setTitle` to update the accessible title
 and focus it during an in-dialog transition.
+A screen that a dialog leads to takes focus with `focusWhenClosed`, which waits
+for the last dialog to finish closing instead of racing it; the editor heading
+uses it.
 
 #### Shared shopping list
 

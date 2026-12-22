@@ -155,11 +155,13 @@ Nothing is selected until you answer.
 With one of the first three choices you can add a **Brand**, shown on the
 shopping line.
 
-**Typical weights**, closed at first, shows what one cup and one piece of the
+**Typical weights**, closed at first, states what one cup and one piece of the
 food weigh, which the app uses to add up recipes that measure it in different
-ways. Enter your own weight only if yours is different. For a food without a
-known weight, the app counts 240 g for a cup and 100 g for a piece. You can
-save a weight without choosing how you buy the ingredient.
+ways. For a food without a known weight, the app counts 240 g for a cup and
+100 g for a piece. Select **Change** only if yours is different: the line becomes
+a field, and saving shows your weight, marked as set by you. Empty the field to
+go back to the typical weight. You can save a weight without choosing how you
+buy the ingredient.
 
 **Save** stays at the bottom, and the sheet stays open on **Buying**. Closing
 it, going back, or opening a recipe with unsaved changes asks first; switching

@@ -41,6 +41,11 @@ export const DialogContext = createContext<{
   openDialog: (options: DialogOptions) => void;
   pushDialog: (options: DialogOptions) => void;
   closeDialog: () => void;
+  /**
+   * Focuses the element now if no dialog is open; otherwise when the last one
+   * has closed, instead of its opener. Returns a cancel function.
+   */
+  focusWhenClosed: (element: HTMLElement) => () => void;
 } | null>(null);
 
 export function useDialog() {

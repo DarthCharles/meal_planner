@@ -77,6 +77,8 @@ const cases: [Locale, string, string][] = [
   ["es", "calabaza", "Calabacita"],
   ["es", "chile verde", "Chile Anaheim"],
   ["es", "chile california", "Chile Anaheim"],
+  ["es", "pulpa bola", "Pulpa bola"],
+  ["es", "bola de res", "Pulpa bola"],
 ];
 
 describe("searching the food list", () => {

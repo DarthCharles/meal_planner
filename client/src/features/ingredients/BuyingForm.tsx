@@ -36,9 +36,10 @@ import { FieldError, SelectField } from "./SelectField";
 import { TextField } from "./TextField";
 
 const weights = [
-  { field: "grams_per_cup", label: "ingredients.buying.cup_weight" },
-  { field: "grams_per_piece", label: "ingredients.buying.piece_weight" },
+  { field: "grams_per_cup", measure: "cup" },
+  { field: "grams_per_piece", measure: "piece" },
 ] as const;
+type WeightField = (typeof weights)[number]["field"];
 
 // The API names the question `buy_by`; the form calls it `choice`.
 const formFields = [
@@ -57,6 +58,8 @@ export function BuyingForm({ ingredient }: { ingredient: Ingredient }) {
   const titleId = useId();
   const formId = useId();
   const [weightsOpen, setWeightsOpen] = useState(false);
+  // The weights whose input shows in place of the line that states them.
+  const [changing, setChanging] = useState<Partial<Record<WeightField, boolean>>>({});
   const [saved, setSaved] = useState(false);
   const { previewLink } = useWorkspaceNavigation();
   const {
@@ -112,9 +115,16 @@ export function BuyingForm({ ingredient }: { ingredient: Ingredient }) {
     for (const [key, field] of formFields) {
       if (messages[key]) setError(field, { type: "server", message: messages[key] });
     }
+    const refusedWeights = weights.filter(({ field }) => messages[field]);
+    if (refusedWeights.length > 0) {
+      setChanging((current) => ({
+        ...current,
+        ...Object.fromEntries(refusedWeights.map(({ field }) => [field, true])),
+      }));
+    }
     const first = formFields.find(([key]) => messages[key])?.[1];
     if (first?.startsWith("grams_")) setWeightsOpen(true);
-    // The field may be inside a section that opens with this render.
+    // The field may first render, or its section open, with this update.
     if (first) requestAnimationFrame(() => setFocus(first));
   }, [saveError, setError, setFocus]);
 
@@ -137,6 +147,7 @@ export function BuyingForm({ ingredient }: { ingredient: Ingredient }) {
         dirty.current = false;
         // Replace what was typed with what was saved, such as trimmed text.
         reset(buyingFormValues(updated.buying), { keepDirtyValues: false });
+        setChanging({});
         setSaved(true);
       },
     });
@@ -297,29 +308,56 @@ export function BuyingForm({ ingredient }: { ingredient: Ingredient }) {
             <p className="text-caption text-muted-foreground">
               {t("ingredients.buying.typical_help")}
             </p>
-            {weights.map(({ field, label }) => (
-              <TextField
-                key={field}
-                label={t(label)}
-                description={
-                  ingredient[field] === null
-                    ? t("ingredients.buying.typical_guess", { grams: guessedWeights[field] })
-                    : t("ingredients.buying.typical_value", { grams: Number(ingredient[field]) })
-                }
-                error={errors[field]?.message}
-              >
-                {(describedBy) => (
-                  <Input
-                    className="tabular-nums"
-                    inputMode="decimal"
-                    disabled={saving}
-                    aria-invalid={!!errors[field]}
-                    aria-describedby={describedBy}
-                    {...register(field, { validate: positive })}
-                  />
-                )}
-              </TextField>
-            ))}
+            {weights.map(({ field, measure }) => {
+              const typical = Number(ingredient[field] ?? guessedWeights[field]);
+              const own = ingredient.buying[field];
+              if (!changing[field]) {
+                const source =
+                  own !== null ? "own" : ingredient[field] === null ? "guess" : "known";
+                return (
+                  <div key={field} className="flex items-center justify-between gap-sm">
+                    <p className="m-0 min-w-0 text-body">
+                      {t(`ingredients.buying.${measure}.${source}`, {
+                        grams: Number(own ?? typical),
+                      })}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="shrink-0"
+                      disabled={saving}
+                      aria-label={t(`ingredients.buying.${measure}.change`)}
+                      onClick={() => {
+                        setChanging((current) => ({ ...current, [field]: true }));
+                        requestAnimationFrame(() => setFocus(field));
+                      }}
+                    >
+                      {t("ingredients.buying.change")}
+                    </Button>
+                  </div>
+                );
+              }
+              return (
+                <TextField
+                  key={field}
+                  label={t(`ingredients.buying.${measure}.label`)}
+                  description={t("ingredients.buying.blank_weight", { grams: typical })}
+                  error={errors[field]?.message}
+                >
+                  {(describedBy) => (
+                    <Input
+                      className="tabular-nums"
+                      inputMode="decimal"
+                      placeholder={String(typical)}
+                      disabled={saving}
+                      aria-invalid={!!errors[field]}
+                      aria-describedby={describedBy}
+                      {...register(field, { validate: positive })}
+                    />
+                  )}
+                </TextField>
+              );
+            })}
           </CollapsibleContent>
         </Collapsible>
         {formError && (

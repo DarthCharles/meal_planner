@@ -183,31 +183,61 @@ test("requires the package's contents and shows the API's refusals by their fiel
   });
   await sheet.getByLabel("Holds").fill("300");
   await save(sheet).click();
+  // The refusal opens the section and the field it names, and only that field.
   const piece = sheet.getByLabel("Grams in one piece");
   await expect(piece).toBeFocused();
+  await expect(sheet.getByLabel("Grams in one cup")).toHaveCount(0);
   await expect(piece).toHaveAccessibleDescription(/or less/);
 });
 
-test("keeps typical weights closed and saves a correction", async ({ page, api }) => {
+test("states typical weights and changes one only on request", async ({ page, api }) => {
   const sheet = await openSheet(page, "Rice");
+  const line = (text: string) => sheet.getByText(text, { exact: true });
+  const change = sheet.getByRole("button", { name: "Change cup weight" });
   const cup = sheet.getByLabel("Grams in one cup");
-  await expect(cup).toBeHidden();
+  await expect(change).toBeHidden();
   await sheet.getByRole("button", { name: "Typical weights" }).click();
+  await expect(line("One cup weighs 185 g")).toBeVisible();
+  await expect(line("We don’t know what one piece weighs; we count 100 g")).toBeVisible();
+  await expect(sheet.getByRole("textbox", { name: /^Grams/ })).toHaveCount(0);
+
+  await change.focus();
+  await page.keyboard.press("Enter");
+  await expect(cup).toBeFocused();
   await expect(cup).toHaveValue("");
-  await expect(cup).toHaveAccessibleDescription("Typical: 185 g");
-  await expect(sheet.getByLabel("Grams in one piece")).toHaveAccessibleDescription(
-    "We don’t know this one, so we count 100 g.",
-  );
-  await cup.fill("200");
+  await expect(cup).toHaveAttribute("placeholder", "185");
+  await expect(cup).toHaveAccessibleDescription("Leave it empty to use 185 g.");
+
+  await cup.fill("a lot");
   await save(sheet).click();
-  await expect(sheet.getByRole("status")).toBeVisible();
-  expect(saves(api, "Rice")).toEqual([{ ...ingredientNamed("Rice").buying, grams_per_cup: "200" }]);
+  await expect(cup).toBeFocused();
+  await expect(cup).toHaveAccessibleDescription(/Enter a positive number/);
+
+  // The open draft stays through a tab change.
+  await cup.fill("200");
+  await sheet.getByRole("tab", { name: "Recipes 1", exact: true }).click();
+  await sheet.getByRole("tab", { name: "Buying", exact: true }).click();
+  await expect(cup).toHaveValue("200");
+  await save(sheet).click();
+  await expect(line("One cup weighs 200 g, set by you")).toBeVisible();
+  await expect(cup).toHaveCount(0);
+
+  await change.click();
+  await expect(cup).toHaveValue("200");
+  await cup.fill("");
+  await save(sheet).click();
+  await expect(line("One cup weighs 185 g")).toBeVisible();
+  expect(saves(api, "Rice")).toEqual([
+    { ...ingredientNamed("Rice").buying, grams_per_cup: "200" },
+    { ...ingredientNamed("Rice").buying, grams_per_cup: null },
+  ]);
 });
 
 test("saves a typed weight without answering how it is bought", async ({ page, api }) => {
   const sheet = await openSheet(page, "Garlic");
   await expect(save(sheet)).toBeDisabled();
   await sheet.getByRole("button", { name: "Typical weights" }).click();
+  await sheet.getByRole("button", { name: "Change piece weight" }).click();
   await sheet.getByLabel("Grams in one piece").fill("5");
   await save(sheet).click();
   await expect(sheet.getByRole("status")).toBeVisible();
@@ -526,7 +556,8 @@ test(
     // The height left above an on-screen keyboard.
     await page.setViewportSize({ width: page.viewportSize()!.width, height: 420 });
     await expect(button).toBeInViewport({ ratio: 1 });
-    await last.focus();
+    await sheet.getByRole("button", { name: "Cambiar el peso de una pieza" }).click();
+    await expect(last).toBeFocused();
     await expect(last).toBeInViewport({ ratio: 1 });
     await expect(button).toBeInViewport({ ratio: 1 });
     const field = (await last.boundingBox())!;

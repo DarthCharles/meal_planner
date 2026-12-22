@@ -6,6 +6,7 @@ import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 
 import type { Meal } from "@api/types";
 
+import { useDialog } from "../../components/dialog/useDialog";
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
@@ -33,6 +34,7 @@ export function EditorScreen({
   const location = useLocation();
   const { t } = useI18n();
   const { finishEditor } = useWorkspaceNavigation();
+  const { focusWhenClosed } = useDialog();
   const heading = useRef<HTMLHeadingElement>(null);
   const section = new URLSearchParams(location.search).get("section");
   const focusHeadingOnMount = useRef(kind !== "ingredient" || section !== "category");
@@ -83,9 +85,8 @@ export function EditorScreen({
     if (!focusHeadingOnMount.current) return;
     window.scrollTo(0, 0);
     // A sheet that led here still holds the focus until it has closed.
-    const frame = requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
-    return () => cancelAnimationFrame(frame);
-  }, []);
+    return focusWhenClosed(heading.current!);
+  }, [focusWhenClosed]);
   if (kind === "ingredient" && !create && ingredient?.listed)
     return <Navigate to={`/ingredients?ingredient=${ingredient.id}`} replace />;
   const title =
