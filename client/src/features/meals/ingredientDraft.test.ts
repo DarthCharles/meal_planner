@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { Ingredient } from "@api/types";
 
 import type { IngredientRowValues } from "../../types";
-import { formFieldForError, normalizeName, recipeRows, rowIngredient } from "./ingredientDraft";
+import {
+  ingredientFieldForError,
+  normalizeName,
+  recipeRows,
+  rowIngredient,
+} from "./ingredientDraft";
 
 const row = (values: Partial<IngredientRowValues>): IngredientRowValues => ({
   name: "",
@@ -28,13 +33,19 @@ describe("recipeRows", () => {
   });
 });
 
-describe("formFieldForError", () => {
+describe("ingredientFieldForError", () => {
   it("maps an API row to the form row it came from", () => {
-    expect(formFieldForError("ingredients[1].unit", [1, 2])).toBe("ingredients.2.unit");
-    expect(formFieldForError("ingredients[0].ingredient_id", [1, 2])).toBe("ingredients.1.name");
-    expect(formFieldForError("ingredients[0]", [3])).toBe("ingredients.3.name");
-    expect(formFieldForError("ingredients[5].unit", [1])).toBeUndefined();
-    expect(formFieldForError("name", [1])).toBeUndefined();
+    expect(ingredientFieldForError("ingredients[1].unit", [1, 2])).toEqual({
+      index: 2,
+      field: "unit",
+    });
+    expect(ingredientFieldForError("ingredients[0].ingredient_id", [1, 2])).toEqual({
+      index: 1,
+      field: "name",
+    });
+    expect(ingredientFieldForError("ingredients[0]", [3])).toEqual({ index: 3, field: "name" });
+    expect(ingredientFieldForError("ingredients[5].unit", [1])).toBeUndefined();
+    expect(ingredientFieldForError("name", [1])).toBeUndefined();
   });
 });
 

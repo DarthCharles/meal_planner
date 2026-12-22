@@ -74,6 +74,7 @@ export function PreviewController() {
     openDialog({
       title: mealId ? name : () => t("shopping_list.menu_meals_title", { name }),
       wide: true,
+      scrollBody: Boolean(mealId),
       restoreScroll: true,
       onDismiss: dismiss,
       returnFocus: opener.current,

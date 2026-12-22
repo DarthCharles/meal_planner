@@ -34,12 +34,13 @@ export function recipeRows(rows: IngredientRowValues[]) {
 
 const rowFieldPattern = /^ingredients\[(\d+)\](?:\.(\w+))?$/;
 type RowField = "name" | "quantity" | "unit" | "note";
+export type IngredientRowErrors = Partial<Record<RowField, string>>;
 
 /** The form field an API error key such as `ingredients[2].unit` refers to. */
-export function formFieldForError(
+export function ingredientFieldForError(
   key: string,
   formIndexes: number[],
-): `ingredients.${number}.${RowField}` | undefined {
+): { index: number; field: RowField } | undefined {
   const match = key.match(rowFieldPattern);
   if (!match) return;
   const index = formIndexes[Number(match[1])];
@@ -47,7 +48,7 @@ export function formFieldForError(
   const field = match[2];
   const formField: RowField =
     field === "quantity" || field === "unit" || field === "note" ? field : "name";
-  return `ingredients.${index}.${formField}`;
+  return { index, field: formField };
 }
 
 /** The catalog ingredient a row refers to, by ID or by a name the API would match. */

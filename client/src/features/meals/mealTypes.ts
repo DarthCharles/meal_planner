@@ -5,7 +5,7 @@ export function mealTypeColorClassName(type: string): string {
     case "breakfast":
       return "surface-tertiary text-secondary";
     case "lunch":
-      return "surface-secondary text-secondary";
+      return "bg-accent text-secondary";
     case "dinner":
       return "bg-foreground text-background";
     default:

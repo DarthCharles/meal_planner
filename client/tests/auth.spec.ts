@@ -649,7 +649,7 @@ test("a catalog authentication failure preserves the draft through retry", async
   await page.goto(path);
   const editor = editorScreen(page);
   const name = editor.getByLabel("Meal name", { exact: true });
-  const save = editor.getByRole("button", { name: "Update meal", exact: true });
+  const save = editor.getByRole("button", { name: "Save meal", exact: true });
   const retry = editor.getByRole("button", { name: "Try again", exact: true });
   await name.fill("Unsaved recipe");
   await expect(save).toBeDisabled();
@@ -694,7 +694,7 @@ test("an account denial during a save discards the draft and clears the cache", 
   expect(await cachedQueries(page)).toBeGreaterThan(0);
 
   const denial = api.override("PUT", path, accountRequired);
-  await editor.getByRole("button", { name: "Update meal", exact: true }).click();
+  await editor.getByRole("button", { name: "Save meal", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
   await expect(editor).toHaveCount(0);
   await expect.poll(() => cachedQueries(page)).toBe(0);

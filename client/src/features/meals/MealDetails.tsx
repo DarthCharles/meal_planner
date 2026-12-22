@@ -1,88 +1,111 @@
-import type { MouseEventHandler } from "react";
-
-import { Badge, Button } from "@darthcharles/greda";
+import { Badge, Skeleton } from "@darthcharles/greda";
 
 import type { Meal } from "@api/types";
 
-import { useI18n } from "../../i18n";
+import { formatLocale, unitLabel, useI18n } from "../../i18n";
 import { mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 import { preferredDaysLabel } from "./preferredDays";
-import { formatRecipeAmount } from "./quantity";
+import { formatRecipeQuantity, parseQuantity } from "./quantity";
 
-export function MealDetails({
-  meal,
-  onEdit,
-}: {
-  meal: Meal;
-  onEdit: MouseEventHandler<HTMLButtonElement>;
-}) {
+const ingredientGrid = "grid grid-cols-2 gap-xs @lg:grid-cols-3";
+const ingredientTile = "min-h-21 min-w-0 rounded-md surface-raised px-sm py-xs shadow-sm";
+
+export function MealDetails({ meal }: { meal: Meal }) {
   const { t } = useI18n();
   return (
-    <div className="grid min-w-0 gap-xl wrap-anywhere">
-      <div className="grid min-w-0 gap-md">
-        <div className="flex flex-wrap gap-xs">
-          {meal.meal_types.map((type) => (
-            <Badge key={type} variant="secondary" className={mealTypeColorClassName(type)}>
-              {mealTypeLabel(type)}
-            </Badge>
-          ))}
-        </div>
-        {meal.archived_at && <p className="m-0 text-label">{t("meals.details.archived")}</p>}
-        {meal.instructions && (
-          <p className="m-0 max-w-prose text-body leading-relaxed whitespace-pre-line">
-            {meal.instructions}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-x-lg gap-y-xs text-body">
-          <p className="m-0">{t("recipe.serves", { count: meal.servings })}</p>
-          <p className="m-0 text-muted-foreground">
-            <span className="font-semibold">{t("meals.details.preferred_days_prefix")}</span>
-            {preferredDaysLabel(meal.preferred_days)}
+    <div className="grid min-w-0 gap-md wrap-anywhere">
+      <p className="text-label text-muted-foreground">
+        <span className="text-subtitle font-normal text-action">
+          {new Intl.NumberFormat(formatLocale()).format(meal.servings)}
+        </span>{" "}
+        {t("meals.details.servings_label", { count: meal.servings })}
+        {" · "}
+        {t("meals.details.ingredient_count", { count: meal.ingredients.length })}
+      </p>
+      {meal.archived_at && (
+        <div>
+          <p className="text-label">{t("meals.details.archived")}</p>
+          <p className="text-caption text-muted-foreground">
+            {t("meals.details.archived_caption")}
           </p>
         </div>
-      </div>
+      )}
       <section aria-label={t("common.ingredients")}>
-        <h3 className="mt-0 mb-sm text-subtitle">{t("common.ingredients")}</h3>
         {meal.ingredients.length ? (
-          <ul className="m-0 grid list-none gap-sm p-0">
-            {meal.ingredients.map((ingredient) => (
-              <li key={ingredient.id} className="border-t border-primary pt-sm text-body">
-                <span className="font-semibold">
-                  {formatRecipeAmount(
-                    ingredient.quantity,
-                    ingredient.unit,
-                    ingredient.package_name,
-                  )}{" "}
-                  · {ingredient.name}
-                </span>
-                {ingredient.note && (
-                  <p className="mt-2xs mb-0 text-caption text-muted-foreground">
-                    {ingredient.note}
+          <ul className={ingredientGrid} role="list">
+            {meal.ingredients.map(({ id, name, note, quantity, unit, package_name }) => {
+              const amount = parseQuantity(quantity);
+              const count = amount > 0 && amount <= 1 ? 1 : amount;
+              return (
+                <li key={id} className={`${ingredientTile} flex flex-col justify-start gap-2xs`}>
+                  <p className="flex flex-wrap items-baseline gap-x-2xs">
+                    <span className="text-subtitle font-normal text-action">
+                      {formatRecipeQuantity(quantity, unit)}
+                    </span>{" "}
+                    <span className="text-label font-semibold text-secondary">
+                      {unitLabel(unit, count, package_name)}
+                    </span>
                   </p>
-                )}
-              </li>
-            ))}
+                  <div>
+                    <p className="text-body leading-tight font-semibold">{name}</p>
+                    {note && <p className="text-caption text-muted-foreground">{note}</p>}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         ) : (
-          <p className="m-0 text-body text-muted-foreground">
+          <p className="text-body text-muted-foreground">
             {t("meals.details.no_meal_ingredients")}
           </p>
         )}
       </section>
-      <div className="flex flex-wrap items-center justify-between gap-md border-t border-primary pt-lg">
-        {meal.recipe_url && (
-          <a
-            href={meal.recipe_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="justify-self-start rounded text-sm font-semibold text-action underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-          >
-            {t("meals.details.open_recipe")}
-          </a>
-        )}
-        <Button variant="outline" className="ml-auto" onClick={onEdit}>
-          {t("meals.details.edit_meal")}
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-xs rounded-md surface-secondary px-md py-sm">
+        <ul
+          className="flex flex-wrap gap-2xs"
+          role="list"
+          aria-label={t("meals.details.meal_times")}
+        >
+          {meal.meal_types.map((type) => (
+            <li key={type}>
+              <Badge
+                variant="secondary"
+                className={`whitespace-normal ${mealTypeColorClassName(type)}`}
+              >
+                {mealTypeLabel(type)}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+        <p className="text-label text-muted-foreground">
+          <span className="sr-only">{t("meals.details.preferred_days_prefix")}</span>
+          <span>{preferredDaysLabel(meal.preferred_days)}</span>
+        </p>
+      </div>
+      {meal.instructions && (
+        <p className="max-w-prose text-body whitespace-pre-line text-secondary">
+          {meal.instructions}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function MealDetailsSkeleton() {
+  const { t } = useI18n();
+  return (
+    <div role="status">
+      <span className="sr-only">{t("meals.details.loading_meal")}</span>
+      <div className="grid gap-md" aria-hidden="true">
+        <Skeleton className="h-4 w-36" />
+        <div className={ingredientGrid} data-testid="recipe-loading-tiles">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div key={index} className={`${ingredientTile} flex flex-col justify-start gap-2xs`}>
+              <Skeleton className="h-6 w-12" />
+              <Skeleton className="h-4 w-3/4" />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

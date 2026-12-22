@@ -13,7 +13,7 @@ import { errorMessage } from "../../i18n/apiMessages";
 import type { MergeWarning, RecipeWarning } from "../../types";
 import { IngredientForm } from "../ingredients/IngredientForm";
 import { MergeWarnings } from "../ingredients/MergeWarnings";
-import { MealDialogContent } from "../meals/MealDialogContent";
+import { MealEditor } from "../meals/MealEditor";
 import { useIngredients, useMealForEditing } from "../meals/queries";
 import { RecipeWarnings } from "../meals/RecipeWarnings";
 import { EditorDraftContext } from "./EditorDraftContext";
@@ -106,17 +106,17 @@ export function EditorScreen({
   const blockingError = !!error && !(kind === "meal" ? meal : ingredient);
   const missing =
     !valid || (!create && !loading && !error && !(kind === "meal" ? meal : ingredient));
-  const editingMeal = kind === "meal" && !create;
-  const title =
-    kind === "meal"
-      ? t(create ? "meals.dialog.new_favorite" : "meals.details.edit_meal")
-      : t(create ? "ingredients.form.add_ingredient_title" : "ingredients.form.edit_ingredient");
   useEffect(() => {
     if (focusHeadingOnMount.current) {
       heading.current?.focus({ preventScroll: true });
       window.scrollTo(0, 0);
     }
   }, []);
+  const title =
+    kind === "meal"
+      ? t(create ? "meals.dialog.new_favorite" : "meals.details.edit_meal")
+      : t(create ? "ingredients.form.add_ingredient_title" : "ingredients.form.edit_ingredient");
+
   return (
     <section
       role="region"
@@ -136,19 +136,11 @@ export function EditorScreen({
         {title}
       </h2>
       {!create && (
-        <p
-          className={`mb-lg text-muted-foreground ${
-            editingMeal ? "max-w-prose text-body text-pretty" : "text-sm"
-          }`}
-        >
+        <p className="mb-lg text-sm text-muted-foreground">
           {t(kind === "meal" ? "editor.recipe_scope" : "editor.ingredient_scope")}
         </p>
       )}
-      {loading && (
-        <p role="status" className={editingMeal ? "text-body text-muted-foreground" : undefined}>
-          {t("editor.loading")}
-        </p>
-      )}
+      {loading && <p role="status">{t("editor.loading")}</p>}
       {error && (
         <div className="mb-md space-y-sm">
           <Notice>{errorMessage(error)}</Notice>
@@ -173,32 +165,35 @@ export function EditorScreen({
         />
       )}
       <EditorDraftContext.Provider value={registerDraft}>
-        {!loading &&
-          !blockingError &&
-          !missing &&
-          (kind === "meal" ? (
-            <MealDialogContent
-              key={notice?.key}
-              initialMeal={create ? null : meal!}
-              onClose={finishEditor}
-              onSaved={savedMeal}
-            />
-          ) : (
-            <IngredientForm
-              key={`${ingredient?.id ?? "new"}:${notice?.key ?? ""}`}
-              onMerged={merged}
-              onCreated={(entry) => {
-                drafts.current.clear();
-                navigate(`/ingredients/${entry.id}/edit`, { replace: true, state: location.state });
-              }}
-              ingredient={create ? undefined : ingredient}
-              focusCategory={!create && section === "category"}
-              close={finishEditor}
-              onSaved={saved}
-            />
-          ))}
+        {kind === "meal" ? (
+          <MealEditor
+            record={
+              create
+                ? { status: "new" }
+                : !loading && meal
+                  ? { status: "edit", meal }
+                  : { status: "unavailable" }
+            }
+            formKey={notice?.key}
+            onClose={finishEditor}
+            onSaved={savedMeal}
+          />
+        ) : !loading && !blockingError && !missing ? (
+          <IngredientForm
+            key={`${ingredient?.id ?? "new"}:${notice?.key ?? ""}`}
+            onMerged={merged}
+            onCreated={(entry) => {
+              drafts.current.clear();
+              navigate(`/ingredients/${entry.id}/edit`, { replace: true, state: location.state });
+            }}
+            ingredient={create ? undefined : ingredient}
+            focusCategory={!create && section === "category"}
+            close={finishEditor}
+            onSaved={saved}
+          />
+        ) : null}
       </EditorDraftContext.Provider>
-      {(loading || blockingError || missing) && (
+      {kind === "ingredient" && (loading || blockingError || missing) && (
         <Button variant="ghost" className="mt-md" onClick={finishEditor}>
           {t("common.cancel")}
         </Button>

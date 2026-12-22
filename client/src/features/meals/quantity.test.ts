@@ -7,6 +7,7 @@ import {
   formatRecipeQuantity,
   parseQuantity,
   recipeQuantityDraft,
+  stepQuantity,
   validQuantity,
 } from "./quantity";
 
@@ -88,5 +89,44 @@ describe("formatAmount", () => {
   it("uses the decimal separator of the language", () => {
     setLocale("es");
     expect(formatAmount("1.5", "piece")).toBe("1.5 piezas");
+  });
+});
+
+describe("stepQuantity", () => {
+  it.each([
+    ["piece", "2", "3"],
+    ["package", "2", "3"],
+    ["teaspoon", "2", "3"],
+    ["tablespoon", "2", "3"],
+    ["g", "600", "650"],
+    ["ml", "100", "150"],
+    ["cup", "½", "¾"],
+    ["kg", "0.2", "0.3"],
+    ["l", "0.2", "0.3"],
+  ])("steps %s in both directions without changing the unit", (unit, before, after) => {
+    expect(stepQuantity(before, unit, 1)).toBe(after);
+    expect(stepQuantity(after, unit, -1)).toBe(before);
+  });
+
+  it("keeps fractional amounts exact after stepping", () => {
+    expect(stepQuantity("⅓", "cup", 1)).toBe("7/12");
+    expect(stepQuantity("7/12", "cup", -1)).toBe("⅓");
+    expect(stepQuantity("2/7", "piece", 1)).toBe("9/7");
+  });
+
+  it.each([
+    ["g", "½", "50.5"],
+    ["ml", "1/2", "50.5"],
+    ["kg", "½", "0.6"],
+    ["l", "1/3", "0.433333"],
+  ])("steps metric %s to a decimal even when the input is a fraction", (unit, before, after) => {
+    expect(stepQuantity(before, unit, 1)).toBe(after);
+  });
+
+  it("starts an empty amount at one step and leaves invalid values available for correction", () => {
+    expect(stepQuantity("", "g", 1)).toBe("50");
+    expect(stepQuantity("1", "piece", -1)).toBeUndefined();
+    expect(stepQuantity("1000000", "piece", 1)).toBeUndefined();
+    expect(stepQuantity("1/0", "cup", 1)).toBeUndefined();
   });
 });

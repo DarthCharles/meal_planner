@@ -41,10 +41,14 @@ Search ignores case and accents. **Archived** switches to archived recipes
 when any exist. The letters reflect the recipes shown and appear when there
 are at least two groups.
 
-Select a recipe to open its preview in a phone drawer or desktop dialog.
-Choose **Edit meal** to load the current recipe into the editor. If the
-recipe cannot load, use **Try again**. Closing the preview returns to the same
-search, filters, and scroll position.
+Select a recipe to open its preview in a phone drawer or desktop dialog. The
+preview leads with the ingredients, each with its quantity and note, under the
+servings and ingredient count. Below them are the meal times, the preferred
+days, and the instructions. **Edit meal** loads the current recipe into the
+editor, and **Open recipe** appears when the recipe has a URL. An archived
+recipe's preview is read only: it says it stays in the menus that already have
+it and offers no **Edit meal**. If the recipe cannot load, use **Try again**.
+Closing the preview returns to the same search, filters, and scroll position.
 
 ## Add or edit a recipe
 
@@ -53,32 +57,47 @@ recipe's preview opens the editor on that recipe.
 
 Editing a recipe changes it wherever it is used, including in past menus.
 
+### Plan
+
+The summary under the name shows the recipe's meal times, preferred days, and
+servings. **Edit** opens a sheet to change them: servings with − and +, the meal
+times, and the preferred days. **Done** applies the changes to the draft.
+
 ### Ingredient rows
 
-Each row names an ingredient, a quantity, a unit, and an optional note such as
-`diced`. Quantities accept decimals and fractions such as `1/2`, `1 1/2`, and `½`,
-and show as kitchen fractions such as `⅓ cup`. The units are g, kg, ml, l,
-teaspoons, tablespoons, cups, pieces, and packages.
+Each row shows an ingredient's quantity, name, and note, such as `diced`.
+Select a row to edit it in a sheet that opens from the bottom on a phone and
+from the right on a wider screen. **Add ingredient** opens the same sheet,
+empty. Changes in a sheet apply to the draft only with **Done**, and **Save
+meal** saves the whole recipe. Leaving with unsaved changes, in the draft or in
+an open sheet, asks first.
 
-Type an ingredient's name to choose it from the catalog. A name that is not in
-the catalog is offered as a new ingredient and joins the catalog when the recipe
-is saved. The same ingredient can appear in more than one row.
+The sheet starts with the ingredient. Type its name to choose it from the
+catalog. A name that is not in the catalog is offered as a new ingredient and
+joins the catalog when the recipe is saved. The same ingredient can appear in
+more than one row.
+
+Quantities accept decimals and fractions such as `1/2`, `1 1/2`, and `½`, and
+show as kitchen fractions such as `⅓ cup`. − and + step by the unit: 1 for
+pieces, packages, teaspoons, and tablespoons, 50 for g and ml, ¼ for cups, and
+0.1 for kg and l. The ¼, ½, ⅓, and ¾ keys set the quantity. The units are g, kg,
+ml, l, teaspoons, tablespoons, cups, pieces, and packages.
 
 **Packages** counts the ingredient's own package, such as cans, and is available
-only for an ingredient with a package size: the row shows how much one package
-holds. For an ingredient without one, or a new ingredient, the row asks for
-another unit; set the package size in the ingredient's
+only for an ingredient with a package size: the sheet shows how much one
+package holds. For an ingredient without one, or a new ingredient, choose
+another unit, or set the package size in the ingredient's
 [buying fields](#buying-fields) first.
 
-**Edit ingredient** in the row's **Ingredient details** opens the ingredient in
-a new tab, so the recipe draft stays open.
-
-Removing a row offers **Undo**.
+**More actions** (…) holds **Edit ingredient**, which opens a catalog
+ingredient in a new tab so the recipe draft stays open, and **Remove**.
+Removing a row offers **Undo** for the last removal.
 
 ### When a save fails
 
-When the API rejects a field, its message appears beside that field, and a
-rejected ingredient row reads **Check this ingredient**; the draft stays as
+When the API rejects a field, its message appears beside that field, a
+rejected ingredient row reads **Check this ingredient** and its sheet shows the
+message, and errors in the plan appear under its summary. The draft stays as
 entered.
 
 ### Recipe warnings

@@ -1,20 +1,22 @@
-import { Button, Input, Label, Textarea, ToggleGroup, ToggleGroupItem } from "@darthcharles/greda";
-import { Controller, FormProvider, useForm } from "react-hook-form";
+import { useState } from "react";
+
+import { Input, Label, Textarea } from "@darthcharles/greda";
+import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 
 import type { Meal, MealTypeCatalog, UnitCatalog } from "@api/types";
 
 import { isApiError } from "../../api";
-import { ActionBar } from "../../components/ActionBar";
 import { useI18n } from "../../i18n";
-import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
+import { fieldErrorMessages } from "../../i18n/apiMessages";
 import type { MealFormValues, RecipeWarning } from "../../types";
 import { useEditorDraft } from "../navigation/EditorDraftContext";
-import { formFieldForError, recipeRows } from "./ingredientDraft";
+import { ingredientFieldForError, type IngredientRowErrors, recipeRows } from "./ingredientDraft";
 import { IngredientManager } from "./IngredientManager";
-import { mealTypeLabel } from "./mealTypes";
-import { PreferredDaysField } from "./PreferredDaysField";
 import { recipeQuantityDraft } from "./quantity";
-import { useSaveMeal } from "./queries";
+import type { useSaveMeal } from "./queries";
+import { RecipePlanField } from "./RecipePlanField";
+
+export const recipeFormId = "recipe-editor-form";
 
 const topLevelFields = ["name", "servings", "recipe_url", "meal_types", "preferred_days"] as const;
 
@@ -43,35 +45,42 @@ export function MealForm({
   initialMeal,
   onSaved,
   submissionBlocked,
+  saveMeal,
+  saving,
+  resetSave,
 }: {
   initialMeal: Meal | null;
   onSaved: (meal: Meal, warnings: RecipeWarning[]) => void;
   mealTypes: MealTypeCatalog[];
   units: UnitCatalog[];
   submissionBlocked: boolean;
+  saveMeal: ReturnType<typeof useSaveMeal>["mutate"];
+  saving: boolean;
+  resetSave: () => void;
 }) {
   const { t } = useI18n();
   const methods = useForm<MealFormValues>({ defaultValues: initialValues(initialMeal) });
   const {
     register,
-    control,
     handleSubmit,
     setError,
     formState: { errors, isDirty },
   } = methods;
+  const ingredientArray = useFieldArray({ control: methods.control, name: "ingredients" });
+  const [rowErrors, setRowErrors] = useState<Record<string, IngredientRowErrors>>({});
   useEditorDraft(isDirty);
-  const { mutate: saveMeal, isPending: saving, error: saveError, reset: resetSave } = useSaveMeal();
-  const validationError =
-    errors.name?.type === "validate" || errors.meal_types?.type === "validate"
-      ? t("meals.form.meal_required")
-      : errors.servings?.type === "validate"
-        ? t("recipe.servings_error")
-        : undefined;
-  const error = validationError ?? (saveError ? errorMessage(saveError) : undefined);
+
+  function updateRowErrors(id: string, errors?: IngredientRowErrors) {
+    setRowErrors((current) => {
+      if (errors) return { ...current, [id]: errors };
+      if (!current[id]) return current;
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  }
 
   const submit = (form: MealFormValues) => {
-    if (saving || submissionBlocked) return;
-    resetSave();
     const { ingredients, formIndexes } = recipeRows(form.ingredients);
     saveMeal(
       {
@@ -91,159 +100,101 @@ export function MealForm({
         onError: (failure) => {
           if (!isApiError(failure, "validation_failed")) return;
           const messages = Object.entries(fieldErrorMessages(failure));
-          // Rows first, so the first focused field is a top-level one when both fail.
+          const rejectedRows: Record<string, IngredientRowErrors> = {};
           for (const [key, message] of messages) {
-            const field = formFieldForError(key, formIndexes);
+            const entry = ingredientFieldForError(key, formIndexes);
+            const rowId = entry && ingredientArray.fields[entry.index]?.id;
+            if (entry && rowId) {
+              (rejectedRows[rowId] ??= {})[entry.field] = message;
+            }
+            const field = topLevelFields.find((name) => name === key);
             if (field) setError(field, { type: "server", message });
           }
-          for (const [key, message] of messages) {
-            const field = topLevelFields.find((name) => name === key);
-            if (field) setError(field, { type: "server", message }, { shouldFocus: true });
-          }
+          setRowErrors(rejectedRows);
+          const focusField = topLevelFields.find((field) =>
+            messages.some(([key]) => key === field),
+          );
+          if (focusField) methods.setFocus(focusField);
         },
       },
     );
   };
 
-  function serverError(field: (typeof topLevelFields)[number]) {
-    const fieldError = errors[field];
-    return fieldError?.type === "server" ? (
-      <span id={`meal-${field}-error`} role="alert" className="text-caption text-destructive">
-        {fieldError.message}
-      </span>
-    ) : null;
+  function fieldError(field: "name" | "recipe_url") {
+    const message = errors[field]?.message;
+    return (
+      message && (
+        <p id={`meal-${field}-error`} role="alert" className="m-0 text-caption text-destructive">
+          {message}
+        </p>
+      )
+    );
   }
-  const describedBy = (field: (typeof topLevelFields)[number]) =>
-    errors[field]?.type === "server"
-      ? `meal-${field}-error`
-      : errors[field]
-        ? "meal-form-error"
-        : undefined;
 
   return (
     <FormProvider {...methods}>
       <form
-        className="@container min-w-0 space-y-md [@media(min-height:421px)]:[&_:is(input,textarea,button)]:scroll-mb-[calc(8rem+env(safe-area-inset-bottom))]"
+        id={recipeFormId}
+        className="[@media(min-height:421px)]:[&_:is(input,textarea,button)]:scroll-mb-[calc(8rem+env(safe-area-inset-bottom))]"
         noValidate
-        onSubmit={handleSubmit(submit, () => resetSave())}
+        onSubmit={(event) => {
+          if (saving || submissionBlocked) {
+            event.preventDefault();
+            return;
+          }
+          resetSave();
+          setRowErrors({});
+          void handleSubmit(submit)(event);
+        }}
       >
         <div className="grid min-w-0 gap-md">
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(5.5rem,24%)] items-start gap-xs">
-            <div className="grid min-w-0 content-start gap-xs">
-              <Label className="grid min-w-0 gap-xs">
-                {t("meals.form.name")}
-                <Input
-                  maxLength={120}
-                  {...register("name", { validate: (value) => !!value.trim() })}
-                  aria-invalid={!!errors.name}
-                  aria-describedby={describedBy("name")}
-                  placeholder={t("meals.form.meal_example")}
-                />
-              </Label>
-              {serverError("name")}
-            </div>
-            <div className="grid min-w-0 content-start gap-xs">
-              <Label className="grid min-w-0 gap-xs">
-                {t("recipe.servings_label")}
-                <Input
-                  className="min-w-0 tabular-nums"
-                  type="number"
-                  inputMode="numeric"
-                  min="1"
-                  max="100"
-                  step="1"
-                  {...register("servings", {
-                    validate: (value) => /^\d+$/.test(value) && +value >= 1 && +value <= 100,
-                  })}
-                  aria-invalid={!!errors.servings}
-                  aria-describedby={describedBy("servings")}
-                />
-              </Label>
-              {serverError("servings")}
-            </div>
+          <div className="grid gap-xs">
+            <Label htmlFor="meal-name">{t("meals.form.name")}</Label>
+            <Input
+              id="meal-name"
+              readOnly={saving}
+              maxLength={120}
+              {...register("name", {
+                validate: (value) => !!value.trim() || t("meals.form.name_required"),
+              })}
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "meal-name-error" : undefined}
+              placeholder={t("meals.form.meal_example")}
+            />
+            {fieldError("name")}
           </div>
+          <RecipePlanField mealTypes={mealTypes} disabled={saving} />
+          <IngredientManager
+            units={units}
+            disabled={saving}
+            ingredientArray={ingredientArray}
+            rowErrors={rowErrors}
+            onRowErrorsChange={updateRowErrors}
+          />
           <Label className="grid min-w-0 gap-xs">
             <span>
               {t("meals.form.instructions")}{" "}
               <span className="text-caption text-muted-foreground">{t("common.optional")}</span>
             </span>
-            <Textarea className="resize-y" {...register("instructions")} rows={3} />
+            <Textarea {...register("instructions")} rows={3} readOnly={saving} />
           </Label>
-          <div className="grid min-w-0 content-start gap-xs">
-            <Label className="grid min-w-0 gap-xs">
-              <span>
-                {t("meals.form.recipe_url")}{" "}
-                <span className="text-caption text-muted-foreground">{t("common.optional")}</span>
-              </span>
-              <Input
-                type="url"
-                {...register("recipe_url")}
-                aria-invalid={!!errors.recipe_url}
-                aria-describedby={describedBy("recipe_url")}
-                placeholder="https://..."
-              />
+          <div className="grid gap-xs">
+            <Label htmlFor="meal-recipe-url">
+              {t("meals.form.recipe_url")}{" "}
+              <span className="text-caption text-muted-foreground">{t("common.optional")}</span>
             </Label>
-            {serverError("recipe_url")}
-          </div>
-        </div>
-        <IngredientManager units={units} />
-        <div className="grid min-w-0 gap-md">
-          <fieldset className="text-label grid min-w-0 gap-xs text-foreground">
-            <legend className="mb-xs">{t("meals.form.meal_time")}</legend>
-            <Controller
-              name="meal_types"
-              control={control}
-              rules={{ validate: (codes) => codes.length > 0 }}
-              render={({ field }) => (
-                <ToggleGroup
-                  type="multiple"
-                  variant="outline"
-                  size="sm"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                >
-                  {[...mealTypes]
-                    .sort((left, right) => left.position - right.position)
-                    .map(({ code }, index) => (
-                      <ToggleGroupItem
-                        key={code}
-                        value={code}
-                        ref={index === 0 ? field.ref : undefined}
-                        onBlur={field.onBlur}
-                        aria-invalid={!!errors.meal_types}
-                        aria-describedby={describedBy("meal_types")}
-                      >
-                        {mealTypeLabel(code)}
-                      </ToggleGroupItem>
-                    ))}
-                </ToggleGroup>
-              )}
+            <Input
+              id="meal-recipe-url"
+              readOnly={saving}
+              type="url"
+              {...register("recipe_url")}
+              aria-invalid={!!errors.recipe_url}
+              aria-describedby={errors.recipe_url ? "meal-recipe_url-error" : undefined}
+              placeholder="https://..."
             />
-            {serverError("meal_types")}
-          </fieldset>
-          <PreferredDaysField />
-          {serverError("preferred_days")}
-        </div>
-        <ActionBar>
-          <div className="flex flex-wrap items-center justify-end gap-x-md gap-y-xs">
-            {error && (
-              <p
-                id="meal-form-error"
-                role="alert"
-                className="m-0 mr-auto max-w-prose text-caption wrap-anywhere text-pretty text-destructive"
-              >
-                {error}
-              </p>
-            )}
-            <Button type="submit" variant="default" loading={saving} disabled={submissionBlocked}>
-              {saving
-                ? t("common.saving")
-                : initialMeal
-                  ? t("meals.form.update_meal")
-                  : t("meals.form.save_meal")}
-            </Button>
+            {fieldError("recipe_url")}
           </div>
-        </ActionBar>
+        </div>
       </form>
     </FormProvider>
   );

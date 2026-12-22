@@ -98,3 +98,36 @@ export function formatAmount(quantity: string, unit: string, packageName?: strin
   const number = new Intl.NumberFormat(formatLocale(), { maximumFractionDigits: 3 }).format(amount);
   return `${number} ${unitLabel(unit, amount, packageName)}`;
 }
+
+/** Returns the next editable amount, or undefined when a step would leave the valid range. */
+export function stepQuantity(value: string, unit: string, direction: -1 | 1) {
+  const text = value.trim();
+  const amount = text ? parseQuantity(text) : 0;
+  if (text && !validQuantity(text)) return;
+
+  const denominator = unit === "cup" ? 4 : unit === "kg" || unit === "l" ? 10 : 1;
+  const step = unit === "g" || unit === "ml" ? 50 : 1 / denominator;
+  const next = amount + step * direction;
+  if (next <= 0 || next > MAX_QUANTITY) return;
+
+  if (fractionalUnits.has(unit)) {
+    const fraction = text.match(fractionPattern);
+    const glyph = text.match(glyphPattern);
+    const display = glyphFor(next);
+    if (display) return display;
+
+    // Preserve typed fractions exactly when their new denominator fits the API.
+    const sourceDenominator = fraction ? Number(fraction[3]) : glyph ? fractions[glyph[2]][1] : 0;
+    if (sourceDenominator && !Number.isInteger(next)) {
+      const common = sourceDenominator * denominator;
+      const numerator = Math.round(next * common);
+      let divisor = common;
+      let remainder = numerator % common;
+      while (remainder) [divisor, remainder] = [remainder, divisor % remainder];
+      if (common / divisor <= MAX_DENOMINATOR) return `${numerator / divisor}/${common / divisor}`;
+    }
+  }
+
+  const decimal = String(Number(next.toFixed(6)));
+  return validQuantity(decimal) ? decimal : undefined;
+}

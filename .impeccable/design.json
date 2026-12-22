@@ -371,7 +371,7 @@
       },
       {
         "name": "The Labeled Category Rule",
-        "body": "Breakfast uses sage and lunch tan, both with secondary charcoal text; dinner reverses to a charcoal fill with cream text (`bg-foreground text-background`). Other meal types use the primary surface. Every badge keeps its text label. Category fills do not change on hover and do not stand in for selected-control styling.",
+        "body": "Breakfast uses sage and lunch light clay (`bg-accent`), both with secondary charcoal text; dinner reverses to a charcoal fill with cream text (`bg-foreground text-background`). Other meal types use the primary surface. Every badge keeps its text label. Category fills do not change on hover and do not stand in for selected-control styling.",
         "section": "colors"
       },
       {

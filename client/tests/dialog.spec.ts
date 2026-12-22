@@ -31,6 +31,90 @@ test("contains preview focus and restores the meal trigger after Escape", async 
 });
 
 test(
+  "wraps recipe tiles and keeps the actions in view while instructions scroll",
+  { tag: "@responsive" },
+  async ({ page, api }) => {
+    const recipe = api.meals.find(({ name }) => name === "Tuna salad")!;
+    const longName = "ExtraLongIngredientName".repeat(4);
+    const longNote = "ExtraLongPreparationNote".repeat(6);
+    const longIngredient = api.ingredients.find(
+      ({ id }) => id === recipe.ingredients[1].ingredient_id,
+    )!;
+    longIngredient.name = longName;
+    recipe.servings = 4;
+    recipe.recipe_url = "https://example.com/tuna-salad";
+    recipe.meal_types = ["lunch", "dinner"];
+    recipe.ingredients = Array.from({ length: 8 }, (_, position) => ({
+      ...recipe.ingredients[position % recipe.ingredients.length],
+      id: `tile-${position}`,
+      position,
+      note: position === 1 ? longNote : null,
+    }));
+    recipe.instructions = [
+      ...Array.from({ length: 40 }, () => "Mix the ingredients and chill before serving."),
+      "Serve over toast.",
+    ].join("\n");
+    await page.goto("/meals");
+    await page.getByRole("link", { name: recipe.name, exact: true }).click();
+
+    const dialog = page.getByRole("dialog", { name: recipe.name, exact: true });
+    const body = dialog.getByRole("region", { name: "Meal details", exact: true });
+    const tiles = dialog
+      .getByRole("region", { name: "Ingredients", exact: true })
+      .getByRole("listitem");
+    const edit = dialog.getByRole("button", { name: "Edit meal", exact: true });
+    await expect(body.getByText("4 servings · 8 ingredients", { exact: true })).toBeInViewport();
+    await expect(tiles).toHaveCount(8);
+    await expect(edit).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole("link", { name: "Open recipe", exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+
+    const columns = page.viewportSize()!.width < 760 ? 2 : 3;
+    const [first, lastInRow, nextRow] = await tiles.evaluateAll((elements, columnCount) => {
+      return [0, columnCount - 1, columnCount].map((index) => {
+        const { x, y } = elements[index].getBoundingClientRect();
+        return { x, y };
+      });
+    }, columns);
+    expect(lastInRow.x).toBeGreaterThan(first.x);
+    expect(lastInRow.y).toBeCloseTo(first.y, 0);
+    expect(nextRow.x).toBeCloseTo(first.x, 0);
+    expect(nextRow.y).toBeGreaterThan(first.y);
+    for (const text of [longName, longNote]) {
+      const wrapsInsideTile = await tiles
+        .nth(1)
+        .getByText(text, { exact: true })
+        .evaluate((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const lines = [...range.getClientRects()];
+          const bounds = element.closest("li")!.getBoundingClientRect();
+          return lines.length > 1 && lines.every((line) => line.right <= bounds.right);
+        });
+      expect(wrapsInsideTile).toBe(true);
+    }
+
+    const instructions = body.getByText(/Serve over toast\.$/);
+    const lastLineInBody = () =>
+      instructions.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const lines = range.getClientRects();
+        const lastLine = lines[lines.length - 1];
+        const viewport = element.closest('[role="region"]')!.getBoundingClientRect();
+        return lastLine.bottom <= viewport.bottom && lastLine.top >= viewport.top;
+      });
+    await expect.poll(lastLineInBody).toBe(false);
+    await body.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await expect.poll(lastLineInBody).toBe(true);
+    await expect(edit).toBeInViewport({ ratio: 1 });
+  },
+);
+
+test(
   "positions the preview for the viewport and lets a phone user swipe it closed",
   { tag: "@responsive" },
   async ({ page }) => {
@@ -135,7 +219,7 @@ test("an old save cannot leave a subsequently opened editor", async ({ page, api
   await page.goto("/meals");
   await openEditorFromIndex(page, "Oatmeal", "Edit meal");
   await editorScreen(page).getByLabel("Meal name", { exact: true }).fill("First draft");
-  await editorScreen(page).getByRole("button", { name: "Update meal", exact: true }).click();
+  await editorScreen(page).getByRole("button", { name: "Save meal", exact: true }).click();
   await expect(
     editorScreen(page).getByRole("button", { name: "Saving…", exact: true }),
   ).toBeDisabled();

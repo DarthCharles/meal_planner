@@ -66,12 +66,19 @@ test("a recipe row previews immediately and its editor waits for a successful de
   try {
     const preview = page.getByRole("dialog", { name: meal.name, exact: true });
     await expect(preview.getByText("Mix and serve cold.")).toBeVisible();
-    await expect(preview.getByRole("heading", { name: "Ingredients" })).toBeVisible();
+    const ingredients = preview.getByRole("region", { name: "Ingredients", exact: true });
+    const tuna = ingredients.getByRole("listitem").filter({ hasText: "Tuna can" });
+    await expect(tuna).toContainText("1 can");
+    await expect(tuna.getByText("drained", { exact: true })).toBeVisible();
+    const mayonnaise = ingredients.getByRole("listitem").filter({ hasText: "Mayonnaise" });
+    await expect(mayonnaise).toContainText("⅓ cup");
     await expect(preview.getByText("Loading meal…", { exact: true })).toHaveCount(0);
     await preview.getByRole("button", { name: "Edit meal", exact: true }).click();
     await expect(page).toHaveURL(`${path}/edit`);
     await expect(editorScreen(page).getByText("Loading editor…", { exact: true })).toBeVisible();
-    await expect(editorScreen(page).getByRole("button", { name: "Update meal" })).toHaveCount(0);
+    await expect(
+      editorScreen(page).getByRole("button", { name: "Save meal", exact: true }),
+    ).toBeDisabled();
   } finally {
     request.release();
   }
@@ -87,7 +94,7 @@ test("a recipe row previews immediately and its editor waits for a successful de
   await editor.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(editor.getByLabel(/^Instructions/)).toHaveValue(current.instructions);
   await editor.getByLabel("Meal name", { exact: true }).fill("Chilled tuna salad");
-  await editor.getByRole("button", { name: "Update meal", exact: true }).click();
+  await editor.getByRole("button", { name: "Save meal", exact: true }).click();
   await expect(page).toHaveURL(/\/meals\?meal=/);
   expect(api.calls("PUT", path).map(({ body }) => body)).toEqual([
     expect.objectContaining({ name: "Chilled tuna salad", instructions: current.instructions }),
@@ -97,6 +104,7 @@ test("a recipe row previews immediately and its editor waits for a successful de
 test("Meals browses the archive and returns to active recipes", async ({ page, api }) => {
   const recipe = api.meals.find((meal) => meal.id === mealNamed("Lentil soup").id)!;
   recipe.archived_at = "2026-12-01T00:00:00Z";
+  recipe.recipe_url = "https://example.com/lentil-soup";
   await page.goto("/meals");
 
   await expect(page.getByRole("link", { name: "Lentil soup", exact: true })).toHaveCount(0);
@@ -107,13 +115,53 @@ test("Meals browses the archive and returns to active recipes", async ({ page, a
   await expect(page.getByRole("navigation", { name: "Recipes by letter" })).toHaveCount(0);
   await archivedRecipe.click();
   const preview = page.getByRole("dialog", { name: "Lentil soup", exact: true });
-  await expect(preview.getByText(/^This recipe is archived/)).toBeVisible();
+  await expect(preview.getByText("Archived", { exact: true })).toBeVisible();
+  await expect(
+    preview.getByText("This recipe stays in the menus that already have it.", { exact: true }),
+  ).toBeVisible();
+  await expect(preview.getByRole("button", { name: "Edit meal", exact: true })).toHaveCount(0);
+  await expect(preview.getByRole("link", { name: "Open recipe", exact: true })).toHaveAttribute(
+    "href",
+    recipe.recipe_url,
+  );
   await preview.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "Back to recipes" }).click();
   await expect(page.getByRole("link", { name: "Oatmeal", exact: true })).toBeVisible();
   expect(api.calls("GET", "/meals").some(({ query }) => query.get("archived") === "true")).toBe(
     true,
   );
+});
+
+test("a direct recipe preview loads tiles, retries a failure, and handles no ingredients", async ({
+  page,
+  api,
+}) => {
+  const meal = api.meals.find(({ name }) => name === "Tuna salad")!;
+  meal.ingredients = [];
+  const path = `/meals/${meal.id}`;
+  const request = api.hold("GET", path);
+  const library = api.hold("GET", "/meals");
+  api.override("GET", path, { status: 503, body: { error: { code: "database_busy" } } }, 1);
+  await page.goto(`/meals?meal=${meal.id}&previewName=Tuna+salad`);
+  const preview = page.getByRole("dialog", { name: meal.name, exact: true });
+
+  // The Meals list supplies placeholder data once it resolves. Hold it too,
+  // so the directly opened preview exercises the state with no cached recipe.
+  await request.reached;
+  try {
+    await expect(preview.getByTestId("recipe-loading-tiles")).toBeVisible();
+    await expect(preview.getByRole("status")).toHaveText("Loading meal…");
+  } finally {
+    request.release();
+    library.release();
+  }
+  await expect(preview.getByText(/Could not load meal/)).toBeVisible();
+  await preview.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(preview.getByText("2 servings · 0 ingredients", { exact: true })).toBeVisible();
+  await expect(preview.getByText("No ingredients added yet.", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Any day", { exact: true })).toBeVisible();
+  await expect(preview.getByRole("link", { name: "Open recipe", exact: true })).toHaveCount(0);
+  await expect(preview.getByRole("button", { name: "Edit meal", exact: true })).toBeVisible();
 });
 
 test("Ingredients combines category and usage filters and keeps them on Back", async ({

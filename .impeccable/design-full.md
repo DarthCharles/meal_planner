@@ -191,7 +191,7 @@ utilities rather than the light values in the frontmatter.
 
 **The Semantic Role Rule.** Background, text, and border roles are independent: Greda's primary background is Terracotta, while primary text and borders are neutral. Use the action text and border roles for Terracotta emphasis.
 
-**The Labeled Category Rule.** Meal-time badges use sage for breakfast and tan for lunch, both with secondary charcoal text. Dinner uses charcoal with cream text (`bg-foreground text-background`). Other meal types use the primary surface. Badges keep their text labels and fills on hover. Home shows meal times as plain muted labels.
+**The Labeled Category Rule.** Meal-time badges use sage for breakfast and light clay for lunch (`bg-accent`), both with secondary charcoal text. Dinner uses charcoal with cream text (`bg-foreground text-background`). Other meal types use the primary surface. Badges keep their text labels and fills on hover. Home shows meal times as plain muted labels.
 
 ## Typography
 
