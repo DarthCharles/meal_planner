@@ -66,11 +66,24 @@ test(
     await expect(body.getByText("4 servings · 8 ingredients", { exact: true })).toBeInViewport();
     await expect(tiles).toHaveCount(8);
     await expect(edit).toBeInViewport({ ratio: 1 });
-    await expect(dialog.getByRole("link", { name: "Open recipe", exact: true })).toBeInViewport({
-      ratio: 1,
-    });
+    const open = dialog.getByRole("link", { name: "Open recipe", exact: true });
+    await expect(open).toBeInViewport({ ratio: 1 });
 
     const columns = page.viewportSize()!.width < 760 ? 2 : 3;
+    await expect(open).toHaveCSS("height", "48px");
+    await expect(edit).toHaveCSS("height", "48px");
+    const footer = (await dialog.locator("footer").boundingBox())!;
+    const openBox = (await open.boundingBox())!;
+    const editBox = (await edit.boundingBox())!;
+    expect(openBox.y).toBeCloseTo(editBox.y, 0);
+    expect(editBox.x + editBox.width).toBeCloseTo(footer.x + footer.width, 0);
+    if (columns === 2) {
+      expect(openBox.x).toBeCloseTo(footer.x, 0);
+      expect(openBox.width).toBeCloseTo(editBox.width, 0);
+    } else {
+      expect(openBox.x).toBeGreaterThan(footer.x);
+      expect(openBox.width).toBeGreaterThan(editBox.width);
+    }
     const [first, lastInRow, nextRow] = await tiles.evaluateAll((elements, columnCount) => {
       return [0, columnCount - 1, columnCount].map((index) => {
         const { x, y } = elements[index].getBoundingClientRect();

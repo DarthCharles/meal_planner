@@ -18,6 +18,7 @@ import type { Ingredient, ShoppingCategoryCatalog } from "@api/types";
 
 import { isApiError } from "../../api";
 import { ActionBar } from "../../components/ActionBar";
+import { ResponsiveActions } from "../../components/ResponsiveActions";
 import { unitLabel, useI18n } from "../../i18n";
 import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
 import type { IngredientFormValues, MergeWarning } from "../../types";
@@ -437,29 +438,34 @@ function IngredientFormContent({
         </fieldset>
 
         <ActionBar pageFooter={!ingredient}>
-          <div className="flex flex-wrap items-center justify-end gap-x-md gap-y-xs">
-            {formError && (
-              <p
-                role="alert"
-                className="m-0 mr-auto max-w-prose text-caption wrap-anywhere text-destructive"
-              >
-                {formError}
-              </p>
-            )}
-            {saved && !isDirty && (
-              <p role="status" className="m-0 mr-auto text-caption">
-                {t("ingredients.form.saved")}
-              </p>
-            )}
+          <ResponsiveActions
+            feedback={
+              <>
+                {formError && (
+                  <p
+                    role="alert"
+                    className="m-0 mr-auto max-w-prose text-caption wrap-anywhere text-destructive"
+                  >
+                    {formError}
+                  </p>
+                )}
+                {saved && !isDirty && (
+                  <p role="status" className="m-0 mr-auto text-caption">
+                    {t("ingredients.form.saved")}
+                  </p>
+                )}
+              </>
+            }
+          >
             {!ingredient && (
-              <Button type="button" variant="ghost" onClick={close}>
+              <Button type="button" variant="ghost" size="lg" onClick={close}>
                 {t("common.cancel")}
               </Button>
             )}
-            <Button type="submit" loading={saving} disabled={deleting}>
+            <Button type="submit" size="lg" loading={saving} disabled={deleting}>
               {saving ? t("common.saving") : t("ingredients.form.save_ingredient")}
             </Button>
-          </div>
+          </ResponsiveActions>
         </ActionBar>
       </form>
 

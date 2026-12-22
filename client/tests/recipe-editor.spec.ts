@@ -197,7 +197,7 @@ test("measures in packages only an ingredient with a package size", async ({ pag
   await expect(tuna.getByRole("radio", { name: "packages", exact: true })).toBeChecked();
   await expect(tuna.getByRole("heading", { name: "Tuna can", exact: true })).toBeFocused();
   await expect(tuna.getByRole("combobox", { name: "Ingredient name" })).toHaveValue("Tuna can");
-  const actions = tuna.locator('[data-slot="ingredient-sheet-actions"]');
+  const actions = tuna.locator("footer");
   const more = actions.getByRole("button", { name: "More actions", exact: true });
   await more.click();
   const menu = tuna.getByRole("menu", { name: "More actions", exact: true });
@@ -578,12 +578,25 @@ test(
     await expect(editor.getByRole("heading", { name: "Edit meal", exact: true })).toBeFocused();
     const bar = editor.locator('[data-slot="action-bar"]');
     const save = bar.getByRole("button", { name: "Save meal", exact: true });
+    const cancel = bar.getByRole("button", { name: "Cancel", exact: true });
     await expect(bar.getByRole("button")).toHaveText(["Cancel", "Save meal"]);
-    await expect(bar.getByRole("button", { name: "Cancel", exact: true })).toBeInViewport({
-      ratio: 1,
-    });
+    await expect(cancel).toBeInViewport({ ratio: 1 });
+    await expect(cancel).toHaveCSS("height", "48px");
+    await expect(save).toHaveCSS("height", "48px");
     await expect(bar).toHaveCSS("position", "sticky");
     await expect(save).toBeInViewport({ ratio: 1 });
+    const nameField = editor.getByLabel("Meal name", { exact: true });
+    const nameBox = (await nameField.boundingBox())!;
+    const cancelBox = (await cancel.boundingBox())!;
+    const saveBox = (await save.boundingBox())!;
+    expect(saveBox.x + saveBox.width).toBeCloseTo(nameBox.x + nameBox.width, 0);
+    if (width < 760) {
+      expect(cancelBox.x).toBeCloseTo(nameBox.x, 0);
+      expect(cancelBox.width).toBeCloseTo(saveBox.width, 0);
+    } else {
+      expect(cancelBox.x).toBeGreaterThan(nameBox.x + nameBox.width / 2);
+      expect(cancelBox.width).toBeLessThan(saveBox.width);
+    }
     const recipeUrl = editor.getByLabel(/^Recipe URL/);
     await recipeUrl.focus();
     await expect(recipeUrl).toBeFocused();
@@ -616,6 +629,9 @@ test(
     await done.scrollIntoViewIfNeeded();
     await expect(done).toBeInViewport({ ratio: 1 });
     await expect(more).toBeInViewport({ ratio: 1 });
+    await expect(more).toHaveCSS("height", "48px");
+    await expect(more).toHaveCSS("width", "48px");
+    await expect(done).toHaveCSS("height", "48px");
     const footer = (await actions.boundingBox())!;
     const moreButton = (await more.boundingBox())!;
     const doneButton = (await done.boundingBox())!;
@@ -629,9 +645,28 @@ test(
     });
     const drawer = (await sheet.boundingBox())!;
     expect(footer.y + footer.height).toBeCloseTo(drawer.y + drawer.height - bottomInset, 0);
+    await sheet.getByRole("button", { name: "Close", exact: true }).click();
+    await editor.getByRole("button", { name: "Edit plan", exact: true }).click();
+    const plan = planSheet(page);
+    const planFooter = plan.locator("footer");
+    const planDone = planFooter.getByRole("button", { name: "Done", exact: true });
+    await expect(planDone).toBeInViewport({ ratio: 1 });
+    await expect(planDone).toHaveCSS("height", "48px");
+    await expect(planFooter).toHaveCSS("border-top-width", "1px");
+    // Measure both in one frame: the drawer may still be sliding in.
+    await expect
+      .poll(async () =>
+        planFooter.evaluate((footerEl) => {
+          const done = footerEl.querySelector("button[type=submit]")!.getBoundingClientRect();
+          return Math.abs(done.right - footerEl.getBoundingClientRect().right);
+        }),
+      )
+      .toBeLessThan(0.5);
+    const planDoneBox = (await planDone.boundingBox())!;
+    expect(planDoneBox.width).toBeCloseTo(doneButton.width, 0);
+    await plan.getByRole("button", { name: "Close", exact: true }).click();
     if (width >= 901) {
       expect(drawer.width).toBeCloseTo(520, 0);
-      await sheet.getByRole("button", { name: "Close", exact: true }).click();
       const mealField = (await editor.getByLabel("Meal name", { exact: true }).boundingBox())!;
       const mealRow = (await row.boundingBox())!;
       const mealRowContent = (await row.locator(":scope > span").boundingBox())!;
@@ -670,7 +705,7 @@ test(
     await editorScreen(page).getByRole("button", { name: "Editar Tuna can", exact: true }).click();
 
     const sheet = page.getByRole("dialog", { name: "Tuna can", exact: true });
-    const actions = sheet.locator('[data-slot="ingredient-sheet-actions"]');
+    const actions = sheet.locator("footer");
     const more = actions.getByRole("button", { name: "Más acciones", exact: true });
     const done = actions.getByRole("button", { name: "Listo", exact: true });
     await done.scrollIntoViewIfNeeded();

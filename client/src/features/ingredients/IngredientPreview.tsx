@@ -13,6 +13,7 @@ import { ChevronRight } from "@darthcharles/greda/icons";
 
 import type { Ingredient, MealReference } from "@api/types";
 
+import { PreviewActions } from "../../components/PreviewActions";
 import { formatLocale, unitLabel, useI18n } from "../../i18n";
 import { formatAmount } from "../meals/quantity";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
@@ -170,17 +171,11 @@ export function IngredientPreview({
           )}
         </TabsContent>
       </Tabs>
-      <footer className="mt-sm flex shrink-0 justify-end border-t border-secondary pt-sm">
-        <Button
-          type="button"
-          variant="secondary"
-          size="lg"
-          className="grow desktop:grow-0"
-          onClick={onEdit}
-        >
+      <PreviewActions>
+        <Button type="button" size="lg" onClick={onEdit}>
           {t("ingredients.form.edit_ingredient")}
         </Button>
-      </footer>
+      </PreviewActions>
     </>
   );
 }

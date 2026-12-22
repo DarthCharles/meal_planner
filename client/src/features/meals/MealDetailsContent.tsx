@@ -3,6 +3,7 @@ import type { MouseEventHandler } from "react";
 import { Button } from "@darthcharles/greda";
 
 import { Notice } from "../../components/Notice";
+import { PreviewActions } from "../../components/PreviewActions";
 import { SkeletonButton } from "../../components/SkeletonButton";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
@@ -19,7 +20,6 @@ export function MealDetailsContent({
   const { t } = useI18n();
   const { data: meal, isPending: loading, error, refetch, isFetching } = useMealPreview(id);
   const canEdit = Boolean(meal && !meal.archived_at);
-  const actionLayout = "grow desktop:grow-0";
 
   return (
     <>
@@ -43,28 +43,21 @@ export function MealDetailsContent({
         {meal && <MealDetails meal={meal} />}
       </div>
       {(loading || meal?.recipe_url || canEdit) && (
-        <footer
-          aria-hidden={loading || undefined}
-          className="mt-sm flex shrink-0 flex-wrap justify-end gap-xs border-t border-secondary pt-sm"
-        >
+        <PreviewActions loading={loading}>
           {meal?.recipe_url && (
-            <Button asChild variant="secondary" size="lg" className={actionLayout}>
+            <Button asChild variant="secondary" size="lg">
               <a href={meal.recipe_url} target="_blank" rel="noopener noreferrer">
                 {t("meals.details.open_recipe")}
               </a>
             </Button>
           )}
-          {loading && (
-            <SkeletonButton size="lg" className={actionLayout}>
-              {t("meals.details.edit_meal")}
-            </SkeletonButton>
-          )}
+          {loading && <SkeletonButton size="lg">{t("meals.details.edit_meal")}</SkeletonButton>}
           {canEdit && (
-            <Button type="button" size="lg" className={actionLayout} onClick={onEdit}>
+            <Button type="button" size="lg" onClick={onEdit}>
               {t("meals.details.edit_meal")}
             </Button>
           )}
-        </footer>
+        </PreviewActions>
       )}
     </>
   );

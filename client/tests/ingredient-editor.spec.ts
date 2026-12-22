@@ -61,20 +61,39 @@ test("shows the API's field errors beside their fields", async ({ page, api }) =
   );
 });
 
-test("creates an ingredient and keeps editing it", async ({ page, api }) => {
-  await page.goto("/ingredients/new");
-  const editor = editorScreen(page);
-  await editor.getByLabel("Ingredient name", { exact: true }).fill("Salt");
-  await editor.getByLabel("Leave it off shopping lists, like salt or water").check();
-  await editor.getByRole("button", { name: "Save ingredient", exact: true }).click();
-  await expect(page).toHaveURL(/\/ingredients\/[0-9a-f-]{36}\/edit$/);
-  expect(api.calls("POST", "/ingredients")[0].body).toMatchObject({
-    name: "Salt",
-    shopping_category: "uncategorized",
-    buy_by: "weight",
-    omit_from_shopping_list: true,
-  });
-});
+test(
+  "creates an ingredient and keeps editing it",
+  { tag: "@responsive" },
+  async ({ page, api }) => {
+    await page.goto("/ingredients/new");
+    const editor = editorScreen(page);
+    const cancel = editor.getByRole("button", { name: "Cancel", exact: true });
+    const save = editor.getByRole("button", { name: "Save ingredient", exact: true });
+    const name = editor.getByLabel("Ingredient name", { exact: true });
+    await expect(cancel).toHaveCSS("height", "48px");
+    await name.fill("Salt");
+    const fieldBox = (await name.boundingBox())!;
+    const cancelBox = (await cancel.boundingBox())!;
+    const saveBox = (await save.boundingBox())!;
+    expect(saveBox.x + saveBox.width).toBeCloseTo(fieldBox.x + fieldBox.width, 0);
+    if (page.viewportSize()!.width < 760) {
+      expect(cancelBox.x).toBeCloseTo(fieldBox.x, 0);
+      expect(cancelBox.width).toBeCloseTo(saveBox.width, 0);
+    } else {
+      expect(cancelBox.x).toBeGreaterThan(fieldBox.x + fieldBox.width / 2);
+      expect(cancelBox.width).toBeLessThan(saveBox.width);
+    }
+    await editor.getByLabel("Leave it off shopping lists, like salt or water").check();
+    await save.click();
+    await expect(page).toHaveURL(/\/ingredients\/[0-9a-f-]{36}\/edit$/);
+    expect(api.calls("POST", "/ingredients")[0].body).toMatchObject({
+      name: "Salt",
+      shopping_category: "uncategorized",
+      buy_by: "weight",
+      omit_from_shopping_list: true,
+    });
+  },
+);
 
 test("saves a category from the Ingredients list shortcut", async ({ page, api }) => {
   const ingredient = api.ingredients.find(({ name }) => name === "Garlic")!;
@@ -103,6 +122,15 @@ test(
     const save = editor.getByRole("button", { name: "Save ingredient", exact: true });
     const bar = editor.locator('[data-slot="action-bar"]');
     await expect(save).toBeInViewport({ ratio: 1 });
+    await expect(save).toHaveCSS("height", "48px");
+    const nameBox = (await editor.getByLabel("Ingredient name", { exact: true }).boundingBox())!;
+    const saveBox = (await save.boundingBox())!;
+    expect(saveBox.x + saveBox.width).toBeCloseTo(nameBox.x + nameBox.width, 0);
+    if (page.viewportSize()!.width < 760) {
+      expect(saveBox.width).toBeCloseTo(nameBox.width, 0);
+    } else {
+      expect(saveBox.width).toBeLessThan(nameBox.width / 2);
+    }
 
     const lastField = editor.getByRole("checkbox", {
       name: "Leave it off shopping lists, like salt or water",

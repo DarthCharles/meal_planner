@@ -18,7 +18,7 @@ import { useEditorDraft } from "../navigation/EditorDraftContext";
 import { mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 import { preferredDaysLabel } from "./preferredDays";
 import { PreferredDaysField } from "./PreferredDaysField";
-import { RecipeEditorSheet } from "./RecipeEditorSheet";
+import { RecipeEditorSheet, RecipeEditorSheetFooter } from "./RecipeEditorSheet";
 import { RecipeStepper } from "./RecipeStepper";
 
 type PlanValues = Pick<MealFormValues, "servings" | "meal_types" | "preferred_days">;
@@ -183,7 +183,7 @@ function PlanSheet({
       onRestoreFocus={onRestoreFocus}
     >
       <form
-        className="grid min-w-0 gap-md"
+        className="flex min-w-0 flex-1 flex-col gap-md"
         noValidate
         onSubmit={(event) => {
           event.stopPropagation();
@@ -266,7 +266,7 @@ function PlanSheet({
             />
           )}
         />
-        <Button type="submit">{t("meals.ingredient_manager.done")}</Button>
+        <RecipeEditorSheetFooter />
       </form>
     </RecipeEditorSheet>
   );

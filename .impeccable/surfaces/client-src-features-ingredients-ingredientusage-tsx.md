@@ -19,7 +19,7 @@ column of links.
 
 OWN-WORLD: Comal as it is. Cream ground, Greda Tabs as Greda draws them (the
 selected tab in terracotta, the count inheriting its foreground), rows split by border-secondary hairlines with no rule above
-the first, and a tan secondary Edit ingredient docked at the bottom.
+the first, and a primary Edit ingredient docked at the bottom, like Edit meal in the recipe preview.
 
 STORY: The visitor sees how many recipes use the ingredient and which, opens
 one, and comes back to the same row; on Buying they check its category, how

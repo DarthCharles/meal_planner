@@ -152,7 +152,9 @@ test("a direct recipe preview loads tiles, retries a failure, and handles no ing
     const tiles = preview.getByTestId("recipe-loading-tiles");
     await expect(tiles).toBeVisible();
     await expect(tiles.locator("li")).toHaveCount(3);
-    await expect(preview.locator("footer")).toBeVisible();
+    const footer = preview.locator("footer");
+    await expect(footer).toBeVisible();
+    await expect(footer.locator('[data-slot="responsive-actions"]')).toHaveCSS("height", "48px");
     await expect(preview.getByRole("button", { name: "Edit meal" })).toHaveCount(0);
     await expect(preview.getByRole("status")).toHaveText("Loading meal…");
   } finally {
@@ -324,7 +326,15 @@ test(
     await first.scrollIntoViewIfNeeded();
     await expect(first).toBeInViewport();
     await expect(edit).toBeInViewport();
-    const beforeScroll = await edit.boundingBox();
+    await expect(edit).toHaveCSS("height", "48px");
+    const beforeScroll = (await edit.boundingBox())!;
+    const footer = (await preview.locator("footer").boundingBox())!;
+    expect(beforeScroll.x + beforeScroll.width).toBeCloseTo(footer.x + footer.width, 0);
+    if (page.viewportSize()!.width < 760) {
+      expect(beforeScroll.width).toBeCloseTo(footer.width, 0);
+    } else {
+      expect(beforeScroll.width).toBeLessThan(footer.width / 2);
+    }
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ ratio: 1 });
     await expect(first).not.toBeInViewport();

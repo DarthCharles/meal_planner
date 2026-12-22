@@ -66,3 +66,16 @@ export function RecipeEditorSheet({
     </Drawer>
   );
 }
+
+export function RecipeEditorSheetFooter({ children }: { children?: ReactNode }) {
+  const { t } = useI18n();
+
+  return (
+    <footer className="mt-auto flex shrink-0 items-center justify-end gap-xs border-t border-secondary pt-sm">
+      {children && <div className="me-auto">{children}</div>}
+      <Button type="submit" size="lg">
+        {t("meals.ingredient_manager.done")}
+      </Button>
+    </footer>
+  );
+}

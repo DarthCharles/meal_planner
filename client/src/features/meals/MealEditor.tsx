@@ -7,6 +7,7 @@ import type { Meal } from "@api/types";
 import { isAuthenticationError } from "../../api";
 import { ActionBar } from "../../components/ActionBar";
 import { Notice } from "../../components/Notice";
+import { ResponsiveActions } from "../../components/ResponsiveActions";
 import { demoMealTypes, demoUnits } from "../../demoData";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
@@ -91,27 +92,31 @@ export function MealEditor({ record, formKey, onClose, onSaved }: MealEditorProp
         )}
       </div>
       <ActionBar>
-        <div className="flex flex-wrap items-center justify-end gap-x-md gap-y-xs">
-          {formError && (
-            <p
-              role="alert"
-              className="m-0 mr-auto max-w-prose text-caption wrap-anywhere text-destructive"
-            >
-              {formError}
-            </p>
-          )}
-          <Button type="button" variant="ghost" onClick={onClose}>
+        <ResponsiveActions
+          feedback={
+            formError && (
+              <p
+                role="alert"
+                className="m-0 mr-auto max-w-prose text-caption wrap-anywhere text-destructive"
+              >
+                {formError}
+              </p>
+            )
+          }
+        >
+          <Button type="button" variant="ghost" size="lg" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button
             type="submit"
+            size="lg"
             form={recipeFormId}
             loading={saving}
             disabled={!available || !formOpened || catalogsUnavailable}
           >
             {saving ? t("common.saving") : t("meals.form.save_meal")}
           </Button>
-        </div>
+        </ResponsiveActions>
       </ActionBar>
     </>
   );

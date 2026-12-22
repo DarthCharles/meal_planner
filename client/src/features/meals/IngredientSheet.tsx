@@ -25,7 +25,7 @@ import type { IngredientRowValues } from "../../types";
 import { useEditorDraft } from "../navigation/EditorDraftContext";
 import { type IngredientRowErrors, normalizeName, rowIngredient } from "./ingredientDraft";
 import { formatAmount, stepQuantity, validQuantity } from "./quantity";
-import { RecipeEditorSheet } from "./RecipeEditorSheet";
+import { RecipeEditorSheet, RecipeEditorSheetFooter } from "./RecipeEditorSheet";
 import { RecipeStepper } from "./RecipeStepper";
 
 const quickFractions = ["¼", "½", "⅓", "¾"];
@@ -311,17 +311,14 @@ export function IngredientSheet({
             {fieldError("note")}
           </div>
         </div>
-        <footer
-          data-slot="ingredient-sheet-actions"
-          className="mt-auto flex shrink-0 flex-wrap items-center gap-xs border-t border-secondary pt-sm"
-        >
+        <RecipeEditorSheetFooter>
           {(!adding || ingredient) && (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
                   variant="outline"
-                  size="icon"
+                  size="icon-lg"
                   aria-label={t("meals.ingredient_manager.more_actions")}
                 >
                   <Ellipsis aria-hidden="true" />
@@ -358,10 +355,7 @@ export function IngredientSheet({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <Button type="submit" className="ms-auto">
-            {t("meals.ingredient_manager.done")}
-          </Button>
-        </footer>
+        </RecipeEditorSheetFooter>
       </form>
     </RecipeEditorSheet>
   );
