@@ -128,9 +128,9 @@ A new application database starts empty, and
 [`ingredients:load`](backend.md#food-list) adds the ingredients every household
 shares. Units, weekdays, and meal types are catalogs in code, and a household's
 settings row is created with the household. The database has no household or
-user, so every API request answers `403 account_required` until a household and
-its owner's user and membership are created. The API listens on
-`http://127.0.0.1:3000`.
+user, so nobody can sign in, and every API request answers
+`401 unauthenticated`, until a household and its owner's user and membership
+are created. The API listens on `http://127.0.0.1:3000`.
 
 After changing the Ruby version or gems, stop any running server, select the
 pinned Ruby, run `bundle install`, and start the server again. A running
@@ -142,13 +142,27 @@ bulk-editing it.
 
 ### Configure Auth0
 
-Use one Auth0 tenant for development and production. Create a custom API with
-RS256 and the standard Auth0 access-token profile. Use its identifier as the
-audience in both Rails and the SPA. Create a Single Page Application and
-enable only the `Username-Password-Authentication` database connection on it;
-keep social connections off. Add the exact callback, logout, and web-origin
-URLs for the SPA. See [phone testing](#open-the-app-on-a-phone) for the LAN
-URLs.
+Use one Auth0 tenant for development and production. Rails signs people in
+through a **Regular Web Application** and manages their logins through a
+machine-to-machine application.
+
+Create the Regular Web Application with these settings:
+
+| Auth0 setting | Value |
+| --- | --- |
+| Token Endpoint Authentication Method | Post |
+| Grant Types | Authorization Code only, without Refresh Token |
+| ID token signature algorithm | RS256 |
+| Connections | The `Username-Password-Authentication` database connection only |
+| Allowed Callback URLs | `http://127.0.0.1:5173/api/auth/callback` |
+| Allowed Logout URLs | `http://127.0.0.1:5173` |
+| Allowed Web Origins | None |
+
+The callback URL is Comal's origin followed by `/api/auth/callback`, and the
+logout URL is the origin itself. Add one of each for every origin you use, such
+as the [phone testing](#open-the-app-on-a-phone) address. Set **Application
+Login URI** to Comal's HTTPS address, which the **Back to** button on a
+set-password page opens.
 
 On the database connection, turn on **Disable Sign Ups**, brute-force
 protection, and a password policy of at least "Good". Nobody can create a
@@ -156,23 +170,9 @@ login from the sign-in page, so create each development login in **User
 Management → Users → Create User** with that connection, set its name, and
 send it a verification email.
 
-Deploy a post-login Action and add it to the Login flow. It calls
-`api.accessToken.setCustomClaim` for `<namespace>/email` and
-`<namespace>/email_verified`, using the user's email and a boolean, and for
-`<namespace>/name` when the user has a name. It denies nothing; Rails decides
-access.
-[Auth0 Action claims](https://support.auth0.com/center/s/article/Set-ID-token-claims-using-actions)
-
-```js
-exports.onExecutePostLogin = async (event, api) => {
-  const namespace = "https://comal.app/claims";
-  api.accessToken.setCustomClaim(`${namespace}/email`, event.user.email);
-  api.accessToken.setCustomClaim(`${namespace}/email_verified`, event.user.email_verified === true);
-  if (event.user.name) {
-    api.accessToken.setCustomClaim(`${namespace}/name`, event.user.name);
-  }
-};
-```
+Create the machine-to-machine application for the
+[Auth0 Management API](backend.md#auth0-management-api), with the permissions
+listed there.
 
 Rails reads its Auth0 settings from the process environment or, as lowercase
 keys under `auth0`, from Rails encrypted credentials. Environment variables
@@ -190,35 +190,39 @@ bin/rails credentials:edit --environment development
 ```yaml
 auth0:
   issuer: https://your-tenant.auth0.com/
-  audience: https://api.example.com
-  spa_client_id: your-spa-client-id
-  postman_client_id: your-postman-client-id # optional
+  client_id: your-web-application-client-id
+  client_secret: your-web-application-client-secret
   management_client_id: your-management-client-id
   management_client_secret: your-management-client-secret
   database_connection: Username-Password-Authentication # optional
 ```
 
 Without the key, set the variables below in the environment instead. Without
-either, every request answers `401` and the client returns to sign-in.
+either, Rails logs a warning and signing in returns to the client with
+`/?sign_in=failed`.
 
 | Variable | Value |
 | --- | --- |
 | `AUTH0_ISSUER` | Exact issuer, including the trailing slash, such as `https://your-tenant.auth0.com/`. |
-| `AUTH0_AUDIENCE` | Custom API identifier, matching `VITE_AUTH0_AUDIENCE`. |
-| `AUTH0_SPA_CLIENT_ID` | SPA client ID, matching `VITE_AUTH0_CLIENT_ID`. |
-| `AUTH0_CLAIMS_NAMESPACE` | Action's claim prefix. Defaults to `https://comal.app/claims`. |
-| `AUTH0_POSTMAN_CLIENT_ID` | Optional [Postman application](postman.md) client ID, accepted in Rails development. |
+| `AUTH0_CLIENT_ID` | Regular Web Application client ID. |
+| `AUTH0_CLIENT_SECRET` | Regular Web Application client secret. |
 | `AUTH0_MANAGEMENT_CLIENT_ID` | Management application client ID. |
 | `AUTH0_MANAGEMENT_CLIENT_SECRET` | Management application client secret. |
 | `AUTH0_DATABASE_CONNECTION` | Optional database connection for member invitations. |
 
-Production requires the issuer, audience, SPA client ID, both Management
-application credentials, and `CLIENT_ORIGIN` at boot. See the
-[Auth0 Management API configuration](backend.md#auth0-management-api).
-Development needs network access to Auth0 to sign in and fetch signing keys.
-Development and test allow direct browser requests from `http://localhost`
-and `http://127.0.0.1` on any port. Set `DEV_CLIENT_ORIGIN` to allow an
-additional origin. `bin/dev --lan` sets this automatically for phone testing.
+`APP_ORIGIN` is the one address browsers use to reach Comal. It sets the
+callback and logout URLs, the [`Origin` check](../reference/api.md#origin), and
+whether the session cookie is `Secure`. Rails reads it from the environment
+only. It defaults to `http://127.0.0.1:5173` outside production, and
+[`bin/dev`](#run-api-and-client-together) sets it. It must be an HTTPS origin,
+or HTTP on `localhost` or `127.0.0.1`, written as browsers send it: lowercase,
+without user info, a default port, or a trailing slash.
+
+Production refuses to boot without `AUTH0_ISSUER`, `AUTH0_CLIENT_ID`,
+`AUTH0_CLIENT_SECRET`, both Management application credentials, `APP_ORIGIN`,
+the two [database URLs](#databases), and a
+[secret key base](#origin-and-realtime). Development needs network access to
+Auth0 to sign in.
 
 ### Set up the client
 
@@ -228,10 +232,10 @@ npm install
 npm run dev
 ```
 
-Vite serves the client at `http://localhost:5173/`. The client calls the API
-at `VITE_API_URL`, which defaults to `http://127.0.0.1:3000`; copy
-`client/.env.example` to `client/.env` and fill in the Auth0 values that
-sign-in needs. The [client guide](client.md)
+Vite serves the client at `http://127.0.0.1:5173/` and passes `/api` and
+`/cable` to Rails on `http://127.0.0.1:3000`. Open that address, not
+`localhost`: it must match Rails's `APP_ORIGIN`, or Rails refuses changes and
+live updates. The client needs no `.env` file. The [client guide](client.md)
 lists the client's commands.
 
 ### Git hooks
@@ -276,6 +280,12 @@ bin/dev
 | `CLIENT_PORT` | `5173` | Vite port. Vite fails instead of choosing another port. |
 | `LAN_IP` | Detected | Address used by `--lan` |
 
+`bin/dev` gives both servers two more variables, replacing any values already
+set: `APP_ORIGIN`, the client address it prints, and `DEV_API_TARGET`, the
+Rails address Vite passes `/api` and `/cable` to. Without `--lan`,
+`CLIENT_HOST` must be `127.0.0.1` or `localhost`, because Rails refuses a plain
+HTTP `APP_ORIGIN` on any other host.
+
 Before starting, `bin/dev` checks both ports. If a process is listening, it
 lists the process name, PID, and address and asks whether to terminate it.
 Answering `y` sends `SIGTERM` and starts the servers once the ports are free.
@@ -311,7 +321,7 @@ bin/dev --lan
 ```
 
 `--lan` prints an HTTPS URL such as `https://192.168.1.73:5173`. Vite serves
-that origin, proxies API and WebSocket requests to Rails on `127.0.0.1`, and
+that origin, passes `/api` and `/cable` to Rails on `127.0.0.1`, and
 reuses the certificate and key in `tmp/dev-certificates/` for that IP address.
 If the detected address is wrong, set `LAN_IP` to the computer's Wi-Fi address.
 
@@ -320,9 +330,8 @@ keeping the local desktop entries. For the example origin above, use these value
 
 | Auth0 setting | Example value |
 | --- | --- |
-| Allowed Callback URLs | `https://192.168.1.73:5173/callback` |
+| Allowed Callback URLs | `https://192.168.1.73:5173/api/auth/callback` |
 | Allowed Logout URLs | `https://192.168.1.73:5173` |
-| Allowed Web Origins | `https://192.168.1.73:5173` |
 
 Open the printed HTTPS URL on the phone. If the LAN address or Vite port
 changes, update the Auth0 entries to match. See
@@ -339,7 +348,7 @@ bin/dev --lan --preview
 
 `--preview` runs `npm run build` and then serves the build with `vite preview`
 on the same host and port, so the URL and Auth0 entries stay the same. With
-`--lan`, the preview server uses the same certificate and API proxy. Restart
+`--lan`, the preview server uses the same certificate and proxy. Restart
 `bin/dev` to pick up client changes; the build does not reload.
 
 The service worker stays installed for the origin after you return to the Vite
@@ -405,12 +414,19 @@ The first command prepares the application and Cable schemas. The second, run
 after every migration and every change to `db/foods.csv`, adds or updates the
 [listed ingredients](backend.md#food-list).
 
-### Origins and realtime
+### Origin and realtime
 
-Set `VITE_API_URL` when building the client. See the
-[production API URL requirements](client.md#production-api-url).
+Serve Comal over HTTPS on one origin. A proxy there serves the built client,
+passes `/api/<path>` to Rails as `/<path>`, and passes `/cable` to Rails as a
+WebSocket, forwarding the `Origin`, `Cookie`, and `Set-Cookie` headers. The
+[client guide](client.md) covers building the client, which takes no
+environment variables.
 
-Serve the API over HTTPS and set `CLIENT_ORIGIN` to the client's exact
-origin, such as `https://meals.example.com`, for cross-origin API requests
-and Cable handshakes. HTTP requests require an Auth0 bearer access token.
-Rails accepts [ticketed Cable connections](../reference/api.md#realtime).
+| Setting | Value |
+| --- | --- |
+| `APP_ORIGIN` | That origin exactly, such as `https://meals.example.com` |
+| `SECRET_KEY_BASE` | A long random secret, such as the output of `bin/rails secret`. Rails can also read `secret_key_base` from its credentials. It encrypts the cookie that holds a sign-in in progress. |
+
+Register the origin's callback and logout URLs in
+[Auth0](#configure-auth0). Rails accepts
+[ticketed Cable connections](../reference/api.md#realtime) from `APP_ORIGIN`.

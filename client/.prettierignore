@@ -8,4 +8,3 @@ blob-report/
 package-lock.json
 .env
 .env.*
-!.env.example

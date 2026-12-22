@@ -4,7 +4,6 @@ import { realtimeApi } from "../../api";
 import { connectShoppingList, retryDelay } from "./cableConnection";
 
 vi.mock("../../api", () => ({
-  API_URL: "https://api.example.test/api",
   realtimeApi: { issueTicket: vi.fn() },
 }));
 
@@ -88,7 +87,7 @@ describe("connectShoppingList", () => {
     expect(FakeSocket.instances).toEqual([]);
     resolve(ticket("one+two"));
     await advance();
-    expect(latestSocket().url.href).toBe("wss://api.example.test/cable?ticket=one%2Btwo");
+    expect(latestSocket().url.href).toBe("wss://app.example.test/cable?ticket=one%2Btwo");
     expect(latestSocket().protocol).toBe("actioncable-v1-json");
     latestSocket().onerror?.();
     await advance(1600);

@@ -1,11 +1,14 @@
 class ApplicationController < ActionController::API
   include RequestParams
+  include SessionCookies
 
   rescue_from ActiveRecord::StatementInvalid, with: :render_database_error
   rescue_from ActiveRecord::RecordNotFound, with: :render_record_not_found
   rescue_from ActiveRecord::RecordInvalid, with: :render_record_invalid
   rescue_from ApplicationError, with: :render_error
 
+  before_action :no_store
+  before_action :verify_origin!
   before_action :authenticate_request!
   before_action :reject_null_characters!
 
@@ -13,38 +16,28 @@ class ApplicationController < ActionController::API
 
   attr_reader :current_user, :current_membership, :current_household
 
-  def authenticate_request!
-    no_store
-    identity = AuthenticationService.new.call(token: bearer_token)
-    @current_user = UserSyncService.new.call(identity: identity)
-    raise ApplicationError.forbidden(:account_required) unless current_user
+  # The browser sends the session cookie by itself, so a request that can
+  # change data must also come from Comal's own pages.
+  def verify_origin!
+    return if request.get? || request.head?
+    return if request.origin == Rails.application.config.x.app_origin
 
+    raise ApplicationError.forbidden(:invalid_origin)
+  end
+
+  def authenticate_request!
+    sessions = SessionService.new
+    session = sessions.find(token: session_token)
+    raise ApplicationError.unauthenticated(:unauthenticated) unless session
+
+    @current_user = session.user
     @current_membership = current_user.membership
     @current_household = current_membership.household
-    join_household! if current_membership.invited?
-  end
-
-  def join_household!
-    @current_membership = current_household.with_write_lock do
-      membership = current_household.memberships.active_account.find_by(id: current_membership.id)
-      raise ApplicationError.forbidden(:account_required) unless membership
-
-      membership.update_column(:joined_at, Time.current) if membership.invited?
-      membership
-    end
-  rescue ActiveRecord::RecordNotFound
-    raise ApplicationError.forbidden(:account_required)
-  end
-
-  def bearer_token
-    request.get_header("HTTP_AUTHORIZATION").to_s[/\ABearer +([^\s].*)\z/i, 1]
+    renewed_until = sessions.renew(session: session)
+    write_session_cookie(session_token, renewed_until) if renewed_until
   end
 
   def render_error(error)
-    if error.kind == :unauthenticated
-      response.headers["WWW-Authenticate"] =
-        bearer_token ? 'Bearer error="invalid_token"' : "Bearer"
-    end
     render json: { error: ApplicationErrorSerializer.call(error) }, status: error.status
   end
 

@@ -1,4 +1,29 @@
 {
+  "signIn": {
+    "request": {
+      "method": "GET",
+      "path": "/auth/sign_in?return_to=%2Fmeals&locale=es"
+    },
+    "response": {
+      "status": 302,
+      "headers": {
+        "Cache-Control": "no-store"
+      }
+    }
+  },
+  "signInFailed": {
+    "request": {
+      "method": "GET",
+      "path": "/auth/callback?error=access_denied"
+    },
+    "response": {
+      "status": 302,
+      "headers": {
+        "Location": "http://127.0.0.1:5173/?sign_in=failed",
+        "Cache-Control": "no-store"
+      }
+    }
+  },
   "unauthenticated": {
     "request": {
       "method": "GET",
@@ -7,7 +32,6 @@
     "response": {
       "status": 401,
       "headers": {
-        "WWW-Authenticate": "Bearer",
         "Cache-Control": "no-store"
       },
       "body": {
@@ -17,29 +41,16 @@
       }
     }
   },
-  "authenticationUnavailable": {
+  "invalidOrigin": {
     "request": {
-      "method": "GET",
-      "path": "/me"
-    },
-    "response": {
-      "status": 503,
+      "method": "PATCH",
+      "path": "/settings",
       "headers": {
-        "Cache-Control": "no-store"
+        "Content-Type": "application/json",
+        "Origin": "https://other.example.test"
       },
       "body": {
-        "error": {
-          "code": "authentication_unavailable"
-        }
-      }
-    }
-  },
-  "accountRequired": {
-    "request": {
-      "method": "GET",
-      "path": "/me",
-      "headers": {
-        "Authorization": "Bearer <access_token>"
+        "default_people_count": 2
       }
     },
     "response": {
@@ -49,7 +60,7 @@
       },
       "body": {
         "error": {
-          "code": "account_required"
+          "code": "invalid_origin"
         }
       }
     }
@@ -77,6 +88,26 @@
             "name": "Test household",
             "role": "owner"
           }
+        }
+      }
+    }
+  },
+  "signOut": {
+    "request": {
+      "method": "DELETE",
+      "path": "/auth/session",
+      "headers": {
+        "Cookie": "comal_session=<session_token>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "headers": {
+        "Cache-Control": "no-store"
+      },
+      "body": {
+        "data": {
+          "sign_out_url": "https://tenant.example.test/v2/logout?client_id=comal-client&returnTo=http%3A%2F%2F127.0.0.1%3A5173"
         }
       }
     }

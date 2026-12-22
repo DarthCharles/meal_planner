@@ -25,7 +25,6 @@ class HouseholdsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "household query count stays constant as members are added" do
-    get "/household" # Sync the owner's profile before counting reads.
     one = count_selects { get "/household" }
     assert_response :ok
     assert_equal 1, response.parsed_body.dig("data", "members").size

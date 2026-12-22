@@ -17,11 +17,6 @@ class HouseholdWriteLockTest < ActionDispatch::IntegrationTest
     def delete_login(**) = nil
   end
 
-  setup do
-    # The first request syncs the profile, which is a write of its own.
-    assert_locks_first("profile sync") { get "/me" }
-  end
-
   test "ingredient writes" do
     listed = create_listed_ingredient("Onion")
     addition = create_ingredient("Salsa")
@@ -76,7 +71,10 @@ class HouseholdWriteLockTest < ActionDispatch::IntegrationTest
     guest = member("guest")
 
     assert_locks_first("ticket") { post "/realtime/tickets" }
-    assert_locks_first("join") { get "/me", headers: headers_for(guest) }
+    identity = AuthenticationService::Identity.new(issuer: guest.user.issuer, subject: guest.user.subject,
+      email: nil, email_verified: false, name: "Guest")
+    assert_locks_first("join") { UserSyncService.new.call(identity: identity) }
+    assert_locks_first("sign in") { SessionService.new.start(user: guest.user) }
     assert_locks_first("remove") { accounts.remove(household: household, actor_id: owner.id, id: guest.id) }
     assert_locks_first("invite") do
       Rails.application.config.x.stub(:auth0, -> { SETTINGS }) do

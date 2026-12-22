@@ -1,4 +1,3 @@
-require "net/http"
 require "singleton"
 
 # Keeps one Auth0 JWKS per process and limits outbound refreshes across threads.
@@ -42,15 +41,14 @@ class Auth0KeyCache
   private
 
   def missing_key
-    raise ApplicationError.unavailable(:authentication_unavailable) if @unavailable
+    raise Auth0Http::Unavailable, "signing keys" if @unavailable
 
     nil
   end
 
   def refresh(issuer)
     keys = download(issuer)
-  rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError,
-      Net::HTTPBadResponse, Net::ProtocolError, JSON::ParserError
+  rescue Auth0Http::Unavailable, JSON::ParserError
     # A failed download leaves the last successful key set in place.
   ensure
     @mutex.synchronize do
@@ -70,15 +68,11 @@ class Auth0KeyCache
   end
 
   def download(issuer)
-    uri = URI.join(issuer, ".well-known/jwks.json")
-    response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 2,
-      read_timeout: 2, write_timeout: 2, max_retries: 0) do |http|
-      http.get(uri.request_uri)
-    end
-    raise IOError, "Auth0 JWKS request failed" unless response.is_a?(Net::HTTPSuccess)
+    response = Auth0Http.request(issuer, Net::HTTP::Get, ".well-known/jwks.json")
+    raise Auth0Http::Unavailable, "signing keys" unless response.is_a?(Net::HTTPSuccess)
 
     document = JSON.parse(response.body)
-    raise IOError, "Invalid Auth0 JWKS" unless document.is_a?(Hash) && document["keys"].is_a?(Array)
+    raise Auth0Http::Unavailable, "signing keys" unless document.is_a?(Hash) && document["keys"].is_a?(Array)
 
     document["keys"].each_with_object({}) do |jwk, keys|
       next unless jwk.is_a?(Hash) && jwk["kty"] == "RSA" && jwk["kid"].is_a?(String)

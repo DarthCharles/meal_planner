@@ -35,11 +35,9 @@ export const es: typeof en = {
     discard: "¿Descartar los cambios sin guardar?",
   },
   errors: {
-    account_required:
-      "Comal es solo por invitación. Pide a la persona propietaria de un hogar que te agregue y vuelve a iniciar sesión.",
-    unauthenticated: "No se pudo verificar tu sesión. Vuelve a intentarlo.",
-    authentication_unavailable:
-      "No pudimos verificar tu sesión en este momento. Vuelve a intentarlo en un momento.",
+    unauthenticated: "Tu sesión terminó. Vuelve a iniciar sesión.",
+    invalid_origin:
+      "Comal no puede guardar desde esta dirección. Ábrelo desde su dirección habitual.",
     owner_required: "Pídele a la persona titular del hogar que lo haga.",
     member_not_found: "Esta persona ya no forma parte del hogar.",
     email_taken: "Este correo ya tiene una cuenta.",
@@ -116,9 +114,10 @@ export const es: typeof en = {
   auth: {
     checking_account: "Comprobando tu cuenta…",
     no_account_title: "Aún no tienes lugar en esta mesa",
+    no_account_message:
+      "Comal es solo por invitación. Pide a la persona propietaria de un hogar que te agregue y vuelve a iniciar sesión.",
     place_card_you: "Tú",
     place_card_status: "Aún sin lugar",
-    signed_in_as: "Sesión iniciada como %{identity}",
     returning_line: "Tu menú y tu lista te esperan.",
     menu_deck: {
       day_1: {
@@ -156,8 +155,6 @@ export const es: typeof en = {
     offline: "Sin conexión. Conéctate para iniciar sesión.",
     sign_in: "Iniciar sesión",
     sign_in_failed: "No se completó el inicio de sesión.",
-    insecure_origin:
-      "Para iniciar sesión, necesitas HTTPS o localhost. En otro dispositivo, abre la dirección HTTPS de Comal.",
     retry: "Volver a intentar",
     sign_out: "Cerrar sesión",
     signing_out: "Cerrando sesión…",

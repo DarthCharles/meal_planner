@@ -5,10 +5,5 @@ module HouseholdAccountMembers
     household.memberships.create!(user: user, role: role, joined_at: joined_at, created_at: created_at)
   end
 
-  def headers_for(member)
-    namespace = AuthenticatedRequests::NAMESPACE
-    auth_headers({ "sub" => member.user.subject,
-      "#{namespace}/name" => member.user.name, "#{namespace}/email" => member.user.email,
-      "#{namespace}/email_verified" => member.user.email_verified })
-  end
+  def headers_for(member) = session_headers(member.user)
 end

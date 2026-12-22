@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Exercises the bearer-authenticated exchange and its persisted ticket.
+# Exercises the session-authenticated exchange and its persisted ticket.
 class RealtimeTicketsControllerTest < ActionDispatch::IntegrationTest
   include AuthenticatedRequests
 
@@ -42,20 +42,11 @@ class RealtimeTicketsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "requires a bearer token" do
-    post "/realtime/tickets", headers: { "Authorization" => nil }
+  test "requires a session" do
+    post "/realtime/tickets", headers: { "Cookie" => nil }
 
     assert_error 401, "unauthenticated"
-    assert_equal "Bearer", response.headers["WWW-Authenticate"]
     assert_equal "no-store", response.headers["Cache-Control"]
-    assert_empty RealtimeTicket.all
-  end
-
-  test "returns authentication_unavailable when the signing key cannot be fetched" do
-    @jwks_offline = true
-    post "/realtime/tickets"
-
-    assert_error 503, "authentication_unavailable"
     assert_empty RealtimeTicket.all
   end
 

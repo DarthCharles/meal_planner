@@ -9,8 +9,6 @@ gem "puma", "~> 7.0"
 gem "solid_cable", "~> 3.0.12"
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", ">= 1.4.2", require: false
-# Cross-origin requests from the client.
-gem "rack-cors"
 gem "jwt", "~> 3.1"
 # JSON serializers in app/serializers.
 gem "alba", "~> 4.0"

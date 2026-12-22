@@ -48,8 +48,8 @@ For every factual claim, find the code that confirms or contradicts it. Read the
 - **Realtime**: the channel name, subscription identifier, and event payload match `app/channels/` and `config/cable.yml`.
 - **Storage**: tables, columns, constraints, and the ER diagram in `docs/reference/database.md` match `db/schema.rb`.
 - **Localization**: the API returns codes, never display text; every error code and field code in `docs/reference/api.md` has a message in the client catalogs in `client/src/i18n/`.
-- **Client workflows**: the screens, routes, and behavior described in `docs/development/client.md` and `docs/guides/` match `client/src/App.tsx`, `client/src/features/`, `client/src/api.ts`, and `client/src/types.ts`.
-- **Configuration**: environment variables, defaults, and ports match the code, `bin/dev`, `client/.env.example`, and `config/`.
+- **Client workflows**: the screens, routes, and behavior described in `docs/development/client.md` and `docs/guides/` match `client/src/App.tsx`, `client/src/features/`, `client/src/api/`, and `client/src/types.ts`.
+- **Configuration**: environment variables, defaults, and ports match the code, `bin/dev`, `client/vite.config.ts`, and `config/`.
 - **Fixtures**: `docs/fixtures/shared-shopping-list.json` matches the shared checklist responses and errors that the controller returns.
 - **Postman collection**: see the checklist below.
 - **Tests described in docs**: the named test files exist and still cover what the doc says.

@@ -125,7 +125,7 @@ test("can use a replacement while its meal times are loading or unavailable", as
     has: page.getByRole("button", { name: "Use Lentil soup", exact: true }),
   });
   const failed = page.waitForResponse(
-    (response) => new URL(response.url()).pathname === "/meals" && response.status() === 503,
+    (response) => new URL(response.url()).pathname === "/api/meals" && response.status() === 503,
   );
   try {
     await pending.reached;

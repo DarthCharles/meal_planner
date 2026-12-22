@@ -24,11 +24,11 @@ export class NetworkError extends Error {
   }
 }
 
-/** The request could not obtain a token for the active session. */
-export class AccessTokenError extends Error {
-  constructor(readonly cause?: unknown) {
-    super("access_token_unavailable");
-    this.name = "AccessTokenError";
+/** The session closed before the request could finish. */
+export class SessionClosedError extends Error {
+  constructor() {
+    super("session_closed");
+    this.name = "SessionClosedError";
   }
 }
 
@@ -40,12 +40,4 @@ export function isApiError(error: unknown, ...codes: string[]): error is ApiErro
 export function refusedMealIds(error: unknown): string[] {
   const ids = error instanceof ApiError ? error.details.meal_ids : undefined;
   return Array.isArray(ids) ? ids.map(String) : [];
-}
-
-export function isAuthenticationError(error: unknown) {
-  return (
-    error instanceof AccessTokenError ||
-    (error instanceof ApiError &&
-      (error.status === 401 || error.code === "authentication_unavailable"))
-  );
 }

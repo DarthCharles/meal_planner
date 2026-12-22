@@ -1,4 +1,4 @@
-import { API_URL, realtimeApi } from "../../api";
+import { realtimeApi } from "../../api";
 
 // Rails pings every three seconds, so ten seconds allows for missed pings.
 const WATCHDOG_MS = 10_000;
@@ -58,7 +58,7 @@ export function connectShoppingList(
     try {
       const { ticket } = await realtimeApi.issueTicket(controller.signal);
       if (controller.signal.aborted) return;
-      const url = new URL("/cable", new URL(API_URL, window.location.origin));
+      const url = new URL("/cable", window.location.origin);
       url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
       url.searchParams.set("ticket", ticket);
       socket = new WebSocket(url, "actioncable-v1-json");

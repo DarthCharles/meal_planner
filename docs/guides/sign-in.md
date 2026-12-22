@@ -6,7 +6,10 @@ Sign in to open your menus, recipes, ingredients, and shopping lists.
 
 ## Concepts
 
-- **Auth0** hosts Comal's sign-in page and manages your login session.
+- **Auth0** hosts Comal's sign-in page and checks your password.
+- **Staying signed in:** You stay signed in on a browser or installed app, after
+  refreshing or closing it, until two weeks pass without opening Comal, you sign
+  out, or you lose access.
 - **Comal account:** A household owner adds you to their household by invitation.
   There is no sign-up form.
 
@@ -45,9 +48,8 @@ menu, shopping list, editor, or preview, Comal opens that link.
 ### When you do not have access
 
 If your login has no Comal account, a screen explains that a household owner
-needs to add you. The place card shows your signed-in email or profile name
-when available. Choose **Sign out** to leave that session, then sign in again after
-the owner adds you.
+needs to add you. Choose **Sign out** to leave that Auth0 login, then sign in
+again after the owner adds you.
 
 ### When you are offline
 
@@ -55,23 +57,24 @@ Connect to the internet to enable **Sign in**.
 
 ### When sign-in fails
 
-Choose **Try again** to start sign-in again. If Comal asks you to sign in while
-you are using the app, completing sign-in returns you to the current page.
+Choose **Try again** to start sign-in again.
 
-### When Comal asks for a secure address
+### When your session ends
 
-Open Comal's HTTPS address to sign in. For local development, use `localhost`.
+Comal shows the sign-in screen as soon as it learns that your session ended, and
+discards unsaved changes. Signing in returns you to the page you were on.
 
-### When Comal cannot verify your session
-
-If Comal says it cannot verify your session right now, wait a moment and choose
-**Try again**. If a save reports that your session could not be verified, review
-your changes and submit them again.
+If Comal cannot reach the server to check your session, it offers
+**Try again** instead of asking you to sign in.
 
 ## Sign out
 
-Open **Menu** and choose **Sign out**. Comal signs you out in its other tabs in
-the same browser and discards unsaved drafts in those tabs and the current tab.
+Open **Menu** and choose **Sign out**. Comal signs you out in this browser, in
+all its tabs, and discards their unsaved drafts. It also signs you out of Auth0,
+so the next sign-in asks for your password.
+
+If Comal says it could not sign you out, you are still signed in. Check your
+connection and try again.
 
 ## Related
 

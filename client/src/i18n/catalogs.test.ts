@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { AccessTokenError, ApiError, NetworkError } from "../api";
+import { ApiError, NetworkError, SessionClosedError } from "../api";
 import { setLocale, t, type TranslationKey, unitLabel } from ".";
 import {
   errorCodes,
@@ -89,21 +89,18 @@ describe("catalogs", () => {
 
 describe("API messages", () => {
   it.each([
-    ["en", en.errors.account_required],
-    ["es", es.errors.account_required],
-  ] as const)("words an account denial in %s", (locale, message) => {
+    ["en", en.errors.invalid_origin],
+    ["es", es.errors.invalid_origin],
+  ] as const)("words a refused origin in %s", (locale, message) => {
     setLocale(locale);
-    expect(errorMessage(new ApiError(403, "account_required"))).toBe(message);
+    expect(errorMessage(new ApiError(403, "invalid_origin"))).toBe(message);
   });
 
-  it.each(["en", "es"] as const)("words authentication failures in %s", (locale) => {
+  it.each(["en", "es"] as const)("words an ended session in %s", (locale) => {
     setLocale(locale);
     const messages = (locale === "en" ? en : es).errors;
     expect(errorMessage(new ApiError(401, "unauthenticated"))).toBe(messages.unauthenticated);
-    expect(errorMessage(new ApiError(503, "authentication_unavailable"))).toBe(
-      messages.authentication_unavailable,
-    );
-    expect(errorMessage(new AccessTokenError())).toBe(messages.authentication_unavailable);
+    expect(errorMessage(new SessionClosedError())).toBe(messages.unauthenticated);
   });
 
   it.each([
@@ -145,12 +142,12 @@ describe("API messages", () => {
     );
   });
 
-  it("uses the caller's fallback while preserving coded authentication messages", () => {
+  it("uses the caller's fallback while preserving coded messages", () => {
     const fallback = "shopping_list.check_unsaved";
     expect(errorMessage(new NetworkError(), fallback)).toBe(t(fallback));
     expect(errorMessage(new ApiError(500, "something_new"), fallback)).toBe(t(fallback));
-    expect(errorMessage(new ApiError(503, "authentication_unavailable"), fallback)).toBe(
-      t("errors.authentication_unavailable"),
+    expect(errorMessage(new ApiError(503, "database_busy"), fallback)).toBe(
+      t("errors.database_busy"),
     );
   });
 

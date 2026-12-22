@@ -1,13 +1,12 @@
 import type { FieldError } from "../api";
-import { AccessTokenError, ApiError, NetworkError } from "../api";
+import { ApiError, NetworkError, SessionClosedError } from "../api";
 import type { RecipeWarning } from "../types";
 import { formatList, t, type TranslationKey } from ".";
 import { mealTypeLabel } from "./labels";
 
 export const errorCodes = [
   "unauthenticated",
-  "account_required",
-  "authentication_unavailable",
+  "invalid_origin",
   "owner_required",
   "member_not_found",
   "email_taken",
@@ -61,7 +60,7 @@ function known<T extends string>(codes: readonly T[], code: unknown): code is T 
 
 /** Use a screen's fallback for network failures and errors without a known code. */
 export function errorMessage(error: unknown, fallback?: TranslationKey): string {
-  if (error instanceof AccessTokenError) return t("errors.authentication_unavailable");
+  if (error instanceof SessionClosedError) return t("errors.unauthenticated");
   if (error instanceof NetworkError) return t(fallback ?? "errors.network");
   if (!(error instanceof ApiError) || !known(errorCodes, error.code)) {
     return t(fallback ?? "errors.unknown");

@@ -353,7 +353,7 @@ test("connects with one ticket, applies the next checklist event and replaces a 
   await hold.reached;
   const cancelled = page.waitForEvent("requestfailed", {
     predicate: (request) =>
-      request.method() === "GET" && new URL(request.url()).pathname === listPath,
+      request.method() === "GET" && new URL(request.url()).pathname === `/api${listPath}`,
     timeout: 5000,
   });
 
@@ -385,7 +385,7 @@ test("keeps a live check when an older conditional read returns 304", async ({ p
   api.cable.send(structuredClone(itemChanged));
   await expect(tunaCheck(page)).toBeChecked();
   const response = page.waitForResponse(
-    (reply) => new URL(reply.url()).pathname === listPath && reply.status() === 304,
+    (reply) => new URL(reply.url()).pathname === `/api${listPath}` && reply.status() === 304,
   );
   hold.release();
   await response;
@@ -525,7 +525,7 @@ test("backs off after unauthorized disconnects and retries with fresh tickets", 
       }
       return fetch(input, options);
     };
-  }, ticketPath);
+  }, `/api${ticketPath}`);
   const hold = api.hold("POST", ticketPath);
   let invalid = 0;
   api.override(
@@ -566,7 +566,7 @@ test("aborts a pending ticket when leaving the list and never opens its socket",
   await hold.reached;
   const aborted = page.waitForEvent(
     "requestfailed",
-    (request) => new URL(request.url()).pathname === ticketPath,
+    (request) => new URL(request.url()).pathname === `/api${ticketPath}`,
   );
   await page.getByRole("link", { name: "Back to menus" }).click();
   await expect(page).toHaveURL("/saved-menus");

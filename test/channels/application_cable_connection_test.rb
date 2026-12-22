@@ -62,7 +62,7 @@ end
 class CableHandshakeTest < ActionDispatch::IntegrationTest
   include HouseholdAccountMembers
 
-  CLIENT_ORIGIN = "https://client.example.test"
+  APP_ORIGIN = "https://client.example.test"
   UPGRADE = { "HTTP_CONNECTION" => "Upgrade", "HTTP_UPGRADE" => "websocket",
     "HTTP_SEC_WEBSOCKET_VERSION" => "13", "HTTP_SEC_WEBSOCKET_KEY" => "dGhlIHNhbXBsZSBub25jZQ==" }.freeze
 
@@ -74,13 +74,19 @@ class CableHandshakeTest < ActionDispatch::IntegrationTest
 
     refused_origins = [nil, "https://wrong.example.test", "http://api.example.test",
       "https://client.example.test.evil.test", "http://client.example.test", "https://client.example.test:8443"]
-    ActionCable.server.config.stub(:allowed_request_origins, [CLIENT_ORIGIN]) do
+    ActionCable.server.config.stub(:allowed_request_origins, [APP_ORIGIN]) do
       refused_origins.each do |origin|
         get "/cable?ticket=#{ticket}", headers: UPGRADE.merge("HTTP_ORIGIN" => origin).compact
         assert_response :not_found
       end
     end
     assert_equal membership.id, service.consume(ticket: ticket)
+  end
+
+  test "Cable allows Comal's origin and not the host it was reached on" do
+    config = ActionCable.server.config
+    assert_equal [Rails.application.config.x.app_origin], config.allowed_request_origins
+    assert_not config.allow_same_origin_as_host
   end
 
   test "filters ticket values in Rails and Cable request lines" do
@@ -171,13 +177,13 @@ class CableHandshakeTest < ActionDispatch::IntegrationTest
     server = ActionCable.server
     frames = []
     upgraded = []
-    env = Rack::MockRequest.env_for(path, UPGRADE.merge("HTTP_ORIGIN" => CLIENT_ORIGIN,
+    env = Rack::MockRequest.env_for(path, UPGRADE.merge("HTTP_ORIGIN" => APP_ORIGIN,
       "stream.send" => ->(bytes) { frames << bytes },
       "async.callback" => ->(upgrade) { upgraded << upgrade }))
     invoke = ->(receiver, method, *args, connection: nil) { receiver.send(method, *args) }
     post = ->(&task) { task.call }
 
-    server.config.stub(:allowed_request_origins, [CLIENT_ORIGIN]) do
+    server.config.stub(:allowed_request_origins, [APP_ORIGIN]) do
       server.event_loop.stub(:post, post) do
         server.worker_pool.stub(:async_invoke, invoke) do
           _, _, body = Rails.application.call(env)

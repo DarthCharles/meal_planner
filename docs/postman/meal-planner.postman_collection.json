@@ -2,60 +2,25 @@
   "info": {
     "name": "Meal Planner API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Authenticated requests for the Meal Planner API. Set the Auth0 collection variables and follow docs/development/postman.md to obtain an access token. See docs/reference/api.md for each request and response."
+    "description": "Authenticated requests for the Meal Planner API. Follow docs/development/postman.md to create a session and set session_cookie. See docs/reference/api.md for each request and response."
   },
   "auth": {
-    "type": "oauth2",
-    "oauth2": [
+    "type": "apikey",
+    "apikey": [
       {
-        "key": "grant_type",
-        "value": "authorization_code_with_pkce",
+        "key": "key",
+        "value": "Cookie",
         "type": "string"
       },
       {
-        "key": "authUrl",
-        "value": "https://{{auth0_tenant}}/authorize?audience={{auth0_audience}}",
+        "key": "value",
+        "value": "{{session_cookie}}",
         "type": "string"
       },
       {
-        "key": "accessTokenUrl",
-        "value": "https://{{auth0_tenant}}/oauth/token",
-        "type": "string"
-      },
-      {
-        "key": "clientId",
-        "value": "{{auth0_client_id}}",
-        "type": "string"
-      },
-      {
-        "key": "redirect_uri",
-        "value": "https://oauth.pstmn.io/v1/browser-callback",
-        "type": "string"
-      },
-      {
-        "key": "scope",
-        "value": "openid profile email",
-        "type": "string"
-      },
-      {
-        "key": "challengeAlgorithm",
-        "value": "S256",
-        "type": "string"
-      },
-      {
-        "key": "client_authentication",
-        "value": "body",
-        "type": "string"
-      },
-      {
-        "key": "addTokenTo",
+        "key": "in",
         "value": "header",
         "type": "string"
-      },
-      {
-        "key": "useBrowser",
-        "value": true,
-        "type": "boolean"
       }
     ]
   },
@@ -71,7 +36,25 @@
           }
         ],
         "url": "{{base_url}}/me",
-        "description": "Returns the signed-in profile and household membership. A valid token without an active user, membership, or household receives 403 account_required on every API route."
+        "description": "Returns the signed-in profile and household membership. Without a valid session, every route except sign-in and sign-out returns 401 unauthenticated."
+      }
+    },
+    {
+      "name": "Sign out",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{app_origin}}"
+          }
+        ],
+        "url": "{{base_url}}/auth/session",
+        "description": "Ends the session in session_cookie. Open the returned sign_out_url in a browser to end the Auth0 session too."
       }
     },
     {
@@ -82,6 +65,10 @@
           {
             "key": "Accept",
             "value": "application/json"
+          },
+          {
+            "key": "Origin",
+            "value": "{{app_origin}}"
           }
         ],
         "url": "{{base_url}}/me",
@@ -117,6 +104,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/household",
@@ -144,6 +135,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/household/members",
@@ -167,6 +162,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/household/members/{{membership_id}}/set_password_link",
@@ -181,6 +180,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/household/members/{{membership_id}}",
@@ -200,6 +203,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/realtime/tickets",
@@ -280,6 +287,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/settings",
@@ -338,6 +349,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/meals",
@@ -365,6 +380,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/meals/{{meal_id}}",
@@ -388,6 +407,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/meals/{{meal_id}}"
@@ -450,6 +473,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/ingredients",
@@ -553,6 +580,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/ingredients/{{ingredient_id}}",
@@ -652,6 +683,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/ingredients/{{ingredient_id}}",
@@ -696,6 +731,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/ingredients/{{ingredient_id}}/buying",
@@ -880,6 +919,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/menus",
@@ -906,6 +949,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}",
@@ -932,6 +979,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}/regenerate",
@@ -976,6 +1027,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}/slots/{{slot_id}}",
@@ -1002,6 +1057,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}/swaps",
@@ -1056,6 +1115,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}/shopping_list"
@@ -1069,6 +1132,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}/shopping_list/refresh"
@@ -1086,6 +1153,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
               }
             ],
             "url": "{{base_url}}/menus/{{menu_id}}/shopping_list/items/{{item_id}}",
@@ -1109,15 +1180,11 @@
       "value": "http://127.0.0.1:3000"
     },
     {
-      "key": "auth0_tenant",
-      "value": ""
+      "key": "app_origin",
+      "value": "http://127.0.0.1:5173"
     },
     {
-      "key": "auth0_client_id",
-      "value": ""
-    },
-    {
-      "key": "auth0_audience",
+      "key": "session_cookie",
       "value": ""
     },
     {

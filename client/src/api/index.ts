@@ -1,20 +1,13 @@
-export { API_URL } from "./client";
 export {
-  AccessTokenError,
   ApiError,
   type FieldError,
   type FieldErrors,
   isApiError,
-  isAuthenticationError,
   NetworkError,
   refusedMealIds,
+  SessionClosedError,
 } from "./errors";
-export {
-  getSessionBlock,
-  registerAccessTokenGetter,
-  requireSignIn,
-  subscribeToSessionBlock,
-} from "./session";
+export { closeSession, isSessionClosed, subscribeToSession } from "./session";
 
 export { accountApi } from "./account";
 export { catalogsApi } from "./catalogs";

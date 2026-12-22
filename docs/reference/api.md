@@ -98,35 +98,33 @@ fractions (`1/2`), mixed numbers (`1 1/2`), and the fraction characters
 Fraction denominators go up to 1000. Quantities are stored exactly and must not
 exceed `1000000`. Scientific notation is rejected.
 
-### Origins
+### Origin
 
-In development and test, browsers may call the API from `http://localhost`
-or `http://127.0.0.1` on any port. `DEV_CLIENT_ORIGIN` adds an exact origin,
-which `bin/dev --lan` sets for phone testing. In production, browsers may
-call the API from the single exact origin in `CLIENT_ORIGIN`. CORS
-preflights can run without a bearer token.
-Responses expose the `ETag` header to these origins, so a browser client can
-send it back as [`If-None-Match`](#shared-shopping-checklist).
-[CORS configuration](../../config/initializers/cors.rb)
+Browsers reach the API through Comal's own origin, `APP_ORIGIN`, where a proxy
+passes `/api/<path>` to Rails as `/<path>`, and `/cable` unchanged. Paths on
+this page are as Rails sees them. The API sends no CORS headers, so pages on
+other origins cannot read its responses.
+
+A request other than `GET` or `HEAD` must send an `Origin` header equal to
+`APP_ORIGIN`, which browsers add by themselves. Otherwise it gets
+`403 invalid_origin` and changes nothing.
 
 ## Authentication
 
-Send an Auth0 API access token as `Authorization: Bearer <token>` on every
-API request. CORS preflights do not require a token. See
-[Auth0 setup](../development/setup.md#configure-auth0) and the
-[Postman token flow](../development/postman.md#get-a-development-access-token).
+A session cookie authenticates every request except the three routes below.
+[Signing in](#get-authsign_in) sets it, and scripts cannot read it. Tools
+without a browser can use a [development session](../development/postman.md#create-a-session).
 
-A `401 unauthenticated` response sends `WWW-Authenticate: Bearer` when
-no Bearer token was presented, or `WWW-Authenticate: Bearer error="invalid_token"`
-when a Bearer token was rejected. The API returns
-`503 authentication_unavailable` when Auth0's signing keys are unavailable
-and Rails lacks the key needed for the token. Retry after the key service
-recovers. Authenticated responses and authentication errors carry
-`Cache-Control: no-store`.
+| Rule | Value |
+| --- | --- |
+| Cookie name | `__Host-Http-comal_session`, or `comal_session` when `APP_ORIGIN` is plain HTTP on this computer |
+| Attributes | `HttpOnly`, `SameSite=Strict`, `Path=/`, no `Domain`, and `Secure` except on plain HTTP |
+| Lifetime | Two weeks from the last renewal. A request renews the session, and sends the cookie again, when the last renewal is more than an hour old. |
 
-Every API route, including [`GET /me`](#get-me) and the reference catalogs,
-requires an account. A valid token receives `403 account_required` if its
-user, membership, or household is missing or soft-deleted.
+A session is valid while its user, membership, and household are active.
+Anything else gets `401 unauthenticated`, which includes a removed member's
+next request. Responses carry `Cache-Control: no-store`.
+
 Recipes, menus, shopping lists, settings, and the household's
 [additions and buying answers](#ingredients) are scoped to the signed-in user's
 household, and listed ingredients are shared by every household. IDs from
@@ -134,14 +132,56 @@ another household behave exactly like absent records. Path IDs return the resour
 request bodies follow each endpoint's existing field errors and other
 responses, such as `409 stale_slot` for a mismatched expected meal.
 
+### `GET /auth/sign_in`
+
+Starts signing in. The browser opens it as a page, not with `fetch`. Returns
+`302` to Auth0 and keeps the sign-in in progress in an encrypted cookie for 10
+minutes, or `302` to `/?sign_in=failed` when Rails has no Auth0 configuration.
+
+| Query field | Rules |
+| --- | --- |
+| `return_to` | Optional path to open after signing in, such as `/menus`. It becomes `/` when it is not a path on Comal's origin, or is over 1000 bytes as a JSON string (UTF-8, with `<`, `>`, and `&` escaped as six bytes each). |
+| `locale` | Optional language of Auth0's page, `en` or `es` |
+
+### `GET /auth/callback`
+
+Auth0 returns the browser here with `code` and `state`, or with `error`. Rails
+verifies the identity, updates the user's email and name, and records an
+invited member's `joined_at`. Every sign-in creates a new session. Returns
+`302`:
+
+| `Location` | When |
+| --- | --- |
+| The `return_to` path, with the session cookie | The login has a Comal account |
+| `/?sign_in=no_account` | The login has no active Comal account. It gets no session. |
+| `/?sign_in=failed` | Anything else, such as a sign-in older than 10 minutes, a reused callback, or an Auth0 error or outage |
+
+### `DELETE /auth/session`
+
+Deletes the session and its cookie. It succeeds without a session, so signing
+out twice works. Open `sign_out_url` in the browser to end the Auth0 session
+too; Auth0 then returns to `APP_ORIGIN`.
+
+```json
+{
+  "data": {
+    "sign_out_url": "https://tenant.example.test/v2/logout?client_id=comal-client&returnTo=http%3A%2F%2F127.0.0.1%3A5173"
+  }
+}
+```
+
+| Status | Code | When |
+| --- | --- | --- |
+| `403` | `invalid_origin` | The request did not come from [Comal's origin](#origin). |
+| `503` | `database_busy` | The database lock timed out. |
+
 ## Error codes
 
 | `code` | Status | Where |
 | --- | --- | --- |
-| `unauthenticated` | `401` | Missing or invalid bearer access token |
-| `account_required` | `403` | The token is valid, but its user, membership, or household is missing or soft-deleted |
+| `unauthenticated` | `401` | The session cookie is missing, unknown, or expired, or its account is no longer active |
+| `invalid_origin` | `403` | A request other than `GET` or `HEAD` whose `Origin` is missing or is not `APP_ORIGIN` |
 | `owner_required` | `403` | A member called an owner-only [household](#household) route |
-| `authentication_unavailable` | `503` | The signing key is uncached and Auth0's key service is unavailable |
 | `account_service_unavailable` | `503` | The account operation could not complete its Auth0 Management API call |
 | `validation_failed` | `422` | Any request with an invalid field; see [Field errors](#field-errors) |
 | `database_busy` | `503` | A PostgreSQL lock wait timed out or PostgreSQL rolled back a deadlock. Try again. |
@@ -164,7 +204,7 @@ responses, such as `409 stale_slot` for a mismatched expected meal.
 | `member_not_found` | `404` | The membership is absent from the caller's household or the membership or user is soft-deleted |
 | `email_taken` | `409` | Adding a member whose email belongs to an existing Comal user or Auth0 login |
 | `cannot_remove_self` | `409` | The owner used the member removal route on their own membership |
-| `member_joined` | `409` | A password link was requested after the member's first authenticated request |
+| `member_joined` | `409` | A password link was requested after the member's first sign-in |
 
 ## Signed-in user
 
@@ -173,7 +213,7 @@ responses, such as `409 stale_slot` for a mismatched expected meal.
 Returns the signed-in user's profile and membership. Takes no request fields.
 The `household` object contains the household's `id` and `name` and the
 user's `role` (`owner` or `member`). The user's `name` and `email` can be
-`null` when the access token omits them.
+`null` when Auth0 omits them.
 
 ```json
 {
@@ -195,10 +235,8 @@ user's `role` (`owner` or `member`). The user's `name` and `email` can be
 
 | Status | Code | When |
 | --- | --- | --- |
-| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
-| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
-| `503` | `authentication_unavailable` | The key needed to verify the token could not be fetched and is uncached. |
-| `503` | `database_busy` | The database lock timed out while saving the profile or recording the first sign-in. |
+| `401` | `unauthenticated` | There is no valid [session](#authentication). |
+| `503` | `database_busy` | The database lock timed out. |
 
 ### `DELETE /me`
 
@@ -212,9 +250,7 @@ Takes no request fields. The response is `204 No Content` with an empty body.
 
 | Status | Code | When |
 | --- | --- | --- |
-| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
-| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
-| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
+| `401` | `unauthenticated` | There is no valid [session](#authentication). |
 | `503` | `database_busy` | The database lock timed out. |
 | `503` | `account_service_unavailable` | The Management API call failed or timed out. The failed step leaves its Comal rows as they were. Completed removals stay completed, and retrying resumes the deletion. |
 
@@ -226,8 +262,8 @@ Returns the caller's household and its members. Takes no request fields.
 The member `id` identifies the membership. The owner appears first, followed
 by active members in ascending `joined_at` order, then invited members in
 creation order. A member is `invited` while `joined_at` is `null`. The first
-authenticated request records the join timestamp and the member becomes
-`active`. Names and emails can be `null` when the access token omits them.
+sign-in records the join timestamp and the member becomes
+`active`. Names and emails can be `null` when Auth0 omits them.
 
 ```json
 {
@@ -258,9 +294,7 @@ authenticated request records the join timestamp and the member becomes
 
 | Status | Code | When |
 | --- | --- | --- |
-| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
-| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
-| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
+| `401` | `unauthenticated` | There is no valid [session](#authentication). |
 | `503` | `database_busy` | The database lock timed out. |
 
 ### `PATCH /household`
@@ -276,11 +310,9 @@ including the new name. See the [rename response example](../fixtures/household.
 
 | Status | Code | When |
 | --- | --- | --- |
-| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
-| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
+| `401` | `unauthenticated` | There is no valid [session](#authentication). |
 | `403` | `owner_required` | The caller is a member. |
 | `422` | `validation_failed` | The name is missing, blank, or the wrong type. |
-| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
 | `503` | `database_busy` | The database lock timed out. |
 
 ### `POST /household/members`
@@ -314,12 +346,10 @@ Returns `201 Created`.
 
 | Status | Code | When |
 | --- | --- | --- |
-| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
-| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
+| `401` | `unauthenticated` | There is no valid [session](#authentication). |
 | `403` | `owner_required` | The caller is a member. |
 | `409` | `email_taken` | A Comal user, including a soft-deleted user, or an Auth0 login already uses the email. |
 | `422` | `validation_failed` | The email or name is missing or malformed. |
-| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
 | `503` | `database_busy` | The database lock timed out. |
 | `503` | `account_service_unavailable` | The Management API is unavailable, rate-limited, or timed out. Comal creates no member. |
 
@@ -345,12 +375,10 @@ Takes no request body. Returns `200 OK`.
 
 | Status | Code | When |
 | --- | --- | --- |
-| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
-| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
+| `401` | `unauthenticated` | There is no valid [session](#authentication). |
 | `403` | `owner_required` | The caller is a member. |
 | `404` | `member_not_found` | The ID is outside the household or the user or membership is absent or soft-deleted. |
 | `409` | `member_joined` | The member has already joined. |
-| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
 | `503` | `database_busy` | The database lock timed out. |
 | `503` | `account_service_unavailable` | The Management API is unavailable, rate-limited, or timed out. |
 
@@ -367,12 +395,10 @@ Takes no request body. The response is `204 No Content` with an empty body.
 
 | Status | Code | When |
 | --- | --- | --- |
-| `401` | `unauthenticated` | The bearer access token is missing or invalid. |
-| `403` | `account_required` | The user, membership, or household is missing or soft-deleted. |
+| `401` | `unauthenticated` | There is no valid [session](#authentication). |
 | `403` | `owner_required` | The caller is a member. |
 | `404` | `member_not_found` | The ID is outside the household or the user or membership is absent or soft-deleted. |
 | `409` | `cannot_remove_self` | The owner targeted their own membership. Use [`DELETE /me`](#delete-me) to leave. |
-| `503` | `authentication_unavailable` | The key needed to verify the token is unavailable and uncached. |
 | `503` | `database_busy` | The database lock timed out. Retrying can complete removal when the Auth0 login is already gone. |
 | `503` | `account_service_unavailable` | The Management API is unavailable, rate-limited, or timed out. Comal keeps the membership and user so removal can be retried. |
 
@@ -400,21 +426,17 @@ with `Cache-Control: no-store`.
 
 | Status | Code | Cause |
 | --- | --- | --- |
-| `401` | `unauthenticated` | The bearer token is missing or invalid. |
-| `403` | `account_required` | The token's user, membership, or household is missing or soft-deleted. |
-| `503` | `authentication_unavailable` | Rails needs a signing key and Auth0's key service is unavailable. |
+| `401` | `unauthenticated` | There is no valid [session](#authentication). |
 | `503` | `database_busy` | The database lock timed out or the transaction deadlocked. |
 
 ### Connect to Action Cable
 
-Open the API's WebSocket at `/cable?ticket=<ticket>`. A successful connection
-consumes the ticket. Request a fresh ticket for every reconnect.
+Open the WebSocket at `/cable?ticket=<ticket>` on Comal's origin. A successful
+connection consumes the ticket. Request a fresh ticket for every reconnect.
 
-Rails first checks the WebSocket `Origin` against its configured allowlist.
-Production accepts the exact `CLIENT_ORIGIN`. Development accepts HTTP
-origins on `localhost` or `127.0.0.1` with a port, and the exact
-`DEV_CLIENT_ORIGIN` when set. A missing or unlisted origin fails the
-handshake with `404` and leaves the ticket unconsumed.
+Rails accepts a WebSocket only when its `Origin` equals
+[`APP_ORIGIN`](#origin). A missing or different `Origin` fails the handshake
+with `404` and leaves the ticket unconsumed.
 
 If the ticket transaction times out waiting for a lock or deadlocks, Rails
 sends one disconnect frame with reason `database_busy` and `reconnect: true`.

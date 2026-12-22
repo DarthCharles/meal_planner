@@ -77,9 +77,7 @@ if $lan; then
 
   API_HOST="127.0.0.1"
   CLIENT_HOST="$LAN_IP"
-  export DEV_CLIENT_ORIGIN="https://${CLIENT_HOST}:${CLIENT_PORT}"
-  export VITE_API_URL="/api"
-  export DEV_LAN_API_TARGET="http://${API_HOST}:${API_PORT}"
+  client_url="https://${CLIENT_HOST}:${CLIENT_PORT}"
 
   cert_dir="$ROOT_DIR/tmp/dev-certificates"
   export DEV_LAN_CERT="$cert_dir/${LAN_IP}.pem"
@@ -98,10 +96,11 @@ if $lan; then
         mkcert -cert-file "$DEV_LAN_CERT" -key-file "$DEV_LAN_KEY" "$LAN_IP"
     ) || exit 1
   fi
-  client_url="$DEV_CLIENT_ORIGIN"
 else
   client_url="http://${CLIENT_HOST}:${CLIENT_PORT}"
 fi
+export APP_ORIGIN="$client_url"
+export DEV_API_TARGET="http://${API_HOST}:${API_PORT}"
 
 find_listeners() {
   local listeners
@@ -204,12 +203,12 @@ fi
   if $preview; then
     npm run build || exit 1
   fi
-  exec npm run "$client_script" -- --host "$CLIENT_HOST" --port "$CLIENT_PORT" --strictPort
+  exec npm run "$client_script" -- --host "$CLIENT_HOST" --port "$CLIENT_PORT"
 ) &
 client_pid=$!
 
 if $lan; then
-  echo "On your phone, connect to the same Wi-Fi and open ${DEV_CLIENT_ORIGIN}/"
+  echo "On your phone, connect to the same Wi-Fi and open ${client_url}/"
 fi
 echo "Servers are running. Press Ctrl+C to stop both."
 

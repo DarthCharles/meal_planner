@@ -18,7 +18,7 @@ import type {
   ShoppingListItemCheck,
 } from "@api/types";
 
-import { getSessionBlock, isApiError, menusApi, shoppingListApi } from "../../api";
+import { isApiError, isSessionClosed, menusApi, shoppingListApi } from "../../api";
 import { queryKeys } from "../../queryKeys";
 import type { ShoppingListEvent } from "../../types";
 import { isCurrentWeek } from "./menuDates";
@@ -361,7 +361,7 @@ export function useSharedShoppingFlow(menuId: string) {
 
   const onEvent = useCallback(
     (event: ShoppingListEvent) => {
-      if (getSessionBlock()) return;
+      if (isSessionClosed()) return;
       const action = eventAction(client.getQueryData<ShoppingList | null>(key), event);
       if (action.type === "apply") client.setQueryData(key, action.list);
       else if (action.type === "read") void read();

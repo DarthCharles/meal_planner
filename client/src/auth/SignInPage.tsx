@@ -6,9 +6,7 @@ import { SignInMenuDeck } from "./SignInMenuDeck";
 import { SignInTicket } from "./SignInTicket";
 
 type SignInState = "ready" | "redirecting" | "offline" | "failed";
-type SignInPageProps =
-  | { state: "insecure"; returning?: never; onSignIn?: never }
-  | { state: SignInState; returning: boolean; onSignIn: () => void };
+type SignInPageProps = { state: SignInState; returning: boolean; onSignIn: () => void };
 
 function SignInLanguage() {
   const { locale, setLocale, t } = useI18n();
@@ -34,24 +32,17 @@ function SignInLanguage() {
   );
 }
 
-function SignInStatus({
-  state,
-  onTicket,
-}: {
-  state: SignInPageProps["state"];
-  onTicket?: boolean;
-}) {
+function SignInStatus({ state, onTicket }: { state: SignInState; onTicket: boolean }) {
   const { t } = useI18n();
-  const failureMessage = onTicket ? "auth.ticket_failed" : "auth.sign_in_failed";
 
   return (
     <div className={onTicket ? "min-h-[1lh]" : "min-h-[2lh]"}>
       <p role="status" className="m-0">
         {state === "offline" ? t(onTicket ? "auth.ticket_offline" : "auth.offline") : null}
       </p>
-      {(state === "failed" || state === "insecure") && (
+      {state === "failed" && (
         <p role="alert" className="m-0 text-destructive">
-          {t(state === "insecure" ? "auth.insecure_origin" : failureMessage)}
+          {t(onTicket ? "auth.ticket_failed" : "auth.sign_in_failed")}
         </p>
       )}
     </div>
@@ -75,18 +66,14 @@ export function SignInPage({ returning, state, onSignIn }: SignInPageProps) {
       </SignInHeadline>
       <SignInActions>
         {!returning && <div className="text-body text-secondary">{status}</div>}
-        {state !== "insecure" && (
-          <>
-            <SignInButton
-              loading={state === "redirecting"}
-              disabled={state === "offline"}
-              onClick={onSignIn}
-            >
-              {t(state === "failed" ? "auth.retry" : "auth.sign_in")}
-            </SignInButton>
-            <p className="m-0 text-center text-caption text-secondary">{t("auth.auth0_caption")}</p>
-          </>
-        )}
+        <SignInButton
+          loading={state === "redirecting"}
+          disabled={state === "offline"}
+          onClick={onSignIn}
+        >
+          {t(state === "failed" ? "auth.retry" : "auth.sign_in")}
+        </SignInButton>
+        <p className="m-0 text-center text-caption text-secondary">{t("auth.auth0_caption")}</p>
       </SignInActions>
     </SignInLayout>
   );

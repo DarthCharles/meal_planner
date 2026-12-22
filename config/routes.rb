@@ -1,4 +1,7 @@
 Rails.application.routes.draw do
+  get "auth/sign_in", to: "sessions#new"
+  get "auth/callback", to: "sessions#create"
+  delete "auth/session", to: "sessions#destroy"
   get "me", to: "me#show"
   delete "me", to: "me#destroy"
   post "realtime/tickets", to: "realtime_tickets#create"

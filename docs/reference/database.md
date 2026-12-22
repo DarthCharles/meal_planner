@@ -21,6 +21,7 @@ databases and describes [production connections](../development/setup.md#databas
 - [Shopping lists](#shopping-lists)
 - [Household settings](#household-settings)
 - [Users](#users)
+- [Sessions](#sessions)
 - [Deleting records](#deleting-records)
 
 ## Diagram
@@ -33,6 +34,7 @@ erDiagram
   HOUSEHOLDS ||--o{ MEMBERSHIPS : has
   USERS ||--o| MEMBERSHIPS : joins
   MEMBERSHIPS ||--o{ REALTIME_TICKETS : authorizes
+  USERS ||--o{ SESSIONS : "signed in with"
   HOUSEHOLDS ||--o{ MEALS : owns
   HOUSEHOLDS |o--o{ INGREDIENTS : adds
   HOUSEHOLDS ||--o{ HOUSEHOLD_INGREDIENTS : answers
@@ -62,6 +64,12 @@ erDiagram
     boolean email_verified
     string name
     datetime deleted_at
+  }
+  SESSIONS {
+    string id PK
+    string user_id FK
+    string digest UK
+    datetime expires_at
   }
   MEMBERSHIPS {
     string id PK
@@ -213,7 +221,7 @@ has one settings row. A menu's slots and shopping checklist inherit its househol
 | `household_id` | Required household reference |
 | `user_id` | Required user reference, unique |
 | `role` | `owner` or `member`. A partial unique index allows at most one owner per household. |
-| `joined_at` | First authenticated request timestamp, or `NULL` while invited. Set it when creating the initial owner by hand. |
+| `joined_at` | First sign-in timestamp, or `NULL` while invited. Set it when creating the initial owner by hand. |
 | `deleted_at` | Soft-deletion timestamp, or `NULL` for an active membership |
 
 ## Realtime tickets
@@ -380,12 +388,25 @@ non-null email, including soft-deleted users' emails. `name` is nullable.
 `email_verified` is required and defaults to false.
 `deleted_at` is the soft-deletion timestamp, or `NULL` for an active user.
 
+## Sessions
+
+`sessions` keeps browsers signed in, one row per sign-in, with a UUIDv7 `id`
+and timestamps. See [Authentication](api.md#authentication) for the cookie and
+its renewal.
+
+| Column | Rules |
+| --- | --- |
+| `user_id` | Required user reference, indexed |
+| `digest` | Required, unique SHA-256 digest of the cookie's random 32-byte token. The token itself is never stored. |
+| `expires_at` | Required expiration timestamp, indexed. Each sign-in deletes expired rows. |
+
 ## Deleting records
 
 Removing a member permanently deletes their membership and user after
 deleting their Auth0 login. When the last active member leaves, the API
 removes invited members, blocks the remaining Auth0 login, and sets the
-same `deleted_at` on the household, remaining membership, and user. Those
+same `deleted_at` on the household, remaining membership, and user. It also
+deletes that user's sessions, so a restored household starts signed out. Those
 records stay outside the account gate and household menu generation.
 
 If the last eligible successor leaves while Auth0 is deleting the owner's
@@ -403,6 +424,7 @@ The database carries out these rules through its foreign keys.
 | Deleting | Also deletes | Blocked when |
 | --- | --- | --- |
 | A membership | Its realtime tickets | — |
+| A user | Its sessions | A membership refers to it |
 | A menu | Its slots, shopping list, and list items | — |
 | A meal | Its recipe rows, meal type tags, and preferred weekdays | Any menu slot uses it |
 | An ingredient | Its buying answers and shopping list items | Any recipe row uses it |

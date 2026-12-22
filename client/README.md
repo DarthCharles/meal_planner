@@ -9,6 +9,8 @@ npm install
 npm run dev
 ```
 
-The client expects the Rails API at `http://127.0.0.1:3000`. Copy `.env.example` to `.env` to change it.
+Open `http://127.0.0.1:5173`. The dev server passes API and Cable requests to Rails
+at `http://127.0.0.1:3000`; see the [client guide](../docs/development/client.md).
 
-The app enters demo mode when the API is unavailable, so the visual shell can be developed independently of Rails.
+The app needs the API: while Rails is unreachable, it offers a retry instead of
+opening.

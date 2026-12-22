@@ -68,17 +68,17 @@ async function cachedData(page: Page) {
 }
 
 async function confirmSignOut(page: Page, api: MockApi, count = 1) {
-  await page.evaluate(() => {
-    window.mockAuth0.holdLogout = true;
-  });
+  const ending = api.hold("DELETE", "/auth/session");
   await dialog(page).getByRole("button", { name: leaveLabel, exact: true }).click();
-  await expect.poll(() => page.evaluate(() => !!window.mockAuth0.releaseLogout)).toBe(true);
+  await ending.reached;
   expect(await cachedData(page)).toEqual({ queries: [], mutations: [] });
-  await page.evaluate(() => window.mockAuth0.releaseLogout?.());
+  const logout = page.waitForRequest((request) => request.url().includes("/v2/logout"));
+  ending.release();
+  await logout;
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   expect(bodies(api, "DELETE", "/me")).toEqual(Array.from({ length: count }, () => ({})));
-  expect(api.accountDeleted).toBe(true);
+  expect(api.signedIn).toBe(false);
 }
 
 test("shows the owner’s controls, reflects server order, and renames the household", async ({
@@ -452,6 +452,26 @@ test("explains only-active-member deletion, including invitees, and a safe retry
   await expect(dialog(page).getByRole("alert")).toContainText("It’s safe to try again.");
   await confirmSignOut(page, api, 2);
   expect(api.household.members).toEqual([]);
+});
+
+test("account deletion still ends at sign-in when signing out fails", async ({
+  page,
+  context,
+  api,
+}) => {
+  api.override("DELETE", "/auth/session", { status: 500 });
+  await page.goto("/settings");
+  const other = await context.newPage();
+  await other.goto("/meals");
+  await expect(other.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
+
+  await account(page).getByRole("button", { name: leaveLabel }).click();
+  await dialog(page).getByRole("button", { name: leaveLabel, exact: true }).click();
+
+  for (const tab of [page, other]) {
+    await expect(tab.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+    expect(await cachedData(tab)).toEqual({ queries: [], mutations: [] });
+  }
 });
 
 test("debounces rapid taps, announces the count, and saves the final value", async ({

@@ -73,17 +73,15 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   end
 
   def authentication
-    example "authentication.json", "unauthenticated", :get, "/me",
-      headers: { "Authorization" => nil }, keep_headers: %w[WWW-Authenticate Cache-Control]
-
-    @jwks_offline = true
-    example "authentication.json", "authenticationUnavailable", :get, "/me", keep_headers: %w[Cache-Control]
-    @jwks_offline = false
-    @jwks_time = 1031
-
-    example "authentication.json", "accountRequired", :get, "/me",
-      headers: auth_headers({ "sub" => "social|unassigned" }), keep_headers: %w[Cache-Control]
-    example "authentication.json", "me", :get, "/me", keep_headers: %w[Cache-Control]
+    file = "authentication.json"
+    example file, "signIn", :get, "/auth/sign_in?return_to=%2Fmeals&locale=es", keep_headers: %w[Cache-Control]
+    example file, "signInFailed", :get, "/auth/callback?error=access_denied", keep_headers: %w[Location Cache-Control]
+    example file, "unauthenticated", :get, "/me", headers: { "Cookie" => nil }, keep_headers: %w[Cache-Control]
+    example file, "invalidOrigin", :patch, "/settings", body: { default_people_count: 2 },
+      headers: { "Origin" => "https://other.example.test" }, keep_headers: %w[Cache-Control]
+    example file, "me", :get, "/me", keep_headers: %w[Cache-Control]
+    example file, "signOut", :delete, "/auth/session", headers: session_headers(@authenticated_membership.user),
+      keep_headers: %w[Cache-Control]
   end
 
   def realtime_tickets
@@ -126,9 +124,9 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
     expect_password_link subject, url: "#{TICKET_URL}-new"
     example file, "setPasswordLink", :post, "#{invite_path}/set_password_link", keep_headers: %w[Cache-Control]
 
-    guest = auth_headers({ "sub" => subject, "#{AuthenticatedRequests::NAMESPACE}/email" => invitation[:email],
-      "#{AuthenticatedRequests::NAMESPACE}/name" => invitation[:name] })
+    guest = session_headers(User.find_by!(subject: subject))
     example file, "ownerRequired", :patch, "/household", body: { name: "Another kitchen" }, headers: guest
+    Membership.find(invited).update!(joined_at: Time.current)
     example file, "memberJoined", :post, "#{invite_path}/set_password_link"
     example file, "memberNotFound", :delete, "/household/members/#{MISSING_ID}"
     example file, "cannotRemoveSelf", :delete, "/household/members/#{owner_id}"
@@ -365,7 +363,7 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   end
 
   # Sends a request and records it under `key` in `file`. Only the named
-  # response headers are kept; Rails adds others to every response. Signed
+  # response headers are kept; Rails adds others to every response. Session
   # tokens use a placeholder so fixtures are stable across runs.
   def example(file, key, method, path, body: nil, headers: {}, keep_headers: [])
     raise ArgumentError, "#{file} #{key} is recorded twice" if @fixtures[file].key?(key)
@@ -373,9 +371,7 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
     parsed = call(method, path, body: body, headers: headers)
     yield parsed if block_given?
     request_headers = body.nil? ? headers.compact : { "Content-Type" => "application/json", **headers.compact }
-    if request_headers["Authorization"]&.match?(/\ABearer [\w-]+\.[\w-]+\.[\w-]+\z/)
-      request_headers["Authorization"] = "Bearer <access_token>"
-    end
+    request_headers["Cookie"] = "#{SessionCookies.session_name}=<session_token>" if request_headers.key?("Cookie")
     entry = {
       request: { method: method.to_s.upcase, path: path, headers: request_headers.presence, body: body }.compact,
       response: { status: response.status, headers: keep_headers.to_h { |name| [name, response.headers[name]] }.compact.presence, body: parsed }.compact
@@ -388,7 +384,7 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   def call(method, path, body: nil, headers: {})
     public_send(method, path, params: body, headers: headers, **(body.nil? ? {} : { as: :json }))
     @routes << [method.to_s.upcase, request.route_uri_pattern.delete_suffix("(.:format)")]
-    response.body.present? ? response.parsed_body : nil
+    response.media_type == "application/json" ? response.parsed_body : nil
   end
 
   def save_meal(**document)

@@ -220,8 +220,10 @@ test("protects an unsaved editor on browser Back and allows keeping the draft", 
   await page.goto("/meals");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await editorScreen(page).getByLabel("Meal name", { exact: true }).fill("Keep this draft");
-  page.once("dialog", (dialog) => dialog.dismiss());
+  // The confirmation can open after goBack resolves; answer it before going on.
+  const asked = page.waitForEvent("dialog");
   await page.goBack();
+  await (await asked).dismiss();
   await expect(page).toHaveURL("/meals/new");
   await expect(editorScreen(page).getByLabel("Meal name", { exact: true })).toHaveValue(
     "Keep this draft",

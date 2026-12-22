@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@darthcharles/greda";
 import { Minus, Plus } from "@darthcharles/greda/icons";
 
-import { getSessionBlock } from "../../api";
+import { isSessionClosed } from "../../api";
 import { useI18n } from "../../i18n";
 import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
 import { useUpdateSettings } from "./queries";
@@ -24,7 +24,7 @@ export function PeopleStepper({ savedCount }: { savedCount: number }) {
 
       clearTimeout(change.timer);
       pending.current = undefined;
-      if (!getSessionBlock()) save(change.value);
+      if (!isSessionClosed()) save(change.value);
     };
   }, [save]);
 

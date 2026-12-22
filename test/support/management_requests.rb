@@ -21,7 +21,7 @@ module ManagementRequests
     expect_management "POST", "/api/v2/tickets/password-change", status, { ticket: url } do |body|
       assert_equal({
         "user_id" => subject, "ttl_sec" => 86_400, "mark_email_as_verified" => true,
-        "client_id" => AuthenticatedRequests::SPA
+        "client_id" => AuthenticatedRequests::CLIENT_ID
       }, body)
       before_response&.call
     end

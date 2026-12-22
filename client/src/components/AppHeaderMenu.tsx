@@ -1,4 +1,4 @@
-import { Fragment, useContext, useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 
 import {
   Button,
@@ -23,9 +23,10 @@ import {
   Menu as MenuIcon,
   Users,
 } from "@darthcharles/greda/icons";
+import { useMutation } from "@tanstack/react-query";
 import { NavLink, useLocation, useNavigate } from "react-router";
 
-import { SignOutContext } from "../auth/SignOutProvider";
+import { signOut } from "../auth/signOut";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { type Locale, useI18n } from "../i18n";
 
@@ -33,7 +34,11 @@ export function AppHeaderMenu() {
   // Match the tablet breakpoint in styles.css.
   const isMobile = useMediaQuery("(width < 641px)");
   const { t, locale, setLocale } = useI18n();
-  const signOut = useContext(SignOutContext);
+  const {
+    mutate: leave,
+    isPending: signingOut,
+    isError: signOutFailed,
+  } = useMutation({ mutationFn: signOut });
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -121,11 +126,17 @@ export function AppHeaderMenu() {
       <Button
         variant="ghost"
         className="w-full justify-start"
-        onClick={() => void signOut?.().catch(() => undefined)}
+        disabled={signingOut}
+        onClick={() => leave()}
       >
         <LogOut aria-hidden="true" />
         {t("auth.sign_out")}
       </Button>
+      {signOutFailed && (
+        <p role="alert" className="m-0 px-sm text-caption text-destructive">
+          {t("auth.sign_out_failed")}
+        </p>
+      )}
       <hr className="my-2xs border-t border-primary" />
       <ToggleGroup
         type="single"

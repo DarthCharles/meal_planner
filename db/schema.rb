@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -177,6 +177,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.index ["membership_id"], name: "index_realtime_tickets_on_membership_id"
   end
 
+  create_table "sessions", id: :string, force: :cascade do |t|
+    t.string "user_id", null: false
+    t.string "digest", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["digest"], name: "index_sessions_on_digest", unique: true
+    t.index ["expires_at"], name: "index_sessions_on_expires_at"
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
   create_table "shopping_list_items", id: :string, force: :cascade do |t|
     t.string "shopping_list_id", null: false
     t.string "ingredient_id", null: false
@@ -244,6 +255,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
   add_foreign_key "menu_slots", "menus", on_delete: :cascade
   add_foreign_key "menus", "households"
   add_foreign_key "realtime_tickets", "memberships", on_delete: :cascade
+  add_foreign_key "sessions", "users", on_delete: :cascade
   add_foreign_key "shopping_list_items", "ingredients", on_delete: :cascade
   add_foreign_key "shopping_list_items", "shopping_lists", on_delete: :cascade
   add_foreign_key "shopping_lists", "menus", on_delete: :cascade

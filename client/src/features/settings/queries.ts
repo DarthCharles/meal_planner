@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { Household, HouseholdMember, Me } from "@api/types";
 
-import { accountApi, getSessionBlock, householdApi, isApiError, settingsApi } from "../../api";
+import { accountApi, householdApi, isApiError, isSessionClosed, settingsApi } from "../../api";
 import { queryKeys } from "../../queryKeys";
 import type { InviteMemberPayload } from "../../types";
 
@@ -20,7 +20,7 @@ export function useUpdateSettings() {
       settingsApi.updateSettings({ default_people_count: defaultPeopleCount }),
     onSuccess: async (settings) => {
       await client.cancelQueries({ queryKey: queryKeys.settings });
-      if (getSessionBlock()) return;
+      if (isSessionClosed()) return;
       client.setQueryData(queryKeys.settings, settings);
     },
   });
@@ -39,7 +39,7 @@ export function useRenameHousehold() {
     mutationFn: householdApi.rename,
     onSuccess: async (household) => {
       await client.cancelQueries({ queryKey: queryKeys.household });
-      if (getSessionBlock()) return;
+      if (isSessionClosed()) return;
       client.setQueryData(queryKeys.household, household);
       client.setQueryData<Me>(
         queryKeys.me,
@@ -61,7 +61,7 @@ export function useInviteMember(showLink: (url: string, member: HouseholdMember)
     },
     onSuccess: async (member) => {
       await client.cancelQueries({ queryKey: queryKeys.household });
-      if (getSessionBlock()) return;
+      if (isSessionClosed()) return;
       client.setQueryData<Household>(
         queryKeys.household,
         (household) =>

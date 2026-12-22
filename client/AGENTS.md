@@ -26,8 +26,8 @@ npm run test:unit
 npm run test:browser
 ```
 
-The client uses `VITE_API_URL` when set, and otherwise targets
-`http://127.0.0.1:3000`.
+The client needs no environment variables: it calls `/api` and `/cable` on its
+own origin, and Vite passes them to Rails at `http://127.0.0.1:3000`.
 
 ## Development guidelines
 
@@ -204,9 +204,10 @@ Focused test requests do not authorize additional builds or type checks.
 Do not repeat successful checks without a relevant new change, and do not treat
 the end of an agent turn as final verification.
 
-Playwright starts its own Vite server on port 4173 and intercepts its API traffic
-to port 4174. Keep port 4173 free; do not start a separate test server or point
-tests at a shared development server.
+Playwright starts its own Vite server on port 4173, which runs beside a dev
+server, and mocks its `/api` and `/cable` traffic. Its proxy points at port 4174,
+where nothing listens, so an unmocked request fails. Keep port 4173 free; do not
+start a separate test server or point tests at a shared development server.
 
 For visual inspection, use `npm run test:browser:ui` for the interactive runner
 and step snapshots. To watch live browser actions, use

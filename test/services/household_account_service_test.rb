@@ -240,6 +240,7 @@ class HouseholdAccountServiceTest < ActiveSupport::TestCase
     assert_nil @owner.reload.deleted_at
     assert_nil @owner.user.reload.deleted_at
 
+    session = SessionService.new.start(user: @owner.user)
     expect_delete_login second.user.subject
     expect_block_login OWNER_SUBJECT, true
     assert_disconnect(@owner) { leave }
@@ -247,6 +248,10 @@ class HouseholdAccountServiceTest < ActiveSupport::TestCase
     assert_not User.exists?(second.user_id)
     assert_soft_deleted
     assert_nil User.with_active_account.find_by(id: @owner.user_id)
+
+    # Restoring the account does not bring the session back.
+    [household, @owner, @owner.user].each { |record| record.reload.update!(deleted_at: nil) }
+    assert_nil SessionService.new.find(token: session.token)
   end
 
   test "removal sends no disconnect if its enclosing transaction rolls back" do

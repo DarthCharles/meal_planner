@@ -9,7 +9,6 @@ class Auth0ManagementClient
   class LoginNotFound < StandardError; end
 
   TICKET_TTL = 24.hours.to_i
-  TIMEOUT = 2
 
   def initialize
     @token_lock = Mutex.new
@@ -29,7 +28,7 @@ class Auth0ManagementClient
   def create_password_link(subject:)
     issued_at = Time.current
     response = management_request(Net::HTTP::Post, "tickets/password-change", {
-      user_id: subject, mark_email_as_verified: true, ttl_sec: TICKET_TTL, client_id: settings.spa_client_id
+      user_id: subject, mark_email_as_verified: true, ttl_sec: TICKET_TTL, client_id: settings.client_id
     })
     PasswordLink.new(set_password_url: required_string(document(response), "ticket"), expires_at: issued_at + TICKET_TTL)
   end
@@ -87,19 +86,8 @@ class Auth0ManagementClient
   end
 
   def send_request(method, path, body, token: nil)
-    uri = URI.join(settings.issuer, path)
-    request = method.new(uri)
-    request["Authorization"] = "Bearer #{token}" if token
-    if body
-      request["Content-Type"] = "application/json"
-      request.body = JSON.generate(body)
-    end
-    Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: TIMEOUT,
-      read_timeout: TIMEOUT, write_timeout: TIMEOUT, max_retries: 0) do |http|
-      http.request(request)
-    end
-  rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError,
-      Net::HTTPBadResponse, Net::ProtocolError
+    Auth0Http.request(settings.issuer, method, path, body: body, token: token)
+  rescue Auth0Http::Unavailable
     unavailable!
   end
 

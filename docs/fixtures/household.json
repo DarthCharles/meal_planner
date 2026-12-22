@@ -139,7 +139,7 @@
       "path": "/household",
       "headers": {
         "Content-Type": "application/json",
-        "Authorization": "Bearer <access_token>"
+        "Cookie": "comal_session=<session_token>"
       },
       "body": {
         "name": "Another kitchen"

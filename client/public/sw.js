@@ -32,7 +32,8 @@ self.addEventListener("fetch", (event) => {
   if (
     request.method !== "GET" ||
     url.origin !== self.location.origin ||
-    request.headers.has("Authorization")
+    // The API answers for itself: its responses are private and never cached.
+    url.pathname.startsWith("/api/")
   ) {
     return;
   }

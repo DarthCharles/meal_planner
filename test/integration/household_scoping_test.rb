@@ -6,21 +6,17 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
   setup do
     @other = create_household(name: "Other household", people_count: 5)
     create_authenticated_member(household: @other, subject: "social|other-owner")
-    create_authenticated_member(household: @other, subject: "social|other", role: "member")
-    @other_headers = auth_headers({ "sub" => "social|other",
-      "#{AuthenticatedRequests::NAMESPACE}/email" => "other@example.test" })
+    other = create_authenticated_member(household: @other, subject: "social|other", role: "member")
+    @other_headers = session_headers(other.user)
     @foreign_meal = create_meal("Soup", :lunch, household: @other)
     @foreign_ingredient = create_ingredient("Onion", household: @other)
     @foreign_menu = create_menu(household: @other)
     @foreign_slot = schedule_meal(@foreign_menu, @foreign_meal, weekday: :monday, meal_type: :lunch)
   end
 
-  test "every route denies a valid token without a user and creates no user" do
-    headers = auth_headers({ "sub" => "social|unassigned" })
-    assert_no_difference "User.count" do
-      assert_all_routes_require_account(headers: headers)
-    end
-    assert_not User.exists?(issuer: AuthenticatedRequests::ISSUER, subject: "social|unassigned")
+  test "every route denies a missing or unknown session" do
+    assert_all_routes_require_account(headers: { "Cookie" => nil })
+    assert_all_routes_require_account(headers: { "Cookie" => "comal_session=#{"a" * 43}" })
   end
 
   test "every route denies a user without a membership" do
@@ -51,8 +47,8 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     @authenticated_membership.update!(deleted_at: Time.current)
 
     get path, headers: { "If-None-Match" => etag }
-    assert_response :forbidden
-    assert_equal({ "error" => { "code" => "account_required" } }, response.parsed_body)
+    assert_response :unauthorized
+    assert_equal({ "error" => { "code" => "unauthenticated" } }, response.parsed_body)
     assert_nil response.headers["ETag"]
   end
 
@@ -254,12 +250,12 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
   def assert_all_routes_require_account(headers: {})
     Rails.application.routes.routes.each do |route|
       controller = route.defaults[:controller]
-      next if route.internal || controller.nil? || controller.start_with?("rails/")
+      next if route.internal || controller.nil? || controller.start_with?("rails/") || controller == "sessions"
 
       path = route.path.spec.to_s.delete_suffix("(.:format)").gsub(/:\w+/, SecureRandom.uuid_v7)
       process route.verb.downcase.to_sym, path, headers: headers
-      assert_equal 403, response.status, "#{route.verb} #{path}"
-      assert_equal({ "error" => { "code" => "account_required" } }, response.parsed_body)
+      assert_equal 401, response.status, "#{route.verb} #{path}"
+      assert_equal({ "error" => { "code" => "unauthenticated" } }, response.parsed_body)
       assert_equal "no-store", response.headers["Cache-Control"]
     end
   end

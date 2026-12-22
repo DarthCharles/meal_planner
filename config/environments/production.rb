@@ -1,5 +1,5 @@
 Rails.application.configure do
-  %w[DATABASE_URL CABLE_DATABASE_URL].each do |key|
+  %w[DATABASE_URL CABLE_DATABASE_URL APP_ORIGIN].each do |key|
     raise KeyError, "Set #{key} to boot in production" if ENV[key].blank?
   end
 
@@ -31,8 +31,6 @@ Rails.application.configure do
   # Specifies the header that your server uses for sending files.
   # config.action_dispatch.x_sendfile_header = 'X-Sendfile' # for Apache
   # config.action_dispatch.x_sendfile_header = 'X-Accel-Redirect' # for NGINX
-
-  config.action_cable.allowed_request_origins = [ENV["CLIENT_ORIGIN"].presence].compact
 
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   # config.force_ssl = true

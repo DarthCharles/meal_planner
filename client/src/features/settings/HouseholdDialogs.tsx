@@ -1,4 +1,4 @@
-import { useContext, useId, useState } from "react";
+import { useId, useState } from "react";
 
 import { Input, Label } from "@darthcharles/greda";
 import { useForm } from "react-hook-form";
@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import type { HouseholdMember } from "@api/types";
 
 import { isApiError } from "../../api";
-import { SignOutContext } from "../../auth/SignOutProvider";
+import { closeEverySession, signOut } from "../../auth/signOut";
 import type { DialogOptions } from "../../components/dialog/useDialog";
 import { useI18n } from "../../i18n";
 import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
@@ -147,7 +147,6 @@ export function AccountDeletion({
   blockDismissal,
 }: Controls & { kind: LeaveConsequence["kind"]; name: string }) {
   const { t } = useI18n();
-  const signOut = useContext(SignOutContext);
   const { mutateAsync: deleteAccount, isPending, error } = useDeleteAccount();
 
   return (
@@ -163,7 +162,9 @@ export function AccountDeletion({
       onConfirm={async () => {
         await deleteAccount();
         close();
-        await signOut?.();
+        // The account is gone, so its data goes even if Auth0 cannot be reached.
+        closeEverySession();
+        await signOut();
       }}
     />
   );

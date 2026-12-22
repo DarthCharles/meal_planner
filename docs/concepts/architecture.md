@@ -10,11 +10,15 @@ before the guide for the area you will change.
 
 Meal Planner is two applications in one repository: a Rails API that stores
 recipes, menus, and shopping lists in PostgreSQL, and Comal, a React PWA that
-calls it over HTTP with an Auth0 bearer access token.
+calls it over HTTP. Browsers use one origin, where a proxy serves the client
+and passes `/api` and `/cable` to Rails. People sign in through Auth0, and
+Rails keeps them signed in with a session cookie.
 
 ```mermaid
 flowchart LR
-  Client["Comal PWA<br/>client/"] -- "Authenticated HTTP JSON" --> API["Rails API<br/>app/"]
+  Client["Comal PWA<br/>client/"] -- "/api: JSON with a session cookie" --> API["Rails API<br/>app/"]
+  Client -- "/cable: WebSocket with a ticket" --> Channel
+  API -- "sign-in and accounts" --> Auth0["Auth0"]
   API --> DB[("PostgreSQL<br/>application data")]
   Channel --> CableDB[("PostgreSQL<br/>Solid Cable messages")]
   API -- "broadcast after commit" --> Channel["ShoppingListChannel"]
@@ -31,11 +35,23 @@ flowchart LR
   services and queries in `app/services/`, whole-document input in
   `app/forms/`, records and value objects in `app/models/`, response shapes in
   `app/serializers/`, and `ApplicationError` in `app/errors/`.
-- **Talks to:** the application database, the Auth0 Management API for
-  household accounts, and `ShoppingListChannel` for broadcasts.
+- **Talks to:** the application database, Auth0 for sign-in and through its
+  Management API for household accounts, and `ShoppingListChannel` for
+  broadcasts.
 - **More:** the [backend guide](../development/backend.md#layers) defines
   each layer's rules; the [API reference](../reference/api.md) defines every
   route.
+
+### Sign-in and sessions
+
+- **Does:** signs a browser in through Auth0, keeps the session in PostgreSQL,
+  and gives the browser an `HttpOnly` cookie that scripts cannot read. Rails
+  stores no Auth0 token.
+- **Code:** `SessionsController`; `SignInService`, `AuthenticationService`,
+  and `SessionService` in `app/services/`; `Session` in `app/models/`; and the
+  `SessionCookies` concern.
+- **More:** [Authentication](../reference/api.md#authentication) and
+  [Rails keeps the session](../decisions/0016-rails-keeps-the-session.md).
 
 ### Menu planner
 
@@ -82,8 +98,8 @@ flowchart LR
   ingredients, and shopping.
 - **Code:** `client/src/`. `api/` makes every HTTP request, one module per domain; screens live in
   `features/`, grouped by area; React Query caches server data.
-- **Talks to:** the API at `VITE_API_URL`, and `ShoppingListChannel` on the
-  shopping list page.
+- **Talks to:** the API at `/api` on its own origin, and `ShoppingListChannel`
+  at `/cable` on the shopping list page.
 - **More:** [Client guide](../development/client.md). The UI is built with the
   Greda design system, recorded in [DESIGN.md](../../DESIGN.md).
 
@@ -104,12 +120,20 @@ flowchart LR
 
 ## Data flow
 
+Signing in runs as page navigations:
+
+1. The browser opens `/api/auth/sign_in`, and Rails redirects it to Auth0.
+2. Auth0 returns it to `/api/auth/callback`. Rails verifies the ID token, saves
+   the profile, creates a session, sets the cookie, and redirects to the page
+   the person asked for.
+3. Every later request carries the cookie, and use renews the session.
+
 A typical write, such as swapping two meals:
 
 1. A client screen calls a function in `client/src/api/`, which sends JSON
    to the API.
-2. The controller authenticates the user, resolves their household, and
-   passes the household and request parameters to the service.
+2. The controller checks the request's `Origin` and session, resolves the
+   household, and passes the household and request parameters to the service.
 3. The service locks the household, looks up the current records, checks
    the rules, and writes. A rejected operation raises an `ApplicationError`
    that renders with its `code`. See [Transactions and realtime](../development/backend.md#transactions-and-realtime).
@@ -123,9 +147,12 @@ access before each checklist delivery.
 
 ## Constraints
 
-- **Authenticated access.** Rails verifies Auth0 API access tokens. Signed-in
-  users access recipes and menus within their household. See
+- **Authenticated access.** A session cookie authenticates each request, and
+  signed-in users access recipes and menus within their household. See
   [API authentication](../reference/api.md#authentication).
+- **One origin.** The client and the API share it in every environment, and a
+  request that changes data must come from it. See
+  [Origin](../reference/api.md#origin).
 - **The client's date decides "today".** Requests that depend on today send
   the device's date; the server clock is used only where no client exists.
 - **Reference data is code, except foods.** Catalogs live in Ruby and

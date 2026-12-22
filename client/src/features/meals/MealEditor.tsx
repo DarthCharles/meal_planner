@@ -4,7 +4,6 @@ import { Button } from "@darthcharles/greda";
 
 import type { Meal } from "@api/types";
 
-import { isAuthenticationError } from "../../api";
 import { ActionBar } from "../../components/ActionBar";
 import { Notice } from "../../components/Notice";
 import { ResponsiveActions } from "../../components/ResponsiveActions";
@@ -46,12 +45,10 @@ export function MealEditor({ record, formKey, onClose, onSaved }: MealEditorProp
   const formError = saveError ? errorMessage(saveError) : undefined;
   const available = record.status !== "unavailable";
   const loading = loadingTypes || loadingUnits;
-  const authError = [typesError, unitsError].find(isAuthenticationError);
-  const optionsError = authError ?? typesError ?? unitsError;
+  const optionsError = typesError ?? unitsError;
   const catalogsUnavailable = !types || !units;
-  const showDemo = !authError && ((typesError && !types) || (unitsError && !units));
-  if (available && !formOpened && !loading && (!authError || !catalogsUnavailable))
-    setFormOpened(true);
+  const showDemo = (typesError && !types) || (unitsError && !units);
+  if (available && !formOpened && !loading) setFormOpened(true);
 
   return (
     <>
@@ -59,7 +56,7 @@ export function MealEditor({ record, formKey, onClose, onSaved }: MealEditorProp
         {available && optionsError && (
           <Notice>{showDemo ? t("common.demo_mode") : errorMessage(optionsError)}</Notice>
         )}
-        {available && (authError || (catalogsUnavailable && optionsError)) && (
+        {available && catalogsUnavailable && optionsError && (
           <Button
             variant="outline"
             className="my-sm"

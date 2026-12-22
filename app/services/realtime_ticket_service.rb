@@ -7,11 +7,11 @@ class RealtimeTicketService
   def issue(membership_id:)
     ticket = SecureRandom.urlsafe_base64(32)
     membership = Membership.active_account.find_by(id: membership_id)
-    raise ApplicationError.forbidden(:account_required) unless membership
+    raise ApplicationError.unauthenticated(:unauthenticated) unless membership
 
     membership.household.with_write_lock do
       unless Membership.active_account.exists?(membership_id)
-        raise ApplicationError.forbidden(:account_required)
+        raise ApplicationError.unauthenticated(:unauthenticated)
       end
 
       now = Time.current.floor(3)
@@ -22,7 +22,7 @@ class RealtimeTicketService
       Result.new(ticket: ticket, expires_at: expires_at)
     end
   rescue ActiveRecord::RecordNotFound
-    raise ApplicationError.forbidden(:account_required)
+    raise ApplicationError.unauthenticated(:unauthenticated)
   end
 
   def consume(ticket:)

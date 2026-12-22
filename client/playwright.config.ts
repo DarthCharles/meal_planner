@@ -53,14 +53,13 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev -- --mode playwright --host 127.0.0.1 --port 4173 --strictPort",
+    command: "npm run dev -- --port 4173",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: false,
+    // Nothing listens here, so a request the tests forgot to mock fails.
     env: {
-      VITE_API_URL: "http://127.0.0.1:4174",
-      VITE_AUTH0_DOMAIN: "auth0.invalid",
-      VITE_AUTH0_CLIENT_ID: "mock-spa",
-      VITE_AUTH0_AUDIENCE: "mock-api",
+      DEV_API_TARGET: "http://127.0.0.1:4174",
+      DEV_CACHE_DIR: "node_modules/.vite-playwright",
     },
   },
 });

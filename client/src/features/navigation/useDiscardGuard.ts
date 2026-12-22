@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { type BlockerFunction, useBlocker } from "react-router";
 
-import { getSessionBlock } from "../../api";
+import { isSessionClosed } from "../../api";
 import { useI18n } from "../../i18n";
 
 /**
@@ -19,7 +19,7 @@ export function useDiscardGuard(isDirty: () => boolean, leaves: BlockerFunction)
   }, [blocker, t]);
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (isDirty() && !getSessionBlock()) {
+      if (isDirty() && !isSessionClosed()) {
         event.preventDefault();
         event.returnValue = "";
       }

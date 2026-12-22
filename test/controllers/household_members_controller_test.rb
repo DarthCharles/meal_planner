@@ -142,7 +142,7 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     assert_error 409, "cannot_remove_self"
   end
 
-  test "the owner removes a member and the removed token loses access" do
+  test "the owner removes a member and their session loses access" do
     guest = member(SUBJECT, joined_at: 1.minute.ago)
     auth = headers_for(guest)
     expect_management_token
@@ -155,9 +155,9 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     assert_response :no_content
     assert_equal "no-store", response.headers["Cache-Control"]
     get "/me", headers: auth
-    assert_error 403, "account_required"
+    assert_error 401, "unauthenticated"
     post "/realtime/tickets", headers: auth
-    assert_error 403, "account_required"
+    assert_error 401, "unauthenticated"
   end
 
   test "an unavailable Management API returns a service error for removal" do

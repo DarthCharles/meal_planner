@@ -1,15 +1,13 @@
 require "minitest/mock"
 
-# Issues local RS256 test tokens and intercepts the JWKS HTTP request.
+# Signs requests in with stored sessions, sends them from Comal's own origin,
+# and intercepts every request to Auth0.
 module AuthenticatedRequests
   ISSUER = "https://tenant.example.test/"
-  AUDIENCE = "https://api.example.test"
-  SPA = "spa-client"
-  POSTMAN = "postman-client"
-  NAMESPACE = "https://comal.app/claims"
+  CLIENT_ID = "comal-client"
+  ORIGIN = Rails.application.config.x.app_origin
   SETTINGS = ActiveSupport::OrderedOptions[
-    issuer: ISSUER, audience: AUDIENCE, spa_client_id: SPA,
-    postman_client_id: POSTMAN, claims_namespace: NAMESPACE,
+    issuer: ISSUER, client_id: CLIENT_ID, client_secret: "comal-secret",
     management_client_id: "management-client", management_client_secret: "management-secret",
     database_connection: "Username-Password-Authentication"
   ].freeze
@@ -23,22 +21,29 @@ module AuthenticatedRequests
 
   def create_default_authenticated_member
     @authenticated_membership = create_authenticated_member(household: household)
+    @default_headers = { "Origin" => ORIGIN, **session_headers(@authenticated_membership.user) }
   end
 
   def create_authenticated_member(household:, subject: SUBJECT, role: "owner")
-    user = User.create!(issuer: ISSUER, subject: subject)
+    user = User.create!(issuer: ISSUER, subject: subject, name: "Test Cook",
+      email: ("cook@example.test" if subject == SUBJECT), email_verified: subject == SUBJECT)
     household.memberships.create!(user: user, role: role, joined_at: Time.current)
   end
 
-  def auth_headers(claims = {}, key: KEY, kid: "current", algorithm: "RS256")
+  # The Cookie header of a new session. It expires late enough that requests
+  # never renew it, and its ID leaves a test's stubbed UUIDs alone.
+  def session_headers(user)
+    token = SecureRandom.urlsafe_base64(32)
+    Session.create!(id: SecureRandom.uuid, user: user, digest: Digest::SHA256.hexdigest(token), expires_at: 1.year.from_now)
+    { "Cookie" => "#{SessionCookies.session_name}=#{token}" }
+  end
+
+  def id_token(claims = {}, key: KEY, kid: "current", algorithm: "RS256")
     payload = {
-      "iss" => ISSUER, "aud" => AUDIENCE, "azp" => SPA, "sub" => SUBJECT,
-      "exp" => 5.minutes.from_now.to_i,
-      "#{NAMESPACE}/email" => "cook@example.test",
-      "#{NAMESPACE}/email_verified" => true,
-      "#{NAMESPACE}/name" => "Test Cook"
+      "iss" => ISSUER, "aud" => CLIENT_ID, "sub" => SUBJECT, "exp" => 5.minutes.from_now.to_i,
+      "email" => "cook@example.test", "email_verified" => true, "name" => "Test Cook"
     }.merge(claims).compact
-    { "Authorization" => "Bearer #{JWT.encode(payload, key, algorithm, kid: kid)}" }
+    JWT.encode(payload, key, algorithm, kid: kid)
   end
 
   %i[get post put patch delete head].each do |verb|
@@ -47,19 +52,14 @@ module AuthenticatedRequests
     end
   end
 
+  # A nil header drops the default: `"Cookie" => nil` sends the browser's own
+  # cookies, which are none until a response sets one.
   def process(method, path, headers: nil, **options)
-    headers ||= {}
-    headers = auth_headers.merge(headers).compact unless method.to_s == "options"
+    headers = @default_headers.merge(headers || {}).compact
 
     http = Object.new
-    management_response = method(:get_management_response)
-    http.define_singleton_method(:request) { |request| management_response.call(request) }
-    jwks_response = method(:get_jwks)
-    assert_path = ->(path) { assert_equal "/.well-known/jwks.json", path }
-    http.define_singleton_method(:get) do |path|
-      assert_path.call(path)
-      jwks_response.call
-    end
+    respond = method(:get_auth0_response)
+    http.define_singleton_method(:request) { |request| respond.call(request) }
     start_http = lambda do |host, port, use_ssl:, **, &block|
       assert_equal "tenant.example.test", host
       assert_equal 443, port
@@ -92,6 +92,10 @@ module AuthenticatedRequests
   end
 
   private
+
+  def get_auth0_response(request)
+    request.path == "/.well-known/jwks.json" ? get_jwks : get_management_response(request)
+  end
 
   def get_management_response(request)
     flunk "Unexpected Management API request: #{request.method} #{request.path}"

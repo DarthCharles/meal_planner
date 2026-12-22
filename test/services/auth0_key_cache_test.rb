@@ -13,7 +13,7 @@ class Auth0KeyCacheTest < ActiveSupport::TestCase
       else
         refresh_started << Thread.current
         finish_refresh.pop
-        raise IOError, "JWKS offline"
+        raise Auth0Http::Unavailable
       end
     end
     cache.define_singleton_method(:monotonic_now) { now }
@@ -31,8 +31,7 @@ class Auth0KeyCacheTest < ActiveSupport::TestCase
     end
 
     assert_same key, lookup.call("cached")
-    error = assert_raises(ApplicationError) { lookup.call("unknown") }
-    assert_equal "authentication_unavailable", error.code
+    assert_raises(Auth0Http::Unavailable) { lookup.call("unknown") }
     assert refresh_started.empty?
   ensure
     finish_refresh << true

@@ -33,10 +33,8 @@ export const en = {
     discard: "Discard your unsaved changes?",
   },
   errors: {
-    account_required:
-      "Comal is invitation-only. Ask a household owner to add you, then sign in again.",
-    unauthenticated: "Your session couldn’t be verified. Try again.",
-    authentication_unavailable: "We couldn’t verify your session right now. Try again in a moment.",
+    unauthenticated: "Your session ended. Sign in again.",
+    invalid_origin: "Comal can’t save from this address. Open it from its usual address.",
     owner_required: "Ask the household owner to do this.",
     member_not_found: "This person is no longer in the household.",
     email_taken: "This email already has a login.",
@@ -112,9 +110,10 @@ export const en = {
   auth: {
     checking_account: "Checking your account…",
     no_account_title: "No seat at this table yet",
+    no_account_message:
+      "Comal is invitation-only. Ask a household owner to add you, then sign in again.",
     place_card_you: "You",
     place_card_status: "Not seated yet",
-    signed_in_as: "Signed in as %{identity}",
     returning_line: "Your menu and your list are waiting.",
     menu_deck: {
       day_1: {
@@ -152,8 +151,6 @@ export const en = {
     offline: "You’re offline. Connect to sign in.",
     sign_in: "Sign in",
     sign_in_failed: "Sign-in didn’t finish.",
-    insecure_origin:
-      "Sign-in requires HTTPS or localhost. On another device, open Comal’s HTTPS address.",
     retry: "Try again",
     sign_out: "Sign out",
     signing_out: "Signing out…",

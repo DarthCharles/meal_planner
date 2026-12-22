@@ -69,7 +69,7 @@ class HouseholdAccountService
 
   def actor(household, actor_id)
     membership = members(household).find_by(id: actor_id)
-    membership || raise(ApplicationError.forbidden(:account_required))
+    membership || raise(ApplicationError.unauthenticated(:unauthenticated))
   end
 
   def with_owner(household, actor_id)
@@ -146,11 +146,13 @@ class HouseholdAccountService
     end
   end
 
+  # Restoring the household must not bring back its owner's sessions.
   def mark_household_deleted(membership)
     now = Time.current
     membership.household.update!(deleted_at: now)
     membership.update!(deleted_at: now)
     membership.user.update!(deleted_at: now)
+    Session.where(user_id: membership.user_id).delete_all
   end
 
   def compensate(message)

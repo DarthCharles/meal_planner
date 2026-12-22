@@ -13,8 +13,8 @@ class RealtimeTicketServiceTest < ActiveSupport::TestCase
       error = assert_raises(ApplicationError) do
         RealtimeTicketService.new.issue(membership_id: membership.id)
       end
-      assert_equal "account_required", error.code
-      assert_equal :forbidden, error.status
+      assert_equal "unauthenticated", error.code
+      assert_equal :unauthorized, error.status
     end
   end
 end

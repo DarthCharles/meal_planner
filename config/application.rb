@@ -21,8 +21,17 @@ module MealPlanner
     # The server's calendar: the scheduled task's "next week" and the earliest
     # week a client may plan. Client requests carry their own local dates.
     config.time_zone = ENV.fetch("APP_TIME_ZONE", "UTC")
+    # The one origin browsers use: a proxy there serves the client and passes
+    # /api and /cable to Rails.
+    config.x.app_origin = ENV["APP_ORIGIN"].presence || ("http://127.0.0.1:5173" unless Rails.env.production?)
     config.action_cable.mount_path = "/cable"
+    config.action_cable.allowed_request_origins = [config.x.app_origin]
     config.action_cable.allow_same_origin_as_host = false
+
+    # API-only applications leave cookies out. APP_ORIGIN decides whether they
+    # are secure, so write them even when the proxy reaches Rails over HTTP.
+    config.middleware.use ActionDispatch::Cookies
+    config.action_dispatch.always_write_cookie = true
 
     # Controllers read JSON bodies through `params`: keep nulls in arrays and
     # do not nest a copy of the body under the controller's name.

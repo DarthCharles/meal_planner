@@ -1,4 +1,4 @@
-import type { BrowserContext, Page, Request, WebSocketRoute } from "@playwright/test";
+import type { BrowserContext, Page, Request, Route, WebSocketRoute } from "@playwright/test";
 import { expect, test as base } from "@playwright/test";
 import { addDays, formatISO, parseISO, startOfISOWeek } from "date-fns";
 
@@ -28,7 +28,8 @@ import type {
 import type { RecipeWarning } from "../../src/types";
 import * as data from "./data";
 
-const API = "http://127.0.0.1:4174";
+const ORIGIN = "http://127.0.0.1:4173";
+const LOGOUT = new URL(data.contracts.authentication.signOut.response.body.data.sign_out_url);
 const weekdays: WeekdayName[] = [
   "monday",
   "tuesday",
@@ -59,11 +60,15 @@ export type MockApi = {
   settings: Settings;
   me: Me;
   household: Household;
-  accountDeleted: boolean;
+  /** Whether the browser holds a valid session. Without one the API answers 401. */
+  signedIn: boolean;
   shoppingLists: Record<string, ShoppingList>;
   /** Warnings the next meal save returns. */
   mealWarnings: RecipeWarning[];
-  /** Every request, in order, except CORS preflights. */
+  /**
+   * Every API request and visit to Auth0's logout address, in order. API paths are
+   * as Rails sees them, without `/api`.
+   */
   requests: LoggedRequest[];
   /** Makes every request fail as if the network were down. */
   unavailable: boolean;
@@ -77,7 +82,10 @@ export type MockApi = {
     reply: Override["reply"],
     times?: number,
   ): { stop: () => void };
-  /** Holds every matching request until `release` is called. */
+  /**
+   * Holds every matching request until `release` is called. Playwright cannot query a
+   * page while its own navigation is held.
+   */
   hold(method: string, path: string | RegExp): { reached: Promise<void>; release: () => void };
   calls(method: string, path: string | RegExp): LoggedRequest[];
   cable: Cable;
@@ -176,7 +184,7 @@ function createApi(): Omit<MockApi, "cable"> & {
     settings: data.settings(),
     me: data.me(),
     household: data.household(),
-    accountDeleted: false,
+    signedIn: true,
     shoppingLists: {} as Record<string, ShoppingList>,
     mealWarnings: [] as RecipeWarning[],
     requests: [] as LoggedRequest[],
@@ -975,7 +983,7 @@ function respondToHousehold(api: State, method: string, path: string, body: Requ
       return success(me);
     }
     if (method === "DELETE") {
-      api.accountDeleted = true;
+      api.signedIn = false;
       household.members = household.members.filter((member) => member.id !== caller?.id);
       const successor = orderedMembers(household.members).find(
         (member) => member.status === "active",
@@ -1035,6 +1043,11 @@ function respondToHousehold(api: State, method: string, path: string, body: Requ
   throw new Error(`Unexpected household request: ${method} ${path}`);
 }
 
+const redirect = (path: string): Reply => ({
+  status: 302,
+  headers: { Location: `${ORIGIN}${path}` },
+});
+
 function respond(
   api: State,
   cable: Cable,
@@ -1048,7 +1061,17 @@ function respond(
   const ok = (value: unknown, status = 200): Reply => ({ status, body: { data: value } });
   let match: RegExpMatchArray | null;
 
-  if (api.accountDeleted) return data.contracts.authentication.accountRequired.response;
+  const { authentication } = data.contracts;
+  if (method === "GET" && path === "/auth/sign_in") {
+    api.signedIn = true;
+    return redirect(url.searchParams.get("return_to") ?? "/");
+  }
+  if (method === "DELETE" && path === "/auth/session") {
+    api.signedIn = false;
+    return authentication.signOut.response;
+  }
+  if (method === "GET" && path === LOGOUT.pathname) return redirect("/");
+  if (!api.signedIn) return authentication.unauthenticated.response;
   if (method === "POST" && path === "/realtime/tickets") {
     const response = structuredClone(data.contracts.realtime.issueTicket.response);
     const ticket = newId();
@@ -1282,7 +1305,7 @@ async function mockCable(context: BrowserContext, api: State): Promise<Cable> {
     await socket.close();
   }
 
-  await context.routeWebSocket(/^ws:\/\/127\.0\.0\.1:4174\/cable(?:\?|$)/, async (socket) => {
+  await context.routeWebSocket(/^ws:\/\/127\.0\.0\.1:4173\/cable(?:\?|$)/, async (socket) => {
     const ticket = new URL(socket.url()).searchParams.get("ticket");
     tickets.push(ticket);
     const page = ticket ? api.issuedTickets.get(ticket) : undefined;
@@ -1298,7 +1321,7 @@ async function mockCable(context: BrowserContext, api: State): Promise<Cable> {
       const command = JSON.parse(message.toString()) as { command: string; identifier: string };
       if (command.command !== "subscribe") return;
       const { menu_id } = JSON.parse(command.identifier) as { menu_id?: string };
-      const accepted = !api.accountDeleted && api.menus.some(({ id }) => id === menu_id);
+      const accepted = api.signedIn && api.menus.some(({ id }) => id === menu_id);
       if (accepted) identifiers.push(command.identifier);
       socket.send(
         JSON.stringify({
@@ -1341,16 +1364,10 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
       // Dates and the default week come from this fixed local time.
       await page.clock.setFixedTime(new Date(`${data.today}T12:00:00`));
       const cable = await mockCable(context, api);
-      await context.route(`${API}/**`, async (route) => {
+      const answer = async (route: Route) => {
         const request = route.request();
-        const cors = {
-          "Access-Control-Allow-Origin": "*",
-          "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
-          "Access-Control-Allow-Headers": "Authorization, Content-Type, If-None-Match",
-          "Access-Control-Expose-Headers": "ETag",
-        };
-        if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
         const url = new URL(request.url());
+        url.pathname = url.pathname.replace(/^\/api\//, "/");
         const method = request.method();
         const headers = await request.allHeaders();
         const body = request.postData() ? request.postDataJSON() : {};
@@ -1373,10 +1390,15 @@ export const test = base.extend<{ api: MockApi; runtimeErrors: void }>({
         if (reply === "abort") return route.abort();
         return route.fulfill({
           status: reply.status,
-          headers: { ...cors, ...reply.headers },
+          headers: reply.headers,
           ...(reply.body === undefined ? {} : { json: reply.body }),
         });
-      });
+      };
+      // Patterns are matched in the browser; a matcher function would send every module
+      // Vite serves through the test process. The API's starts at the path, because
+      // Vite serves source modules under /src/api/.
+      await context.route(`${ORIGIN}/api/**`, answer);
+      await context.route(`${LOGOUT.origin}${LOGOUT.pathname}**`, answer);
       await use(Object.assign(api, { cable }));
     },
     { auto: true },
@@ -1401,7 +1423,7 @@ export async function openConnectedShoppingList(page: Page, api: MockApi) {
   await expect(page.getByRole("checkbox").first()).toBeVisible();
   const confirmationRead = page.waitForResponse(
     (response) =>
-      new URL(response.url()).pathname === listPath &&
+      new URL(response.url()).pathname === `/api${listPath}` &&
       response.request().method() === "GET" &&
       response.request().headers()["if-none-match"] === '"1"',
   );

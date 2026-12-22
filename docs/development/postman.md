@@ -17,43 +17,38 @@ Keep the collection's defaults local and its examples synthetic. Update it
 alongside changes to routes and request bodies. The [API reference](../reference/api.md)
 defines each request and response.
 
-## Get a development access token
+## Create a session
 
-Create a separate Single Page Application in the
-[same tenant](setup.md#configure-auth0), so its token endpoint authentication
-method is **None**. Keep only the Authorization Code grant, enable only the
-`Username-Password-Authentication` connection, and register Postman's callback
-URL for browser authorization, `https://oauth.pstmn.io/v1/browser-callback`. Set its client ID as
-`postman_client_id` under `auth0` in the development credentials, or as
-`AUTH0_POSTMAN_CLIENT_ID`. Rails accepts it only in development.
+Create a session for a development member. The command does not run in
+production.
 
-Set the collection variables `auth0_tenant` (the tenant hostname),
-`auth0_client_id`, and `auth0_audience`. Open the collection's
-**Authorization** tab and check these OAuth 2.0 settings.
+```bash
+bin/rails sessions:create EMAIL=you@example.com
+```
 
-| Setting | Value |
-| --- | --- |
-| Grant Type | Authorization Code (With PKCE) |
-| Authorize using browser | On |
-| Callback URL | The exact callback URL registered in Auth0. |
-| Auth URL | `https://{{auth0_tenant}}/authorize?audience={{auth0_audience}}` |
-| Access Token URL | `https://{{auth0_tenant}}/oauth/token` |
-| Client ID | Postman application's client ID. |
-| Code Challenge Method | SHA-256 |
-| Scope | `openid profile email` |
+Copy the line it prints, such as `comal_session=<token>`, to the collection
+variable `session_cookie`. Requests inherit the collection's authorization and
+send it as the `Cookie` header. Treat it like a password: it signs in as that
+member until two weeks pass without a request.
 
-Select **Get New Access Token**, sign in with your development email and
-password, then select **Use Token**. Requests inherit the collection's authorization
-and send the access token as a Bearer header. Run **Get signed-in user** and
-check `data.user` for your profile. A login without a Comal account gets
-`403 account_required` on every request.
-[Postman OAuth 2.0 settings](https://learning.postman.com/latest-v-12/docs/use/send-requests/authorization/oauth-20)
+Requests that change data also send `Origin: {{app_origin}}`, which must equal
+the `APP_ORIGIN` Rails runs with. It defaults to `http://127.0.0.1:5173`. For
+`bin/dev --lan`, set the variable to the printed HTTPS address, and pass the
+same address to the command so that it prints the right cookie name:
+
+```bash
+APP_ORIGIN=https://192.168.1.73:5173 bin/rails sessions:create EMAIL=you@example.com
+```
+
+Run **Get signed-in user** and check `data.user` for your profile. **Sign out**
+ends the session. Signing in itself needs a browser, so the collection leaves
+out `/auth/sign_in` and `/auth/callback`.
 
 ## Exercise household requests
 
-Open **Household** and run **Get household** with a member token. To
+Open **Household** and run **Get household** with a member's session. To
 rename the household, add a member, issue a new set-password link, or remove
-a member, use the owner's token. Set `membership_id` from `data.member.id`
+a member, use the owner's session. Set `membership_id` from `data.member.id`
 in **Add household member** or from `data.members[].id` in **Get household**.
 Share returned password links privately and keep them out of saved examples.
 
@@ -65,7 +60,7 @@ See the [household API](../reference/api.md#household) and
 
 ## Issue a realtime ticket
 
-Run **Issue realtime ticket** with a member access token. Treat the
+Run **Issue realtime ticket** with a member's session. Treat the
 response's ticket as a credential and keep it out of saved examples.
 See the [realtime API](../reference/api.md#realtime) to use it for a Cable
 connection.

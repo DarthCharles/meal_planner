@@ -1,4 +1,5 @@
-# Syncs a verified token's profile with an existing account.
+# Syncs a signed-in identity's profile with its existing account, and records
+# when an invited member first signs in. Returns nil without an account.
 class UserSyncService
   def call(identity:)
     account = User.with_active_account.where(issuer: identity.issuer, subject: identity.subject)
@@ -7,7 +8,7 @@ class UserSyncService
 
     attributes = { email: identity.email, email_verified: identity.email_verified, name: identity.name }
     user.assign_attributes(attributes)
-    return user unless user.changed?
+    return user unless user.changed? || user.membership.invited?
 
     user.membership.household.with_write_lock do
       current_user = account.find_by(id: user.id)
@@ -15,6 +16,8 @@ class UserSyncService
 
       current_user.assign_attributes(attributes)
       save_profile(current_user)
+      membership = current_user.membership
+      membership.update_column(:joined_at, Time.current) if membership.invited?
       current_user
     end
   rescue ActiveRecord::RecordNotFound

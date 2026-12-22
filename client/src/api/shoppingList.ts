@@ -1,8 +1,8 @@
 import type { ShoppingList, ShoppingListItemCheck, ShoppingListPreview } from "@api/types";
 
 import { type Envelope, json, parse, request, send } from "./client";
-import { AccessTokenError } from "./errors";
-import { getSessionBlock } from "./session";
+import { SessionClosedError } from "./errors";
+import { isSessionClosed } from "./session";
 
 export type ShoppingListRead =
   { notModified: true } | { notModified: false; list: ShoppingList | null };
@@ -28,7 +28,7 @@ export const shoppingListApi = {
       headers: cached ? { "If-None-Match": shoppingListEtag(cached) } : {},
     });
     if (response.status === 304) {
-      if (getSessionBlock()) throw new AccessTokenError();
+      if (isSessionClosed()) throw new SessionClosedError();
       return { notModified: true };
     }
     const body = await parse<Envelope<ShoppingList | null>>(response);

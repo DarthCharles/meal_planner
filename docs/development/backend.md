@@ -28,6 +28,7 @@ Run from the repository root after [setting up the API](setup.md#set-up-the-api)
 | `bin/rails ingredients:load` | Add or update the listed ingredients from `db/foods.csv` |
 | `bin/rails ingredients:build` | Rebuild `db/foods.csv` from its source and the USDA files |
 | `bin/rake menu:generate` | Create next week's menu for each active household |
+| `bin/rails sessions:create EMAIL=address` | Create a development [session for Postman](postman.md#create-a-session) |
 | `bin/rails households:restore ID=household-id` | Restore a household during its 30-day grace period |
 | `bin/rails households:purge` | Permanently delete households past their grace period |
 | `TYPELIZER=1 bin/rails typelizer:types:refresh` | Regenerate the client's response types |
@@ -156,16 +157,16 @@ together, then load the list.
 | Location | Contents |
 | --- | --- |
 | `config/routes.rb` | Every API route |
-| `app/controllers/` | One controller per resource; `concerns/request_params.rb` holds the parameter readers |
+| `app/controllers/` | One controller per resource; `concerns/request_params.rb` holds the parameter readers and `concerns/session_cookies.rb` the sign-in cookies |
 | `app/services/` | Services for writes, queries for reads, rule objects, and the menu planner |
 | `app/forms/` | Whole-document input: `MealForm`, `AdditionForm`, and `BuyingForm` |
 | `app/models/` | Records such as `Ingredient` and `HouseholdIngredient`, value objects, and catalogs; `concerns/normalized_name.rb` handles unique meal names |
 | `app/serializers/` | One Alba serializer per response shape |
 | `app/errors/` | `ApplicationError` and `DatabaseError`, the shared check for a busy database |
 | `app/channels/` | Cable authentication, connection disconnects, and checklist streams |
-| `config/initializers/` | Auth0, CORS, parameter filtering, and Typelizer |
+| `config/initializers/` | `APP_ORIGIN`, Auth0, parameter filtering, and Typelizer |
 | `db/migrate/`, `db/schema.rb` | Migrations and the schema they produce; `db/cable_schema.rb` is the Solid Cable database |
-| `lib/tasks/`, `lib/database_backup.rb` | Menu generation, household retention, database backup, and food list tasks |
+| `lib/tasks/`, `lib/database_backup.rb` | Menu generation, household retention, development sessions, database backup, and food list tasks |
 | `lib/ingredient_list_build.rb`, `lib/ingredient_load.rb` | Build and load the [food list](#food-list) |
 | `test/` | Tests by layer, with helpers in `test/support/` |
 
@@ -190,26 +191,30 @@ one.
 
 ### Authentication
 
-- `ApplicationController` authenticates before resource lookups.
-  `AuthenticationService` verifies the bearer token using `Auth0KeyCache`.
-  `UserSyncService` looks up the verified issuer and subject through
-  `User.with_active_account`, which loads the user, membership, and household
-  together. The service saves profile changes for an existing account.
+- `ApplicationController` checks the request's `Origin` and then its session,
+  before resource lookups. `SessionService` finds the session by the digest of
+  its cookie's token through `Session.with_active_account`, which loads the
+  session, user, membership, and household in one query, and renews it. The
+  [API reference](../reference/api.md#authentication) describes the rules.
+- `SessionsController` signs in and out. `SignInService` runs the Auth0 flow,
+  `AuthenticationService` verifies the ID token with `Auth0KeyCache`, and
+  `UserSyncService` saves the profile and an invited member's `joined_at`.
+  `SessionCookies` owns both cookies. Rails stores no Auth0 token.
 - `User.with_active_account` and `Membership.active_account` both use the
   user, membership, and household `active` scopes. Household account
   operations and Cable look up active accounts by membership. A connection
   identifies the membership by ID, and the checklist stream reads current
   account state from the primary database without the query cache.
 - The controller uses the loaded membership to set `current_household`
-  before running the action. The [API reference](../reference/api.md#authentication)
-  describes the account requirement. Pass `household:` explicitly to
+  before running the action. Pass `household:` explicitly to
   services, queries, forms, and serializers that need it. Start client ID
   lookups from the household or a parent already found there.
-- Include `AuthenticatedRequests` in Rails request tests to sign local access
-  tokens and stub Auth0 settings and JWKS for those requests. The helper
-  creates an owner membership by default. Pass a nil Authorization header to exercise a
-  request without a token, or sign a token with a different subject to
-  exercise a request without an account.
+- Send every request to Auth0 through `Auth0Http`, which sets the timeouts and
+  raises one error for every network failure.
+- Include `AuthenticatedRequests` in Rails request tests to send a stored
+  session and Comal's `Origin`, and to stub Auth0. The helper
+  creates an owner membership by default. Pass `"Cookie" => nil` for a request
+  without a session, or `session_headers(user)` to act as someone else.
 
 ### Auth0 Management API
 
@@ -226,7 +231,7 @@ application credentials at boot.
 | `AUTH0_DATABASE_CONNECTION` | `database_connection` | Database connection for new logins, default `Username-Password-Authentication` |
 
 Rails uses the existing `issuer` for the Management API domain and the
-existing `spa_client_id` for password tickets. Each process keeps its
+existing `client_id` for password tickets. Each process keeps its
 Management access token in memory behind a mutex and refreshes it shortly
 before expiry. HTTP calls use bounded timeouts. See Auth0's
 [Create a User](https://auth0.com/docs/api/management/v2/users/post-users) and
@@ -314,7 +319,7 @@ Cleanup logs identify the Auth0 subject and the dashboard action.
   configured lock wait is five seconds.
 - Broadcast changed data in `transaction.after_commit`. A failed broadcast
   is logged, and the committed change stands.
-- The bearer-authenticated [ticket API](../reference/api.md#realtime) clears
+- The [ticket API](../reference/api.md#realtime) clears
   expired tickets during issuance. Exchange locks the ticket row before
   checking the clock and deletes it on successful consumption.
 - Every change to the shared shopping list increases its `version`.
@@ -395,9 +400,9 @@ transaction, except the threaded PostgreSQL tests, which clean up the records th
 | `test/services/` | Authentication and the Auth0 key cache, planning, slot options and edits, meal saves, the shopping calculator, and the shared list |
 | `test/controllers/` | One HTTP example per route and error code |
 | `test/channels/` | The Cable connection, checklist subscriptions, and messages |
-| `test/integration/` | CORS, the account gate and household scoping, an end-to-end shopping flow, and the [API fixtures](#api-fixtures) |
+| `test/integration/` | The account gate and household scoping, an end-to-end shopping flow, and the [API fixtures](#api-fixtures) |
 | `test/support/` | Builders, the `AuthenticatedRequests` helper, and `PostgreSQLConcurrency` for tests on separate connections |
-| `test/lib/` | Menu generation, household retention, database backup, and food list tasks |
+| `test/lib/` | Menu generation, household retention, development sessions, database backup, and food list tasks |
 | `test/migrations/` | Data migrations, run against the schema before them in a PostgreSQL schema the test rolls back |
 
 To create or reset the test database:
