@@ -553,13 +553,31 @@ test(
     expect(documentWidth).toBeLessThanOrEqual(width);
 
     api.menus.pop();
+    const archive = api.hold("GET", "/menus");
     await page.reload();
+    let loadingPlanButton;
+    try {
+      await archive.reached;
+      await expect(planNext(page)).toBeEnabled();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      loadingPlanButton = await planNext(page).boundingBox();
+    } finally {
+      archive.release();
+    }
+
     await expect(page.getByText("1 week", { exact: true })).toBeVisible();
+    await expect(pastWeeks(page)).toHaveCount(0);
     await expect(planNext(page)).toBeEnabled();
-    const list = page.getByRole("region", { name: "Saved menus", exact: true });
-    expect((await nextCard(page).boundingBox())!.width).toBeCloseTo(
-      (await list.boundingBox())!.width,
-    );
+    const loadedPlanButton = await planNext(page).boundingBox();
+    if (!loadingPlanButton || !loadedPlanButton) {
+      throw new Error("Plan next week must have a bounding box before and after the archive loads");
+    }
+    for (const dimension of ["x", "y", "width", "height"] as const) {
+      expect(
+        Math.abs(loadedPlanButton[dimension] - loadingPlanButton[dimension]),
+      ).toBeLessThanOrEqual(2);
+    }
+    expect((await nextCard(page).boundingBox())!.width).toBeCloseTo(next!.width, 0);
   },
 );
 
@@ -570,7 +588,15 @@ test("opens the current week at today, tracks scrolling and jumps, and opens rec
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   api.menus[0].days[5].slots = [];
+  const detail = api.hold("GET", `/menus/${menuId}`);
   await page.goto(`/menus/${menuId}`);
+  try {
+    await detail.reached;
+    await expect(weekPage(page).getByRole("status")).toHaveText("Finding your menu…");
+    await expect(weekPage(page).getByText("Nothing planned for this day.")).toBeVisible();
+  } finally {
+    detail.release();
+  }
 
   const todayDay = weekPage(page).getByRole("article", { name: /Wednesday December 9/ });
   const sunday = ribbon(page).getByRole("button", { name: "Sunday, December 13" });

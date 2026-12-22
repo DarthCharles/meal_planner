@@ -3,6 +3,7 @@ import type { MouseEventHandler } from "react";
 import { Button } from "@darthcharles/greda";
 
 import { Notice } from "../../components/Notice";
+import { SkeletonButton } from "../../components/SkeletonButton";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { MealDetails, MealDetailsSkeleton } from "./MealDetails";
@@ -18,6 +19,7 @@ export function MealDetailsContent({
   const { t } = useI18n();
   const { data: meal, isPending: loading, error, refetch, isFetching } = useMealPreview(id);
   const canEdit = Boolean(meal && !meal.archived_at);
+  const actionLayout = "grow desktop:grow-0";
 
   return (
     <>
@@ -40,17 +42,25 @@ export function MealDetailsContent({
         )}
         {meal && <MealDetails meal={meal} />}
       </div>
-      {(meal?.recipe_url || canEdit) && (
-        <footer className="mt-sm flex shrink-0 flex-wrap justify-end gap-xs border-t border-secondary pt-sm">
+      {(loading || meal?.recipe_url || canEdit) && (
+        <footer
+          aria-hidden={loading || undefined}
+          className="mt-sm flex shrink-0 flex-wrap justify-end gap-xs border-t border-secondary pt-sm"
+        >
           {meal?.recipe_url && (
-            <Button asChild variant="secondary" size="lg" className="grow desktop:grow-0">
+            <Button asChild variant="secondary" size="lg" className={actionLayout}>
               <a href={meal.recipe_url} target="_blank" rel="noopener noreferrer">
                 {t("meals.details.open_recipe")}
               </a>
             </Button>
           )}
+          {loading && (
+            <SkeletonButton size="lg" className={actionLayout}>
+              {t("meals.details.edit_meal")}
+            </SkeletonButton>
+          )}
           {canEdit && (
-            <Button type="button" size="lg" className="grow desktop:grow-0" onClick={onEdit}>
+            <Button type="button" size="lg" className={actionLayout} onClick={onEdit}>
               {t("meals.details.edit_meal")}
             </Button>
           )}

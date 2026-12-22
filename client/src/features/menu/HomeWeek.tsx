@@ -13,50 +13,64 @@ import { ChevronDown, ChevronRight } from "@darthcharles/greda/icons";
 
 import type { Meal, MenuDay, MenuSlot } from "@api/types";
 
+import { SkeletonText } from "../../components/SkeletonText";
 import { useI18n } from "../../i18n";
-import { mealTypeLabel } from "../meals/mealTypes";
+import { mealTypeCodes, mealTypeLabel } from "../meals/mealTypes";
 import { useMealDialog } from "../meals/useMealDialog";
+import { DateStripSkeleton } from "./DateStripSkeleton";
 import { calendarDate, partitionHomeDays } from "./menuDates";
 
 // Remember the fold across route changes for the lifetime of this page.
 let pastDaysOpen = false;
 
+type HomeDay = Pick<MenuDay, "date"> & { slots?: MenuSlot[] };
+
 export function HomeWeek({
   days,
+  pendingDates,
   today,
   locale,
 }: {
-  days: MenuDay[];
+  days?: MenuDay[];
+  pendingDates?: string[];
   today: string;
   locale: string;
 }) {
   const { t } = useI18n();
   const { openMeal } = useMealDialog();
   const [selectedDate, setSelectedDate] = useState<string>();
-  const { selected, past, later } = partitionHomeDays(days, today, selectedDate);
+  const weekDays: HomeDay[] = days ?? pendingDates?.map((date) => ({ date })) ?? [];
+  const { selected, past, later } = partitionHomeDays(weekDays, today, selectedDate);
+  const pending = !!pendingDates;
 
   return (
     <>
-      <DateStrip
-        aria-label={t("menu.home.choose_day")}
-        locale={locale}
-        value={selected?.date ?? today}
-        onValueChange={setSelectedDate}
-      >
-        {days.map(({ date }) => (
-          <DateStripItem key={date} date={date} today={date === today} muted={date < today} />
-        ))}
-      </DateStrip>
+      {pendingDates ? (
+        <DateStripSkeleton dates={pendingDates} locale={locale} />
+      ) : (
+        <DateStrip
+          aria-label={t("menu.home.choose_day")}
+          locale={locale}
+          value={selected?.date ?? today}
+          onValueChange={setSelectedDate}
+        >
+          {weekDays.map(({ date }) => (
+            <DateStripItem key={date} date={date} today={date === today} muted={date < today} />
+          ))}
+        </DateStrip>
+      )}
       <SelectedDay day={selected} today={today} locale={locale} onOpen={openMeal} />
       {later.length > 0 && (
-        <section aria-labelledby="later-this-week">
+        <section aria-labelledby="later-this-week" aria-hidden={pending || undefined}>
           <h3 id="later-this-week" className="sr-only">
             {t("menu.home.later_this_week")}
           </h3>
           <CompactDays days={later} locale={locale} onOpen={openMeal} />
         </section>
       )}
-      {past.length > 0 && <PastDays days={past} locale={locale} onOpen={openMeal} />}
+      {past.length > 0 && (
+        <PastDays days={past} locale={locale} onOpen={openMeal} pending={pending} />
+      )}
     </>
   );
 }
@@ -67,7 +81,7 @@ function SelectedDay({
   locale,
   onOpen,
 }: {
-  day?: MenuDay;
+  day?: HomeDay;
   today: string;
   locale: string;
   onOpen: (meal: Meal) => void;
@@ -95,20 +109,17 @@ function SelectedDay({
     </header>
   );
 
+  const pending = day !== undefined && day.slots === undefined;
   return (
-    <section aria-labelledby="selected-day-title">
-      {day?.slots.length ? (
+    <section aria-labelledby="selected-day-title" aria-hidden={pending || undefined}>
+      {pending || day?.slots?.length ? (
         <Card className="border-secondary">
           <div className="px-xl pt-md pb-xs tablet:pt-lg">{heading}</div>
           <ul
             className="m-0 list-none divide-y px-md pb-xs *:border-secondary
               wide:grid wide:auto-cols-fr wide:grid-flow-col wide:divide-x wide:divide-y-0"
           >
-            {day.slots.map((slot) => (
-              <li key={slot.id} className="min-w-0">
-                <HomeMeal slot={slot} onOpen={onOpen} featured />
-              </li>
-            ))}
+            <HomeMealRows slots={day?.slots} onOpen={onOpen} featured />
           </ul>
         </Card>
       ) : (
@@ -121,14 +132,14 @@ function SelectedDay({
   );
 }
 
-type DayGroupProps = { days: MenuDay[]; locale: string; onOpen: (meal: Meal) => void };
+type DayGroupProps = { days: HomeDay[]; locale: string; onOpen: (meal: Meal) => void };
 
-function PastDays({ days, locale, onOpen }: DayGroupProps) {
+function PastDays({ days, locale, onOpen, pending }: DayGroupProps & { pending: boolean }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(pastDaysOpen);
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
   const dayNumber = new Intl.DateTimeFormat(locale, { day: "numeric" });
-  function formatDay(day: MenuDay) {
+  function formatDay(day: HomeDay) {
     const date = calendarDate(day.date);
     return `${weekday.format(date)} ${dayNumber.format(date)}`;
   }
@@ -138,6 +149,7 @@ function PastDays({ days, locale, onOpen }: DayGroupProps) {
   return (
     <Collapsible
       open={open}
+      aria-hidden={pending || undefined}
       onOpenChange={(next) => {
         pastDaysOpen = next;
         setOpen(next);
@@ -145,7 +157,7 @@ function PastDays({ days, locale, onOpen }: DayGroupProps) {
     >
       <h3 className="m-0">
         <CollapsibleTrigger asChild>
-          <Button variant="ghost" size="lg" className="w-full justify-between">
+          <Button variant="ghost" size="lg" disabled={pending} className="w-full justify-between">
             <span className="min-w-0 whitespace-normal text-left">
               {t("menu.home.past_days", { dates })}
             </span>
@@ -206,13 +218,9 @@ function CompactDays({ days, locale, onOpen }: DayGroupProps) {
                   </span>
                 </time>
               </h4>
-              {day.slots.length ? (
+              {day.slots?.length !== 0 ? (
                 <ul className="m-0 min-w-0 flex-1 list-none p-0">
-                  {day.slots.map((slot) => (
-                    <li key={slot.id}>
-                      <HomeMeal slot={slot} onOpen={onOpen} />
-                    </li>
-                  ))}
+                  <HomeMealRows slots={day.slots} onOpen={onOpen} />
                 </ul>
               ) : (
                 <p className="m-0 px-md py-xs text-caption text-muted">
@@ -227,49 +235,86 @@ function CompactDays({ days, locale, onOpen }: DayGroupProps) {
   );
 }
 
-function HomeMeal({
-  slot,
+function HomeMealRows({
+  slots,
   onOpen,
   featured = false,
 }: {
-  slot: MenuSlot;
+  slots?: MenuSlot[];
   onOpen: (meal: Meal) => void;
   featured?: boolean;
 }) {
+  const rows = slots
+    ? slots.map((slot) => ({ key: slot.id, type: slot.meal_type, slot }))
+    : mealTypeCodes.map((type) => ({ key: type, type, slot: undefined }));
+
+  return rows.map(({ key, type, slot }) => (
+    <li key={key} className={featured ? "min-w-0" : undefined}>
+      <HomeMeal type={type} slot={slot} onOpen={onOpen} featured={featured} />
+    </li>
+  ));
+}
+
+function HomeMeal({
+  type: mealType,
+  slot,
+  onOpen,
+  featured,
+}: {
+  type: string;
+  slot?: MenuSlot;
+  onOpen: (meal: Meal) => void;
+  featured: boolean;
+}) {
   const { t } = useI18n();
-  const type = mealTypeLabel(slot.meal_type);
+  const type = mealTypeLabel(mealType);
   const mismatch = t("menu.home.type_mismatch");
   const mealLayout = featured
     ? "flex-col gap-3xs"
     : "items-baseline gap-xs wide:flex-col wide:gap-3xs";
   const typeLayout = featured ? "text-label" : "w-3xl shrink-0 text-caption wide:w-auto";
+  const MealText = slot ? "span" : "div";
+  const content = (
+    <>
+      <MealText className={`flex w-full min-w-0 text-left ${mealLayout}`}>
+        <span className={`text-muted ${typeLayout}`}>{type}</span>
+        <MealText className="min-w-0 flex-1">
+          <MealText
+            className={`block wrap-anywhere ${featured ? "text-lg font-semibold" : "text-label"}`}
+          >
+            {slot ? slot.meal.name : <SkeletonText className="block w-3xl" />}
+          </MealText>
+          {slot?.meal_type_mismatch && (
+            <span className="block text-caption text-muted">{mismatch}</span>
+          )}
+        </MealText>
+      </MealText>
+      {featured && <ChevronRight aria-hidden="true" className="text-muted" />}
+    </>
+  );
 
   return (
     <Button
+      asChild
       variant="ghost"
-      aria-label={t("meals.row.view_meal", { type, name: slot.meal.name })}
-      aria-description={slot.meal_type_mismatch ? mismatch : undefined}
-      aria-haspopup="dialog"
       className="h-auto w-full min-w-0 justify-start whitespace-normal"
-      onClick={({ currentTarget }) => {
-        currentTarget.focus({ preventScroll: true });
-        onOpen(slot.meal);
-      }}
     >
-      <span className={`flex w-full min-w-0 text-left ${mealLayout}`}>
-        <span className={`text-muted ${typeLayout}`}>{type}</span>
-        <span className="min-w-0 flex-1">
-          <span
-            className={`block wrap-anywhere ${featured ? "text-lg font-semibold" : "text-label"}`}
-          >
-            {slot.meal.name}
-          </span>
-          {slot.meal_type_mismatch && (
-            <span className="block text-caption text-muted">{mismatch}</span>
-          )}
-        </span>
-      </span>
-      {featured && <ChevronRight aria-hidden="true" className="text-muted" />}
+      {slot ? (
+        <button
+          type="button"
+          aria-label={t("meals.row.view_meal", { type, name: slot.meal.name })}
+          aria-description={slot.meal_type_mismatch ? mismatch : undefined}
+          aria-haspopup="dialog"
+          onClick={({ currentTarget }) => {
+            currentTarget.focus({ preventScroll: true });
+            onOpen(slot.meal);
+          }}
+        >
+          {content}
+        </button>
+      ) : (
+        <div aria-hidden="true">{content}</div>
+      )}
     </Button>
   );
 }

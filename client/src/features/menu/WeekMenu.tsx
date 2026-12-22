@@ -1,21 +1,24 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, useLayoutEffect, useRef, useState } from "react";
 
-import { Badge, Button, DateStrip, DateStripItem } from "@darthcharles/greda";
+import { Badge, Button, DateStrip, DateStripItem, Skeleton } from "@darthcharles/greda";
 
-import type { Menu } from "@api/types";
+import type { Menu, Week } from "@api/types";
 
 import { isApiError } from "../../api";
 import { ActionBar } from "../../components/ActionBar";
 import { useDialog } from "../../components/dialog/useDialog";
 import { Notice } from "../../components/Notice";
+import { SkeletonText } from "../../components/SkeletonText";
 import { formatLocale, type TranslationKey, useI18n } from "../../i18n";
 import { useMealDialog } from "../meals/useMealDialog";
+import { DateStripSkeleton } from "./DateStripSkeleton";
 import { EditMealPicker, editMealTitle } from "./EditMealPicker";
+import { calendarWeekDates, formatCompactMenuDateRange, isCurrentWeek } from "./menuDates";
 import { useSlotChange } from "./queries";
 import { type MissingSlot, reverseSlotChange } from "./slotChanges";
 import type { ScheduledSlot } from "./slots";
 import { useWeekScroll } from "./useWeekScroll";
-import { WeekActions } from "./WeekActions";
+import { WeekActions, WeekActionsLoading } from "./WeekActions";
 import { WeekDay } from "./WeekDay";
 import { type WeekFeedback, WeekUndoToast } from "./WeekUndoToast";
 
@@ -228,72 +231,76 @@ export function WeekMenu({
 
   return (
     <div>
-      <div className={wide ? "space-y-sm" : "space-y-xs pb-xs"}>
-        {!editing && (
-          <header className="space-y-2xs">
-            {backLink}
-            <div className="wide:flex wide:items-end wide:justify-between wide:gap-sm">
-              <div className="min-w-0">
-                <div className="mb-2xs flex items-center gap-xs">
-                  <span className="text-label text-secondary">{weekLabel}</span>
-                  <Badge variant={current ? "default" : "secondary"}>{t(status)}</Badge>
-                </div>
+      <WeekLayout
+        wide={wide}
+        header={
+          !editing && (
+            <WeekHeader
+              backLink={backLink}
+              label={weekLabel}
+              badge={<Badge variant={current ? "default" : "secondary"}>{t(status)}</Badge>}
+              dates={
                 <h2 ref={heading} tabIndex={-1} className="m-0 text-display outline-none">
                   {dates}
                 </h2>
-              </div>
-              {wide && actions}
-            </div>
-          </header>
-        )}
-        {!editing && loadNotice}
-        <div ref={sticky} className="sticky top-0 z-10 bg-background">
-          {editing && (
-            <header className="flex flex-wrap items-center justify-between gap-xs rounded-md bg-secondary px-md py-xs text-foreground">
-              <div className="min-w-0">
-                <p className="m-0 text-label">{t("menu.edit.editing")}</p>
-                <h2 className="m-0 text-subtitle">{dates}</h2>
-              </div>
-              {wide && actions}
-            </header>
-          )}
-          {editing && wide && loadNotice}
-          {!wide && (
-            <div className="py-xs">
-              <DateStrip
-                mode="navigate"
-                aria-label={t("menu.home.choose_day")}
-                locale={formatLocale()}
-              >
-                {menu.days.map(({ date }) => (
-                  <DateStripItem
-                    key={date}
-                    date={date}
-                    current={activeDay === date}
-                    today={date === today}
-                    muted={current && date < today}
-                    onClick={() => scrollToDay(date)}
-                  />
-                ))}
-              </DateStrip>
-            </div>
-          )}
-        </div>
-        <div ref={days} className="grid gap-xs">
-          {menu.days.map((day) => (
-            <WeekDay
-              key={day.date}
-              day={day}
-              today={day.date === today}
-              locale={formatLocale()}
-              editing={editing}
-              locked={locked}
-              onMeal={chooseMeal}
+              }
+              actions={wide && actions}
             />
-          ))}
-        </div>
-      </div>
-      {!wide && <ActionBar ref={dock}>{actions}</ActionBar>}
+          )
+        }
+        notice={!editing && loadNotice}
+        stickyRef={sticky}
+        stickyHeader={
+          editing && (
+            <>
+              <header className="flex flex-wrap items-center justify-between gap-xs rounded-md bg-secondary px-md py-xs text-foreground">
+                <div className="min-w-0">
+                  <p className="m-0 text-label">{t("menu.edit.editing")}</p>
+                  <h2 className="m-0 text-subtitle">{dates}</h2>
+                </div>
+                {wide && actions}
+              </header>
+              {wide && loadNotice}
+            </>
+          )
+        }
+        dateStrip={
+          !wide && (
+            <DateStrip
+              mode="navigate"
+              aria-label={t("menu.home.choose_day")}
+              locale={formatLocale()}
+            >
+              {menu.days.map(({ date }) => (
+                <DateStripItem
+                  key={date}
+                  date={date}
+                  current={activeDay === date}
+                  today={date === today}
+                  muted={current && date < today}
+                  onClick={() => scrollToDay(date)}
+                />
+              ))}
+            </DateStrip>
+          )
+        }
+        daysRef={days}
+        dockRef={dock}
+        actions={actions}
+      >
+        {menu.days.map((day) => (
+          <WeekDay
+            key={day.date}
+            date={day.date}
+            day={day}
+            today={day.date === today}
+            locale={formatLocale()}
+            editing={editing}
+            locked={locked}
+            onMeal={chooseMeal}
+          />
+        ))}
+      </WeekLayout>
       <WeekUndoToast
         feedback={feedback}
         showUndo={showUndo}
@@ -306,5 +313,139 @@ export function WeekMenu({
         hasDock={!wide}
       />
     </div>
+  );
+}
+
+function WeekHeader({
+  backLink,
+  label,
+  badge,
+  dates,
+  actions,
+}: {
+  backLink: ReactNode;
+  label: ReactNode;
+  badge: ReactNode;
+  dates: ReactNode;
+  actions: ReactNode;
+}) {
+  return (
+    <header className="space-y-2xs">
+      {backLink}
+      <div className="wide:flex wide:items-end wide:justify-between wide:gap-sm">
+        <div className="min-w-0">
+          <div className="mb-2xs flex items-center gap-xs">
+            <div className="text-label text-secondary">{label}</div>
+            {badge}
+          </div>
+          {dates}
+        </div>
+        {actions}
+      </div>
+    </header>
+  );
+}
+
+function WeekLayout({
+  wide,
+  header,
+  notice,
+  stickyHeader,
+  dateStrip,
+  actions,
+  children,
+  stickyRef,
+  daysRef,
+  dockRef,
+}: {
+  wide: boolean;
+  header: ReactNode;
+  notice?: ReactNode;
+  stickyHeader?: ReactNode;
+  dateStrip: ReactNode;
+  actions: ReactNode;
+  children: ReactNode;
+  stickyRef?: Ref<HTMLDivElement>;
+  daysRef?: Ref<HTMLDivElement>;
+  dockRef?: Ref<HTMLDivElement>;
+}) {
+  return (
+    <>
+      <div className={wide ? "space-y-sm" : "space-y-xs pb-xs"}>
+        {header}
+        {notice}
+        <div ref={stickyRef} className="sticky top-0 z-10 bg-background">
+          {stickyHeader}
+          {!wide && <div className="py-xs">{dateStrip}</div>}
+        </div>
+        <div ref={daysRef} className="grid gap-xs">
+          {children}
+        </div>
+      </div>
+      {!wide && <ActionBar ref={dockRef}>{actions}</ActionBar>}
+    </>
+  );
+}
+
+export function WeekMenuLoading({
+  backLink,
+  today,
+  snapshot,
+  week,
+  wide,
+}: {
+  backLink: ReactNode;
+  today: string;
+  snapshot?: Menu;
+  week?: Week;
+  wide: boolean;
+}) {
+  const { t } = useI18n();
+  const dates = calendarWeekDates(week?.week_start ?? today);
+  const current = week && isCurrentWeek(week, today);
+  const locale = formatLocale();
+  const actions = <WeekActionsLoading showRegenerate={!week || week.week_end >= today} />;
+
+  return (
+    <WeekLayout
+      wide={wide}
+      header={
+        <WeekHeader
+          backLink={backLink}
+          label={<SkeletonText className="block">{t("menu.screen.this_week")}</SkeletonText>}
+          badge={
+            <div aria-hidden="true" className="relative flex">
+              <Badge variant="secondary" className="invisible">
+                {t("menu.saved.current")}
+              </Badge>
+              <Skeleton className="absolute inset-x-0 inset-y-1/4" />
+            </div>
+          }
+          dates={
+            <div className="text-display">
+              <SkeletonText className="block w-fit">
+                {formatCompactMenuDateRange({ week_start: dates[0], week_end: dates[6] })}
+              </SkeletonText>
+            </div>
+          }
+          actions={wide && actions}
+        />
+      }
+      dateStrip={!wide && <DateStripSkeleton dates={dates} locale={locale} />}
+      actions={actions}
+    >
+      {dates.map((date) => {
+        const day = snapshot?.days.find((day) => day.date === date);
+        return (
+          <WeekDay
+            key={date}
+            date={date}
+            today={!!current && date === today}
+            locale={locale}
+            slotTypes={day?.slots.map((slot) => slot.meal_type)}
+          />
+        );
+      })}
+    </WeekLayout>
   );
 }

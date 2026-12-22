@@ -1,27 +1,20 @@
+import type { ReactNode } from "react";
+
 import { Badge, Skeleton } from "@darthcharles/greda";
 
 import type { Meal } from "@api/types";
 
+import { SkeletonText } from "../../components/SkeletonText";
 import { formatLocale, unitLabel, useI18n } from "../../i18n";
 import { mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 import { preferredDaysLabel } from "./preferredDays";
 import { formatRecipeQuantity, parseQuantity } from "./quantity";
 
-const ingredientGrid = "grid grid-cols-2 gap-xs @lg:grid-cols-3";
-const ingredientTile = "min-h-21 min-w-0 rounded-md surface-raised px-sm py-xs shadow-sm";
-
 export function MealDetails({ meal }: { meal: Meal }) {
   const { t } = useI18n();
   return (
-    <div className="grid min-w-0 gap-md wrap-anywhere">
-      <p className="text-label text-muted-foreground">
-        <span className="text-subtitle font-normal text-action">
-          {new Intl.NumberFormat(formatLocale()).format(meal.servings)}
-        </span>{" "}
-        {t("meals.details.servings_label", { count: meal.servings })}
-        {" · "}
-        {t("meals.details.ingredient_count", { count: meal.ingredients.length })}
-      </p>
+    <MealDetailsLayout>
+      <MealSummary servings={meal.servings} count={meal.ingredients.length} />
       {meal.archived_at && (
         <div>
           <p className="text-label">{t("meals.details.archived")}</p>
@@ -32,35 +25,37 @@ export function MealDetails({ meal }: { meal: Meal }) {
       )}
       <section aria-label={t("common.ingredients")}>
         {meal.ingredients.length ? (
-          <ul className={ingredientGrid} role="list">
+          <MealIngredientGrid>
             {meal.ingredients.map(({ id, name, note, quantity, unit, package_name }) => {
               const amount = parseQuantity(quantity);
               const count = amount > 0 && amount <= 1 ? 1 : amount;
               return (
-                <li key={id} className={`${ingredientTile} flex flex-col justify-start gap-2xs`}>
-                  <p className="flex flex-wrap items-baseline gap-x-2xs">
-                    <span className="text-subtitle font-normal text-action">
-                      {formatRecipeQuantity(quantity, unit)}
-                    </span>{" "}
-                    <span className="text-label font-semibold text-secondary">
-                      {unitLabel(unit, count, package_name)}
-                    </span>
-                  </p>
-                  <div>
-                    <p className="text-body leading-tight font-semibold">{name}</p>
-                    {note && <p className="text-caption text-muted-foreground">{note}</p>}
-                  </div>
-                </li>
+                <MealIngredientTile
+                  key={id}
+                  quantity={
+                    <>
+                      <span className="text-subtitle font-normal text-action">
+                        {formatRecipeQuantity(quantity, unit)}
+                      </span>{" "}
+                      <span className="text-label font-semibold text-secondary">
+                        {unitLabel(unit, count, package_name)}
+                      </span>
+                    </>
+                  }
+                >
+                  <p className="text-body leading-tight font-semibold">{name}</p>
+                  {note && <p className="text-caption text-muted-foreground">{note}</p>}
+                </MealIngredientTile>
               );
             })}
-          </ul>
+          </MealIngredientGrid>
         ) : (
           <p className="text-body text-muted-foreground">
             {t("meals.details.no_meal_ingredients")}
           </p>
         )}
       </section>
-      <div className="flex flex-wrap items-center justify-between gap-xs rounded-md surface-secondary px-md py-sm">
+      <MealPlanStrip>
         <ul
           className="flex flex-wrap gap-2xs"
           role="list"
@@ -81,32 +76,121 @@ export function MealDetails({ meal }: { meal: Meal }) {
           <span className="sr-only">{t("meals.details.preferred_days_prefix")}</span>
           <span>{preferredDaysLabel(meal.preferred_days)}</span>
         </p>
-      </div>
+      </MealPlanStrip>
       {meal.instructions && (
         <p className="max-w-prose text-body whitespace-pre-line text-secondary">
           {meal.instructions}
         </p>
       )}
+    </MealDetailsLayout>
+  );
+}
+
+function MealDetailsLayout({ children }: { children: ReactNode }) {
+  return <div className="grid min-w-0 gap-md wrap-anywhere">{children}</div>;
+}
+
+function MealSummary({
+  servings,
+  count,
+  pending = false,
+}: {
+  servings: number;
+  count: number;
+  pending?: boolean;
+}) {
+  const { t } = useI18n();
+  const summary = (
+    <p className={`text-label text-muted-foreground ${pending ? "invisible" : ""}`}>
+      <span className="text-subtitle font-normal text-action">
+        {new Intl.NumberFormat(formatLocale()).format(servings)}
+      </span>{" "}
+      {t("meals.details.servings_label", { count: servings })}
+      {" · "}
+      {t("meals.details.ingredient_count", { count })}
+    </p>
+  );
+  return pending ? (
+    <div className="relative">
+      {summary}
+      <Skeleton className="absolute inset-y-1/4 start-0 w-1/3" />
+    </div>
+  ) : (
+    summary
+  );
+}
+
+function MealIngredientGrid({
+  children,
+  pending = false,
+}: {
+  children: ReactNode;
+  pending?: boolean;
+}) {
+  return (
+    <ul
+      className="grid grid-cols-2 gap-xs @lg:grid-cols-3"
+      role="list"
+      data-testid={pending ? "recipe-loading-tiles" : undefined}
+    >
+      {children}
+    </ul>
+  );
+}
+
+function MealIngredientTile({ quantity, children }: { quantity: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex min-h-21 min-w-0 flex-col justify-start gap-2xs rounded-md surface-raised px-sm py-xs shadow-sm">
+      <div className="flex flex-wrap items-baseline gap-x-2xs">{quantity}</div>
+      <div>{children}</div>
+    </li>
+  );
+}
+
+function MealPlanStrip({ children, pending = false }: { children: ReactNode; pending?: boolean }) {
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-xs rounded-md px-md py-sm
+        ${pending ? "surface-raised" : "surface-secondary"}`}
+    >
+      {children}
     </div>
   );
 }
 
 export function MealDetailsSkeleton() {
   const { t } = useI18n();
+  const tileCount = 3;
   return (
-    <div role="status">
-      <span className="sr-only">{t("meals.details.loading_meal")}</span>
-      <div className="grid gap-md" aria-hidden="true">
-        <Skeleton className="h-4 w-36" />
-        <div className={ingredientGrid} data-testid="recipe-loading-tiles">
-          {Array.from({ length: 6 }, (_, index) => (
-            <div key={index} className={`${ingredientTile} flex flex-col justify-start gap-2xs`}>
-              <Skeleton className="h-6 w-12" />
-              <Skeleton className="h-4 w-3/4" />
+    <>
+      <span className="sr-only" role="status">
+        {t("meals.details.loading_meal")}
+      </span>
+      <div aria-hidden="true">
+        <MealDetailsLayout>
+          <MealSummary servings={1} count={tileCount} pending />
+          <MealIngredientGrid pending>
+            {Array.from({ length: tileCount }, (_, tile) => (
+              <MealIngredientTile
+                key={tile}
+                quantity={<SkeletonText className="w-xl text-subtitle" />}
+              >
+                <SkeletonText className="w-3/4 text-body leading-tight" />
+              </MealIngredientTile>
+            ))}
+          </MealIngredientGrid>
+          <MealPlanStrip pending>
+            <div className="relative">
+              <Badge variant="secondary" className="invisible">
+                {mealTypeLabel("lunch")}
+              </Badge>
+              <Skeleton className="absolute inset-0" />
             </div>
-          ))}
-        </div>
+            <SkeletonText className="w-2xl text-label" />
+          </MealPlanStrip>
+          <SkeletonText className="w-2/3 max-w-prose text-body" />
+        </MealDetailsLayout>
       </div>
-    </div>
+    </>
   );
 }

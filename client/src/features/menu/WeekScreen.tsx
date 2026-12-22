@@ -1,8 +1,11 @@
 import { type ReactNode, useLayoutEffect, useState } from "react";
 
-import { Button, Card, Skeleton } from "@darthcharles/greda";
+import { Button } from "@darthcharles/greda";
 import { ArrowLeft } from "@darthcharles/greda/icons";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "react-router";
+
+import type { MenuSummary } from "@api/types";
 
 import { isApiError } from "../../api";
 import { useDialog } from "../../components/dialog/useDialog";
@@ -10,6 +13,7 @@ import { Notice } from "../../components/Notice";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
+import { queryKeys } from "../../queryKeys";
 import { routeId } from "../navigation/useWorkspaceNavigation";
 import {
   formatCompactMenuDateRange,
@@ -21,7 +25,7 @@ import { useHome, useMenu, useMenuEditStatus, usePlanWeek } from "./queries";
 import { SavedLoadError } from "./SavedLoadError";
 import { useLocalDate } from "./useLocalDate";
 import { savedMenusEntry } from "./useSavedMenusScroll";
-import { WeekMenu } from "./WeekMenu";
+import { WeekMenu, WeekMenuLoading } from "./WeekMenu";
 
 export function WeekScreen() {
   const { t } = useI18n();
@@ -74,6 +78,7 @@ function WeekContent({
   const { t } = useI18n();
   const today = useLocalDate();
   const wide = useMediaQuery("(min-width: 901px)");
+  const client = useQueryClient();
   const { data: home } = useHome(today);
   const { data: menu, isPending, error, refetch, isFetching, fetchStatus } = useMenu(menuId);
   const { isSaving, isRegenerating, regenerationError } = useMenuEditStatus(menuId);
@@ -99,17 +104,33 @@ function WeekContent({
     />
   );
 
+  if (!missing && isPending) {
+    const summary = client
+      .getQueryData<MenuSummary[]>(queryKeys.menuSummaries)
+      ?.find(({ id }) => id === menuId);
+    const snapshot = home?.current_menu?.id === menuId ? home.current_menu : undefined;
+    const week = snapshot ?? (home?.next_week_menu_id === menuId ? home.next_week : summary);
+    return (
+      <div>
+        <p role="status" className="sr-only">
+          {t("menu.screen.finding_menu")}
+        </p>
+        <WeekMenuLoading
+          backLink={backLink}
+          wide={wide}
+          today={today}
+          week={week}
+          snapshot={snapshot}
+        />
+      </div>
+    );
+  }
+
   if (!menu || missing) {
     return (
       <>
         {backLink}
-        {missing ? (
-          <Notice>{t("errors.menu_not_found")}</Notice>
-        ) : isPending ? (
-          <WeekSkeleton />
-        ) : (
-          loadError
-        )}
+        {missing ? <Notice>{t("errors.menu_not_found")}</Notice> : loadError}
       </>
     );
   }
@@ -168,31 +189,5 @@ function WeekContent({
       onRegenerate={confirmRegeneration}
       onMissingMenu={() => setRemoved(true)}
     />
-  );
-}
-
-function WeekSkeleton() {
-  const { t } = useI18n();
-  return (
-    <div role="status" className="space-y-sm">
-      <p className="sr-only">{t("menu.screen.finding_menu")}</p>
-      <Skeleton className="h-md w-3xl" />
-      <Skeleton className="h-xl w-2/3" />
-      <div aria-hidden="true" className="grid h-2xl grid-cols-7 gap-2xs wide:hidden">
-        {Array.from({ length: 7 }, (_, index) => (
-          <Skeleton key={index} />
-        ))}
-      </div>
-      {[0, 1, 2].map((index) => (
-        <Card key={index} aria-hidden="true" className="border-secondary">
-          <div className="space-y-xs p-md wide:flex wide:items-center wide:gap-md wide:space-y-0">
-            <Skeleton className="h-md w-3xl wide:w-2xl" />
-            {[0, 1, 2].map((row) => (
-              <Skeleton key={row} className="h-xl w-2/3 wide:flex-1" />
-            ))}
-          </div>
-        </Card>
-      ))}
-    </div>
   );
 }

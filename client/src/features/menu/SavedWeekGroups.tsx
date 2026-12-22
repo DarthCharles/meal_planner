@@ -14,6 +14,7 @@ import { Link } from "react-router";
 
 import type { MenuSummary } from "@api/types";
 
+import { SkeletonText } from "../../components/SkeletonText";
 import { useI18n } from "../../i18n";
 import { formatCompactMenuDateRange, formatMenuMonth } from "./menuDates";
 import type { SavedYear } from "./savedWeeks";
@@ -32,14 +33,10 @@ export function PastWeeks({
   newestMonth: string;
   savedMenusKey: string;
 }) {
-  const { t } = useI18n();
   const currentYear = today.slice(0, 4);
 
   return (
-    <section aria-labelledby="past-weeks-title" className="grid gap-xs">
-      <h3 id="past-weeks-title" className="m-0 text-subtitle">
-        {t("menu.saved.past_weeks")}
-      </h3>
+    <PastWeeksLayout>
       {years.map((year) => {
         const months = year.months.map((month) => (
           <WeekFold
@@ -71,7 +68,45 @@ export function PastWeeks({
           </WeekFold>
         );
       })}
+    </PastWeeksLayout>
+  );
+}
+
+function PastWeeksLayout({
+  children,
+  pending = false,
+}: {
+  children: ReactNode;
+  pending?: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <section
+      aria-labelledby="past-weeks-title"
+      aria-hidden={pending || undefined}
+      className="grid gap-xs"
+    >
+      <h3 id="past-weeks-title" className="m-0 text-subtitle">
+        {t("menu.saved.past_weeks")}
+      </h3>
+      {children}
     </section>
+  );
+}
+
+export function PastWeeksLoading() {
+  return (
+    <PastWeeksLayout pending>
+      <WeekFold title={<SkeletonText className="block w-3xl" />} heading="h4" initiallyOpen>
+        <WeekRows>
+          {[0, 1].map((row) => (
+            <li key={row}>
+              <WeekRow dates={<SkeletonText className="block w-3xl" />} pending />
+            </li>
+          ))}
+        </WeekRows>
+      </WeekFold>
+    </PastWeeksLayout>
   );
 }
 
@@ -83,47 +118,60 @@ function WeekFold({
   initiallyOpen,
   children,
 }: {
-  id: string;
-  title: string;
-  count: number;
+  id?: string;
+  title: ReactNode;
+  count?: number;
   heading: "h4" | "h5";
   initiallyOpen: boolean;
   children: ReactNode;
 }) {
   const { t } = useI18n();
-  const [choice, setChoice] = useState(() => savedFolds.get(id));
+  const [choice, setChoice] = useState(() => (id ? savedFolds.get(id) : undefined));
   const open = choice ?? initiallyOpen;
+  const content = (
+    <>
+      <ItemContent>
+        <ItemTitle>
+          {typeof title === "string" ? <span className="font-semibold">{title}</span> : title}
+        </ItemTitle>
+      </ItemContent>
+      <ItemActions>
+        {count === undefined ? (
+          <SkeletonText className="block w-xl text-caption" />
+        ) : (
+          <span className="text-caption text-muted">{t("menu.saved.week_count", { count })}</span>
+        )}
+        <ChevronDown
+          aria-hidden="true"
+          className={open ? "size-md rotate-180 text-muted" : "size-md text-muted"}
+        />
+      </ItemActions>
+    </>
+  );
 
   return (
     <Collapsible
       open={open}
       onOpenChange={(next) => {
-        savedFolds.set(id, next);
+        if (id) savedFolds.set(id, next);
         setChoice(next);
       }}
     >
-      <Heading className="m-0 border-t border-secondary">
-        <CollapsibleTrigger asChild>
-          <Item asChild size="sm" className="w-full text-left">
-            <button type="button">
-              <ItemContent>
-                <ItemTitle>
-                  <span className="font-semibold">{title}</span>
-                </ItemTitle>
-              </ItemContent>
-              <ItemActions>
-                <span className="text-caption text-muted">
-                  {t("menu.saved.week_count", { count })}
-                </span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className={open ? "size-md rotate-180 text-muted" : "size-md text-muted"}
-                />
-              </ItemActions>
-            </button>
+      <div className="border-t border-secondary">
+        {id ? (
+          <Heading className="m-0">
+            <CollapsibleTrigger asChild>
+              <Item asChild size="sm" className="w-full text-left">
+                <button type="button">{content}</button>
+              </Item>
+            </CollapsibleTrigger>
+          </Heading>
+        ) : (
+          <Item size="sm" className="w-full text-left">
+            {content}
           </Item>
-        </CollapsibleTrigger>
-      </Heading>
+        )}
+      </div>
       <CollapsibleContent>{children}</CollapsibleContent>
     </Collapsible>
   );
@@ -139,7 +187,7 @@ export function WeekLinks({
   includeYear?: boolean;
 }) {
   return (
-    <ul className="m-0 list-none divide-y p-0 *:border-secondary">
+    <WeekRows>
       {weeks.map((week) => (
         <li key={week.id}>
           <WeekRow
@@ -149,8 +197,12 @@ export function WeekLinks({
           />
         </li>
       ))}
-    </ul>
+    </WeekRows>
   );
+}
+
+function WeekRows({ children }: { children: ReactNode }) {
+  return <ul className="m-0 list-none divide-y p-0 *:border-secondary">{children}</ul>;
 }
 
 export function WeekRow({
@@ -159,12 +211,14 @@ export function WeekRow({
   savedMenusKey,
   label,
   status,
+  pending = false,
 }: {
   dates: ReactNode;
   menuId?: string;
-  savedMenusKey: string;
+  savedMenusKey?: string;
   label?: ReactNode;
   status?: ReactNode;
+  pending?: boolean;
 }) {
   const content = (
     <>
@@ -172,10 +226,12 @@ export function WeekRow({
         {label}
         <ItemTitle>{dates}</ItemTitle>
       </ItemContent>
-      {(status || menuId) && (
+      {(status || menuId || pending) && (
         <ItemActions>
           {status}
-          {menuId && <ChevronRight aria-hidden="true" className="size-md text-muted" />}
+          {(menuId || pending) && (
+            <ChevronRight aria-hidden="true" className="size-md text-muted" />
+          )}
         </ItemActions>
       )}
     </>

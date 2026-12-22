@@ -7,10 +7,48 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@darthcharles/greda";
-import { Ellipsis, ShoppingBasket } from "@darthcharles/greda/icons";
-import { Link } from "react-router";
+import { Ellipsis } from "@darthcharles/greda/icons";
 
+import { SkeletonButton } from "../../components/SkeletonButton";
 import { useI18n } from "../../i18n";
+import { MenuShoppingAction } from "./MenuShoppingAction";
+
+const mainActionLayout = "min-w-0 flex-1";
+
+function WeekActionGroup({
+  children,
+  pending = false,
+}: {
+  children: ReactNode;
+  pending?: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <div
+      role={pending ? undefined : "group"}
+      aria-label={pending ? undefined : t("menu.week.actions")}
+      aria-hidden={pending || undefined}
+      className="flex items-center gap-xs"
+    >
+      {children}
+    </div>
+  );
+}
+
+export function WeekActionsLoading({ showRegenerate }: { showRegenerate: boolean }) {
+  const { t } = useI18n();
+  return (
+    <WeekActionGroup pending>
+      {showRegenerate && (
+        <SkeletonButton variant="outline" size="icon" className="shrink-0">
+          <Ellipsis aria-hidden="true" />
+        </SkeletonButton>
+      )}
+      <MenuShoppingAction className={mainActionLayout} />
+      <SkeletonButton className={mainActionLayout}>{t("menu.edit.start")}</SkeletonButton>
+    </WeekActionGroup>
+  );
+}
 
 export function WeekActions({
   menuId,
@@ -47,7 +85,7 @@ export function WeekActions({
           {t("menu.week.regenerating")}
         </p>
       )}
-      <div role="group" aria-label={t("menu.week.actions")} className="flex items-center gap-xs">
+      <WeekActionGroup>
         {showRegenerate && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -81,26 +119,19 @@ export function WeekActions({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        <Button asChild variant="outline" className="min-w-0 flex-1">
-          <Link
-            to={`/menus/${menuId}/shopping-list`}
-            state={{ from: `/menus/${menuId}`, savedMenusKey }}
-            aria-label={t("shopping_list.title")}
-          >
-            <ShoppingBasket aria-hidden="true" />
-            <span className="min-[375px]:hidden">{t("menu.home.shopping_short")}</span>
-            <span className="hidden min-[375px]:inline">{t("shopping_list.title")}</span>
-          </Link>
-        </Button>
+        <MenuShoppingAction
+          destination={{ menuId, from: `/menus/${menuId}`, savedMenusKey }}
+          className={mainActionLayout}
+        />
         <Button
           ref={editButton}
-          className="min-w-0 flex-1"
+          className={mainActionLayout}
           disabled={!canEdit}
           onClick={startEditing}
         >
           {t("menu.edit.start")}
         </Button>
-      </div>
+      </WeekActionGroup>
     </div>
   );
 }

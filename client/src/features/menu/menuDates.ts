@@ -1,6 +1,6 @@
-import { formatISO, intlFormat, parseISO } from "date-fns";
+import { addDays, formatISO, intlFormat, parseISO, startOfWeek } from "date-fns";
 
-import type { MenuDay, Week } from "@api/types";
+import type { Week } from "@api/types";
 
 import { formatLocale } from "../../i18n";
 
@@ -14,11 +14,21 @@ export function calendarDate(value: string) {
   return parseISO(value);
 }
 
+/** Calendar dates used for layout while the server's week data is pending. */
+export function calendarWeekDates(date: string, offset = 0) {
+  const monday = startOfWeek(calendarDate(date), { weekStartsOn: 1 });
+  return Array.from({ length: 7 }, (_, index) => localDateKey(addDays(monday, offset + index)));
+}
+
 export function isCurrentWeek(week: Week, today: string) {
   return week.week_start <= today && today <= week.week_end;
 }
 
-export function partitionHomeDays(days: MenuDay[], today: string, selectedDate?: string) {
+export function partitionHomeDays<Day extends { date: string }>(
+  days: Day[],
+  today: string,
+  selectedDate?: string,
+) {
   return {
     selected:
       days.find((day) => day.date === selectedDate) ?? days.find((day) => day.date === today),

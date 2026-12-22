@@ -12,9 +12,10 @@ import { Button, Input } from "@darthcharles/greda";
 import { Dices, LoaderCircle, X } from "@darthcharles/greda/icons";
 
 import { isApiError } from "../../api";
-import { CollectionRowsSkeleton } from "../../components/CollectionRowsSkeleton";
 import { searchableName } from "../../components/collectionSearch";
 import { Notice } from "../../components/Notice";
+import { SkeletonButton } from "../../components/SkeletonButton";
+import { SkeletonText } from "../../components/SkeletonText";
 import { formatList, getLocale, t, useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { mealTypeLabel } from "../meals/mealTypes";
@@ -116,6 +117,13 @@ export function EditMealPicker({
     !optionsFailed &&
     optionsFetchStatus === "idle";
   const expectedMealId = current?.slot.meal.id;
+  const loadingOptions = !options && !menuFailed && !optionsFailed && !missingMenu && !missingSlot;
+  const luckyContent = (
+    <>
+      <Dices aria-hidden="true" />
+      <span className="hidden desktop:inline">{t("menu.picker.lucky")}</span>
+    </>
+  );
 
   useEffect(() => {
     if (!missingMenu && !missingSlot) return;
@@ -209,9 +217,13 @@ export function EditMealPicker({
               aria-description={t("menu.picker.lucky_description")}
               onClick={rollMeal}
             >
-              <Dices aria-hidden="true" />
-              <span className="hidden desktop:inline">{t("menu.picker.lucky")}</span>
+              {luckyContent}
             </Button>
+          )}
+          {loadingOptions && (
+            <SkeletonButton variant="outline" className="shrink-0">
+              {luckyContent}
+            </SkeletonButton>
           )}
         </div>
       )}
@@ -326,7 +338,7 @@ export function EditMealPicker({
             </PickerSection>
           </>
         ) : (
-          <CollectionRowsSkeleton label={t("menu.picker.loading")} />
+          <PickerSkeleton />
         )}
       </div>
     </div>
@@ -341,30 +353,64 @@ function PickerSection({
   children,
 }: {
   title: string;
-  count: number;
-  empty: string;
+  count?: number;
+  empty?: string;
   emptyRef?: Ref<HTMLParagraphElement>;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const titleId = useId();
   return (
-    <section aria-labelledby={titleId}>
-      <h3 className="m-0 flex items-baseline justify-between gap-xs text-label">
-        <span id={titleId}>{title}</span>
-        <span className="text-caption text-muted-foreground">{count}</span>
-      </h3>
-      {count ? (
-        <ul className="m-0 list-none p-0">{children}</ul>
+    <section aria-labelledby={titleId} aria-hidden={count === undefined || undefined}>
+      <div className="relative">
+        <h3 className="m-0 flex items-baseline justify-between gap-xs text-label">
+          <span id={titleId}>{title}</span>
+          <span className="text-caption text-muted-foreground">{count}</span>
+        </h3>
+        {count === undefined && (
+          <div className="absolute end-0 top-0">
+            <SkeletonText className="w-xs text-caption" />
+          </div>
+        )}
+      </div>
+      {count === 0 || !children ? (
+        <PickerEmpty empty={empty} emptyRef={emptyRef} />
       ) : (
-        <p
-          ref={emptyRef}
-          tabIndex={emptyRef ? -1 : undefined}
-          className="m-0 border-t border-secondary py-xs text-caption text-muted-foreground"
-        >
-          {empty}
-        </p>
+        <ul className="m-0 list-none p-0">{children}</ul>
       )}
     </section>
+  );
+}
+
+function PickerEmpty({
+  empty,
+  emptyRef,
+}: {
+  empty?: string;
+  emptyRef?: Ref<HTMLParagraphElement>;
+}) {
+  const layout = "m-0 border-t border-secondary py-xs text-caption text-muted-foreground";
+  return empty ? (
+    <p ref={emptyRef} tabIndex={emptyRef ? -1 : undefined} className={layout}>
+      {empty}
+    </p>
+  ) : (
+    <div className={layout}>
+      <SkeletonText className="w-2/3" />
+    </div>
+  );
+}
+
+function PickerSkeleton() {
+  const { t } = useI18n();
+  return (
+    <div role="status" aria-label={t("menu.picker.loading")} className="space-y-sm">
+      <PickerSection title={t("menu.picker.swaps")} />
+      <PickerSection title={t("menu.picker.replacements")}>
+        {[0, 1].map((row) => (
+          <PickerRow key={row} actionText={t("menu.picker.use")} />
+        ))}
+      </PickerSection>
+    </div>
   );
 }
 
@@ -379,36 +425,51 @@ function PickerRow({
   pending,
   onAction,
 }: {
-  name: string;
+  name?: string;
   detail?: string;
   actionRef?: Ref<HTMLButtonElement>;
   actionId?: string;
-  actionLabel: string;
+  actionLabel?: string;
   actionText: string;
-  disabled: boolean;
-  pending: boolean;
-  onAction: () => void;
+  disabled?: boolean;
+  pending?: boolean;
+  onAction?: () => void;
 }) {
   return (
     <li className="flex min-w-0 items-center justify-between gap-xs border-t border-secondary py-2xs">
       <div className="min-w-0 wrap-anywhere">
-        <p className="m-0 text-body">{name}</p>
-        {detail && <p className="m-0 text-caption text-muted-foreground">{detail}</p>}
+        {onAction ? (
+          <>
+            <p className="m-0 text-body">{name}</p>
+            {detail && <p className="m-0 text-caption text-muted-foreground">{detail}</p>}
+          </>
+        ) : (
+          <>
+            <SkeletonText className="w-3xl text-body" />
+            <SkeletonText className="w-2xl text-caption" />
+          </>
+        )}
       </div>
-      <Button
-        ref={actionRef}
-        id={actionId}
-        variant="link"
-        size="lg"
-        className="shrink-0"
-        aria-label={actionLabel}
-        disabled={disabled}
-        loading={pending}
-        onClick={onAction}
-      >
-        {pending && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
-        {actionText}
-      </Button>
+      {onAction ? (
+        <Button
+          ref={actionRef}
+          id={actionId}
+          variant="link"
+          size="lg"
+          className="shrink-0"
+          aria-label={actionLabel}
+          disabled={disabled}
+          loading={pending}
+          onClick={onAction}
+        >
+          {pending && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
+          {actionText}
+        </Button>
+      ) : (
+        <SkeletonButton variant="link" size="lg" className="shrink-0">
+          {actionText}
+        </SkeletonButton>
+      )}
     </li>
   );
 }

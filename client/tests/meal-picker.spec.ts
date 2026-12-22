@@ -96,6 +96,8 @@ test("shows loading rows and can retry a failed options request", async ({ page,
   try {
     await pending.reached;
     await expect(picker.getByRole("status", { name: "Loading recipes…" })).toBeVisible();
+    await expect(picker.getByRole("searchbox")).toBeEditable();
+    await expect(picker.getByRole("button", { name: "I’m feeling lucky" })).toHaveCount(0);
     await expect(picker.getByRole("button", { name: "Use Lentil soup" })).toHaveCount(0);
   } finally {
     pending.release();

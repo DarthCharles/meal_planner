@@ -1,20 +1,24 @@
-import { Skeleton } from "@darthcharles/greda";
+import type { ReactNode } from "react";
 
-export function CollectionRowsSkeleton({ label }: { label: string }) {
-  return (
-    <div role="status" aria-label={label} className="grid gap-md">
-      <div aria-hidden="true" className="grid gap-xs">
-        <Skeleton className="h-xl w-full" />
-        <Skeleton className="h-xl w-4/5" />
-      </div>
-      <div aria-hidden="true">
-        <Skeleton className="my-sm h-5 w-1/4" />
-        {[1, 2, 3, 4].map((row) => (
-          <div key={row} className="border-t border-secondary py-sm">
-            <Skeleton className="h-5 w-2/3" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+import { CollectionRow } from "./CollectionRow";
+
+export function CollectionRowsSkeleton({
+  count,
+  description = false,
+  marker,
+  firstAction,
+}: {
+  count: number;
+  description?: boolean;
+  marker?: ReactNode;
+  firstAction?: ReactNode;
+}) {
+  return Array.from({ length: count }, (_, row) => (
+    <CollectionRow
+      key={row}
+      reserveDescription={description}
+      marker={marker}
+      action={row === 0 ? firstAction : undefined}
+    />
+  ));
 }

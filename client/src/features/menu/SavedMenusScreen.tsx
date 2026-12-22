@@ -3,12 +3,13 @@ import { useLocation } from "react-router";
 
 import type { Week } from "@api/types";
 
+import { SkeletonText } from "../../components/SkeletonText";
 import { useI18n } from "../../i18n";
-import { formatCompactMenuDateRange } from "./menuDates";
-import { NextWeekCard } from "./NextWeekCard";
+import { calendarWeekDates, formatCompactMenuDateRange } from "./menuDates";
+import { NextWeekCard, NextWeekCardLoading } from "./NextWeekCard";
 import { useHome, useMenuSummaries } from "./queries";
 import { SavedLoadError } from "./SavedLoadError";
-import { PastWeeks, WeekLinks, WeekRow } from "./SavedWeekGroups";
+import { PastWeeks, PastWeeksLoading, WeekLinks, WeekRow } from "./SavedWeekGroups";
 import { groupSavedWeeks } from "./savedWeeks";
 import { useLocalDate } from "./useLocalDate";
 import { useSavedMenusScroll } from "./useSavedMenusScroll";
@@ -36,6 +37,9 @@ export function SavedMenusScreen() {
   const currentWeek = home?.current_week ?? current;
   const hasMenus = home?.has_menus || !!menus?.length;
   const showArchiveColumn = !!(error || isPending || newestMonth);
+  const currentDates = loadingPlan ? calendarWeekDates(today) : undefined;
+  const nextDates = loadingPlan ? calendarWeekDates(today, 7) : undefined;
+  const pendingNext = nextDates && { week_start: nextDates[0], week_end: nextDates[6] };
 
   return (
     <section aria-labelledby="saved-menus-title" className="space-y-md pb-lg tablet:pb-xl">
@@ -43,20 +47,24 @@ export function SavedMenusScreen() {
         <h2 id="saved-menus-title" className="m-0 text-title">
           {t("menu.saved.title")}
         </h2>
-        {menus && (
+        <p role="status" className="sr-only">
+          {loadingPlan ? t("menu.next_week.loading") : ""}
+        </p>
+        <p role="status" className="sr-only">
+          {isPending ? t("menu.saved.loading_saved") : ""}
+        </p>
+        {menus ? (
           <p className="mt-2xs mb-0 text-caption text-muted">
             {t("menu.saved.week_count", { count: menus.length })}
           </p>
+        ) : (
+          <div className="mt-2xs min-h-[1lh] text-caption">
+            {isPending && <SkeletonText className="block w-2xl" />}
+          </div>
         )}
       </header>
-      <div
-        className={
-          showArchiveColumn ? "grid items-start gap-lg wide:grid-cols-5 wide:gap-2xl" : undefined
-        }
-      >
-        <div
-          className={`min-w-0 space-y-sm ${showArchiveColumn ? "wide:sticky wide:top-lg wide:col-span-2" : ""}`}
-        >
+      <div className="grid items-start gap-lg wide:grid-cols-5 wide:gap-2xl">
+        <div className="min-w-0 space-y-sm wide:sticky wide:top-lg wide:col-span-2">
           {planFailed && (
             <SavedLoadError
               error={planError}
@@ -65,7 +73,12 @@ export function SavedMenusScreen() {
               retry={() => void refetchPlan()}
             />
           )}
-          {loadingPlan && <SavedSkeleton plan showCurrent={!(currentWeek && hasMenus)} />}
+          {pendingNext && (
+            <NextWeekCardLoading
+              week={pendingNext}
+              planned={later.some(({ week_start }) => week_start === pendingNext.week_start)}
+            />
+          )}
           {home && (
             <NextWeekCard
               key={home.next_week.week_start}
@@ -83,7 +96,14 @@ export function SavedMenusScreen() {
               savedMenusKey={savedMenusKey}
             />
           )}
-          {later.length > 0 && (
+          {currentDates && isPending && !currentWeek && (
+            <CurrentWeek
+              pending
+              week={{ week_start: currentDates[0], week_end: currentDates[6] }}
+              savedMenusKey={savedMenusKey}
+            />
+          )}
+          {!loadingPlan && later.length > 0 && (
             <section aria-labelledby="later-weeks-title" className="grid gap-xs">
               <h3 id="later-weeks-title" className="m-0 text-subtitle">
                 {t(home ? "menu.saved.later_weeks" : "menu.saved.upcoming_weeks")}
@@ -102,7 +122,7 @@ export function SavedMenusScreen() {
                 retry={() => void refetch()}
               />
             )}
-            {isPending && <SavedSkeleton />}
+            {isPending && <PastWeeksLoading />}
             {newestMonth && (
               <PastWeeks
                 years={years}
@@ -122,18 +142,29 @@ function CurrentWeek({
   week,
   menuId,
   savedMenusKey,
+  pending = false,
 }: {
   week: Week;
   menuId?: string;
   savedMenusKey: string;
+  pending?: boolean;
 }) {
   const { t } = useI18n();
   return (
-    <section aria-labelledby="saved-current-week-title">
+    <section aria-labelledby="saved-current-week-title" aria-hidden={pending || undefined}>
       <Card className="border-secondary">
         <div className="p-xs">
           <WeekRow
-            dates={<span className="text-subtitle">{formatCompactMenuDateRange(week, false)}</span>}
+            dates={
+              pending ? (
+                <SkeletonText className="block text-subtitle">
+                  {formatCompactMenuDateRange(week, false)}
+                </SkeletonText>
+              ) : (
+                <span className="text-subtitle">{formatCompactMenuDateRange(week, false)}</span>
+              )
+            }
+            pending={pending}
             menuId={menuId}
             savedMenusKey={savedMenusKey}
             label={
@@ -142,7 +173,14 @@ function CurrentWeek({
               </h3>
             }
             status={
-              menuId ? (
+              pending ? (
+                <div className="relative flex">
+                  <Badge variant="default" className="invisible">
+                    {t("menu.saved.current")}
+                  </Badge>
+                  <Skeleton className="absolute inset-x-0 inset-y-1/4" />
+                </div>
+              ) : menuId ? (
                 <Badge variant="default">{t("menu.saved.current")}</Badge>
               ) : (
                 <span className="text-caption text-muted">{t("menu.saved.not_planned")}</span>
@@ -152,50 +190,5 @@ function CurrentWeek({
         </div>
       </Card>
     </section>
-  );
-}
-
-function SavedSkeleton({
-  plan = false,
-  showCurrent = false,
-}: {
-  plan?: boolean;
-  showCurrent?: boolean;
-}) {
-  const { t } = useI18n();
-
-  return (
-    <div role="status">
-      <p className="sr-only">{t(plan ? "menu.next_week.loading" : "menu.saved.loading_saved")}</p>
-      <div aria-hidden="true" className="space-y-sm">
-        {plan && (
-          <Card className="border-secondary">
-            <div className="space-y-xs p-md">
-              <Skeleton className="h-sm w-3xl" />
-              <Skeleton className="h-xl w-2/3" />
-              <Skeleton className="h-md w-full" />
-              <Skeleton className="h-2xl w-1/2" />
-            </div>
-          </Card>
-        )}
-        {showCurrent && (
-          <Card className="border-secondary">
-            <div className="space-y-xs p-md">
-              <Skeleton className="h-sm w-1/2" />
-              <Skeleton className="h-md w-2/3" />
-            </div>
-          </Card>
-        )}
-        {!plan && (
-          <div className="divide-y *:border-secondary">
-            {[0, 1, 2].map((row) => (
-              <div key={row} className="flex h-2xl items-center px-md">
-                <Skeleton className="h-md w-1/2" />
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
   );
 }

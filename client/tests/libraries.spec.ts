@@ -149,7 +149,11 @@ test("a direct recipe preview loads tiles, retries a failure, and handles no ing
   // so the directly opened preview exercises the state with no cached recipe.
   await request.reached;
   try {
-    await expect(preview.getByTestId("recipe-loading-tiles")).toBeVisible();
+    const tiles = preview.getByTestId("recipe-loading-tiles");
+    await expect(tiles).toBeVisible();
+    await expect(tiles.locator("li")).toHaveCount(3);
+    await expect(preview.locator("footer")).toBeVisible();
+    await expect(preview.getByRole("button", { name: "Edit meal" })).toHaveCount(0);
     await expect(preview.getByRole("status")).toHaveText("Loading meal…");
   } finally {
     request.release();
@@ -184,8 +188,16 @@ test("Ingredients combines category and usage filters and keeps them on Back", a
       omit_from_shopping_list: false,
     });
   }
+  const ingredients = api.hold("GET", "/ingredients");
   await page.goto("/");
   await navigateTo(page, "My Ingredients");
+  try {
+    await ingredients.reached;
+    await expect(page.getByRole("status", { name: "Loading ingredients" })).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Search ingredients" })).toBeEditable();
+  } finally {
+    ingredients.release();
+  }
 
   const catalog = page.getByRole("region", { name: "Ingredient catalog" });
   await expect(catalog.getByRole("heading").first()).toHaveText("Uncategorized");
@@ -341,6 +353,7 @@ test("Meals shows loading, retries a failure, and offers a first recipe for an e
   await page.goto("/meals");
   await request.reached;
   await expect(page.getByRole("status", { name: "Loading meals" })).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Search recipes" })).toBeEditable();
   request.release();
   await expect(page.getByText(/The server is busy/)).toBeVisible();
   failure.stop();

@@ -1,12 +1,12 @@
 import { type MouseEvent, useState } from "react";
 
-import { Badge, Button, ToggleGroup, ToggleGroupItem } from "@darthcharles/greda";
+import { Badge, Button, Skeleton, ToggleGroup, ToggleGroupItem } from "@darthcharles/greda";
 
 import type { Meal } from "@api/types";
 
 import { CollectionEmpty } from "../../components/CollectionEmpty";
 import { CollectionError } from "../../components/CollectionError";
-import { CollectionGroup } from "../../components/CollectionGroup";
+import { CollectionGroup, CollectionGroups } from "../../components/CollectionGroup";
 import { CollectionHeader } from "../../components/CollectionHeader";
 import { CollectionRow } from "../../components/CollectionRow";
 import { CollectionRowsSkeleton } from "../../components/CollectionRowsSkeleton";
@@ -19,6 +19,7 @@ import { LetterRail, recipeGroupId } from "./LetterRail";
 import { mealTypeCodes, mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 import { useArchivedMeals, useMeals } from "./queries";
 
+const pendingLetters = ["A", "B", "C", "D"];
 const recipeGroupOrder = "ABCDEFGHIJKLMNOPQRSTUVWXYZ#".split("");
 
 function recipeGroups(meals: Meal[]) {
@@ -83,6 +84,7 @@ export function MealsScreen() {
         <CollectionHeader
           titleId="meals-title"
           title={t(archived ? "meals.screen.archived_title" : "meals.screen.title")}
+          pending={loading}
           count={
             meals &&
             (filterLabel ? t("collection.filtered_count", { count, filters: filterLabel }) : count)
@@ -92,12 +94,14 @@ export function MealsScreen() {
         />
       }
       search={
-        meals?.length
+        loading || !!meals?.length
           ? {
               label: t("meals.screen.search_recipes"),
-              placeholder: t("collection.search_count", {
-                entries: t("meals.screen.recipe_count", { count: meals.length }),
-              }),
+              placeholder: meals
+                ? t("collection.search_count", {
+                    entries: t("meals.screen.recipe_count", { count: meals.length }),
+                  })
+                : t("meals.screen.search_recipes"),
               value: search,
               onChange: setSearch,
               filters: (
@@ -139,7 +143,6 @@ export function MealsScreen() {
           onRetry={() => void refetch()}
         />
       )}
-      {loading && <CollectionRowsSkeleton label={t("meals.screen.loading_meals_label")} />}
       {meals && !meals.length && (
         <CollectionEmpty
           title={t(archived ? "meals.screen.empty_archived" : "meals.screen.empty_library")}
@@ -160,35 +163,51 @@ export function MealsScreen() {
           action={{ label: t("collection.clear_filters"), run: clearFilters }}
         />
       )}
-      {!!letters.length && (
-        <div className="flex gap-xs">
-          <div
-            aria-label={t("meals.screen.meal_library")}
-            role="region"
-            className="grid min-w-0 flex-1 gap-sm wide:gap-md"
-          >
-            {letters.map((letter) => (
-              <CollectionGroup key={letter} id={recipeGroupId(letter)} title={letter}>
-                {groups.get(letter)?.map((meal) => (
-                  <CollectionRow
-                    key={meal.id}
-                    name={meal.name}
-                    link={previewLink({ meal: meal.id, name: meal.name })}
-                    marker={meal.meal_types.map((type) => (
-                      <Badge
-                        key={type}
-                        variant="secondary"
-                        className={`whitespace-normal ${mealTypeColorClassName(type)}`}
-                      >
-                        {mealTypeLabel(type)}
-                      </Badge>
+      {(loading || letters.length > 0) && (
+        <div
+          role={loading ? "status" : undefined}
+          aria-label={loading ? t("meals.screen.loading_meals_label") : undefined}
+          className="flex gap-xs"
+        >
+          <CollectionGroups label={loading ? undefined : t("meals.screen.meal_library")}>
+            {loading
+              ? pendingLetters.map((letter) => (
+                  <CollectionGroup key={letter} pending>
+                    <CollectionRowsSkeleton
+                      count={1}
+                      marker={
+                        <div className="relative flex">
+                          <Badge variant="secondary" className="invisible">
+                            {mealTypeLabel("breakfast")}
+                          </Badge>
+                          <Skeleton className="absolute inset-0" />
+                        </div>
+                      }
+                    />
+                  </CollectionGroup>
+                ))
+              : letters.map((letter) => (
+                  <CollectionGroup key={letter} id={recipeGroupId(letter)} title={letter}>
+                    {groups.get(letter)?.map((meal) => (
+                      <CollectionRow
+                        key={meal.id}
+                        name={meal.name}
+                        link={previewLink({ meal: meal.id, name: meal.name })}
+                        marker={meal.meal_types.map((type) => (
+                          <Badge
+                            key={type}
+                            variant="secondary"
+                            className={`whitespace-normal ${mealTypeColorClassName(type)}`}
+                          >
+                            {mealTypeLabel(type)}
+                          </Badge>
+                        ))}
+                      />
                     ))}
-                  />
+                  </CollectionGroup>
                 ))}
-              </CollectionGroup>
-            ))}
-          </div>
-          <LetterRail letters={letters} />
+          </CollectionGroups>
+          <LetterRail letters={loading ? pendingLetters : letters} pending={loading} />
         </div>
       )}
     </CollectionScreen>

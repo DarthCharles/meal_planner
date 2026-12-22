@@ -12,12 +12,13 @@ import {
 
 import { CollectionEmpty } from "../../components/CollectionEmpty";
 import { CollectionError } from "../../components/CollectionError";
-import { CollectionGroup } from "../../components/CollectionGroup";
+import { CollectionGroup, CollectionGroups } from "../../components/CollectionGroup";
 import { CollectionHeader } from "../../components/CollectionHeader";
 import { CollectionRow } from "../../components/CollectionRow";
 import { CollectionRowsSkeleton } from "../../components/CollectionRowsSkeleton";
 import { CollectionScreen } from "../../components/CollectionScreen";
 import { searchableName } from "../../components/collectionSearch";
+import { SkeletonButton } from "../../components/SkeletonButton";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { useIngredients } from "../meals/queries";
@@ -47,6 +48,7 @@ export function IngredientsScreen() {
   const query = searchableName(search.trim());
   const loading = loadingIngredients || loadingCategories;
   const error = ingredientsError ?? categoriesError;
+  const pending = loading && !error;
   const ready = !!ingredients && !!categoryCatalog;
   const unusedIngredients = ingredients?.filter((ingredient) => ingredient.meals.length === 0);
   const unusedCount = unusedIngredients?.length ?? 0;
@@ -87,6 +89,7 @@ export function IngredientsScreen() {
         <CollectionHeader
           titleId="ingredients-title"
           title={t(unused ? "ingredients.screen.unused" : "ingredients.screen.title")}
+          pending={pending}
           count={
             ready && (
               <>
@@ -104,18 +107,18 @@ export function IngredientsScreen() {
         />
       }
       search={
-        ready && !!catalog?.length
+        pending || (ready && !!catalog?.length)
           ? {
               label: t("ingredients.screen.search_ingredients"),
-              placeholder: t("collection.search_count", {
-                entries: t("ingredients.screen.ingredient_count", {
-                  count: catalog.length,
-                }),
-              }),
+              placeholder: catalog
+                ? t("collection.search_count", {
+                    entries: t("ingredients.screen.ingredient_count", { count: catalog.length }),
+                  })
+                : t("ingredients.screen.search_ingredients"),
               value: search,
               onChange: setSearch,
               filters: (
-                <Select value={category} onValueChange={setCategory}>
+                <Select value={category} onValueChange={setCategory} disabled={!categoryCatalog}>
                   <SelectTrigger
                     aria-label={t("ingredients.screen.category")}
                     className="h-auto w-fit max-w-full min-w-0 [&>span]:line-clamp-none [&>span]:whitespace-normal [&>svg]:shrink-0"
@@ -139,13 +142,19 @@ export function IngredientsScreen() {
           : undefined
       }
     >
-      {(unused || unusedCount > 0) && (
+      {(unused || unusedCount > 0 || (pending && !ingredients)) && (
         <div className="flex justify-end">
-          <Button type="button" variant="link" onClick={() => setUnused(!unused)}>
-            {unused
-              ? t("ingredients.screen.back_to_ingredients")
-              : t("ingredients.screen.unused_count", { count: unusedCount })}
-          </Button>
+          {unused || unusedCount > 0 ? (
+            <Button type="button" variant="link" onClick={() => setUnused(!unused)}>
+              {unused
+                ? t("ingredients.screen.back_to_ingredients")
+                : t("ingredients.screen.unused_count", { count: unusedCount })}
+            </Button>
+          ) : (
+            <SkeletonButton variant="link">
+              {t("ingredients.screen.unused_count", { count: 1 })}
+            </SkeletonButton>
+          )}
         </div>
       )}
       {error && (
@@ -159,8 +168,28 @@ export function IngredientsScreen() {
           }}
         />
       )}
-      {loading && !error && (
-        <CollectionRowsSkeleton label={t("ingredients.screen.loading_ingredients_label")} />
+      {pending && (
+        <div role="status" aria-label={t("ingredients.screen.loading_ingredients_label")}>
+          <CollectionGroups>
+            {[1, 2, 2].map((count, index) => (
+              <CollectionGroup key={index} count={count} pending>
+                <CollectionRowsSkeleton
+                  count={count}
+                  description
+                  firstAction={
+                    index === 0 && (
+                      <SkeletonButton variant="ghost" className="h-auto max-w-[55%]">
+                        <Badge variant="secondary" className="whitespace-normal">
+                          {t("ingredients.screen.choose_category")}
+                        </Badge>
+                      </SkeletonButton>
+                    )
+                  }
+                />
+              </CollectionGroup>
+            ))}
+          </CollectionGroups>
+        </div>
       )}
       {ready && !catalog?.length && (
         <CollectionEmpty
@@ -193,11 +222,7 @@ export function IngredientsScreen() {
         />
       )}
       {ready && !!groups.length && (
-        <div
-          role="region"
-          aria-label={t("ingredients.screen.ingredient_catalog")}
-          className="grid min-w-0 gap-sm wide:gap-md"
-        >
+        <CollectionGroups label={t("ingredients.screen.ingredient_catalog")}>
           {groups.map(({ code, items }) => (
             <CollectionGroup
               key={code}
@@ -240,7 +265,7 @@ export function IngredientsScreen() {
               ))}
             </CollectionGroup>
           ))}
-        </div>
+        </CollectionGroups>
       )}
     </CollectionScreen>
   );

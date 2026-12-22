@@ -1,17 +1,19 @@
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { type ReactNode, type Ref, useCallback, useLayoutEffect, useRef } from "react";
 
 import { Button, Card } from "@darthcharles/greda";
-import { ShoppingBasket } from "@darthcharles/greda/icons";
 import { Link } from "react-router";
 
 import type { Week } from "@api/types";
 
 import { isApiError } from "../../api";
 import { Notice } from "../../components/Notice";
+import { SkeletonButton } from "../../components/SkeletonButton";
+import { SkeletonText } from "../../components/SkeletonText";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { FirstRecipePrompt } from "./FirstRecipePrompt";
 import { formatCompactMenuDateRange } from "./menuDates";
+import { MenuShoppingAction } from "./MenuShoppingAction";
 import { usePlanningWeek, usePlanWeek } from "./queries";
 
 export function NextWeekCard({
@@ -54,71 +56,134 @@ export function NextWeekCard({
   }, [menuId, planError]);
 
   return (
-    <section aria-labelledby="next-week-title">
+    <NextWeekCardLayout
+      dates={<p className="mt-2xs mb-0 text-display">{formatCompactMenuDateRange(week, false)}</p>}
+    >
+      <p role="status" className={menuId ? "m-0 text-body text-muted" : "sr-only"}>
+        {menuId ? t("menu.next_week.planned") : ""}
+      </p>
+      {menuId ? (
+        <NextWeekActions menuId={menuId} savedMenusKey={savedMenusKey} openLink={openLink} />
+      ) : needsFirstRecipe ? (
+        <FirstRecipePrompt />
+      ) : (
+        <>
+          <p className="m-0 text-body text-muted">{t("menu.next_week.plan_help")}</p>
+          <Button
+            size="lg"
+            className="w-full"
+            ref={trackPlanButton}
+            aria-busy={planning || undefined}
+            aria-disabled={planning || undefined}
+            disabled={disabled && !planning}
+            onClick={({ currentTarget }) => {
+              if (disabled || planning) return;
+              moveFocus.current = document.activeElement === currentTarget;
+              planWeek({ weekStart: week.week_start });
+            }}
+          >
+            {t(planning ? "menu.next_week.planning" : "menu.next_week.plan")}
+          </Button>
+          {planError && (
+            <div className="space-y-xs">
+              <Notice>{errorMessage(planError)}</Notice>
+              {isApiError(planError, "insufficient_meals") && (
+                <Button asChild size="lg" variant="link">
+                  <Link to="/meals">{t("menu.next_week.go_to_meals")}</Link>
+                </Button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </NextWeekCardLayout>
+  );
+}
+
+function NextWeekCardLayout({
+  dates,
+  children,
+  pending = false,
+}: {
+  dates: ReactNode;
+  children: ReactNode;
+  pending?: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <section aria-labelledby="next-week-title" aria-hidden={pending || undefined}>
       <Card className="border-secondary">
         <div className="grid gap-sm p-md tablet:p-lg">
           <div>
             <h3 id="next-week-title" className="m-0 text-label text-secondary">
               {t("menu.next_week.title")}
             </h3>
-            <p className="mt-2xs mb-0 text-display">{formatCompactMenuDateRange(week, false)}</p>
+            {dates}
           </div>
-          <p role="status" className={menuId ? "m-0 text-body text-muted" : "sr-only"}>
-            {menuId ? t("menu.next_week.planned") : ""}
-          </p>
-          {menuId ? (
-            <div className="flex gap-xs">
-              <Button asChild size="lg" variant="outline" className="min-w-0 flex-1">
-                <Link
-                  to={`/menus/${menuId}/shopping-list`}
-                  state={{ from: "/saved-menus", savedMenusKey }}
-                  aria-label={t("shopping_list.title")}
-                >
-                  <ShoppingBasket aria-hidden="true" />
-                  <span className="min-[375px]:hidden">{t("menu.home.shopping_short")}</span>
-                  <span className="hidden min-[375px]:inline">{t("shopping_list.title")}</span>
-                </Link>
-              </Button>
-              <Button asChild size="lg" className="min-w-0 flex-1">
-                <Link ref={openLink} to={`/menus/${menuId}`} state={{ savedMenusKey }}>
-                  {t("menu.next_week.open")}
-                </Link>
-              </Button>
-            </div>
-          ) : needsFirstRecipe ? (
-            <FirstRecipePrompt />
-          ) : (
-            <>
-              <p className="m-0 text-body text-muted">{t("menu.next_week.plan_help")}</p>
-              <Button
-                size="lg"
-                className="w-full"
-                ref={trackPlanButton}
-                aria-busy={planning || undefined}
-                aria-disabled={planning || undefined}
-                disabled={disabled && !planning}
-                onClick={({ currentTarget }) => {
-                  if (disabled || planning) return;
-                  moveFocus.current = document.activeElement === currentTarget;
-                  planWeek({ weekStart: week.week_start });
-                }}
-              >
-                {t(planning ? "menu.next_week.planning" : "menu.next_week.plan")}
-              </Button>
-              {planError && (
-                <div className="space-y-xs">
-                  <Notice>{errorMessage(planError)}</Notice>
-                  {isApiError(planError, "insufficient_meals") && (
-                    <Button asChild size="lg" variant="link">
-                      <Link to="/meals">{t("menu.next_week.go_to_meals")}</Link>
-                    </Button>
-                  )}
-                </div>
-              )}
-            </>
-          )}
+          {children}
         </div>
       </Card>
     </section>
+  );
+}
+
+function NextWeekActions({
+  menuId,
+  savedMenusKey,
+  openLink,
+}: {
+  menuId?: string;
+  savedMenusKey?: string;
+  openLink?: Ref<HTMLAnchorElement>;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="flex gap-xs">
+      <MenuShoppingAction
+        destination={menuId ? { menuId, from: "/saved-menus", savedMenusKey } : undefined}
+        size="lg"
+        className="min-w-0 flex-1"
+      />
+      {menuId ? (
+        <Button asChild size="lg" className="min-w-0 flex-1">
+          <Link ref={openLink} to={`/menus/${menuId}`} state={{ savedMenusKey }}>
+            {t("menu.next_week.open")}
+          </Link>
+        </Button>
+      ) : (
+        <SkeletonButton size="lg" className="min-w-0 flex-1">
+          {t("menu.next_week.open")}
+        </SkeletonButton>
+      )}
+    </div>
+  );
+}
+
+export function NextWeekCardLoading({ week, planned }: { week: Week; planned: boolean }) {
+  const { t } = useI18n();
+  return (
+    <NextWeekCardLayout
+      pending
+      dates={
+        <div className="mt-2xs text-display">
+          <SkeletonText className="block w-fit">
+            {formatCompactMenuDateRange(week, false)}
+          </SkeletonText>
+        </div>
+      }
+    >
+      <div className="text-body">
+        <SkeletonText className="block w-fit">
+          {t(planned ? "menu.next_week.planned" : "menu.next_week.plan_help")}
+        </SkeletonText>
+      </div>
+      {planned ? (
+        <NextWeekActions />
+      ) : (
+        <SkeletonButton size="lg" className="w-full">
+          {t("menu.next_week.plan")}
+        </SkeletonButton>
+      )}
+    </NextWeekCardLayout>
   );
 }
