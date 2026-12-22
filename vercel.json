@@ -10,17 +10,15 @@
     "api": {
       "root": ".",
       "runtime": "container",
-      "entrypoint": "Dockerfile",
-      "routes": [
-        {
-          "src": "/api/(.*)",
-          "transforms": [{ "type": "request.path", "op": "set", "args": "/$1" }]
-        }
-      ]
+      "entrypoint": "Dockerfile"
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    {
+      "source": "/api/:path*",
+      "destination": { "service": "api" },
+      "transforms": [{ "type": "request.path", "op": "set", "args": "/:path*" }]
+    },
     { "source": "/cable", "destination": { "service": "api" } },
     { "source": "/(.*)", "destination": { "service": "client" } }
   ]
