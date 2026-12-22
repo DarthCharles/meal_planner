@@ -17,7 +17,7 @@ class ShoppingFlowTest < ActionDispatch::IntegrationTest
     ])
     menu = create_menu(Date.new(2026, 11, 16))
     schedule_meal(menu, household.meals.find(meal), weekday: :monday)
-    path = "/menus/#{menu.id}/shopping_list"
+    path = "/api/menus/#{menu.id}/shopping_list"
 
     post path, as: :json
     assert_response :created
@@ -60,29 +60,29 @@ class ShoppingFlowTest < ActionDispatch::IntegrationTest
     assert_equal ["2", true], items[mayo.id].values_at("quantity", "approximate")
     assert_equal ["4", "piece"], items[onion.id].values_at("quantity", "unit")
 
-    post "/menus/#{menu.id}/shopping_list", as: :json
+    post "/api/menus/#{menu.id}/shopping_list", as: :json
     assert_response :created
     assert_equal '"1"', response.headers["ETag"]
     tuna_item = list_items[tuna.id]
-    get "/menus/#{menu.id}/shopping_list", headers: { "If-None-Match" => '"1"' }
+    get "/api/menus/#{menu.id}/shopping_list", headers: { "If-None-Match" => '"1"' }
     assert_response :not_modified
 
-    patch "/menus/#{menu.id}/shopping_list/items/#{tuna_item["id"]}", params: { checked: true }, as: :json
+    patch "/api/menus/#{menu.id}/shopping_list/items/#{tuna_item["id"]}", params: { checked: true }, as: :json
     assert_response :ok
     assert_equal [2, "14", "package"], [response.parsed_body.dig("data", "version"),
       *response.parsed_body.dig("data", "item").values_at("checked_quantity", "checked_unit")]
 
     pasta = save_meal(name: "Pasta", servings: 1, meal_types: ["lunch"], ingredients: [{ name: "Pasta", quantity: 200, unit: "g" }])
-    get "/menus/#{menu.id}/slots/#{lunches.first.id}/options", as: :json
+    get "/api/menus/#{menu.id}/slots/#{lunches.first.id}/options", as: :json
     assert_equal [pasta], response.parsed_body.dig("data", "replacements").pluck("id")
-    patch "/menus/#{menu.id}/slots/#{lunches.first.id}", params: { expected_meal_id: tuna_salad, meal_id: pasta }, as: :json
+    patch "/api/menus/#{menu.id}/slots/#{lunches.first.id}", params: { expected_meal_id: tuna_salad, meal_id: pasta }, as: :json
     assert_response :ok
 
-    get "/menus/#{menu.id}/shopping_list", headers: { "If-None-Match" => '"2"' }
+    get "/api/menus/#{menu.id}/shopping_list", headers: { "If-None-Match" => '"2"' }
     assert_response :ok
     assert_equal ['"2-stale"', 2, true], [response.headers["ETag"], *response.parsed_body.fetch("data").values_at("version", "stale")]
 
-    post "/menus/#{menu.id}/shopping_list/refresh", as: :json
+    post "/api/menus/#{menu.id}/shopping_list/refresh", as: :json
     assert_response :ok
     assert_equal ['"3"', 3, false], [response.headers["ETag"], *response.parsed_body.fetch("data").values_at("version", "stale")]
     items = response.parsed_body.dig("data", "items").index_by { |item| item["ingredient_id"] }
@@ -95,24 +95,24 @@ class ShoppingFlowTest < ActionDispatch::IntegrationTest
   private
 
   def save_meal(**document)
-    post "/meals", params: document, as: :json
+    post "/api/meals", params: document, as: :json
     assert_response :created
     response.parsed_body.dig("data", "id")
   end
 
   def answer_buying(ingredient_id, **answer)
-    put "/ingredients/#{ingredient_id}/buying", params: answer, as: :json
+    put "/api/ingredients/#{ingredient_id}/buying", params: answer, as: :json
     assert_response :ok
   end
 
   def create_week
-    post "/menus", params: { week_start: "2026-11-16", people_count: 2 }, as: :json
+    post "/api/menus", params: { week_start: "2026-11-16", people_count: 2 }, as: :json
     assert_response :created
     response.parsed_body.dig("data", "id")
   end
 
   def preview_items(menu_id)
-    get "/menus/#{menu_id}/shopping_preview", as: :json
+    get "/api/menus/#{menu_id}/shopping_preview", as: :json
     assert_response :ok
     response.parsed_body.dig("data", "items").index_by { |item| item["ingredient_id"] }
   end

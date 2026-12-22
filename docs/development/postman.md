@@ -9,7 +9,7 @@ Start the Rails server separately after `bin/rails db:prepare`.
 
 The collection groups requests by resource. Requests
 run independently and have no scripts. Set `base_url` (default
-`http://127.0.0.1:3000`) and the ID variables a request uses, such as
+`http://127.0.0.1:3000/api`) and the ID variables a request uses, such as
 `meal_id`, `menu_id`, or `slot_id`, from earlier responses. `date` and
 `week_start` take `YYYY-MM-DD` dates; `week_start` must be a Monday.
 
@@ -63,4 +63,4 @@ See the [household API](../reference/api.md#household) and
 Run **Issue realtime ticket** with a member's session. Treat the
 response's ticket as a credential and keep it out of saved examples.
 See the [realtime API](../reference/api.md#realtime) to use it for a Cable
-connection.
+connection; `/cable` is at the server's root, not under `base_url`.

@@ -7,8 +7,8 @@ class SlotsControllerTest < ActionDispatch::IntegrationTest
     @rice = create_meal("Rice", :breakfast, :lunch)
     @soup = create_meal("Soup", :lunch, :breakfast)
     @slot = schedule_meal(@menu, @rice, weekday: :monday, meal_type: :lunch)
-    @slots = "/menus/#{@menu.id}/slots"
-    @swaps = "/menus/#{@menu.id}/swaps"
+    @slots = "/api/menus/#{@menu.id}/slots"
+    @swaps = "/api/menus/#{@menu.id}/swaps"
   end
 
   test "replacement updates full reads and the shopping preview while keeping the slot" do
@@ -25,9 +25,9 @@ class SlotsControllerTest < ActionDispatch::IntegrationTest
       [*monday.values_at("id", "meal_type", "outside_preferred_days"), *monday.fetch("meal").values_at("id", "preferred_days")]
     assert_equal [@soup.id, 1, "lunch"], [@slot.reload.meal_id, @slot.weekday, @slot.meal_type]
 
-    get "/menus/#{@menu.id}"
+    get "/api/menus/#{@menu.id}"
     assert_equal updated, response.parsed_body.fetch("data")
-    get "/home", params: { date: "2026-11-16" }
+    get "/api/home", params: { date: "2026-11-16" }
     assert_equal updated, response.parsed_body.dig("data", "current_menu")
     assert_equal [["Carrot", "150"]], shopping_preview.fetch("items").map { |item| item.values_at("name_en", "quantity") }
   end
@@ -84,7 +84,7 @@ class SlotsControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ "slot_id" => "1" }, assert_error(:not_found, "slot_not_found").fetch("details"))
 
     other_menu = create_menu(Date.new(2026, 11, 23))
-    path = "/menus/#{other_menu.id}/slots/#{@slot.id}"
+    path = "/api/menus/#{other_menu.id}/slots/#{@slot.id}"
     get "#{path}/options"
     assert_error(:not_found, "slot_not_found")
     patch path, params: { expected_meal_id: @rice.id, meal_id: @soup.id }, as: :json
@@ -133,11 +133,11 @@ class SlotsControllerTest < ActionDispatch::IntegrationTest
     other_slot = schedule_meal(create_menu(Date.new(2026, 11, 23)), @soup, weekday: :tuesday, meal_type: :breakfast)
 
     [SecureRandom.uuid_v7, "0"].each do |id|
-      post "/menus/#{id}/swaps", params: { a: ref(@slot), b: ref(other_slot) }, as: :json
+      post "/api/menus/#{id}/swaps", params: { a: ref(@slot), b: ref(other_slot) }, as: :json
       assert_error(:not_found, "menu_not_found")
-      get "/menus/#{id}/slots/#{@slot.id}/options"
+      get "/api/menus/#{id}/slots/#{@slot.id}/options"
       assert_error(:not_found, "menu_not_found")
-      patch "/menus/#{id}/slots/#{@slot.id}", params: { expected_meal_id: @rice.id, meal_id: @soup.id }, as: :json
+      patch "/api/menus/#{id}/slots/#{@slot.id}", params: { expected_meal_id: @rice.id, meal_id: @soup.id }, as: :json
       assert_error(:not_found, "menu_not_found")
     end
 
@@ -197,7 +197,7 @@ class SlotsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def shopping_preview
-    get "/menus/#{@menu.id}/shopping_preview"
+    get "/api/menus/#{@menu.id}/shopping_preview"
     assert_response :ok
     response.parsed_body.fetch("data")
   end

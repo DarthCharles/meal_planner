@@ -130,7 +130,7 @@ shares. Units, weekdays, and meal types are catalogs in code, and a household's
 settings row is created with the household. The database has no household or
 user, so nobody can sign in, and every API request answers
 `401 unauthenticated`, until a household and its owner's user and membership
-are created. The API listens on `http://127.0.0.1:3000`.
+are created. The API listens on `http://127.0.0.1:3000`, under `/api`.
 
 After changing the Ruby version or gems, stop any running server, select the
 pinned Ruby, run `bundle install`, and start the server again. A running
@@ -396,7 +396,7 @@ that needs a migration or changes `db/foods.csv`,
 
 | Service | Built from | Receives |
 | --- | --- | --- |
-| `api` | [`Dockerfile`](../../Dockerfile), a Rails container in Washington, D.C. (`iad1`) | `/api/<path>`, which Rails sees as `/<path>`, and `/cable`, a WebSocket |
+| `api` | [`Dockerfile`](../../Dockerfile), a Rails container in Washington, D.C. (`iad1`) | `/api/<path>`, and `/cable`, a WebSocket, both with their paths unchanged |
 | `client` | `client/`, a static Vite build | Every other path; a path that names no file serves `index.html` |
 
 Deploying schedules no tasks. Run

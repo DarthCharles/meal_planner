@@ -13,7 +13,7 @@ class HouseholdsControllerTest < ActionDispatch::IntegrationTest
     member("deleted").update!(deleted_at: Time.current)
     member("user_deleted").user.update!(deleted_at: Time.current)
 
-    get "/household", headers: headers_for(early)
+    get "/api/household", headers: headers_for(early)
 
     assert_response :ok
     data = response.parsed_body.fetch("data")
@@ -25,19 +25,19 @@ class HouseholdsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "household query count stays constant as members are added" do
-    one = count_selects { get "/household" }
+    one = count_selects { get "/api/household" }
     assert_response :ok
     assert_equal 1, response.parsed_body.dig("data", "members").size
 
     8.times { |index| member("guest-#{index}") }
 
-    assert_equal one, count_selects { get "/household" }
+    assert_equal one, count_selects { get "/api/household" }
     assert_response :ok
     assert_equal 9, response.parsed_body.dig("data", "members").size
   end
 
   test "the owner can rename the household" do
-    patch "/household", params: { name: "  The kitchen  " }, as: :json
+    patch "/api/household", params: { name: "  The kitchen  " }, as: :json
 
     assert_response :ok
     assert_equal "The kitchen", response.parsed_body.dig("data", "name")
@@ -45,7 +45,7 @@ class HouseholdsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a blank name returns a validation error" do
-    patch "/household", params: { name: " " }, as: :json
+    patch "/api/household", params: { name: " " }, as: :json
 
     assert_response 422
     assert_equal({ "code" => "validation_failed", "fields" => { "name" => [{ "code" => "blank" }] } },
@@ -54,7 +54,7 @@ class HouseholdsControllerTest < ActionDispatch::IntegrationTest
 
   test "a member cannot rename the household" do
     guest = member("guest", joined_at: 1.day.ago)
-    patch "/household", headers: headers_for(guest), params: { name: "Forbidden" }, as: :json
+    patch "/api/household", headers: headers_for(guest), params: { name: "Forbidden" }, as: :json
 
     assert_response :forbidden
     assert_equal "owner_required", response.parsed_body.dig("error", "code")

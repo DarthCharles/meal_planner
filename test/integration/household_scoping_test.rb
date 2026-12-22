@@ -40,7 +40,7 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
   end
 
   test "the account gate runs before shopping list lookups and ETag comparisons" do
-    path = "/menus/#{create_menu.id}/shopping_list"
+    path = "/api/menus/#{create_menu.id}/shopping_list"
     post path
     assert_response :created
     etag = response.headers.fetch("ETag")
@@ -53,15 +53,15 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
   end
 
   test "me and the shared reference catalogs are available to a member" do
-    get "/me", headers: @other_headers
+    get "/api/me", headers: @other_headers
     assert_response :ok
     assert_equal({ "id" => @other.id, "name" => @other.name, "role" => "member" },
       response.parsed_body.dig("data", "household"))
     %w[meal_types units shopping_categories].each do |catalog|
-      get "/#{catalog}", headers: @other_headers
+      get "/api/#{catalog}", headers: @other_headers
       assert_response :ok
       shared = response.parsed_body.fetch("data")
-      get "/#{catalog}"
+      get "/api/#{catalog}"
       assert_response :ok
       assert_equal shared, response.parsed_body.fetch("data")
     end
@@ -69,34 +69,34 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
 
   test "list and home queries see only their household, and settings writes are local" do
     %w[meals ingredients menus].each do |resource|
-      get "/#{resource}"
+      get "/api/#{resource}"
       assert_response :ok
       assert_empty response.parsed_body.fetch("data")
-      get "/#{resource}", headers: @other_headers
+      get "/api/#{resource}", headers: @other_headers
       assert_response :ok
       assert_equal 1, response.parsed_body.fetch("data").size
     end
 
-    get "/home?date=#{@foreign_menu.week_start}"
+    get "/api/home?date=#{@foreign_menu.week_start}"
     assert_response :ok
     home = response.parsed_body.fetch("data")
     assert_nil home.fetch("current_menu")
     assert_equal [false, false], home.values_at("has_meals", "has_menus")
 
-    patch "/settings", params: { default_people_count: 2 }, as: :json
+    patch "/api/settings", params: { default_people_count: 2 }, as: :json
     assert_response :ok
     assert_equal 2, household.setting.reload.default_people_count
-    get "/settings", headers: @other_headers
+    get "/api/settings", headers: @other_headers
     assert_response :ok
     assert_equal 5, response.parsed_body.dig("data", "default_people_count")
   end
 
   test "identical names and weeks coexist and generation uses only local candidates" do
-    post "/ingredients", params: { name: "ÓNION" }, as: :json
+    post "/api/ingredients", params: { name: "ÓNION" }, as: :json
     assert_response :created
     assert_equal 2, Ingredient.where(normalized_name_es: "onion").count
 
-    post "/meals", params: meal_document, as: :json
+    post "/api/meals", params: meal_document, as: :json
     assert_response :created
     assert_equal 2, Meal.where(normalized_name: "soup").count
 
@@ -104,7 +104,7 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     week = MenuGenerationService.next_week.start
     @foreign_menu.update!(week_start: week)
 
-    post "/menus", params: { week_start: week.iso8601 }, as: :json
+    post "/api/menus", params: { week_start: week.iso8601 }, as: :json
     assert_response :created
     menu = household.menus.sole
     assert_equal 2, Menu.where(week_start: week).count
@@ -112,9 +112,9 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
   end
 
   test "foreign meals, ingredients, and menus cannot be read or written" do
-    meal = "/meals/#{@foreign_meal.id}"
-    ingredient = "/ingredients/#{@foreign_ingredient.id}"
-    menu = "/menus/#{@foreign_menu.id}"
+    meal = "/api/meals/#{@foreign_meal.id}"
+    ingredient = "/api/ingredients/#{@foreign_ingredient.id}"
+    menu = "/api/menus/#{@foreign_menu.id}"
     foreign_request(:get, meal, :meal)
     foreign_request(:put, meal, :meal, meal_document)
     foreign_request(:delete, meal, :meal)
@@ -136,30 +136,30 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     document = meal_document.merge(ingredients: [{ ingredient_id: @foreign_ingredient.id, unit: "g", quantity: 5 }])
 
     assert_no_difference %w[Meal.count MealIngredient.count Ingredient.count] do
-      post "/meals", params: document, as: :json
+      post "/api/meals", params: document, as: :json
       assert_field_error("ingredients[0].ingredient_id", "not_found")
-      put "/meals/#{own_meal.id}", params: document, as: :json
+      put "/api/meals/#{own_meal.id}", params: document, as: :json
       assert_field_error("ingredients[0].ingredient_id", "not_found")
       assert_equal "Stew", own_meal.reload.name
     end
 
     # A typed name never finds another household's addition.
-    post "/meals", params: meal_document.merge(ingredients: [{ name: "Onion", unit: "g", quantity: 5 }]), as: :json
+    post "/api/meals", params: meal_document.merge(ingredients: [{ name: "Onion", unit: "g", quantity: 5 }]), as: :json
     assert_response :created
     assert_not_equal @foreign_ingredient.id, response.parsed_body.dig("data", "ingredients", 0, "ingredient_id")
   end
 
   test "households sharing a listed ingredient keep their own answers, meals, and lists" do
     rice = create_listed_ingredient("Rice", grams_per_cup: 185)
-    foreign_menu_path = "/menus/#{@foreign_menu.id}/shopping_list"
+    foreign_menu_path = "/api/menus/#{@foreign_menu.id}/shopping_list"
     add_recipe_row(@foreign_meal, rice, 1, "cup")
     menu = create_menu
     own_meal = create_meal("Rice bowl", :lunch)
     add_recipe_row(own_meal, rice, 300)
     schedule_meal(menu, own_meal, weekday: :monday, meal_type: :lunch)
-    own_menu_path = "/menus/#{menu.id}/shopping_list"
+    own_menu_path = "/api/menus/#{menu.id}/shopping_list"
 
-    put "/ingredients/#{rice.id}/buying", headers: @other_headers, as: :json,
+    put "/api/ingredients/#{rice.id}/buying", headers: @other_headers, as: :json,
       params: { buy_by: "package", package_name: "bag", package_size: 1, package_size_unit: "kg", brand: "Verde Valle" }
     assert_response :ok
     post foreign_menu_path, headers: @other_headers
@@ -175,7 +175,7 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     assert_equal ["package", "Verde Valle"], theirs["buying"].values_at("buy_by", "brand")
     assert_equal [["cup"], [@foreign_meal.id]], [theirs["recipe_units"], theirs["meals"].pluck("id")]
 
-    put "/ingredients/#{rice.id}/buying", params: { buy_by: "weight", brand: "SOS" }, as: :json
+    put "/api/ingredients/#{rice.id}/buying", params: { buy_by: "weight", brand: "SOS" }, as: :json
     assert_response :ok
     assert_equal ["package", "Verde Valle"], listed_entry(rice, headers: @other_headers)["buying"].values_at("buy_by", "brand")
     get foreign_menu_path, headers: @other_headers
@@ -183,8 +183,8 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     assert_equal ["1", "package", "Verde Valle"],
       response.parsed_body.dig("data", "items", 0).values_at("quantity", "unit", "brand")
 
-    foreign_request(:patch, "/ingredients/#{rice.id}", :ingredient, { name: "Changed" })
-    foreign_request(:delete, "/ingredients/#{rice.id}", :ingredient)
+    foreign_request(:patch, "/api/ingredients/#{rice.id}", :ingredient, { name: "Changed" })
+    foreign_request(:delete, "/api/ingredients/#{rice.id}", :ingredient)
     assert_equal "Rice", rice.reload.name_en
   end
 
@@ -194,8 +194,8 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     slot = schedule_meal(menu, lunch, weekday: :monday, meal_type: :lunch)
     second_meal = create_meal("Salad", :lunch)
     second = schedule_meal(menu, second_meal, weekday: :tuesday, meal_type: :lunch)
-    own_path = "/menus/#{menu.id}"
-    foreign_path = "/menus/#{@foreign_menu.id}"
+    own_path = "/api/menus/#{menu.id}"
+    foreign_path = "/api/menus/#{@foreign_menu.id}"
     replacement = { expected_meal_id: lunch.id, meal_id: @foreign_meal.id }
     swap = { a: { slot_id: slot.id, expected_meal_id: lunch.id },
       b: { slot_id: second.id, expected_meal_id: @foreign_meal.id } }
@@ -223,7 +223,7 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
 
   test "shopping list reads and checklist writes are scoped before the ETag is compared" do
     add_recipe_row(@foreign_meal, @foreign_ingredient, 5)
-    path = "/menus/#{@foreign_menu.id}/shopping_list"
+    path = "/api/menus/#{@foreign_menu.id}/shopping_list"
     post path, headers: @other_headers
     assert_response :created
     item_id = response.parsed_body.dig("data", "items", 0, "id")
@@ -237,7 +237,7 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     foreign_request(:post, "#{path}/refresh", :menu)
     foreign_request(:patch, "#{path}/items/#{item_id}", :menu, { checked: true })
     menu = create_menu
-    own_path = "/menus/#{menu.id}/shopping_list"
+    own_path = "/api/menus/#{menu.id}/shopping_list"
     post own_path
     assert_response :created
     foreign_request(:patch, "#{own_path}/items/#{item_id}", :shopping_list_item, { checked: true })
@@ -263,7 +263,7 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
   def meal_document = { name: "Soup", servings: 1, meal_types: ["lunch"] }
 
   def listed_entry(ingredient, headers: {})
-    get "/ingredients", headers: headers
+    get "/api/ingredients", headers: headers
     assert_response :ok
     response.parsed_body.fetch("data").find { |entry| entry["id"] == ingredient.id }
   end

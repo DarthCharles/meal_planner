@@ -63,7 +63,7 @@ Read `docs/postman/meal-planner.postman_collection.json` and `config/routes.rb`.
 - **Route coverage**: every route has exactly one request, in the folder for its resource. `PUT` and `PATCH` aliases for the same action need only one request. Report any request whose route no longer exists.
 - **Requests**: path parameters use collection variables such as `{{menu_id}}`. JSON bodies use the real field names, enum values, and required fields, and stay valid against the controller's parameter handling.
 - **No scripts**: requests and the collection carry no pre-request or test scripts.
-- **Variables**: every `{{variable}}` a request uses is declared in the collection `variable` list, and no declared variable is unused. `base_url` defaults to `http://127.0.0.1:3000`, matching the Rails default.
+- **Variables**: every `{{variable}}` a request uses is declared in the collection `variable` list, and no declared variable is unused. `base_url` defaults to `http://127.0.0.1:3000/api`, the API's base path on the Rails default port.
 - **Privacy**: no local file paths, saved responses from a real database, or personal recipe data. Example bodies use synthetic demonstration values.
 - **Guide alignment**: folder and variable names that `docs/development/postman.md` mentions exist in the collection.
 

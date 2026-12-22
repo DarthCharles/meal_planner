@@ -7,7 +7,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
   test "creating a menu returns 422 when a meal type has no meals" do
     create_generation_pool(dinner: 0)
     travel_to Time.utc(2026, 11, 15, 12) do
-      post "/menus", params: { week_start: "2026-11-16" }, as: :json
+      post "/api/menus", params: { week_start: "2026-11-16" }, as: :json
     end
     assert_equal({ "error" => { "code" => "insufficient_meals", "details" => { "meal_types" => ["dinner"], "available" => 0 } } },
       response.parsed_body)
@@ -19,12 +19,12 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     meal = create_meal("Soup", :lunch)
     ingredient = create_ingredient("Salt")
     [
-      [:post, "/menus/generate"], [:put, "/menus/#{menu.id}"], [:delete, "/menus/#{menu.id}"], [:post, "/days"],
-      [:patch, "/meals/#{meal.id}"], [:put, "/ingredients/#{ingredient.id}"], [:put, "/settings"],
-      [:patch, "/menus/#{menu.id}/meal_assignments"],
-      [:get, "/menus/#{menu.id}/meal_assignments/#{menu.id}/replacement_candidates"],
-      [:post, "/menus/#{menu.id}/meal_assignments/#{menu.id}/replace_with_unused_meal"],
-      [:get, "/menus/#{menu.id}/shared_shopping_list"], [:post, "/menus/#{menu.id}/shared_shopping_list"]
+      [:post, "/api/menus/generate"], [:put, "/api/menus/#{menu.id}"], [:delete, "/api/menus/#{menu.id}"], [:post, "/days"],
+      [:patch, "/api/meals/#{meal.id}"], [:put, "/api/ingredients/#{ingredient.id}"], [:put, "/api/settings"],
+      [:patch, "/api/menus/#{menu.id}/meal_assignments"],
+      [:get, "/api/menus/#{menu.id}/meal_assignments/#{menu.id}/replacement_candidates"],
+      [:post, "/api/menus/#{menu.id}/meal_assignments/#{menu.id}/replace_with_unused_meal"],
+      [:get, "/api/menus/#{menu.id}/shared_shopping_list"], [:post, "/api/menus/#{menu.id}/shared_shopping_list"]
     ].each do |verb, path|
       assert_raises(ActionController::RoutingError, "#{verb} #{path}") { public_send(verb, path, as: :json) }
     end
@@ -36,7 +36,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     household.setting.update!(default_people_count: 3)
 
     travel_to Time.utc(2026, 11, 15, 12) do # Sunday
-      post "/menus", params: { week_start: "2026-11-16" }, as: :json
+      post "/api/menus", params: { week_start: "2026-11-16" }, as: :json
       assert_response :created
       created = response.parsed_body.fetch("data")
       assert_equal ["2026-11-16", "2026-11-22", 3], created.values_at("week_start", "week_end", "people_count")
@@ -45,11 +45,11 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
       assert_equal MealType::CODES, created.dig("days", 0, "slots").pluck("meal_type")
 
       assert_no_difference "Menu.count" do
-        post "/menus", params: { week_start: "2026-11-16", people_count: 2 }, as: :json
+        post "/api/menus", params: { week_start: "2026-11-16", people_count: 2 }, as: :json
       end
       assert_equal({ "code" => "menu_exists", "details" => { "menu_id" => created["id"] } }, assert_error(:conflict, "menu_exists"))
 
-      post "/menus", params: { week_start: "2026-11-23", people_count: 2 }, as: :json
+      post "/api/menus", params: { week_start: "2026-11-23", people_count: 2 }, as: :json
       assert_response :created
       assert_equal 2, response.parsed_body.dig("data", "people_count")
     end
@@ -61,12 +61,12 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
       { nil => "invalid", "2026-11-31" => "invalid", "16/11/2026" => "invalid", "2026-11-18" => "not_monday",
         "2026-11-02" => "too_early" }.each do |week_start, code|
         assert_no_difference "Menu.count" do
-          post "/menus", params: { week_start: week_start }, as: :json
+          post "/api/menus", params: { week_start: week_start }, as: :json
         end
         assert_field_error("week_start", code, week_start.inspect)
       end
       [0, 1.5, nil, [], {}, 2**63].each do |invalid|
-        post "/menus", params: { week_start: "2026-11-16", people_count: invalid }, as: :json
+        post "/api/menus", params: { week_start: "2026-11-16", people_count: invalid }, as: :json
         assert assert_error(:unprocessable_content, "validation_failed", invalid.inspect).dig("fields", "people_count").present?
       end
       assert_equal 0, Menu.count
@@ -79,7 +79,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     slot = schedule_meal(menu, Meal.first, weekday: :monday, meal_type: Meal.first.meal_types.first)
 
     assert_no_difference "Menu.count" do
-      post "/menus/#{menu.id}/regenerate", params: { date: "2026-11-22" }, as: :json
+      post "/api/menus/#{menu.id}/regenerate", params: { date: "2026-11-22" }, as: :json
     end
     assert_response :ok
     data = response.parsed_body.fetch("data")
@@ -87,7 +87,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert_equal 21, data.fetch("days").sum { |day| day.fetch("slots").size }
     assert_not MenuSlot.exists?(slot.id)
 
-    post "/menus/#{menu.id}/regenerate", params: { date: "2026-11-23", people_count: 4 }, as: :json
+    post "/api/menus/#{menu.id}/regenerate", params: { date: "2026-11-23", people_count: 4 }, as: :json
     assert_error(:conflict, "menu_in_past")
     assert_equal 2, menu.reload.people_count
   end
@@ -97,12 +97,12 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     menu = create_menu(Date.new(2026, 11, 16), people_count: 2)
     slot = schedule_meal(menu, Meal.first, weekday: :monday, meal_type: Meal.first.meal_types.first)
     [{ date: "2026-11-31" }, {}].each do |body|
-      post "/menus/#{menu.id}/regenerate", params: body, as: :json
+      post "/api/menus/#{menu.id}/regenerate", params: body, as: :json
       assert_field_error("date", "invalid", body.inspect)
     end
     [0, 1.5, nil, [], {}, 2**63].each do |invalid|
       assert_no_difference "MenuSlot.count" do
-        post "/menus/#{menu.id}/regenerate", params: { date: "2026-11-16", people_count: invalid }, as: :json
+        post "/api/menus/#{menu.id}/regenerate", params: { date: "2026-11-16", people_count: invalid }, as: :json
       end
       assert assert_error(:unprocessable_content, "validation_failed", invalid.inspect).dig("fields", "people_count").present?,
         invalid.inspect
@@ -112,7 +112,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
 
   test "people updates persist and accept only the people count" do
     menu = create_menu(Date.new(2026, 11, 16))
-    patch "/menus/#{menu.id}", params: { people_count: 3, week_start: "2000-01-03" }, as: :json
+    patch "/api/menus/#{menu.id}", params: { people_count: 3, week_start: "2000-01-03" }, as: :json
     assert_response :ok
     assert_equal 3, response.parsed_body.dig("data", "people_count")
     assert_equal Date.new(2026, 11, 16), menu.reload.week_start
@@ -121,7 +121,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
   test "invalid people updates return field errors and keep the saved count" do
     menu = create_menu(people_count: 2)
     [0, -1, 101, 1.5, "2.5", "2people", nil, true, [], {}, 2**63].each do |invalid|
-      patch "/menus/#{menu.id}", params: { people_count: invalid }, as: :json
+      patch "/api/menus/#{menu.id}", params: { people_count: invalid }, as: :json
       assert assert_error(:unprocessable_content, "validation_failed", invalid.inspect).dig("fields", "people_count").present?,
         invalid.inspect
       assert_equal 2, menu.reload.people_count
@@ -134,7 +134,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
       upcoming = create_menu(Date.new(2026, 11, 23))
       create_meal("Rice", :dinner)
 
-      get "/home", params: { date: "2026-11-22" }
+      get "/api/home", params: { date: "2026-11-22" }
       assert_response :ok
       home = response.parsed_body.fetch("data")
       assert_equal({ "week_start" => "2026-11-16", "week_end" => "2026-11-22" }, home.fetch("current_week"))
@@ -147,12 +147,12 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
 
   test "home rejects invalid dates and reports an empty library and history" do
     [{ date: "2026-02-30" }, { date: "22/11/2026" }, {}].each do |query|
-      get "/home", params: query
+      get "/api/home", params: query
       assert_field_error("date", "invalid", query.inspect)
     end
 
     create_meal("Archived", :dinner).archive!
-    get "/home", params: { date: "2026-11-22" }
+    get "/api/home", params: { date: "2026-11-22" }
     assert_response :ok
     home = response.parsed_body.fetch("data")
     assert_equal [nil, nil, false, false], home.values_at("current_menu", "next_week_menu_id", "has_menus", "has_meals")
@@ -161,7 +161,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
   test "the menu list summarizes weeks newest first" do
     older = create_menu(Date.new(2026, 11, 16))
     newer = create_menu(Date.new(2026, 11, 23), people_count: 2)
-    get "/menus"
+    get "/api/menus"
     assert_response :ok
     assert_equal [
       { "id" => newer.id, "week_start" => "2026-11-23", "week_end" => "2026-11-29", "people_count" => 2 },
@@ -176,7 +176,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     breakfast = schedule_meal(menu, oats, weekday: :monday, meal_type: :breakfast)
     lunch = schedule_meal(menu, tacos, weekday: :monday, meal_type: :lunch)
 
-    get "/menus/#{menu.id}", as: :json
+    get "/api/menus/#{menu.id}", as: :json
     assert_response :ok
     data = response.parsed_body.fetch("data")
     assert_equal %w[created_at days id people_count week_end week_start], data.keys.sort
@@ -204,8 +204,8 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     schedule_meal(current, second, weekday: :monday, meal_type: :lunch)
     schedule_meal(current, first, weekday: :monday, meal_type: :breakfast)
 
-    home_path = "/home?date=2026-11-16"
-    get "/me"
+    home_path = "/api/home?date=2026-11-16"
+    get "/api/me"
     assert_response :ok
     home_before = count_selects { get home_path }
     assert_response :ok
@@ -215,7 +215,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert_equal [[first.id, "breakfast"], [second.id, "lunch"]], slots.map { |slot| [slot.dig("meal", "id"), slot["meal_type"]] }
     assert_equal ["monday"], slots.first.dig("meal", "preferred_days")
     assert_equal ["Arroz", "Rice", "bag"], slots.first.dig("meal", "ingredients", 0).values_at("name_es", "name_en", "package_name")
-    index_before = count_selects { get "/menus" }
+    index_before = count_selects { get "/api/menus" }
 
     12.times do |index|
       past = create_menu(current.week_start - (index + 1).weeks)
@@ -224,7 +224,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal home_before, count_selects { get home_path }
     assert_equal home, response.parsed_body.fetch("data")
-    assert_equal index_before, count_selects { get "/menus" }
+    assert_equal index_before, count_selects { get "/api/menus" }
     assert_equal 13, response.parsed_body.fetch("data").size
   end
 
@@ -238,8 +238,8 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     end
     add_packaged_row.call(meal, "Rice")
     schedule_meal(menu, meal, weekday: :monday, meal_type: :breakfast)
-    paths = ["/menus/#{menu.id}", "/home?date=2026-11-16"]
-    get "/me"
+    paths = ["/api/menus/#{menu.id}", "/api/home?date=2026-11-16"]
+    get "/api/me"
     one = paths.map { |path| count_selects { get path } }
 
     other = create_meal("Lunch", :lunch)
@@ -254,7 +254,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     row = add_recipe_row(meal, "Rice", 100)
     schedule_meal(menu, meal, weekday: :monday)
 
-    get "/menus/#{menu.id}/shopping_preview", as: :json
+    get "/api/menus/#{menu.id}/shopping_preview", as: :json
     assert_response :ok
     assert_equal({ "menu_id" => menu.id, "week_start" => "2026-11-16", "week_end" => "2026-11-22", "people_count" => 4,
       "categories" => ShoppingCategory.catalog.as_json,
@@ -264,20 +264,20 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
 
     row.update!(quantity: 150)
     row.ingredient.update!(name: "White rice", shopping_category: "pantry")
-    patch "/menus/#{menu.id}", params: { people_count: 2 }, as: :json
-    get "/menus/#{menu.id}/shopping_preview", as: :json
+    patch "/api/menus/#{menu.id}", params: { people_count: 2 }, as: :json
+    get "/api/menus/#{menu.id}/shopping_preview", as: :json
     assert_equal ["White rice", "pantry", "150"], response.parsed_body.dig("data", "items", 0).values_at("name_en", "shopping_category", "quantity")
   end
 
   test "missing menus return menu_not_found for shopping previews, updates, reads, and regeneration" do
     [SecureRandom.uuid_v7, "0"].each do |id|
-      get "/menus/#{id}/shopping_preview", as: :json
+      get "/api/menus/#{id}/shopping_preview", as: :json
       assert_equal({ "error" => { "code" => "menu_not_found" } }, response.parsed_body)
-      patch "/menus/#{id}", params: { people_count: 2 }, as: :json
+      patch "/api/menus/#{id}", params: { people_count: 2 }, as: :json
       assert_error(:not_found, "menu_not_found")
-      get "/menus/#{id}", as: :json
+      get "/api/menus/#{id}", as: :json
       assert_error(:not_found, "menu_not_found")
-      post "/menus/#{id}/regenerate", params: { date: "2026-11-16" }, as: :json
+      post "/api/menus/#{id}/regenerate", params: { date: "2026-11-16" }, as: :json
       assert_error(:not_found, "menu_not_found")
     end
   end

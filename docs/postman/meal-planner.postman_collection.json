@@ -1177,7 +1177,7 @@
   "variable": [
     {
       "key": "base_url",
-      "value": "http://127.0.0.1:3000"
+      "value": "http://127.0.0.1:3000/api"
     },
     {
       "key": "app_origin",

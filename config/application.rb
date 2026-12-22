@@ -22,7 +22,7 @@ module MealPlanner
     # week a client may plan. Client requests carry their own local dates.
     config.time_zone = ENV.fetch("APP_TIME_ZONE", "UTC")
     # The one origin browsers use: a proxy there serves the client and passes
-    # /api and /cable to Rails.
+    # /api and /cable to Rails with their paths unchanged.
     config.x.app_origin = ENV["APP_ORIGIN"].presence || ("http://127.0.0.1:5173" unless Rails.env.production?)
     config.action_cable.mount_path = "/cable"
     config.action_cable.allowed_request_origins = [config.x.app_origin]

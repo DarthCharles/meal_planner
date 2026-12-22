@@ -58,16 +58,16 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     pending = member("pending")
     auth = headers_for(guest)
 
-    post "/household/members", headers: auth, params: INVITATION, as: :json
+    post "/api/household/members", headers: auth, params: INVITATION, as: :json
     assert_error 403, "owner_required"
-    post "/household/members/#{pending.id}/set_password_link", headers: auth
+    post "/api/household/members/#{pending.id}/set_password_link", headers: auth
     assert_error 403, "owner_required"
-    delete "/household/members/#{pending.id}", headers: auth
+    delete "/api/household/members/#{pending.id}", headers: auth
     assert_error 403, "owner_required"
   end
 
   test "an invalid invitation reports both invalid fields" do
-    post "/household/members", params: { email: "a@b", name: " " }, as: :json
+    post "/api/household/members", params: { email: "a@b", name: " " }, as: :json
 
     assert_error 422, "validation_failed"
     assert_equal({ "email" => [{ "code" => "invalid" }], "name" => [{ "code" => "blank" }] },
@@ -103,7 +103,7 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     guest = member(SUBJECT)
     expect_management_token
     expect_password_link SUBJECT, url: "#{TICKET_URL}-new"
-    post "/household/members/#{guest.id}/set_password_link"
+    post "/api/household/members/#{guest.id}/set_password_link"
 
     assert_response :ok
     assert_equal "#{TICKET_URL}-new", response.parsed_body.dig("data", "set_password_url")
@@ -113,7 +113,7 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
 
   test "link requests refuse a member who has joined" do
     guest = member(SUBJECT, joined_at: 1.day.ago)
-    post "/household/members/#{guest.id}/set_password_link"
+    post "/api/household/members/#{guest.id}/set_password_link"
     assert_error 409, "member_joined"
   end
 
@@ -121,7 +121,7 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     guest = member(SUBJECT)
     expect_management_token
     expect_password_link SUBJECT, status: Net::HTTPServiceUnavailable
-    post "/household/members/#{guest.id}/set_password_link"
+    post "/api/household/members/#{guest.id}/set_password_link"
     assert_error 503, "account_service_unavailable"
   end
 
@@ -130,15 +130,15 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     deleted = member("deleted")
     deleted.update!(deleted_at: Time.current)
     [foreign.id, deleted.id, "invalid"].each do |id|
-      post "/household/members/#{id}/set_password_link"
+      post "/api/household/members/#{id}/set_password_link"
       assert_error 404, "member_not_found"
-      delete "/household/members/#{id}"
+      delete "/api/household/members/#{id}"
       assert_error 404, "member_not_found"
     end
   end
 
   test "the owner cannot remove themselves" do
-    delete "/household/members/#{@authenticated_membership.id}"
+    delete "/api/household/members/#{@authenticated_membership.id}"
     assert_error 409, "cannot_remove_self"
   end
 
@@ -148,15 +148,15 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     expect_management_token
     expect_delete_login SUBJECT
     messages = capture_broadcasts("action_cable/#{guest.id}") do
-      delete "/household/members/#{guest.id}"
+      delete "/api/household/members/#{guest.id}"
     end
 
     assert_equal [{ "type" => "disconnect", "reconnect" => false }], messages
     assert_response :no_content
     assert_equal "no-store", response.headers["Cache-Control"]
-    get "/me", headers: auth
+    get "/api/me", headers: auth
     assert_error 401, "unauthenticated"
-    post "/realtime/tickets", headers: auth
+    post "/api/realtime/tickets", headers: auth
     assert_error 401, "unauthenticated"
   end
 
@@ -164,7 +164,7 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     guest = member(SUBJECT)
     expect_management_token
     expect_delete_login SUBJECT, status: Net::HTTPServiceUnavailable
-    assert_no_broadcasts("action_cable/#{guest.id}") { delete "/household/members/#{guest.id}" }
+    assert_no_broadcasts("action_cable/#{guest.id}") { delete "/api/household/members/#{guest.id}" }
     assert_error 503, "account_service_unavailable"
   end
 
@@ -175,7 +175,7 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     messages = []
     failure = ->(*) { raise IOError, "Cable offline" }
     Rails.logger.stub(:error, ->(message) { messages << message }) do
-      ActionCable.server.stub(:broadcast, failure) { delete "/household/members/#{guest.id}" }
+      ActionCable.server.stub(:broadcast, failure) { delete "/api/household/members/#{guest.id}" }
     end
 
     assert_response :no_content
@@ -185,19 +185,19 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
 
   test "a database timeout returns database_busy for removal" do
     guest = member(SUBJECT)
-    get "/me"
+    get "/api/me"
     assert_response :ok
     expect_management_token
     expect_delete_login SUBJECT
     failure = ->(*) { raise ActiveRecord::LockWaitTimeout }
-    Household.stub(:transaction, failure) { delete "/household/members/#{guest.id}" }
+    Household.stub(:transaction, failure) { delete "/api/household/members/#{guest.id}" }
     assert_error 503, "database_busy"
   end
 
   private
 
   def invite
-    post "/household/members", params: INVITATION, as: :json
+    post "/api/household/members", params: INVITATION, as: :json
   end
 
   def expect_login(status: Net::HTTPCreated)

@@ -6,7 +6,7 @@ class SignInService
 
   class Failed < StandardError; end
 
-  # The browser's path to `GET /auth/callback`, registered in Auth0.
+  # The browser's path to `GET /api/auth/callback`, registered in Auth0.
   CALLBACK_PATH = "/api/auth/callback"
   TOKEN_TIMEOUT = 5
   # The tenant offers Latin American Spanish and ignores a plain `es`.

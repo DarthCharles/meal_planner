@@ -21,7 +21,7 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     salad = create_meal("Tuna salad", :lunch)
     add_recipe_row(salad, mayonnaise, 1, :tablespoon)
 
-    get "/ingredients", as: :json
+    get "/api/ingredients", as: :json
     assert_response :ok
     data = response.parsed_body.fetch("data")
     assert_equal ["Éclair sauce", "Mayonnaise", "Zucchini"], data.pluck("name_en")
@@ -44,7 +44,7 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     add_recipe_row(soup, onion, 1, :cup)
     stew.archive!
 
-    get "/ingredients", as: :json
+    get "/api/ingredients", as: :json
     assert_equal [%w[cup piece], [{ "id" => soup.id, "name" => "Soup" }, { "id" => stew.id, "name" => "Stew" }]],
       response.parsed_body.dig("data", 0).values_at("recipe_units", "meals")
   end
@@ -56,11 +56,11 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     mine = create_meal("My rice", :dinner)
     add_recipe_row(mine, rice, 200)
 
-    get "/ingredients", as: :json
+    get "/api/ingredients", as: :json
     assert_equal [EMPTY_BUYING, ["g"], [{ "id" => mine.id, "name" => "My rice" }]],
       response.parsed_body.dig("data", 0).values_at("buying", "recipe_units", "meals")
 
-    put "/ingredients/#{rice.id}/buying", params: { buy_by: "weight" }, as: :json
+    put "/api/ingredients/#{rice.id}/buying", params: { buy_by: "weight" }, as: :json
     assert_response :ok
     assert_equal [EMPTY_BUYING.merge("buy_by" => "weight"), ["g"], [{ "id" => mine.id, "name" => "My rice" }]],
       response.parsed_body.fetch("data").values_at("buying", "recipe_units", "meals")
@@ -70,16 +70,16 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
   test "another household's addition is unknown on every route and in a recipe row" do
     theirs = create_ingredient("Secret sauce", household: @other)
 
-    get "/ingredients", as: :json
+    get "/api/ingredients", as: :json
     assert_empty response.parsed_body.fetch("data")
-    patch "/ingredients/#{theirs.id}", params: { name: "Mine" }, as: :json
+    patch "/api/ingredients/#{theirs.id}", params: { name: "Mine" }, as: :json
     assert_error(:not_found, "ingredient_not_found")
-    delete "/ingredients/#{theirs.id}", as: :json
+    delete "/api/ingredients/#{theirs.id}", as: :json
     assert_error(:not_found, "ingredient_not_found")
-    put "/ingredients/#{theirs.id}/buying", params: { buy_by: "piece" }, as: :json
+    put "/api/ingredients/#{theirs.id}/buying", params: { buy_by: "piece" }, as: :json
     assert_error(:not_found, "ingredient_not_found")
     assert_no_difference "Meal.count" do
-      post "/meals", params: { name: "Soup", servings: 1, meal_types: ["lunch"],
+      post "/api/meals", params: { name: "Soup", servings: 1, meal_types: ["lunch"],
         ingredients: [{ ingredient_id: theirs.id, quantity: 1, unit: "g" }] }, as: :json
     end
     assert_field_error("ingredients[0].ingredient_id", "not_found")
@@ -90,13 +90,13 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
   test "listed ingredients cannot be changed or deleted, and unknown ids are not found" do
     listed = create_listed_ingredient("Rice")
     [listed.id, SecureRandom.uuid_v7, "-1"].each do |id|
-      patch "/ingredients/#{id}", params: { name: "Changed" }, as: :json
+      patch "/api/ingredients/#{id}", params: { name: "Changed" }, as: :json
       assert_error(:not_found, "ingredient_not_found", id)
-      delete "/ingredients/#{id}", as: :json
+      delete "/api/ingredients/#{id}", as: :json
       assert_equal({ "error" => { "code" => "ingredient_not_found" } }, response.parsed_body)
     end
     [SecureRandom.uuid_v7, "-1"].each do |id|
-      put "/ingredients/#{id}/buying", params: { buy_by: "piece" }, as: :json
+      put "/api/ingredients/#{id}/buying", params: { buy_by: "piece" }, as: :json
       assert_error(:not_found, "ingredient_not_found", id)
     end
     assert_equal "Rice", listed.reload.name_en
@@ -104,14 +104,14 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
 
   test "adds an ingredient with a cleaned name and leaves how it is bought unanswered" do
     assert_difference "household.ingredients.count", 1 do
-      post "/ingredients", params: { name: "  Salsa de   la abuela ", shopping_category: "pantry", buy_by: "piece" }, as: :json
+      post "/api/ingredients", params: { name: "  Salsa de   la abuela ", shopping_category: "pantry", buy_by: "piece" }, as: :json
     end
     assert_response :created
     data = response.parsed_body.fetch("data")
     assert_equal ["Salsa de la abuela", "Salsa de la abuela", false, "pantry", EMPTY_BUYING],
       data.values_at("name_es", "name_en", "listed", "shopping_category", "buying")
 
-    post "/ingredients", params: { name: "Other sauce" }, as: :json
+    post "/api/ingredients", params: { name: "Other sauce" }, as: :json
     assert_equal "uncategorized", response.parsed_body.dig("data", "shopping_category")
   end
 
@@ -125,25 +125,25 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
       "cebolla" => { "code" => "taken", "ingredient_id" => listed.id },
       "CATÁLOG EGG" => { "code" => "taken", "ingredient_id" => addition.id } }.each do |name, expected|
       assert_no_difference "Ingredient.count", name do
-        post "/ingredients", params: { name: name }, as: :json
+        post "/api/ingredients", params: { name: name }, as: :json
       end
       assert_equal expected["code"], assert_error(:unprocessable_content, "validation_failed", name).dig("fields", "name", 0, "code")
       assert_equal expected["ingredient_id"], response.parsed_body.dig("error", "fields", "name", 0, "ingredient_id") if expected["ingredient_id"]
 
-      patch "/ingredients/#{other.id}", params: { name: name, shopping_category: "frozen" }, as: :json
+      patch "/api/ingredients/#{other.id}", params: { name: name, shopping_category: "frozen" }, as: :json
       assert_field_error("name", expected["code"], name)
       assert_equal ["Catalog milk", "uncategorized"], [other.reload.name, other.shopping_category]
     end
 
     ["seafood", "", nil].each do |category|
-      post "/ingredients", params: { name: "New", shopping_category: category }, as: :json
+      post "/api/ingredients", params: { name: "New", shopping_category: category }, as: :json
       assert_field_error("shopping_category", "inclusion", category.inspect)
-      patch "/ingredients/#{other.id}", params: { name: "Unsaved", shopping_category: category }, as: :json
+      patch "/api/ingredients/#{other.id}", params: { name: "Unsaved", shopping_category: category }, as: :json
       assert_field_error("shopping_category", "inclusion", category.inspect)
       assert_equal "Catalog milk", other.reload.name
     end
 
-    post "/ingredients", params: { name: "Their sauce" }, as: :json
+    post "/api/ingredients", params: { name: "Their sauce" }, as: :json
     assert_response :created
   end
 
@@ -160,7 +160,7 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     cases << [{ name: nil, shopping_category: nil }, { "name" => "blank", "shopping_category" => "inclusion" }]
 
     cases.each do |body, expected|
-      [[:post, "/ingredients"], [:patch, "/ingredients/#{addition.id}"]].each do |verb, path|
+      [[:post, "/api/ingredients"], [:patch, "/api/ingredients/#{addition.id}"]].each do |verb, path|
         assert_no_difference "Ingredient.count", body.inspect do
           public_send(verb, path, params: body, as: :json)
         end
@@ -176,13 +176,13 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     addition = create_ingredient("Temporary", shopping_category: "pantry")
     addition.update_columns(name_es: "Rice", name_en: "Rice", normalized_name_es: "rice", normalized_name_en: "rice")
 
-    patch "/ingredients/#{addition.id}", params: { shopping_category: "frozen" }, as: :json
+    patch "/api/ingredients/#{addition.id}", params: { shopping_category: "frozen" }, as: :json
     assert_response :ok
     assert_equal ["Rice", "frozen"], response.parsed_body.fetch("data").values_at("name_en", "shopping_category")
-    patch "/ingredients/#{addition.id}", params: { name: "Brown rice" }, as: :json
+    patch "/api/ingredients/#{addition.id}", params: { name: "Brown rice" }, as: :json
     assert_equal ["Brown rice", "Brown rice", "frozen"],
       response.parsed_body.fetch("data").values_at("name_es", "name_en", "shopping_category")
-    patch "/ingredients/#{addition.id}", params: { name: listed.name_en }, as: :json
+    patch "/api/ingredients/#{addition.id}", params: { name: listed.name_en }, as: :json
     assert_field_error("name", "taken")
   end
 
@@ -194,14 +194,14 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     versions = -> { [holding.reload.version, apart.reload.version] }
     start = holding.version
 
-    patch "/ingredients/#{addition.id}", params: { name: "Sauce", shopping_category: "pantry" }, as: :json
+    patch "/api/ingredients/#{addition.id}", params: { name: "Sauce", shopping_category: "pantry" }, as: :json
     assert_equal [start, apart.version], versions.call
-    patch "/ingredients/#{addition.id}", params: { name: "Green sauce" }, as: :json
-    patch "/ingredients/#{addition.id}", params: { shopping_category: "frozen" }, as: :json
+    patch "/api/ingredients/#{addition.id}", params: { name: "Green sauce" }, as: :json
+    patch "/api/ingredients/#{addition.id}", params: { shopping_category: "frozen" }, as: :json
     assert_equal [start + 2, apart.version], versions.call
 
     create_buying(addition, buy_by: "piece")
-    delete "/ingredients/#{addition.id}", as: :json
+    delete "/api/ingredients/#{addition.id}", as: :json
     assert_response :no_content
     assert_empty response.body
     assert_equal [start + 3, apart.version], versions.call
@@ -215,7 +215,7 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     row = add_recipe_row(meal, used, 100)
     meal.archive!
     assert_no_difference ["Ingredient.count", "MealIngredient.count"] do
-      delete "/ingredients/#{used.id}", as: :json
+      delete "/api/ingredients/#{used.id}", as: :json
     end
     assert_equal({ "code" => "ingredient_in_use", "details" => { "meal_ids" => [meal.id] } }, assert_error(:conflict, "ingredient_in_use"))
     assert_equal used.id, row.reload.ingredient_id
@@ -225,16 +225,16 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     [create_listed_ingredient("Rice"), create_ingredient("Sauce")].each do |ingredient|
       full = { buy_by: "package", package_name: "bag", package_size: "1", package_size_unit: "kg", brand: "  Verde Valle ",
         grams_per_cup: "200.5", grams_per_piece: 3, omit_from_shopping_list: true }
-      put "/ingredients/#{ingredient.id}/buying", params: full, as: :json
+      put "/api/ingredients/#{ingredient.id}/buying", params: full, as: :json
       assert_response :ok
       assert_equal full.stringify_keys.merge("brand" => "Verde Valle", "grams_per_piece" => "3"),
         response.parsed_body.dig("data", "buying")
 
-      put "/ingredients/#{ingredient.id}/buying",
+      put "/api/ingredients/#{ingredient.id}/buying",
         params: { buy_by: "weight", package_name: "bag", package_size: "1", package_size_unit: "kg", brand: " " }, as: :json
       assert_equal EMPTY_BUYING.merge("buy_by" => "weight"), response.parsed_body.dig("data", "buying")
 
-      put "/ingredients/#{ingredient.id}/buying", params: { package_name: 5, package_size: "x" }, as: :json
+      put "/api/ingredients/#{ingredient.id}/buying", params: { package_name: 5, package_size: "x" }, as: :json
       assert_equal EMPTY_BUYING, response.parsed_body.dig("data", "buying")
     end
     assert_equal 2, household.household_ingredients.count
@@ -272,7 +272,7 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
 
     cases.each do |body, field, code|
       [saved, unanswered].each do |ingredient|
-        put "/ingredients/#{ingredient.id}/buying", params: body, as: :json
+        put "/api/ingredients/#{ingredient.id}/buying", params: body, as: :json
         assert_field_error(field, code, body.inspect)
         assert_equal [field], response.parsed_body.dig("error", "fields").keys, body.inspect
       end
@@ -288,14 +288,14 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     meal.archive!
 
     [{ buy_by: "weight" }, { buy_by: nil }, {}].each do |body|
-      put "/ingredients/#{can.id}/buying", params: body, as: :json
+      put "/api/ingredients/#{can.id}/buying", params: body, as: :json
       assert_equal({ "meal_ids" => [meal.id] }, assert_error(:conflict, "used_in_packages", body.inspect).fetch("details"))
       assert_equal "package", answer.reload.buy_by
     end
-    put "/ingredients/#{can.id}/buying", params: { buy_by: "weight", brand: 5 }, as: :json
+    put "/api/ingredients/#{can.id}/buying", params: { buy_by: "weight", brand: 5 }, as: :json
     assert_field_error("brand", "invalid")
 
-    put "/ingredients/#{can.id}/buying", params: PACKAGE.merge(omit_from_shopping_list: true), as: :json
+    put "/api/ingredients/#{can.id}/buying", params: PACKAGE.merge(omit_from_shopping_list: true), as: :json
     assert_response :ok
     assert_equal [true, "package"], response.parsed_body.dig("data", "buying").values_at("omit_from_shopping_list", "buy_by")
   end
@@ -304,9 +304,9 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
     rice = create_listed_ingredient("Rice")
     create_buying(rice, buy_by: "weight")
     add_recipe_row(create_meal("Soup", :lunch), rice, 100)
-    get "/me"
+    get "/api/me"
     assert_response :ok
-    one = count_selects { get "/ingredients", as: :json }
+    one = count_selects { get "/api/ingredients", as: :json }
 
     meal = create_meal("Stew", :dinner)
     4.times do |index|
@@ -316,7 +316,7 @@ class IngredientsControllerTest < ActionDispatch::IntegrationTest
       add_recipe_row(create_meal("Extra #{index}", :lunch), rice, 1)
     end
     create_listed_ingredient("Unused")
-    assert_equal one, count_selects { get "/ingredients", as: :json }
+    assert_equal one, count_selects { get "/api/ingredients", as: :json }
     assert_equal 6, response.parsed_body.fetch("data").size
   end
 end

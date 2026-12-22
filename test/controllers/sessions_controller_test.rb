@@ -40,7 +40,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       assert_equal Time.current, guest.reload.joined_at
     end
 
-    get "/me"
+    get "/api/me"
     assert_response :ok
     assert_equal "guest@example.test", response.parsed_body.dig("data", "user", "email")
   end
@@ -58,20 +58,20 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
   test "a wrong, missing, or reused state fails without calling Auth0" do
     start_sign_in
-    get "/auth/callback", params: { code: "code", state: "wrong" }
+    get "/api/auth/callback", params: { code: "code", state: "wrong" }
     assert_failed
-    get "/auth/callback", params: { code: "code" }
+    get "/api/auth/callback", params: { code: "code" }
     assert_failed
 
     reused = sign_in
-    get "/auth/callback", params: { code: "code", state: reused["state"] }
+    get "/api/auth/callback", params: { code: "code", state: reused["state"] }
     assert_failed
   end
 
   test "a stale callback leaves the sign-in in progress to finish" do
     stale = start_sign_in
     query = start_sign_in
-    get "/auth/callback", params: { code: "code", state: stale["state"] }
+    get "/api/auth/callback", params: { code: "code", state: stale["state"] }
     assert_failed
     assert_nil set_cookie("comal_sign_in")
 
@@ -84,11 +84,11 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     [[{ error: "access_denied" }, -> {}], [{ code: "code" }, refused_code]].each do |params, expect_auth0|
       query = start_sign_in
       expect_auth0.call
-      get "/auth/callback", params: { state: query["state"], **params }
+      get "/api/auth/callback", params: { state: query["state"], **params }
       assert_failed
 
       # A second exchange would be an unexpected Auth0 request.
-      get "/auth/callback", params: { code: "code", state: query["state"] }
+      get "/api/auth/callback", params: { code: "code", state: query["state"] }
       assert_failed
     end
   end
@@ -96,7 +96,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   test "a sign-in left open for ten minutes fails" do
     query = start_sign_in
     travel 10.minutes + 1.second
-    get "/auth/callback", params: { code: "code", state: query["state"] }
+    get "/api/auth/callback", params: { code: "code", state: query["state"] }
     assert_failed
   end
 
@@ -107,16 +107,16 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
       query = start_sign_in
       expect_management "POST", "/oauth/token", Net::HTTPForbidden, { error: "invalid_grant" }
-      get "/auth/callback", params: { code: "code", state: query["state"] }
+      get "/api/auth/callback", params: { code: "code", state: query["state"] }
       assert_failed
 
       query = start_sign_in
       expect_management "POST", "/oauth/token", Timeout::Error
-      get "/auth/callback", params: { code: "code", state: query["state"] }
+      get "/api/auth/callback", params: { code: "code", state: query["state"] }
       assert_failed
 
       query = start_sign_in
-      get "/auth/callback", params: { error: "access_denied", state: query["state"] }
+      get "/api/auth/callback", params: { error: "access_denied", state: query["state"] }
       assert_failed
 
       @jwks_offline = true
@@ -153,10 +153,10 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
   test "a session cookie that is not UTF-8 is signed out, and signing out clears it" do
     broken = { "Cookie" => "comal_session=%ff" }
-    get "/me", headers: broken
+    get "/api/me", headers: broken
     assert_error 401, "unauthenticated"
 
-    delete "/auth/session", headers: broken
+    delete "/api/auth/session", headers: broken
     assert_response :ok
     assert_match(/\Acomal_session=;/, set_cookie("comal_session"))
   end
@@ -174,11 +174,11 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     sign_in
 
     travel 1.hour
-    get "/me"
+    get "/api/me"
     assert_nil response.headers["Set-Cookie"]
 
     travel 1.second
-    get "/me"
+    get "/api/me"
     assert_match(/expires=#{Regexp.escape(2.weeks.from_now.httpdate)}; httponly; samesite=strict/i, set_cookie("comal_session"))
     assert_equal 2.weeks.from_now, own_session.expires_at
   end
@@ -189,11 +189,11 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     kept = { "Cookie" => "comal_session=#{cookies["comal_session"]}" }
 
     travel 2.weeks - 1.minute
-    get "/meals", headers: kept
+    get "/api/meals", headers: kept
     assert_response :ok
 
     travel 2.weeks + 1.second
-    get "/meals", headers: kept
+    get "/api/meals", headers: kept
     assert_error 401, "unauthenticated"
   end
 
@@ -202,37 +202,37 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     copy = { "Cookie" => "comal_session=#{cookies["comal_session"]}" }
 
     2.times do
-      delete "/auth/session"
+      delete "/api/auth/session"
       assert_response :ok
       assert_equal({ "data" => { "sign_out_url" =>
         "https://tenant.example.test/v2/logout?#{{ client_id: CLIENT_ID, returnTo: ORIGIN }.to_query}" } }, response.parsed_body)
       assert cookies["comal_session"].blank?
     end
 
-    get "/me", headers: copy
+    get "/api/me", headers: copy
     assert_error 401, "unauthenticated"
   end
 
   test "a request that can change data needs Comal's origin" do
     sign_in
     [nil, "null", "https://evil.example", "http://127.0.0.1:3000", "#{ORIGIN}.evil.example"].each do |origin|
-      patch "/settings", params: { default_people_count: 7 }, as: :json, headers: { "Origin" => origin }
+      patch "/api/settings", params: { default_people_count: 7 }, as: :json, headers: { "Origin" => origin }
       assert_error 403, "invalid_origin"
-      delete "/auth/session", headers: { "Origin" => origin }
+      delete "/api/auth/session", headers: { "Origin" => origin }
       assert_error 403, "invalid_origin"
     end
     assert_equal 1, household.setting.reload.default_people_count
 
-    get "/me", headers: { "Origin" => nil }
+    get "/api/me", headers: { "Origin" => nil }
     assert_response :ok
   end
 
   test "an HTTPS origin gets secure, prefixed cookies even when the proxy uses HTTP" do
     Rails.application.config.x.stub(:app_origin, "https://comal.example.test") do
-      get "/auth/sign_in"
+      get "/api/auth/sign_in"
       assert_match(/\A__Host-Http-comal_sign_in=.*; path=\/; .*secure; httponly; samesite=lax\z/i, set_cookie("__Host-Http-comal_sign_in"))
 
-      delete "/auth/session", headers: { "Origin" => "https://comal.example.test", "Cookie" => "__Host-Http-comal_session=#{"a" * 43}" }
+      delete "/api/auth/session", headers: { "Origin" => "https://comal.example.test", "Cookie" => "__Host-Http-comal_session=#{"a" * 43}" }
       assert_match(/\A__Host-Http-comal_session=; path=\/; .*secure; httponly; samesite=strict\z/i, set_cookie("__Host-Http-comal_session"))
     end
   end
@@ -240,9 +240,9 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   test "the authorization code and state stay out of the request log" do
     output = StringIO.new
     Rails.stub(:logger, ActiveSupport::Logger.new(output)) do
-      get "/auth/callback", params: { code: "secret-code", state: "secret-state" }
+      get "/api/auth/callback", params: { code: "secret-code", state: "secret-state" }
     end
-    assert_includes output.string, "/auth/callback?code=[FILTERED]&state=[FILTERED]"
+    assert_includes output.string, "/api/auth/callback?code=[FILTERED]&state=[FILTERED]"
     refute_match(/secret-(code|state)/, output.string)
   end
 
@@ -250,7 +250,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
   # Returns the query Rails sent to Auth0.
   def start_sign_in(**params)
-    get "/auth/sign_in", params: params.compact
+    get "/api/auth/sign_in", params: params.compact
     assert_response :found
     Rack::Utils.parse_query(URI(response.location).query)
   end
@@ -267,7 +267,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
         "code" => "code", "redirect_uri" => "#{ORIGIN}/api/auth/callback" }, body.except("code_verifier"))
       assert_equal query["code_challenge"], Base64.urlsafe_encode64(Digest::SHA256.digest(body["code_verifier"]), padding: false)
     end
-    get "/auth/callback", params: { code: "code", state: query["state"] }
+    get "/api/auth/callback", params: { code: "code", state: query["state"] }
     query
   end
 

@@ -13,7 +13,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
     theirs = create_ingredient("Potato", household: create_household(name: "Other household"))
 
     assert_difference "Ingredient.count", 2 do
-      post "/meals", params: { servings: 1, meal_types: ["breakfast"], name: "Breakfast plate",
+      post "/api/meals", params: { servings: 1, meal_types: ["breakfast"], name: "Breakfast plate",
         ingredients: [
           { ingredient_id: egg.id, quantity: 2, unit: "piece" },
           { name: " HUEVO ", quantity: 1, unit: "piece" },
@@ -44,7 +44,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
     create_listed_ingredient("Pie", name_es: "Tarta")
     foot = create_listed_ingredient("Foot", name_es: "Pie")
 
-    post "/meals", params: { servings: 1, meal_types: ["dinner"], name: "Dinner",
+    post "/api/meals", params: { servings: 1, meal_types: ["dinner"], name: "Dinner",
       ingredients: [{ name: "pie", quantity: 1, unit: "piece" }] }, as: :json
     assert_response :created
     assert_equal foot.id, response.parsed_body.dig("data", "ingredients", 0, "ingredient_id")
@@ -55,7 +55,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
     create_buying(tuna, household: create_household(name: "Other household"), buy_by: "package", package_name: "can",
       package_size: 140, package_size_unit: "g")
     assert_no_difference "Meal.count" do
-      post "/meals", params: { servings: 1, meal_types: ["lunch"], name: "Salad",
+      post "/api/meals", params: { servings: 1, meal_types: ["lunch"], name: "Salad",
         ingredients: [{ ingredient_id: tuna.id, quantity: 1, unit: "package" }] }, as: :json
     end
     assert_field_error("ingredients[0].unit", "package_size_unknown")
@@ -80,7 +80,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
     }
     invalid_rows.each do |row, (key, code)|
       assert_no_difference ["Ingredient.count", "MealIngredient.count"] do
-        put "/meals/#{meal.id}", params: { name: "Changed", preferred_days: ["friday"], meal_types: ["dinner"],
+        put "/api/meals/#{meal.id}", params: { name: "Changed", preferred_days: ["friday"], meal_types: ["dinner"],
           ingredients: [{ name: "New draft", quantity: 1, unit: "g" }, { ingredient_id: egg.id, quantity: 1, unit: "g" }, row] },
           as: :json
       end
@@ -92,7 +92,7 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
 
   test "failed creation leaves neither a meal nor draft ingredients" do
     assert_no_difference ["Meal.count", "Ingredient.count"] do
-      post "/meals", params: { servings: 1, meal_types: ["breakfast"], name: "Breakfast",
+      post "/api/meals", params: { servings: 1, meal_types: ["breakfast"], name: "Breakfast",
         ingredients: [{ name: "New draft", quantity: 1, unit: "g" }, { name: "Invalid", quantity: -1, unit: "g" }] },
         as: :json
     end
@@ -103,10 +103,10 @@ class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
     meal = create_meal("Breakfast", :breakfast)
     add_recipe_row(meal, "Egg", 2, :piece)
     [nil, "Egg", { name: "Egg" }, ["Egg"]].each do |ingredients|
-      put "/meals/#{meal.id}", params: { ingredients: ingredients }, as: :json
+      put "/api/meals/#{meal.id}", params: { ingredients: ingredients }, as: :json
       assert_field_error("ingredients", "invalid", ingredients.inspect)
     end
-    put "/meals/#{meal.id}", params: { name: "Breakfast", servings: 1, meal_types: ["breakfast"], ingredients: [] }, as: :json
+    put "/api/meals/#{meal.id}", params: { name: "Breakfast", servings: 1, meal_types: ["breakfast"], ingredients: [] }, as: :json
     assert_response :ok
     assert_empty meal.reload.meal_ingredients
   end

@@ -22,29 +22,29 @@ class HouseholdWriteLockTest < ActionDispatch::IntegrationTest
     addition = create_ingredient("Salsa")
     unused = create_ingredient("Chile en polvo")
 
-    assert_locks_first("create") { post "/ingredients", params: { name: "Adobo" }, as: :json }
-    assert_locks_first("update") { patch "/ingredients/#{addition.id}", params: { name: "Salsa verde" }, as: :json }
-    assert_locks_first("buying") { put "/ingredients/#{listed.id}/buying", params: { buy_by: "piece" }, as: :json }
-    assert_locks_first("destroy") { delete "/ingredients/#{unused.id}" }
+    assert_locks_first("create") { post "/api/ingredients", params: { name: "Adobo" }, as: :json }
+    assert_locks_first("update") { patch "/api/ingredients/#{addition.id}", params: { name: "Salsa verde" }, as: :json }
+    assert_locks_first("buying") { put "/api/ingredients/#{listed.id}/buying", params: { buy_by: "piece" }, as: :json }
+    assert_locks_first("destroy") { delete "/api/ingredients/#{unused.id}" }
   end
 
   test "meal and settings writes" do
     meal = create_meal("Soup", :dinner)
     attributes = { name: "Stew", servings: 2, meal_types: ["dinner"] }
 
-    assert_locks_first("update") { put "/meals/#{meal.id}", params: attributes, as: :json }
-    assert_locks_first("create") { post "/meals", params: attributes.merge(name: "Tacos"), as: :json }
-    assert_locks_first("archive") { delete "/meals/#{meal.id}" }
-    assert_locks_first("settings") { patch "/settings", params: { default_people_count: 3 }, as: :json }
-    assert_locks_first("rename") { patch "/household", params: { name: "Home" }, as: :json }
+    assert_locks_first("update") { put "/api/meals/#{meal.id}", params: attributes, as: :json }
+    assert_locks_first("create") { post "/api/meals", params: attributes.merge(name: "Tacos"), as: :json }
+    assert_locks_first("archive") { delete "/api/meals/#{meal.id}" }
+    assert_locks_first("settings") { patch "/api/settings", params: { default_people_count: 3 }, as: :json }
+    assert_locks_first("rename") { patch "/api/household", params: { name: "Home" }, as: :json }
   end
 
   test "menu and shopping list writes" do
     create_generation_pool(breakfast: 8, lunch: 8, dinner: 8)
     travel_to Time.utc(2026, 12, 7, 12)
-    assert_locks_first("create") { post "/menus", params: { week_start: "2026-12-07" }, as: :json }
+    assert_locks_first("create") { post "/api/menus", params: { week_start: "2026-12-07" }, as: :json }
     menu = household.menus.sole
-    path = "/menus/#{menu.id}"
+    path = "/api/menus/#{menu.id}"
     monday, tuesday = [1, 2].map { |weekday| menu.slots.find_by!(weekday: weekday, meal_type: "dinner") }
     add_recipe_row(monday.meal, "Rice", 100)
     unused = household.meals.tagged("dinner").where.not(id: menu.slots.select(:meal_id)).first!
@@ -70,7 +70,7 @@ class HouseholdWriteLockTest < ActionDispatch::IntegrationTest
     retention = HouseholdRetentionService.new(management: Management.new)
     guest = member("guest")
 
-    assert_locks_first("ticket") { post "/realtime/tickets" }
+    assert_locks_first("ticket") { post "/api/realtime/tickets" }
     identity = AuthenticationService::Identity.new(issuer: guest.user.issuer, subject: guest.user.subject,
       email: nil, email_verified: false, name: "Guest")
     assert_locks_first("join") { UserSyncService.new.call(identity: identity) }

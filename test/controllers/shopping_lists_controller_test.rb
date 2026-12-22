@@ -7,12 +7,12 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
     @menu = create_menu(Date.new(2026, 12, 7), people_count: 2)
     @meal = create_meal("Lunch", :lunch, servings: 2)
     schedule_meal(@menu, @meal, weekday: :monday, meal_type: :lunch)
-    @path = "/menus/#{@menu.id}/shopping_list"
+    @path = "/api/menus/#{@menu.id}/shopping_list"
   end
 
   test "starting, reading, and refreshing a list use a constant number of queries as items grow" do
     add_recipe_row(@meal, "Rice", 100)
-    get "/me"
+    get "/api/me"
     assert_response :ok
     one_item = count_selects { post @path }
     assert_response :created
@@ -25,15 +25,15 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
     larger_menu = create_menu(@menu.week_start + 7)
     schedule_meal(larger_menu, @meal, weekday: :monday, meal_type: :lunch)
     8.times { |index| add_recipe_row(@meal, "Ingredient #{index}", 50) }
-    larger_list = count_selects { post "/menus/#{larger_menu.id}/shopping_list" }
+    larger_list = count_selects { post "/api/menus/#{larger_menu.id}/shopping_list" }
 
     assert_response :created
     assert_equal 9, response.parsed_body.dig("data", "items").size
     assert_equal one_item, larger_list
-    assert_equal one_read, count_selects { get "/menus/#{larger_menu.id}/shopping_list" }
+    assert_equal one_read, count_selects { get "/api/menus/#{larger_menu.id}/shopping_list" }
     assert_equal 9, data.fetch("items").size
     MealIngredient.where(meal: @meal).find_each { |row| row.update!(quantity: 300) }
-    assert_equal one_refresh, count_selects { post "/menus/#{larger_menu.id}/shopping_list/refresh" }
+    assert_equal one_refresh, count_selects { post "/api/menus/#{larger_menu.id}/shopping_list/refresh" }
     assert_equal 2, data.fetch("version")
   end
 
@@ -44,11 +44,11 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body.fetch("data")
 
     missing = SecureRandom.uuid_v7
-    get "/menus/#{missing}/shopping_list"
+    get "/api/menus/#{missing}/shopping_list"
     assert_equal({ "error" => { "code" => "menu_not_found" } }, response.parsed_body)
     assert_response :not_found
 
-    post "/menus/#{missing}/shopping_list"
+    post "/api/menus/#{missing}/shopping_list"
     assert_error(:not_found, "menu_not_found")
 
     patch "#{@path}/items/#{SecureRandom.uuid_v7}", params: { checked: true }, as: :json
@@ -71,7 +71,7 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
     add_recipe_row(@meal, oil, 50, :ml)
     add_recipe_row(@meal, oil, 10, :g)
 
-    get "/menus/#{@menu.id}/shopping_preview"
+    get "/api/menus/#{@menu.id}/shopping_preview"
     live = data
     assert_equal({ "ingredient_id" => tuna.id, "name_es" => "Atún", "name_en" => "Tuna",
       "shopping_category" => "pantry", "quantity" => "2", "unit" => "package", "package_name" => "can",
@@ -184,10 +184,10 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
     add_purchase
     item_id = start_list.fetch("items").sole.fetch("id")
     other_menu = create_menu(Date.new(2026, 12, 14))
-    post "/menus/#{other_menu.id}/shopping_list"
+    post "/api/menus/#{other_menu.id}/shopping_list"
     assert_response :created
 
-    patch "/menus/#{other_menu.id}/shopping_list/items/#{item_id}", params: { checked: true }, as: :json
+    patch "/api/menus/#{other_menu.id}/shopping_list/items/#{item_id}", params: { checked: true }, as: :json
     assert_error(:not_found, "shopping_list_item_not_found")
 
     item_path = "#{@path}/items/#{item_id}"
@@ -209,11 +209,11 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
 
   test "path IDs must be whole UUIDs" do
     ["#{@menu.id}junk", "1", @menu.id.upcase + "0"].each do |id|
-      get "/menus/#{id}/shopping_list"
+      get "/api/menus/#{id}/shopping_list"
       assert_error(:not_found, "menu_not_found")
-      post "/menus/#{id}/shopping_list"
+      post "/api/menus/#{id}/shopping_list"
       assert_response :not_found
-      post "/menus/#{id}/shopping_list/refresh"
+      post "/api/menus/#{id}/shopping_list/refresh"
       assert_response :not_found
     end
     assert_nil @menu.reload.shopping_list

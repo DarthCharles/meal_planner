@@ -30,8 +30,8 @@ Run from `client/` after `npm install`:
 
 The client needs no environment variables. It calls the API at `/api` and
 opens the Cable socket at `/cable`, both on its own origin, and the dev and
-preview servers pass them to Rails at `http://127.0.0.1:3000`, removing the
-`/api` prefix. Open the client at `http://127.0.0.1:5173`, not `localhost`:
+preview servers pass them to Rails at `http://127.0.0.1:3000` with their paths
+unchanged. Open the client at `http://127.0.0.1:5173`, not `localhost`:
 Rails accepts changes only from its
 [configured origin](../reference/api.md#origin). `bin/dev` sets that origin and
 the address Vite proxies to, and `bin/dev --lan` serves Vite over HTTPS for
@@ -311,7 +311,8 @@ public assets can use their cached copies. The service worker handles only
 same-origin GET requests, and never `/api`, so it caches no API response.
 
 The host must serve `index.html` for every client route so deep links work, and
-proxy `/api`, without the prefix, and `/cable` to Rails on the same origin.
+proxy `/api` and `/cable` to Rails on the same origin, leaving their paths as
+they are.
 `manifest.webmanifest` and `manifest.es.webmanifest` describe the installed app
 in each language.
 
@@ -353,8 +354,8 @@ Tests run in UTC with the `en-US` locale and a clock fixed at noon on
 `tests/fixtures/app.ts` answers the API as a small in-memory backend that
 follows [the API reference](../reference/api.md), seeded by `tests/fixtures/data.ts` from
 [`docs/fixtures/`](../fixtures/). Its `api` fixture exposes that state and these
-helpers. Paths are the API's own, without `/api`; `/v2/logout` is Auth0's logout
-address.
+helpers. API paths are relative to the `/api` base path, as in the API
+reference; `/v2/logout` is Auth0's logout address.
 
 | Helper | Use |
 | --- | --- |

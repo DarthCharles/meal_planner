@@ -14,11 +14,7 @@
     }
   },
   "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": { "service": "api" },
-      "transforms": [{ "type": "request.path", "op": "set", "args": "/:path*" }]
-    },
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
     { "source": "/cable", "destination": { "service": "api" } },
     { "source": "/(.*)", "destination": { "service": "client" } }
   ]

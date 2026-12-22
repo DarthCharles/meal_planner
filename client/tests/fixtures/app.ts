@@ -67,7 +67,7 @@ export type MockApi = {
   mealWarnings: RecipeWarning[];
   /**
    * Every API request and visit to Auth0's logout address, in order. API paths are
-   * as Rails sees them, without `/api`.
+   * relative to the `/api` base path.
    */
   requests: LoggedRequest[];
   /** Makes every request fail as if the network were down. */

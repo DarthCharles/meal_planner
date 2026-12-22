@@ -15,7 +15,7 @@ const server: ServerOptions = {
   strictPort: true,
   https: cert && key ? { cert: readFileSync(cert), key: readFileSync(key) } : undefined,
   proxy: {
-    "^/api/": { target, changeOrigin: true, rewrite: (path) => path.slice("/api".length) },
+    "^/api/": { target, changeOrigin: true },
     "^/cable(?:\\?|$)": { target, changeOrigin: true, ws: true },
   },
 };

@@ -2,7 +2,10 @@
 
 [Project documentation](../../README.md) · [Setup](../development/setup.md) · [Postman](../development/postman.md)
 
-The Rails API serves JSON at `http://127.0.0.1:3000` in development.
+The Rails API serves JSON under the `/api` base path, at
+`http://127.0.0.1:3000/api` in development. Route paths on this page and in the
+fixtures are relative to that base path, so `GET /me` is `GET /api/me`. The
+[Action Cable socket](#connect-to-action-cable), `/cable`, is outside it.
 Authenticated users access recipes and menus within their household.
 
 [`docs/fixtures/`](../fixtures/) holds recorded request and response examples by area. Their IDs and
@@ -101,9 +104,8 @@ exceed `1000000`. Scientific notation is rejected.
 ### Origin
 
 Browsers reach the API through Comal's own origin, `APP_ORIGIN`, where a proxy
-passes `/api/<path>` to Rails as `/<path>`, and `/cable` unchanged. Paths on
-this page are as Rails sees them. The API sends no CORS headers, so pages on
-other origins cannot read its responses.
+passes `/api` and `/cable` to Rails with their paths unchanged. The API sends no
+CORS headers, so pages on other origins cannot read its responses.
 
 A request other than `GET` or `HEAD` must send an `Origin` header equal to
 `APP_ORIGIN`, which browsers add by themselves. Otherwise it gets

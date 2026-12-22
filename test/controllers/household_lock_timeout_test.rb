@@ -13,7 +13,7 @@ class HouseholdLockTimeoutTest < ActionDispatch::IntegrationTest
   end
 
   test "a household write that times out returns database_busy" do
-    get "/me"
+    get "/api/me"
     assert_response :ok
     locked = Queue.new
     release = Queue.new
@@ -30,7 +30,7 @@ class HouseholdLockTimeoutTest < ActionDispatch::IntegrationTest
     connection = database_connection
     previous_timeout = connection.select_value("SHOW lock_timeout")
     connection.execute("SET lock_timeout = '100ms'")
-    patch "/settings", params: { default_people_count: 2 }, as: :json
+    patch "/api/settings", params: { default_people_count: 2 }, as: :json
     assert_response :service_unavailable
     assert_equal "database_busy", JSON.parse(response.body).dig("error", "code")
     assert_equal 1, household.setting.reload.default_people_count

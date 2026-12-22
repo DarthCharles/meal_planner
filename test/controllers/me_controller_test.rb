@@ -12,7 +12,7 @@ class MeControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "returns the signed-in profile with one read and no write" do
-    assert_queries_count(1) { get "/me" }
+    assert_queries_count(1) { get "/api/me" }
 
     assert_response :ok
     user = @authenticated_membership.user
@@ -29,7 +29,7 @@ class MeControllerTest < ActionDispatch::IntegrationTest
     expect_management_token
     expect_delete_login guest.user.subject
 
-    delete "/me", headers: headers_for(guest)
+    delete "/api/me", headers: headers_for(guest)
 
     assert_response :no_content
     assert_equal "no-store", response.headers["Cache-Control"]
@@ -42,7 +42,7 @@ class MeControllerTest < ActionDispatch::IntegrationTest
     expect_management_token
     expect_delete_login guest.user.subject, status: Net::HTTPTooManyRequests
 
-    delete "/me", headers: headers_for(guest)
+    delete "/api/me", headers: headers_for(guest)
 
     assert_response :service_unavailable
     assert_equal "account_service_unavailable", response.parsed_body.dig("error", "code")
@@ -54,9 +54,14 @@ class MeControllerTest < ActionDispatch::IntegrationTest
     expect_delete_login guest.user.subject
     failure = ->(*) { raise ActiveRecord::LockWaitTimeout }
 
-    Household.stub(:transaction, failure) { delete "/me", headers: headers_for(guest) }
+    Household.stub(:transaction, failure) { delete "/api/me", headers: headers_for(guest) }
 
     assert_response :service_unavailable
     assert_equal "database_busy", response.parsed_body.dig("error", "code")
+  end
+
+  test "the API answers only under /api" do
+    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/me") }
+    assert_equal({ controller: "me", action: "show" }, Rails.application.routes.recognize_path("/api/me"))
   end
 end

@@ -6,7 +6,7 @@ class RealtimeTicketsControllerTest < ActionDispatch::IntegrationTest
 
   test "returns a no-store ticket with a UTC millisecond expiry and stores only its digest" do
     travel_to Time.utc(2026, 12, 17, 12, 0, 0, 123_000), with_usec: true do
-      post "/realtime/tickets"
+      post "/api/realtime/tickets"
 
       assert_response :created
       assert_equal "no-store", response.headers["Cache-Control"]
@@ -27,13 +27,13 @@ class RealtimeTicketsControllerTest < ActionDispatch::IntegrationTest
 
   test "leaves live tickets alone and clears unused tickets that have expired" do
     freeze_time do
-      post "/realtime/tickets"
+      post "/api/realtime/tickets"
       expired_id = RealtimeTicket.sole.id
       travel 1.second
-      post "/realtime/tickets"
+      post "/api/realtime/tickets"
       live_id = RealtimeTicket.where.not(id: expired_id).sole.id
       travel 29.seconds
-      post "/realtime/tickets"
+      post "/api/realtime/tickets"
 
       assert_response :created
       assert_equal 2, RealtimeTicket.count
@@ -43,7 +43,7 @@ class RealtimeTicketsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "requires a session" do
-    post "/realtime/tickets", headers: { "Cookie" => nil }
+    post "/api/realtime/tickets", headers: { "Cookie" => nil }
 
     assert_error 401, "unauthenticated"
     assert_equal "no-store", response.headers["Cache-Control"]
@@ -52,7 +52,7 @@ class RealtimeTicketsControllerTest < ActionDispatch::IntegrationTest
 
   test "returns database_busy when the ticket write times out" do
     failure = ->(*) { raise ActiveRecord::LockWaitTimeout }
-    RealtimeTicket.stub(:create!, failure) { post "/realtime/tickets" }
+    RealtimeTicket.stub(:create!, failure) { post "/api/realtime/tickets" }
 
     assert_error 503, "database_busy"
     assert_empty RealtimeTicket.all
