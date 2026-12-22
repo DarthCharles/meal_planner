@@ -221,7 +221,7 @@ without user info, a default port, or a trailing slash.
 Production refuses to boot without `AUTH0_ISSUER`, `AUTH0_CLIENT_ID`,
 `AUTH0_CLIENT_SECRET`, both Management application credentials, `APP_ORIGIN`,
 the two [database URLs](#databases), and a
-[secret key base](#origin-and-realtime). Development needs network access to
+[secret key base](#settings). Development needs network access to
 Auth0 to sign in.
 
 ### Set up the client
@@ -388,26 +388,66 @@ GitHub Actions runs two independent workflows on every push and pull request:
 
 ## Deploy
 
-Use the host's scheduler for [weekly menu generation](backend.md#schedule-menu-generation)
-and the [daily household purge](backend.md#restore-and-purge-households).
+Comal runs as one Vercel project, and a push to `main` deploys it. Before a push
+that needs a migration or changes `db/foods.csv`,
+[prepare the databases](#databases).
+
+[`vercel.json`](../../vercel.json) defines two services on one origin:
+
+| Service | Built from | Receives |
+| --- | --- | --- |
+| `api` | [`Dockerfile`](../../Dockerfile), a Rails container in Washington, D.C. (`iad1`) | `/api/<path>`, which Rails sees as `/<path>`, and `/cable`, a WebSocket |
+| `client` | `client/`, a static Vite build | Every other path; a path that names no file serves `index.html` |
+
+Deploying schedules no tasks. Run
+[weekly menu generation](backend.md#schedule-menu-generation) and the
+[daily household purge](backend.md#restore-and-purge-households) from a
+scheduler.
+
+### Settings
+
+Set these as environment variables of the Vercel project, for the Production
+environment. The image build reads none of them. Rails refuses to boot without
+the database URLs, `APP_ORIGIN`, and the five required Auth0 settings.
+
+| Setting | Value |
+| --- | --- |
+| `PORT` | `3000`. Vercel sends requests to this port of the container; without the setting it uses port 80, where Rails does not listen. |
+| `APP_ORIGIN` | The origin browsers use, exactly, such as `https://comal-meal-planner.vercel.app` |
+| `SECRET_KEY_BASE` | Secret. A long random value, such as the output of `bin/rails secret`. It encrypts the cookie that holds a sign-in in progress. |
+| `DATABASE_URL` | Secret. The application database, with TLS |
+| `CABLE_DATABASE_URL` | Secret. The Solid Cable database, with TLS |
+| `AUTH0_ISSUER`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET`, `AUTH0_MANAGEMENT_CLIENT_ID`, `AUTH0_MANAGEMENT_CLIENT_SECRET` | The [Auth0 settings](#configure-auth0); both client secrets are secrets |
+| `AUTH0_DATABASE_CONNECTION` | Optional, as under [Configure Auth0](#configure-auth0) |
+| `APP_TIME_ZONE` | The server's time zone: `America/Hermosillo` for this deployment. Without it, `UTC` |
+
+Register the origin's callback and logout URLs in
+[Auth0](#configure-auth0).
 
 ### Databases
 
-Provision two PostgreSQL 18 databases in the hosted project. Give the
-production app role access to those databases. Set both connection URLs with
-TLS in the host's secret settings.
+Provision two PostgreSQL 18 databases, near the `iad1` region, and give the
+production app role access to them. One holds application data
+(`DATABASE_URL`), the other Solid Cable messages (`CABLE_DATABASE_URL`).
 
-| Secret | Database |
-| --- | --- |
-| `DATABASE_URL` | Application data |
-| `CABLE_DATABASE_URL` | Solid Cable messages |
-
-Rails requires both URLs at boot. Run database preparation with the direct
-connections before serving traffic.
+Containers do not migrate when they start. From a checkout of the commit you are
+about to push, run the block below and enter each database's direct connection
+URL at its prompt. The URLs stay out of the screen and the shell history, and
+last only as long as the subshell; keep them out of `.env` files too. The two
+tasks use only the database URLs. The placeholders satisfy the checks Rails makes
+when it boots in production.
 
 ```bash
-RAILS_ENV=production bin/rails db:prepare
-RAILS_ENV=production bin/rails ingredients:load
+(
+  printf 'Application database URL: '; read -rs DATABASE_URL; echo
+  printf 'Cable database URL: '; read -rs CABLE_DATABASE_URL; echo
+  export DATABASE_URL CABLE_DATABASE_URL RAILS_ENV=production
+  export APP_ORIGIN=https://placeholder.invalid SECRET_KEY_BASE=placeholder
+  export AUTH0_ISSUER=https://placeholder.invalid/
+  export AUTH0_CLIENT_ID=placeholder AUTH0_CLIENT_SECRET=placeholder
+  export AUTH0_MANAGEMENT_CLIENT_ID=placeholder AUTH0_MANAGEMENT_CLIENT_SECRET=placeholder
+  bin/rails db:prepare && bin/rails ingredients:load
+)
 ```
 
 The first command prepares the application and Cable schemas. The second, run
@@ -416,17 +456,9 @@ after every migration and every change to `db/foods.csv`, adds or updates the
 
 ### Origin and realtime
 
-Serve Comal over HTTPS on one origin. A proxy there serves the built client,
-passes `/api/<path>` to Rails as `/<path>`, and passes `/cable` to Rails as a
-WebSocket, forwarding the `Origin`, `Cookie`, and `Set-Cookie` headers. The
-[client guide](client.md) covers building the client, which takes no
-environment variables.
-
-| Setting | Value |
-| --- | --- |
-| `APP_ORIGIN` | That origin exactly, such as `https://meals.example.com` |
-| `SECRET_KEY_BASE` | A long random secret, such as the output of `bin/rails secret`. Rails can also read `secret_key_base` from its credentials. It encrypts the cookie that holds a sign-in in progress. |
-
-Register the origin's callback and logout URLs in
-[Auth0](#configure-auth0). Rails accepts
-[ticketed Cable connections](../reference/api.md#realtime) from `APP_ORIGIN`.
+The browser reaches the client and the API over HTTPS on one origin, and its
+`Origin` and `Cookie` headers reach Rails unchanged. Vercel ends TLS and
+redirects HTTP to HTTPS. `APP_ORIGIN` decides whether cookies are `Secure`, and
+Rails accepts [ticketed Cable connections](../reference/api.md#realtime) from
+that origin. A Cable connection closes when the function reaches its maximum
+duration, and the client connects again.

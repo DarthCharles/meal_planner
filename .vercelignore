@@ -1,0 +1,10 @@
+# A CLI deploy uploads every file that neither this list nor Vercel's default one
+# names, including files that Git ignores.
+*.key
+.env
+.env.*
+/db/backups/
+/storage/
+/log/
+/tmp/
+/docs/plans/

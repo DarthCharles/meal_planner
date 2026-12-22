@@ -1,0 +1,22 @@
+# Secrets and local settings.
+**/*.key
+**/.env*
+
+# Version control, tools, and dependencies installed on this computer.
+.git
+.bundle
+.claude
+.impeccable
+**/.DS_Store
+**/node_modules
+
+# Nothing the API runs.
+client
+docs
+test
+
+# Local data and temporary files.
+db/backups
+storage
+log
+tmp
