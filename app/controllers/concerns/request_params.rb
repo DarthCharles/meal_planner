@@ -69,11 +69,6 @@ module RequestParams
     value if value.is_a?(String)
   end
 
-  # A nonblank string; `fields.<key>: blank` otherwise.
-  def string_param!(key)
-    string_param(key).presence || raise(ApplicationError.invalid_field(key, :blank))
-  end
-
   # A `YYYY-MM-DD` calendar date; `fields.<key>: invalid` otherwise.
   def date_param!(key)
     value = params[key]

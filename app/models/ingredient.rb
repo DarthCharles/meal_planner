@@ -1,41 +1,59 @@
+# A food that recipes measure. A listed ingredient is shared by every household
+# and comes from the food list, with names in both languages and its weights and
+# calories. An addition belongs to one household, which gives it a single name.
 class Ingredient < ApplicationRecord
-  belongs_to :household
-
-  include NormalizedName
-
-  BUY_BY = %w[piece weight volume package].freeze
-  PACKAGE_NAMES = %w[jar can bag bottle box package].freeze
-  PACKAGE_SIZE_UNITS = %w[g ml piece].freeze
-  BUY_BY_OF_DIMENSION = { "mass" => "weight", "volume" => "volume", "count" => "piece", "package" => "package" }.freeze
-  BUYING_FIELDS = %i[buy_by package_name package_size package_size_unit grams_per_piece grams_per_ml
-    omit_from_shopping_list].freeze
+  belongs_to :household, optional: true
 
   has_many :meal_ingredients, dependent: :restrict_with_exception
-  has_many :meals, -> { distinct }, through: :meal_ingredients
 
-  normalizes :package_name, :package_size_unit, with: ->(code) { code.is_a?(String) ? code.strip.downcase.presence : code }
+  normalizes :name_es, :name_en, with: ->(name) { IngredientName.clean(name) }
+  before_validation do
+    self.normalized_name_es = IngredientName.normalize(name_es)
+    self.normalized_name_en = IngredientName.normalize(name_en)
+  end
 
+  # The database keeps listed codes and names unique.
+  validates :code, :name_es, :name_en, presence: true, if: :listed?
+  validates :name, presence: true, length: { maximum: NormalizedName::MAXIMUM_LENGTH }, unless: :listed?
+  validate :name_has_letters, unless: :listed?
+  # Checked only on a change: an addition may already share a listed name.
+  validate :name_untaken, unless: :listed?, if: :will_save_change_to_normalized_name_es?
   validates :shopping_category, inclusion: { in: ShoppingCategory::CODES }
-  validates :buy_by, inclusion: { in: BUY_BY }
-  validates :package_name, inclusion: { in: PACKAGE_NAMES }, allow_nil: true
-  validates :package_name, presence: true, if: -> { buy_by == "package" }
-  validates :package_size_unit, inclusion: { in: PACKAGE_SIZE_UNITS }, allow_nil: true
-  validates :package_size, :grams_per_piece, :grams_per_ml,
+  validates :grams_per_cup, :grams_per_piece,
     numericality: { greater_than: 0, less_than_or_equal_to: Quantity::MAXIMUM }, allow_nil: true
-  validate :package_size_pair
-  validates :omit_from_shopping_list, inclusion: { in: [true, false] }
+  validates :kcal_per_100g,
+    numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: Quantity::MAXIMUM }, allow_nil: true
 
-  # What IngredientSerializer reads.
-  scope :with_meals, -> { preload(:meals) }
+  scope :listed, -> { where(household_id: nil) }
+  scope :visible_to, ->(household) { where(household_id: [nil, household.id]) }
+  # Server order; clients sort by the language they show.
+  scope :by_name, -> { order(:normalized_name_en, :id) }
 
-  # The buy_by a new ingredient takes from the unit of its first recipe row.
-  def self.buy_by_for_unit(code) = BUY_BY_OF_DIMENSION.fetch(Unit.fetch(code).dimension)
+  def listed? = household_id.nil?
+
+  # An addition's one name, stored in both languages.
+  def name = name_es
+
+  def name=(value)
+    self.name_es = self.name_en = value
+  end
 
   private
 
-  def package_size_pair
-    return if package_size.nil? == package_size_unit.nil?
+  # A name of combining marks alone folds to nothing.
+  def name_has_letters
+    errors.add(:name, :blank) if name.present? && normalized_name_es.blank?
+  end
 
-    errors.add(package_size.nil? ? :package_size : :package_size_unit, :blank)
+  # A listed name in either language, or another addition of the household. A
+  # listed ingredient is reported before an addition.
+  def name_untaken
+    return if normalized_name_es.blank?
+
+    others = Ingredient.visible_to(household).where.not(id: id)
+    taken_by = others.where(normalized_name_es: normalized_name_es)
+      .or(others.where(normalized_name_en: normalized_name_es))
+      .order(Arel.sql("household_id IS NOT NULL"), :id).pick(:id)
+    errors.add(:name, :taken, ingredient_id: taken_by) if taken_by
   end
 end

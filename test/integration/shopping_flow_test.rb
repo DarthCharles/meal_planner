@@ -2,14 +2,41 @@
 
 require "test_helper"
 
-# One household week through the HTTP API: recipes and buying fields, a
-# generated menu, the shared list, a slot change that makes it stale, and a
-# refresh that keeps the checks.
+# A household's shopping through the HTTP API: buying answers, recipes, menus,
+# the shared list, the changes that make it stale, and refreshes that keep the
+# checks.
 class ShoppingFlowTest < ActionDispatch::IntegrationTest
   include AuthenticatedRequests
   setup { travel_to Time.utc(2026, 11, 13, 12) } # Friday; the next week starts 2026-11-16
 
-  test "recipes and buying fields drive a generated menu's shared list through a slot change and a refresh" do
+  test "an answer about rice drives its line, and a new answer makes the list stale until refreshed" do
+    rice = create_listed_ingredient("Rice", name_es: "Arroz", shopping_category: "pantry", grams_per_cup: 185)
+    answer_buying(rice.id, buy_by: "package", package_name: "bag", package_size: 1, package_size_unit: "kg", brand: "Verde Valle")
+    meal = save_meal(name: "Rice bowl", servings: 1, meal_types: ["dinner"], ingredients: [
+      { name: "Arroz", quantity: 200, unit: "g" }, { name: "Arroz", quantity: 1, unit: "cup" }
+    ])
+    menu = create_menu(Date.new(2026, 11, 16))
+    schedule_meal(menu, household.meals.find(meal), weekday: :monday)
+    path = "/menus/#{menu.id}/shopping_list"
+
+    post path, as: :json
+    assert_response :created
+    assert_equal ["1", "package", "bag", "Verde Valle", true],
+      list_items[rice.id].values_at("quantity", "unit", "package_name", "brand", "approximate")
+
+    answer_buying(rice.id, buy_by: "weight")
+    get path, headers: { "If-None-Match" => '"1"' }
+    assert_response :ok
+    assert_equal ['"1-stale"', true], [response.headers["ETag"], response.parsed_body.dig("data", "stale")]
+
+    post "#{path}/refresh", as: :json
+    assert_response :ok
+    assert_equal [2, false], response.parsed_body.fetch("data").values_at("version", "stale")
+    assert_equal ["400", "g", nil, nil, true],
+      list_items[rice.id].values_at("quantity", "unit", "package_name", "brand", "approximate")
+  end
+
+  test "recipes and buying answers drive a generated menu's shared list through a slot change and a refresh" do
     tuna_salad = save_meal(name: "Tuna salad", servings: 2, meal_types: ["lunch"], ingredients: [
       { name: "Mayonnaise", quantity: "½", unit: "cup" },
       { name: "Mayonnaise", quantity: 2, unit: "tablespoon" },
@@ -18,25 +45,20 @@ class ShoppingFlowTest < ActionDispatch::IntegrationTest
     ])
     save_meal(name: "Oatmeal", servings: 1, meal_types: ["breakfast"], ingredients: [{ name: "Oats", quantity: 50, unit: "g" }])
     save_meal(name: "Rice bowl", servings: 1, meal_types: ["dinner"], ingredients: [{ name: "Rice", quantity: 100, unit: "g" }])
-    mayo, tuna, onion = %w[mayonnaise tuna onion].map { |name| Ingredient.find_by!(normalized_name: name) }
-    assert_equal %w[volume weight piece], [mayo, tuna, onion].map(&:buy_by)
+    mayo, tuna, onion = %w[mayonnaise tuna onion].map { |name| Ingredient.find_by!(normalized_name_es: name) }
     menu = Menu.find(create_week)
 
-    patch "/ingredients/#{tuna.id}", params: { buy_by: "package", package_name: "can", package_size: 140, package_size_unit: "g" }, as: :json
-    assert_response :ok
-    patch "/ingredients/#{mayo.id}", params: { buy_by: "package", package_name: "jar", package_size: 390, package_size_unit: "g" }, as: :json
-    assert_response :ok
-    assert_equal [nil, "grams_per_ml"], preview_items(menu.id)[mayo.id].values_at("quantity", "missing_equivalence")
-    patch "/ingredients/#{mayo.id}", params: { grams_per_ml: "0.866667" }, as: :json
-    assert_response :ok
+    answer_buying(tuna.id, buy_by: "package", package_name: "can", package_size: 140, package_size_unit: "g")
+    answer_buying(mayo.id, buy_by: "package", package_name: "jar", package_size: 390, package_size_unit: "g", grams_per_cup: 100)
+    answer_buying(onion.id, buy_by: "piece")
 
     # One meal per type, so Tuna salad fills every lunch, for two people.
     lunches = menu.slots.select { |slot| slot.meal_type == "lunch" }.sort_by(&:weekday)
     assert_equal [tuna_salad] * 7, lunches.map(&:meal_id)
     items = preview_items(menu.id)
-    assert_equal ["14", "package", "can", "calculated"], items[tuna.id].values_at("quantity", "unit", "package_name", "status")
-    assert_equal ["3", "approximate"], items[mayo.id].values_at("quantity", "status")
-    assert_equal ["4", "3.5"], items[onion.id].values_at("quantity", "needed_quantity")
+    assert_equal ["14", "package", "can", false], items[tuna.id].values_at("quantity", "unit", "package_name", "approximate")
+    assert_equal ["2", true], items[mayo.id].values_at("quantity", "approximate")
+    assert_equal ["4", "piece"], items[onion.id].values_at("quantity", "unit")
 
     post "/menus/#{menu.id}/shopping_list", as: :json
     assert_response :created
@@ -66,7 +88,7 @@ class ShoppingFlowTest < ActionDispatch::IntegrationTest
     items = response.parsed_body.dig("data", "items").index_by { |item| item["ingredient_id"] }
     assert_equal [tuna_item["id"], "12", "14", true], items[tuna.id].values_at("id", "quantity", "checked_quantity", "in_menu")
     assert items[tuna.id]["checked_at"], "a smaller amount keeps the check"
-    assert_equal ["400", "g", nil], items[Ingredient.find_by!(normalized_name: "pasta").id].values_at("quantity", "unit", "checked_at")
+    assert_equal ["400", "g", nil], items[Ingredient.find_by!(normalized_name_es: "pasta").id].values_at("quantity", "unit", "checked_at")
     assert_equal "3", items[onion.id]["quantity"]
   end
 
@@ -76,6 +98,11 @@ class ShoppingFlowTest < ActionDispatch::IntegrationTest
     post "/meals", params: document, as: :json
     assert_response :created
     response.parsed_body.dig("data", "id")
+  end
+
+  def answer_buying(ingredient_id, **answer)
+    put "/ingredients/#{ingredient_id}/buying", params: answer, as: :json
+    assert_response :ok
   end
 
   def create_week

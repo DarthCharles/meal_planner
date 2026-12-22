@@ -3,7 +3,9 @@
 [Project documentation](../../README.md)
 
 The API stores its data in PostgreSQL. The `users` table stores Auth0 identities.
-Households own recipes, ingredients, menus, and settings.
+Households own recipes, menus, settings, their buying answers, and the
+ingredients they add. The [listed ingredients](#ingredients) are shared by every
+household.
 `db/schema.rb` is the authoritative definition.
 
 The [setup guide](../development/setup.md#set-up-postgresql) lists the local
@@ -32,7 +34,9 @@ erDiagram
   USERS ||--o| MEMBERSHIPS : joins
   MEMBERSHIPS ||--o{ REALTIME_TICKETS : authorizes
   HOUSEHOLDS ||--o{ MEALS : owns
-  HOUSEHOLDS ||--o{ INGREDIENTS : owns
+  HOUSEHOLDS |o--o{ INGREDIENTS : adds
+  HOUSEHOLDS ||--o{ HOUSEHOLD_INGREDIENTS : answers
+  INGREDIENTS ||--o{ HOUSEHOLD_INGREDIENTS : "bought as"
   HOUSEHOLDS ||--o{ MENUS : owns
   HOUSEHOLDS ||--|| HOUSEHOLD_SETTINGS : configures
   MEALS ||--o{ MEAL_MEAL_TYPES : "tagged with"
@@ -43,7 +47,7 @@ erDiagram
   MEALS ||--o{ MENU_SLOTS : fills
   MENUS ||--o| SHOPPING_LISTS : "shopped with"
   SHOPPING_LISTS ||--o{ SHOPPING_LIST_ITEMS : contains
-  INGREDIENTS |o--o{ SHOPPING_LIST_ITEMS : "bought as"
+  INGREDIENTS ||--o{ SHOPPING_LIST_ITEMS : "listed in"
 
   HOUSEHOLDS {
     string id PK
@@ -93,16 +97,30 @@ erDiagram
   }
   INGREDIENTS {
     string id PK
-    string household_id FK
-    string name
-    string normalized_name "unique with household_id"
+    string household_id FK "null when listed"
+    string code UK "listed only"
+    string name_es
+    string name_en
+    string normalized_name_es
+    string normalized_name_en
+    array synonyms_es
+    array synonyms_en
     string shopping_category
+    decimal grams_per_cup
+    decimal grams_per_piece
+    decimal kcal_per_100g
+  }
+  HOUSEHOLD_INGREDIENTS {
+    string id PK
+    string household_id FK
+    string ingredient_id FK "unique with household_id"
     string buy_by
     string package_name
     decimal package_size
     string package_size_unit
+    string brand
+    decimal grams_per_cup
     decimal grams_per_piece
-    decimal grams_per_ml
     boolean omit_from_shopping_list
   }
   MEAL_INGREDIENTS {
@@ -141,16 +159,11 @@ erDiagram
     string id PK
     string shopping_list_id FK
     string ingredient_id FK
-    string name
-    string shopping_category
     decimal quantity
     string unit
     string package_name
-    decimal needed_quantity
-    string needed_unit
-    json leftovers
-    string status
-    string missing_equivalence
+    string brand
+    boolean approximate
     json meal_ids
     boolean in_menu
     datetime checked_at
@@ -166,14 +179,14 @@ erDiagram
 
 Check constraints in the database repeat the column rules listed below, so
 rows written without validations still hold valid values. Rules that span
-tables, such as a `package` recipe row needing its ingredient's package size
+tables, such as a `package` recipe row needing the household's package answer
 or a meal needing at least one meal type, are checked only by the
 application.
 
 ## Conventions
 
 Each `id` is a UUIDv7 string that the application assigns when it creates the
-record. The API accepts only whole, lowercase UUIDs as record IDs. Both
+record. The API accepts only whole, lowercase UUIDs as record IDs. The
 `normalized_name` columns use the PostgreSQL `C` collation.
 
 Units, weekdays, meal types, and shopping categories are fixed catalogs in
@@ -186,7 +199,7 @@ Ruby (`Unit`, `Weekday`, `MealType`, and `ShoppingCategory`), not tables. Column
 | Meal types | `breakfast`, `lunch`, `dinner`, in that order |
 | Shopping categories | `produce`, `meat`, `deli`, `dairy_eggs`, `bakery_tortillas`, `pantry`, `frozen`, `uncategorized`, in that order. See [`GET /shopping_categories`](api.md#get-shopping_categories). |
 
-Ingredient buying amounts and recipe quantities are greater than 0 and at most
+Weights, package sizes, and recipe quantities are greater than 0 and at most
 1,000,000.
 
 ## Households and memberships
@@ -247,9 +260,9 @@ One row of a recipe.
 
 | Column | Rules |
 | --- | --- |
-| `meal_id`, `ingredient_id` | Required references within the same household |
+| `meal_id`, `ingredient_id` | Required. The ingredient is a listed one or an addition of the meal's household. |
 | `quantity_numerator`, `quantity_denominator` | The exact quantity as a fraction, such as 1 and 3 for ⅓. Both positive `bigint` values. |
-| `unit` | A unit code. `package` needs an ingredient with a package size. |
+| `unit` | A unit code. `package` needs the household to buy the ingredient in a package. |
 | `note` | Optional text such as `diced`; `NULL` when blank |
 | `position` | Display order within the meal, starting at 0; unique per meal |
 
@@ -259,18 +272,36 @@ The same ingredient can appear in several rows of one meal.
 
 ### `ingredients`
 
-The household's ingredient catalog, with how each ingredient is bought.
+Every food that recipes can use. A row with no household is **listed**: it comes
+from the food list in `db/foods.csv`, which
+[`ingredients:load`](../development/backend.md#food-list) writes, and every
+household uses it. A row with a household is that household's **addition**.
 
 | Column | Rules |
 | --- | --- |
-| `household_id` | Required household reference |
-| `name` | Required, with surrounding and repeated spaces removed |
-| `normalized_name` | `name` lowercased without accents, unique within the household |
+| `household_id` | `NULL` for a listed ingredient, set for an addition |
+| `code` | Unique, set for a listed ingredient and `NULL` for an addition. A code is never reused or removed. |
+| `name_es`, `name_en` | Required and nonblank. An addition stores the typed name in both. |
+| `normalized_name_es`, `normalized_name_en` | The names lowercased without accents. Each is unique among listed ingredients. `normalized_name_es` is unique among one household's additions. |
+| `synonyms_es`, `synonyms_en` | Text arrays for search. Empty for an addition. |
 | `shopping_category` | One of `produce`, `meat`, `deli`, `dairy_eggs`, `bakery_tortillas`, `pantry`, `frozen`, `uncategorized`. Defaults to `uncategorized`. |
-| `buy_by` | `piece`, `weight`, `volume`, or `package`: the unit the shopping list counts in |
-| `package_name` | `jar`, `can`, `bag`, `bottle`, `box`, or `package`. Required when `buy_by` is `package`. |
-| `package_size`, `package_size_unit` | Contents of one package, in `g`, `ml`, or `piece`. Both `NULL` or both set. |
-| `grams_per_piece`, `grams_per_ml` | Optional equivalences that let the shopping list convert between mass, pieces, and volume |
+| `grams_per_cup`, `grams_per_piece` | Optional weight of a cup and of a piece in grams. `NULL` for an addition. |
+| `kcal_per_100g` | Optional calories, 0 or more. `NULL` for an addition. No response returns it. |
+
+The application also refuses an addition whose name is a listed one.
+
+### `household_ingredients`
+
+How one household buys one ingredient. A household has no row until it saves an
+answer; see [how it is saved](api.md#save-how-an-ingredient-is-bought).
+
+| Column | Rules |
+| --- | --- |
+| `household_id`, `ingredient_id` | Required, unique together |
+| `buy_by` | `piece`, `weight`, `package`, or `NULL` when not answered |
+| `package_name`, `package_size`, `package_size_unit` | All set when `buy_by` is `package`, otherwise all `NULL`. The name is `jar`, `can`, `bag`, `bottle`, `box`, or `package`; the unit is `g`, `kg`, `ml`, `l`, or `piece`. |
+| `brand` | Optional nonblank text of up to 120 characters |
+| `grams_per_cup`, `grams_per_piece` | Optional corrections, used before the ingredient's own weights |
 | `omit_from_shopping_list` | When true, the ingredient stays in recipes but not on shopping lists. Defaults to false. |
 
 ## Menus
@@ -314,20 +345,17 @@ menu.
 
 ### `shopping_list_items`
 
-One purchase on a saved checklist. The columns copy the calculated shopping
-line, so later changes to recipes or ingredients do not alter them. See
-[the shopping list response](api.md#shopping-lists) for what each
-value means.
+One purchase on a saved checklist. The amount columns copy the calculated
+shopping line, so later changes to recipes or buying answers do not alter them.
+Names and categories are not stored; they come from the ingredient. See
+[the shopping list response](api.md#shopping-lists) for what each value means.
 
 | Column | Rules |
 | --- | --- |
-| `ingredient_id` | The source ingredient, unique within a list. Set to `NULL` when the ingredient is deleted. |
-| `name`, `shopping_category` | Required |
-| `quantity`, `unit`, `package_name` | The amount to buy. `unit` is `g`, `kg`, `ml`, `l`, `piece`, or `package`. `quantity` and `unit` are both `NULL` or both set. |
-| `needed_quantity`, `needed_unit` | The amount the recipes need, before rounding up |
-| `leftovers` | JSON array of amounts that could not convert to `unit` |
-| `status` | `calculated`, `approximate`, or `partial` |
-| `missing_equivalence` | `grams_per_piece`, `grams_per_ml`, `package_size`, or `NULL` |
+| `ingredient_id` | Required source ingredient, unique within a list |
+| `quantity`, `unit` | Required: the amount to buy, in a [unit code](#conventions) |
+| `package_name`, `brand` | From the buying answer, or `NULL` |
+| `approximate` | Whether a cup or piece weight took part. Defaults to false. |
 | `meal_ids` | JSON array of the meals that use the ingredient. IDs must belong to the menu's household. |
 | `in_menu` | False for a checked item whose line left the menu at a refresh; true otherwise |
 | `checked_at`, `checked_quantity`, `checked_unit` | When the item was checked and the amount bought. `checked_at` is `NULL` while unchecked; a refresh that reopens an item keeps the amount bought. |
@@ -367,8 +395,8 @@ be restored because the owner's Auth0 login is gone.
 
 During the 30-day grace period the household's data stays in place. After
 the grace period, purge permanently deletes the Auth0 logins, household,
-memberships, users, menus, meals, ingredients, settings, and the menus'
-shopping lists. See [Restore and purge households](../development/backend.md#restore-and-purge-households).
+memberships, users, menus, meals, additions, buying answers, settings, and the
+menus' shopping lists. Listed ingredients stay. See [Restore and purge households](../development/backend.md#restore-and-purge-households).
 
 The database carries out these rules through its foreign keys.
 
@@ -377,7 +405,6 @@ The database carries out these rules through its foreign keys.
 | A membership | Its realtime tickets | — |
 | A menu | Its slots, shopping list, and list items | — |
 | A meal | Its recipe rows, meal type tags, and preferred weekdays | Any menu slot uses it |
-| An ingredient | — | Any recipe row uses it |
+| An ingredient | Its buying answers and shopping list items | Any recipe row uses it |
 
-Deleting an ingredient keeps the shopping list items made from it, with
-`ingredient_id` set to `NULL`. The API archives meals instead of deleting them.
+The API deletes only additions, and archives meals instead of deleting them.

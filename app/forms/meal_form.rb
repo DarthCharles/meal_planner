@@ -37,7 +37,7 @@ class MealForm
     @meal_types.each { |code| @meal.meal_meal_types.create!(meal_type: code) }
     MealPreferredWeekday.where(meal_id: @meal.id).delete_all
     @weekdays.each { |weekday| @meal.meal_preferred_weekdays.create!(weekday: weekday) }
-    @rows.select(&:creates_ingredient).each { |row| row.ingredient.save! }
+    @rows.map(&:ingredient).uniq.select(&:new_record?).each(&:save!)
     MealIngredient.where(meal_id: @meal.id).delete_all
     @rows.each do |row|
       @meal.meal_ingredients.create!(ingredient: row.ingredient, quantity: row.quantity, unit: row.unit,
@@ -90,14 +90,15 @@ class MealForm
     rows
   end
 
-  # A row's id selects a catalog ingredient. A name matches one by
-  # IngredientName.normalize; otherwise the first row with that name builds a
-  # new ingredient, bought by the dimension of its unit, that later rows with
-  # the name share. The meal save never changes an existing ingredient.
+  # A row's id selects an ingredient the household can see. A name matches a
+  # listed one in either language, then an addition, by
+  # IngredientName.normalize; otherwise the first row with that name builds an
+  # addition that later rows with the name share. The meal save never changes
+  # an existing ingredient.
   def resolve_ingredients(rows)
     ids = rows.map(&:ingredient_id).select { |id| ApplicationRecord.uuid?(id) }
-    by_id = @household.ingredients.where(id: ids).index_by(&:id)
-    by_name = @household.ingredients.where(normalized_name: rows.filter_map(&:normalized_name)).index_by(&:normalized_name)
+    by_id = Ingredient.visible_to(@household).where(id: ids).index_by(&:id)
+    by_name = ingredients_named(rows.filter_map(&:normalized_name))
     rows.each do |row|
       if row.ingredient_id
         row.ingredient = by_id[row.ingredient_id]
@@ -105,19 +106,25 @@ class MealForm
       elsif row.normalized_name
         row.ingredient = by_name[row.normalized_name] ||= new_ingredient(row)
       end
-      # `package` counts the ingredient's packages, so it needs a package size.
-      row.add(:unit, :package_size_unknown) if row.unit == "package" && row.ingredient && row.ingredient.package_size.nil?
+      # `package` counts the household's package, so it needs one.
+      if row.unit == "package" && row.ingredient && @household.buying_for(row.ingredient).package_size.nil?
+        row.add(:unit, :package_size_unknown)
+      end
     end
   end
 
+  # Normalized name => the ingredient it selects. Later entries win.
+  def ingredients_named(names)
+    additions = @household.ingredients.where(normalized_name_es: names)
+    listed_es = Ingredient.listed.where(normalized_name_es: names)
+    listed_en = Ingredient.listed.where(normalized_name_en: names)
+    additions.index_by(&:normalized_name_es)
+      .merge(listed_en.index_by(&:normalized_name_en), listed_es.index_by(&:normalized_name_es))
+  end
+
   def new_ingredient(row)
-    row.creates_ingredient = true
     category = row.shopping_category.nil? ? {} : { shopping_category: row.shopping_category }
     ingredient = @household.ingredients.build(name: row.name, **category)
-    # Without a usable unit there is no buy_by; the row already reports the unit.
-    return ingredient unless row.unit_valid? && row.unit != "package"
-
-    ingredient.buy_by = Ingredient.buy_by_for_unit(row.unit)
     row.add_ingredient_errors(ingredient.errors) unless ingredient.valid?
     ingredient
   end

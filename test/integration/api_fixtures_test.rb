@@ -16,6 +16,22 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   DIRECTORY = Rails.root.join("docs/fixtures")
   MISSING_ID = "0193a1f2-ffff-7fff-8fff-ffffffffffff"
   ID_FORMAT = "0193a1f2-0000-7000-8000-%012d"
+  # The shared foods the scenario uses: English and Spanish name, store section,
+  # weights of a cup and a piece, and synonyms.
+  FOODS = [
+    ["Canned tuna in water", "Atún en lata", "pantry", 154, nil, ["Atún", "Atún en agua"], ["Tuna"]],
+    ["Mayonnaise", "Mayonesa", "pantry", 220, nil, ["Mahonesa"], ["Mayo"]],
+    ["Onion", "Cebolla", "produce", 160, 110, ["Cebollas", "Cebolla blanca"], ["Onions", "Yellow onion", "White onion"]],
+    ["Red onion", "Cebolla morada", "produce", 160, 110, ["Cebolla roja", "Cebolla"], ["Red onions", "Purple onion", "Onion"]],
+    ["Tomato", "Tomate", "produce", 180, 123, ["Tomates", "Tomate rojo", "Tomate bola"], ["Tomatoes"]],
+    ["Rice", "Arroz", "pantry", 185, nil, ["Arroz blanco", "Arroz de grano largo"], ["White rice", "Long grain rice"]],
+    ["Rolled oats", "Avena", "pantry", 81, nil, ["Hojuelas de avena", "Avena en hojuelas"], ["Oats", "Oatmeal", "Porridge oats"]],
+    ["Milk", "Leche", "dairy_eggs", 244, nil, ["Leche entera", "Leche de vaca"], ["Whole milk"]],
+    ["French bread", "Baguette", "bakery_tortillas", nil, 324, ["Pan francés", "Baguet", "Pan"], ["Vienna bread", "Bread"]],
+    ["Garlic", "Ajo", "produce", 136, 3, ["Ajos", "Diente de ajo", "Dientes de ajo"], ["Garlic clove", "Garlic cloves"]],
+    ["Onion powder", "Cebolla en polvo", "pantry", 110.4, nil, ["Cebolla molida"], []],
+    ["Pasta", "Pasta", "pantry", nil, nil, ["Pasta seca", "Sopa de pasta"], ["Dry pasta"]]
+  ].freeze
 
   setup do
     @fixtures = Hash.new { |files, file| files[file] = {} }
@@ -139,57 +155,120 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   end
 
   def ingredients_and_meals
-    @tuna_can = example("ingredients.json", "create", :post, "/ingredients", body: {
-      name: "Tuna can", shopping_category: "pantry", buy_by: "package", package_name: "can",
-      package_size: "140", package_size_unit: "g"
-    }).dig("data", "id")
-    example "ingredients.json", "invalid", :post, "/ingredients", body: { name: " ", buy_by: "crate" }
+    foods = FOODS.to_h do |name_en, name_es, category, cup, piece, synonyms_es, synonyms_en|
+      [name_en, create_listed_ingredient(name_en, name_es: name_es, shopping_category: category,
+        grams_per_cup: cup, grams_per_piece: piece, synonyms_es: synonyms_es, synonyms_en: synonyms_en).id]
+    end
+    @tuna, @mayonnaise, @onion = foods.values_at("Canned tuna in water", "Mayonnaise", "Onion")
+    additions
+    buying
+    meals
+    ingredient_conflicts
+    buying_errors
+  end
 
+  def additions
+    file = "ingredients.json"
+    @salsa = example(file, "create", :post, "/ingredients", body: {
+      name: "Salsa de la abuela", shopping_category: "pantry"
+    }).dig("data", "id")
+    example file, "update", :patch, "/ingredients/#{@salsa}", body: { name: "Salsa verde de la abuela" }
+    example file, "invalid", :post, "/ingredients", body: { name: " ", shopping_category: "snacks" }
+    example file, "nameTooLong", :post, "/ingredients", body: { name: "Salsa " * 21 }
+    example file, "nameNotText", :post, "/ingredients", body: { name: 5 }
+    example file, "nameTaken", :post, "/ingredients", body: { name: "Tomate" }
+    example file, "updateListed", :patch, "/ingredients/#{@onion}", body: { name: "White onion" }
+    chile = call(:post, "/ingredients", body: { name: "Chile en polvo casero" }).dig("data", "id")
+    example file, "delete", :delete, "/ingredients/#{chile}"
+    example file, "notFound", :delete, "/ingredients/#{MISSING_ID}"
+  end
+
+  def buying
+    file = "ingredients.json"
+    example file, "buyingPackage", :put, "/ingredients/#{@tuna}/buying", body: {
+      buy_by: "package", package_name: "can", package_size: "140", package_size_unit: "g", brand: "Dolores"
+    }
+    example file, "buyingWithCorrection", :put, "/ingredients/#{@mayonnaise}/buying", body: {
+      buy_by: "package", package_name: "jar", package_size: "390", package_size_unit: "g", brand: "McCormick",
+      grams_per_cup: "208"
+    }
+    example file, "buyingByPiece", :put, "/ingredients/#{@onion}/buying", body: { buy_by: "piece" }
+    call :put, "/ingredients/#{Ingredient.find_by!(code: "rice").id}/buying", body: {
+      buy_by: "package", package_name: "bag", package_size: "1", package_size_unit: "kg", brand: "Verde Valle"
+    }
+  end
+
+  def meals
     @tuna_salad = example("meals.json", "create", :post, "/meals", body: {
       name: "Tuna salad", instructions: "Mix and serve cold.", servings: 2, recipe_url: nil,
       meal_types: ["lunch"], preferred_days: [],
       ingredients: [
-        { ingredient_id: @tuna_can, quantity: "1", unit: "package", note: "drained" },
-        { name: "Mayonnaise", quantity: "⅓", unit: "cup", shopping_category: "pantry" },
-        { name: "Onion", quantity: "1/2", unit: "piece", shopping_category: "produce" }
+        { ingredient_id: @tuna, quantity: "1", unit: "package", note: "drained" },
+        { name: "Mayonesa", quantity: "⅓", unit: "cup" },
+        { name: "Onion", quantity: "1/2", unit: "piece" }
       ]
     }).dig("data", "id")
     @oatmeal = save_meal(name: "Oatmeal", servings: 1, meal_types: ["breakfast"], preferred_days: %w[monday wednesday friday],
-      ingredients: [{ name: "Rolled oats", quantity: 50, unit: "g", shopping_category: "pantry" },
-        { name: "Milk", quantity: "1", unit: "cup", shopping_category: "dairy_eggs" }])
+      ingredients: [{ name: "Rolled oats", quantity: 50, unit: "g" }, { name: "Milk", quantity: "1", unit: "cup" }])
     save_meal(name: "Rice bowl", servings: 2, meal_types: ["dinner"],
-      ingredients: [{ name: "Rice", quantity: 150, unit: "g", shopping_category: "pantry" },
-        { name: "Red onion", quantity: 100, unit: "g", shopping_category: "produce" }])
+      ingredients: [{ name: "Rice", quantity: 150, unit: "g" }, { name: "Rice", quantity: "1/2", unit: "cup" },
+        { name: "Tomate", quantity: 2, unit: "piece" }, { name: "Red onion", quantity: 100, unit: "g" },
+        { ingredient_id: @salsa, quantity: "1/4", unit: "cup" }])
     garlic_bread = example("meals.json", "createWithWarnings", :post, "/meals", body: {
       name: "Garlic bread", servings: 4, meal_types: ["dinner"],
       ingredients: [
-        { name: "Baguette", quantity: 1, unit: "piece", shopping_category: "bakery_tortillas" },
-        { name: "Garlic", quantity: 80, unit: "piece", shopping_category: "produce" },
+        { name: "Baguette", quantity: 1, unit: "piece" },
+        { name: "Garlic", quantity: 80, unit: "piece" },
         { name: "Garlic", quantity: 2, unit: "piece" },
         { name: "Onion powder", quantity: 1, unit: "teaspoon" }
       ]
     }).dig("data", "id")
-    example "meals.json", "invalid", :post, "/meals", body: {
-      name: " ", servings: 0, meal_types: [], ingredients: [{ name: "Salt", quantity: "0", unit: "pinch" }]
-    }
+    meal_errors
     example "meals.json", "show", :get, "/meals/#{@tuna_salad}"
     example "meals.json", "notFound", :get, "/meals/#{MISSING_ID}"
     example "meals.json", "archive", :delete, "/meals/#{garlic_bread}"
     example "meals.json", "listArchived", :get, "/meals?archived=true"
+  end
 
-    @mayonnaise, @onion, red_onion = ["mayonnaise", "onion", "red onion"].map { |name| Ingredient.find_by!(normalized_name: name).id }
-    example "ingredients.json", "show", :get, "/ingredients/#{@onion}"
-    example "ingredients.json", "update", :patch, "/ingredients/#{@mayonnaise}", body: {
-      buy_by: "package", package_name: "jar", package_size: "390", package_size_unit: "g", grams_per_ml: "0.866667"
+  def meal_errors
+    example "meals.json", "invalid", :post, "/meals", body: {
+      name: " ", servings: 0, meal_types: [], ingredients: [{ name: "Salt", quantity: "0", unit: "pinch" }]
     }
-    example "ingredients.json", "notFound", :get, "/ingredients/#{MISSING_ID}"
-    example "ingredients.json", "merge", :post, "/ingredients/#{red_onion}/merge", body: { into_id: @onion }
-    example "ingredients.json", "mergeMissingTarget", :post, "/ingredients/#{@onion}/merge", body: {}
-    example "ingredients.json", "sameIngredient", :post, "/ingredients/#{@onion}/merge", body: { into_id: @onion }
-    tuna = call(:post, "/ingredients", body: { name: "Tuna", buy_by: "weight" }).dig("data", "id")
-    example "ingredients.json", "packageSizeRequired", :post, "/ingredients/#{@tuna_can}/merge", body: { into_id: tuna }
-    example "ingredients.json", "inUse", :delete, "/ingredients/#{@onion}"
-    example "ingredients.json", "delete", :delete, "/ingredients/#{tuna}"
+    example "meals.json", "invalidRows", :post, "/meals", body: {
+      name: "Tuna salad", servings: 2, recipe_url: "ftp://example.test", meal_types: ["snack"], preferred_days: ["someday"],
+      ingredients: [
+        { ingredient_id: MISSING_ID, quantity: 1, unit: "g" },
+        { quantity: 1, unit: "g" },
+        { name: "Tomate", quantity: 1, unit: "package" },
+        { name: "Tomate", quantity: 1, unit: "g", note: 5 },
+        { name: "Chile ancho", quantity: 1, unit: "g", shopping_category: "snacks" }
+      ]
+    }
+    example "meals.json", "invalidShape", :post, "/meals", body: {
+      name: "Caldo de pollo " * 9, servings: "two", meal_types: ["dinner"], ingredients: "eggs"
+    }
+    example "meals.json", "invalidLengths", :post, "/meals", body: {
+      name: "Caldo de pollo", servings: "2.5", recipe_url: "https://example.test/#{"a" * 2048}", meal_types: ["dinner"],
+      ingredients: [{ name: "Chile " * 21, quantity: 1, unit: "g" }]
+    }
+  end
+
+  def ingredient_conflicts
+    example "ingredients.json", "inUse", :delete, "/ingredients/#{@salsa}"
+    example "ingredients.json", "usedInPackages", :put, "/ingredients/#{@tuna}/buying", body: { buy_by: "weight" }
+  end
+
+  def buying_errors
+    file = "ingredients.json"
+    path = "/ingredients/#{@onion}/buying"
+    example file, "buyingInvalid", :put, path, body: {
+      buy_by: "crate", grams_per_cup: "a lot", grams_per_piece: "0", brand: 5, omit_from_shopping_list: "yes"
+    }
+    example file, "buyingPackageBlank", :put, path, body: { buy_by: "package" }
+    example file, "buyingPackageInvalid", :put, path, body: {
+      buy_by: "package", package_name: "sack", package_size: "2000000", package_size_unit: "lb", brand: "Marca " * 21
+    }
+    example file, "buyingNotFound", :put, "/ingredients/#{MISSING_ID}/buying", body: { buy_by: "piece" }
   end
 
   # One meal per meal type is active, so the plan is fully determined.
@@ -222,7 +301,7 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
     example "shared-shopping-list.json", "notModified", :get, path, headers: { "If-None-Match" => '"1"' },
       keep_headers: %w[ETag]
 
-    item = ShoppingList.find_by!(menu_id: menu).items.find_by!(name: "Tuna can").id
+    item = ShoppingList.find_by!(menu_id: menu).items.find_by!(ingredient_id: @tuna).id
     @events["item_changed"] = capture_event(menu) do
       example "shared-shopping-list.json", "check", :patch, "#{path}/items/#{item}", body: { checked: true }
     end
@@ -242,13 +321,13 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
       name: "Tuna salad", instructions: "Mix and serve cold.", servings: 2, recipe_url: nil,
       meal_types: %w[lunch dinner], preferred_days: [],
       ingredients: [
-        { ingredient_id: @tuna_can, quantity: "1", unit: "package", note: "drained" },
+        { ingredient_id: @tuna, quantity: "1", unit: "package", note: "drained" },
         { ingredient_id: @mayonnaise, quantity: "1/3", unit: "cup" },
         { ingredient_id: @onion, quantity: "1/2", unit: "piece" }
       ]
     }
     pasta = save_meal(name: "Pasta", servings: 2, meal_types: %w[lunch dinner],
-      ingredients: [{ name: "Pasta", quantity: 200, unit: "g", shopping_category: "pantry" }])
+      ingredients: [{ name: "Pasta", quantity: 200, unit: "g" }])
     lentil_soup = save_meal(name: "Lentil soup", servings: 4, meal_types: %w[lunch dinner])
 
     slot = ->(weekday, meal_type) { MenuSlot.find_by!(menu_id: menu, weekday: Weekday.number_of(weekday), meal_type: meal_type).id }

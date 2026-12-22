@@ -6,13 +6,12 @@ class Meal < ApplicationRecord
   URL_LENGTH = 2048
   SERVINGS = 1..100
   TAGS = %i[meal_meal_types meal_preferred_weekdays].freeze
-  RECIPE_DETAILS = [*TAGS, { meal_ingredients: :ingredient }].freeze
+  RECIPE_DETAILS = [*TAGS, { meal_ingredients: :ingredient, household: :household_ingredients }].freeze
 
   # Rows, types, and preferred weekdays are deleted by the database with the meal.
   has_many :meal_meal_types
   has_many :meal_preferred_weekdays
   has_many :meal_ingredients, -> { order(:position) }, inverse_of: :meal
-  has_many :ingredients, through: :meal_ingredients
   has_many :menu_slots
 
   scope :active, -> { where(archived_at: nil) }

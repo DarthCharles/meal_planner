@@ -8,6 +8,7 @@ patterns every change follows; [Setup](setup.md) covers installing and running
 it, and the [API reference](../reference/api.md) defines what it serves.
 
 - [Commands](#commands)
+- [Food list](#food-list)
 - [Source layout](#source-layout)
 - [Patterns](#patterns)
 - [Tests](#tests)
@@ -18,12 +19,14 @@ Run from the repository root after [setting up the API](setup.md#set-up-the-api)
 
 | Command | Purpose |
 | --- | --- |
-| `bin/setup` | Install gems and prepare the databases in one step |
+| `bin/setup` | Install gems, prepare the databases, and load the listed ingredients in one step |
 | `bin/rails server -b 127.0.0.1 -p 3000` | Start the API |
 | `bin/dev` | Start the API and the client together |
 | `bundle exec rails test` | Run the Rails tests |
 | `RAILS_ENV=test bundle exec rails zeitwerk:check` | Check that every file loads under its constant name |
 | `bin/rails db:backup` | Copy the development database to `db/backups/` |
+| `bin/rails ingredients:load` | Add or update the listed ingredients from `db/foods.csv` |
+| `bin/rails ingredients:build` | Rebuild `db/foods.csv` from its source and the USDA files |
 | `bin/rake menu:generate` | Create next week's menu for each active household |
 | `bin/rails households:restore ID=household-id` | Restore a household during its 30-day grace period |
 | `bin/rails households:purge` | Permanently delete households past their grace period |
@@ -104,6 +107,50 @@ household's Auth0 logins. The task reports the household ID and error code
 for each failure, continues with the other households, and exits nonzero if
 any failed. A subsequent run can finish those purges.
 
+## Food list
+
+The ingredients every household shares come from two committed files in `db/`.
+
+| File | Contents |
+| --- | --- |
+| `db/foods_source.csv` | Curated by hand: codes, Spanish and English names, synonyms, store sections, and the USDA record and portion behind each number. No weight or calorie value is typed. A code is never reused or removed. |
+| `db/foods.csv` | The built list, with the weight of a cup and a piece and the calories per 100 g. Never edited by hand. |
+
+### Load the list
+
+```bash
+bin/rails ingredients:load
+```
+
+The task reads `db/foods.csv` and adds or updates the listed ingredients by
+code, so their IDs and the recipes that use them stay. It never touches a
+household's additions or buying answers, and it can run again safely. It writes
+nothing and fails when the file is missing, lacks a column, has an invalid or
+repeated row, or lacks a code already loaded.
+
+`bin/setup` runs it, and a deployment [runs it after
+migrating](setup.md#databases). An open shopping list shows a corrected listed
+name after its next change; a corrected weight that changes a line turns it
+stale.
+
+### Build the list
+
+After editing `db/foods_source.csv`, rebuild `db/foods.csv` and review the diff:
+
+```bash
+bin/rails ingredients:build
+```
+
+The task reads the source file and the CSV downloads of
+[USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets): SR Legacy
+(April 2018) and FNDDS (October 2024). Unzip them into `tmp/usda/`, or into
+another folder named by `USDA_DIR=path`, so that it holds
+`FoodData_Central_sr_legacy_food_csv_2018-04/` and
+`FoodData_Central_survey_food_csv_2024-10-31/`. It reads `food_portion.csv`
+and `food_nutrient.csv` from each and writes only `db/foods.csv`. It reports
+every problem at once and writes nothing while there is one. Commit both files
+together, then load the list.
+
 ## Source layout
 
 | Location | Contents |
@@ -111,14 +158,15 @@ any failed. A subsequent run can finish those purges.
 | `config/routes.rb` | Every API route |
 | `app/controllers/` | One controller per resource; `concerns/request_params.rb` holds the parameter readers |
 | `app/services/` | Services for writes, queries for reads, rule objects, and the menu planner |
-| `app/forms/` | Whole-document input, such as `MealForm` |
-| `app/models/` | Records, value objects, and catalogs; `concerns/normalized_name.rb` handles unique display names |
+| `app/forms/` | Whole-document input: `MealForm`, `AdditionForm`, and `BuyingForm` |
+| `app/models/` | Records such as `Ingredient` and `HouseholdIngredient`, value objects, and catalogs; `concerns/normalized_name.rb` handles unique meal names |
 | `app/serializers/` | One Alba serializer per response shape |
 | `app/errors/` | `ApplicationError` and `DatabaseError`, the shared check for a busy database |
 | `app/channels/` | Cable authentication, connection disconnects, and checklist streams |
 | `config/initializers/` | Auth0, CORS, parameter filtering, and Typelizer |
 | `db/migrate/`, `db/schema.rb` | Migrations and the schema they produce; `db/cable_schema.rb` is the Solid Cable database |
-| `lib/tasks/`, `lib/database_backup.rb` | Menu generation, household retention, and database backup tasks |
+| `lib/tasks/`, `lib/database_backup.rb` | Menu generation, household retention, database backup, and food list tasks |
+| `lib/ingredient_list_build.rb`, `lib/ingredient_load.rb` | Build and load the [food list](#food-list) |
 | `test/` | Tests by layer, with helpers in `test/support/` |
 
 ### Layers
@@ -126,9 +174,9 @@ any failed. A subsequent run can finish those purges.
 | Layer | Location | Rule |
 | --- | --- | --- |
 | Controllers | `app/controllers/` | Parse the request, call one service or query, render the result. No business rules and no queries beyond looking up the resource. |
-| Services | `app/services/` | `<Noun>Service` for writes and `<Noun>Query` for reads, one responsibility each. Public methods take keyword arguments with raw client IDs (`menu_id:`), look records up themselves, and return a `Data.define` value such as `Result`. |
+| Services | `app/services/` | `<Noun>Service` for writes, such as `IngredientService` and `IngredientBuyingService`, and `<Noun>Query` for reads, such as `IngredientsQuery`, one responsibility each. Public methods take keyword arguments with raw client IDs (`menu_id:`), look records up themselves, and return a `Data.define` value such as `Result`. |
 | Rule objects | `app/services/` | When a read must list exactly what a write accepts, both use one rule object whose checks return an `ApplicationError` or `nil`, as `MenuSlotRules` does for `MenuSlotEditService` and `SlotOptionsQuery`. |
-| Forms | `app/forms/` | Whole-document input, such as `MealForm`: parse every field, collect every error, then write. |
+| Forms | `app/forms/` | Whole-document input, such as `MealForm` and `BuyingForm`: parse every field, collect every error, then write. |
 | Models | `app/models/` | Validations, associations, named preload scopes, and small derived values. No HTTP and no broadcasts. |
 | Value objects and catalogs | `app/models/` | Plain Ruby such as `Week`, `Quantity`, and `IngredientName`. A fixed list is a frozen catalog (`CODES`, `catalog`, `position`) stored as codes, never a lookup table. |
 | Serializers | `app/serializers/` | Alba resources that inherit `ApplicationResource` and are called as `XSerializer.call(object)`, which returns a hash with string keys. One class per response shape, nested ones included, each naming the preload scope it expects. Reuse shared pieces such as `MealReferenceSerializer`, `WeekFields`, and `ShoppingLineFields` instead of rebuilding them. Errors render through `ApplicationErrorSerializer`. Each serializer generates a client type: annotate with `typelize` every block attribute, every `Quantity` amount, every code (with `CodeTypes`), and every attribute of a serializer without a model. |
@@ -228,8 +276,12 @@ Cleanup logs identify the Auth0 subject and the dashboard action.
   live in the application.
 - A schema change is a new migration; never edit a migration that may
   already have run. Update `docs/reference/database.md` with it.
-- Unique display names use the `NormalizedName` concern. Meals are archived,
-  never deleted.
+- Unique meal names use the `NormalizedName` concern; `Ingredient` folds its two
+  names with `IngredientName` itself. Meals are archived, never deleted.
+- Listed ingredients are shared by every household. Read ingredients through
+  `Ingredient.visible_to(household)`, and additions through
+  `household.ingredients`. Read a household's buying answer with
+  `household.buying_for`, and save it only with `household.save_buying!`.
 
 ### Errors
 
@@ -332,19 +384,21 @@ RAILS_ENV=test bundle exec rails zeitwerk:check
 ```
 
 Tests run in one worker. Units, weekdays, meal types, and shopping categories
-are catalogs in code, so there are no record fixtures; tests create their
-records with the builders in `test/support/builders.rb`. Each test runs in a
+are catalogs in code, and tests do not load the food list, so there are no
+record fixtures; tests create their records, listed ingredients included, with
+the builders in `test/support/builders.rb`. Each test runs in a
 transaction, except the threaded PostgreSQL tests, which clean up the records they create.
 
 | Directory | Covers |
 | --- | --- |
 | `test/models/` | Models and value objects such as `Quantity`, `Week`, and `IngredientName` |
-| `test/services/` | Authentication and the Auth0 key cache, planning, slot options and edits, meal saves, merges, the shopping calculator, and the shared list |
+| `test/services/` | Authentication and the Auth0 key cache, planning, slot options and edits, meal saves, the shopping calculator, and the shared list |
 | `test/controllers/` | One HTTP example per route and error code |
 | `test/channels/` | The Cable connection, checklist subscriptions, and messages |
 | `test/integration/` | CORS, the account gate and household scoping, an end-to-end shopping flow, and the [API fixtures](#api-fixtures) |
 | `test/support/` | Builders, the `AuthenticatedRequests` helper, and `PostgreSQLConcurrency` for tests on separate connections |
-| `test/lib/` | Menu generation, household retention, and database backup tasks |
+| `test/lib/` | Menu generation, household retention, database backup, and food list tasks |
+| `test/migrations/` | Data migrations, run against the schema before them in a PostgreSQL schema the test rolls back |
 
 To create or reset the test database:
 

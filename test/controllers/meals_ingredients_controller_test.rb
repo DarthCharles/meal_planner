@@ -2,31 +2,67 @@ require "test_helper"
 
 class MealsIngredientsControllerTest < ActionDispatch::IntegrationTest
   include AuthenticatedRequests
-  test "selects ingredients by id, matches names by folded identity, and creates new names once" do
-    egg = create_ingredient("Egg", buy_by: "piece")
-    tuna = create_ingredient("Tuna", buy_by: "package", package_name: "can", package_size: 140, package_size_unit: "g")
-    assert_difference "Ingredient.count", 1 do
+  test "selects ingredients by id, matches names in either language and then additions, and adds new names once" do
+    egg = create_listed_ingredient("Egg", name_es: "Huevo")
+    tuna = create_listed_ingredient("Canned tuna", name_es: "Atún en lata", synonyms_es: ["Atún"], synonyms_en: ["Tuna"])
+    create_buying(tuna, buy_by: "package", package_name: "can", package_size: 140, package_size_unit: "g")
+    sauce = create_ingredient("Salsa de la abuela")
+    # A migrated addition may share a listed name; the listed one wins.
+    shadow = create_ingredient("Shadow")
+    shadow.update_columns(name_es: "Huevo", name_en: "Huevo", normalized_name_es: "huevo", normalized_name_en: "huevo")
+    theirs = create_ingredient("Potato", household: create_household(name: "Other household"))
+
+    assert_difference "Ingredient.count", 2 do
       post "/meals", params: { servings: 1, meal_types: ["breakfast"], name: "Breakfast plate",
         ingredients: [
           { ingredient_id: egg.id, quantity: 2, unit: "piece" },
-          { name: " TUNA ", quantity: "½", unit: "package" },
+          { name: " HUEVO ", quantity: 1, unit: "piece" },
+          { name: "egg", quantity: 1, unit: "piece", note: "beaten" },
+          { name: "atun en lata", quantity: "½", unit: "package" },
+          { name: "salsa de la abuela", quantity: 1, unit: "cup" },
           { name: "Potato", quantity: "1 1/2", unit: "KG", note: " peeled ", shopping_category: "produce" },
-          { name: "potato", quantity: 1, unit: "piece" }
+          { name: "potato", quantity: 1, unit: "piece" },
+          { name: "Atún", quantity: 1, unit: "g" }
         ] }, as: :json
     end
     assert_response :created
     rows = response.parsed_body.dig("data", "ingredients")
-    potato = Ingredient.find_by!(normalized_name: "potato")
-    assert_equal [egg.id, tuna.id, potato.id, potato.id], rows.pluck("ingredient_id")
-    assert_equal [["2", "piece"], ["0.5", "package"], ["1.5", "kg"], ["1", "piece"]], rows.map { |row| row.values_at("quantity", "unit") }
-    assert_equal [0, 1, 2, 3], rows.pluck("position")
-    assert_equal ["can", "peeled"], [rows[1]["package_name"], rows[2]["note"]]
-    assert_equal %w[weight produce], [potato.buy_by, potato.shopping_category]
-    assert_equal ["package", "can", 140], [tuna.reload.buy_by, tuna.package_name, tuna.package_size]
+    potato = household.ingredients.find_by!(normalized_name_es: "potato")
+    synonym = household.ingredients.find_by!(normalized_name_es: "atun")
+    assert_not_equal theirs.id, potato.id
+    assert_equal [egg.id, egg.id, egg.id, tuna.id, sauce.id, potato.id, potato.id, synonym.id], rows.pluck("ingredient_id")
+    assert_equal ["0.5", "package", "can", "Atún en lata", "Canned tuna"],
+      rows[3].values_at("quantity", "unit", "package_name", "name_es", "name_en")
+    assert_equal ["1.5", "kg", nil, "peeled", "Potato", "Potato"],
+      rows[5].values_at("quantity", "unit", "package_name", "note", "name_es", "name_en")
+    assert_equal (0..7).to_a, rows.pluck("position")
+    assert_equal "produce", potato.shopping_category
+    assert_equal 1, HouseholdIngredient.count
+  end
+
+  test "a name that is one listed food's Spanish name and another's English name selects the Spanish one" do
+    create_listed_ingredient("Pie", name_es: "Tarta")
+    foot = create_listed_ingredient("Foot", name_es: "Pie")
+
+    post "/meals", params: { servings: 1, meal_types: ["dinner"], name: "Dinner",
+      ingredients: [{ name: "pie", quantity: 1, unit: "piece" }] }, as: :json
+    assert_response :created
+    assert_equal foot.id, response.parsed_body.dig("data", "ingredients", 0, "ingredient_id")
+  end
+
+  test "package rows need the household's own package answer" do
+    tuna = create_listed_ingredient("Tuna")
+    create_buying(tuna, household: create_household(name: "Other household"), buy_by: "package", package_name: "can",
+      package_size: 140, package_size_unit: "g")
+    assert_no_difference "Meal.count" do
+      post "/meals", params: { servings: 1, meal_types: ["lunch"], name: "Salad",
+        ingredients: [{ ingredient_id: tuna.id, quantity: 1, unit: "package" }] }, as: :json
+    end
+    assert_field_error("ingredients[0].unit", "package_size_unknown")
   end
 
   test "invalid rows return field errors and roll back the entire update" do
-    egg = create_ingredient("Egg", buy_by: "piece")
+    egg = create_ingredient("Egg")
     meal = create_meal("Breakfast", :breakfast, preferred_days: %i[monday])
     original = add_recipe_row(meal, egg, 2, :piece)
     # Each invalid row is the third, so its errors are keyed `ingredients[2]`.

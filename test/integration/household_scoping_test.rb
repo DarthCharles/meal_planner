@@ -96,9 +96,9 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
   end
 
   test "identical names and weeks coexist and generation uses only local candidates" do
-    post "/ingredients", params: { name: "ÓNION", buy_by: "piece" }, as: :json
+    post "/ingredients", params: { name: "ÓNION" }, as: :json
     assert_response :created
-    assert_equal 2, Ingredient.where(normalized_name: "onion").count
+    assert_equal 2, Ingredient.where(normalized_name_es: "onion").count
 
     post "/meals", params: meal_document, as: :json
     assert_response :created
@@ -122,8 +122,8 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     foreign_request(:get, meal, :meal)
     foreign_request(:put, meal, :meal, meal_document)
     foreign_request(:delete, meal, :meal)
-    foreign_request(:get, ingredient, :ingredient)
     foreign_request(:patch, ingredient, :ingredient, { name: "Changed" })
+    foreign_request(:put, "#{ingredient}/buying", :ingredient, { buy_by: "piece" })
     foreign_request(:delete, ingredient, :ingredient)
     foreign_request(:get, menu, :menu)
     foreign_request(:patch, menu, :menu, { people_count: 8 })
@@ -131,12 +131,12 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     foreign_request(:get, "#{menu}/shopping_preview", :menu)
     assert_equal ["Soup", nil], @foreign_meal.reload.values_at(:name, :archived_at)
     assert_equal "Onion", @foreign_ingredient.reload.name
+    assert_empty @other.household_ingredients
     assert_equal 1, @foreign_menu.reload.people_count
   end
 
-  test "foreign recipe and merge references fail without any writes" do
+  test "a recipe row with another household's addition fails without any writes" do
     own_meal = create_meal("Stew", :lunch)
-    own_ingredient = create_ingredient("Carrot")
     document = meal_document.merge(ingredients: [{ ingredient_id: @foreign_ingredient.id, unit: "g", quantity: 5 }])
 
     assert_no_difference %w[Meal.count MealIngredient.count Ingredient.count] do
@@ -145,15 +145,51 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
       put "/meals/#{own_meal.id}", params: document, as: :json
       assert_field_error("ingredients[0].ingredient_id", "not_found")
       assert_equal "Stew", own_meal.reload.name
-      foreign_request(:post, "/ingredients/#{own_ingredient.id}/merge", :ingredient, { into_id: @foreign_ingredient.id })
-      foreign_request(:post, "/ingredients/#{@foreign_ingredient.id}/merge", :ingredient, { into_id: own_ingredient.id })
-      post "/ingredients/#{@foreign_ingredient.id}/merge", params: { into_id: @foreign_ingredient.id }, as: :json
-      assert_error(:unprocessable_content, "same_ingredient")
     end
 
-    post "/meals", params: meal_document.merge(ingredients: [{ name: "Red onion", unit: "g", quantity: 5 }]), as: :json
+    # A typed name never finds another household's addition.
+    post "/meals", params: meal_document.merge(ingredients: [{ name: "Onion", unit: "g", quantity: 5 }]), as: :json
     assert_response :created
-    assert_empty response.parsed_body.fetch("warnings")
+    assert_not_equal @foreign_ingredient.id, response.parsed_body.dig("data", "ingredients", 0, "ingredient_id")
+  end
+
+  test "households sharing a listed ingredient keep their own answers, meals, and lists" do
+    rice = create_listed_ingredient("Rice", grams_per_cup: 185)
+    foreign_menu_path = "/menus/#{@foreign_menu.id}/shopping_list"
+    add_recipe_row(@foreign_meal, rice, 1, "cup")
+    menu = create_menu
+    own_meal = create_meal("Rice bowl", :lunch)
+    add_recipe_row(own_meal, rice, 300)
+    schedule_meal(menu, own_meal, weekday: :monday, meal_type: :lunch)
+    own_menu_path = "/menus/#{menu.id}/shopping_list"
+
+    put "/ingredients/#{rice.id}/buying", headers: @other_headers, as: :json,
+      params: { buy_by: "package", package_name: "bag", package_size: 1, package_size_unit: "kg", brand: "Verde Valle" }
+    assert_response :ok
+    post foreign_menu_path, headers: @other_headers
+    assert_response :created
+    post own_menu_path
+    assert_response :created
+    assert_equal ["300", "g", nil], response.parsed_body.dig("data", "items", 0).values_at("quantity", "unit", "brand")
+
+    mine = listed_entry(rice)
+    assert_nil mine.dig("buying", "buy_by")
+    assert_equal [["g"], [own_meal.id]], [mine["recipe_units"], mine["meals"].pluck("id")]
+    theirs = listed_entry(rice, headers: @other_headers)
+    assert_equal ["package", "Verde Valle"], theirs["buying"].values_at("buy_by", "brand")
+    assert_equal [["cup"], [@foreign_meal.id]], [theirs["recipe_units"], theirs["meals"].pluck("id")]
+
+    put "/ingredients/#{rice.id}/buying", params: { buy_by: "weight", brand: "SOS" }, as: :json
+    assert_response :ok
+    assert_equal ["package", "Verde Valle"], listed_entry(rice, headers: @other_headers)["buying"].values_at("buy_by", "brand")
+    get foreign_menu_path, headers: @other_headers
+    assert_equal [1, false], response.parsed_body.fetch("data").values_at("version", "stale")
+    assert_equal ["1", "package", "Verde Valle"],
+      response.parsed_body.dig("data", "items", 0).values_at("quantity", "unit", "brand")
+
+    foreign_request(:patch, "/ingredients/#{rice.id}", :ingredient, { name: "Changed" })
+    foreign_request(:delete, "/ingredients/#{rice.id}", :ingredient)
+    assert_equal "Rice", rice.reload.name_en
   end
 
   test "slot options, edits and swaps cannot reference another household" do
@@ -229,6 +265,12 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
   end
 
   def meal_document = { name: "Soup", servings: 1, meal_types: ["lunch"] }
+
+  def listed_entry(ingredient, headers: {})
+    get "/ingredients", headers: headers
+    assert_response :ok
+    response.parsed_body.fetch("data").find { |entry| entry["id"] == ingredient.id }
+  end
 
   def foreign_request(method, path, resource, body = nil, headers: {})
     process method, path, params: body, headers: headers, as: :json

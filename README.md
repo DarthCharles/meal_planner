@@ -57,7 +57,7 @@ Agent instructions:
 
 - [Sign in to Comal](docs/guides/sign-in.md) covers signing in, opening links, and signing out.
 - [Weekly menus](docs/guides/menus.md) covers generation, Home, Saved Menus, swaps, and replacement.
-- [Recipes and ingredients](docs/guides/recipes-and-ingredients.md) covers recipes, the ingredient catalog, buying preferences, and merging.
+- [Recipes and ingredients](docs/guides/recipes-and-ingredients.md) covers recipes, ingredients, and how they are bought.
 - [Shopping lists](docs/guides/shopping-lists.md) covers the live list, starting shopping, checking items, and syncing devices.
 
 ## Reference

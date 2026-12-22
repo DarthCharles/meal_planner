@@ -20,3 +20,4 @@ Each record explains one choice about how Meal Planner is built and why.
 | [0012](0012-one-tap-meal-picker-dialog.md) | The meal picker is a dialog and saves in one tap | Accepted |
 | [0013](0013-no-undo-for-a-recipe-already-scheduled.md) | Undo is not offered when the previous recipe is still in the week | Accepted |
 | [0014](0014-archived-recipes-are-not-restored.md) | Archived recipes cannot be restored | Accepted |
+| [0015](0015-shared-listed-foods.md) | Households share one list of foods and answer for themselves | Accepted |

@@ -189,8 +189,8 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
 
   def save_checked_purchase(menu)
     list = menu.create_shopping_list!(people_count: menu.people_count)
-    item = list.items.create!(name: "Rice", shopping_category: "pantry", quantity: 100, unit: "g",
-      status: "calculated", checked_at: Time.utc(2025, 3, 3, 12))
+    item = list.items.create!(ingredient: create_ingredient("Rice"), quantity: 100, unit: "g",
+      checked_at: Time.utc(2025, 3, 3, 12))
     [list, item]
   end
 end

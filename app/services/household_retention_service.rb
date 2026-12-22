@@ -48,9 +48,11 @@ class HouseholdRetentionService
 
       user_ids = household.memberships.pluck(:user_id)
       # Menus own the slots that reference meals. Meals own recipe rows
-      # that reference ingredients.
+      # that reference ingredients. Answers about listed ingredients outlive
+      # the household's own.
       Menu.where(household_id: household.id).delete_all
       Meal.where(household_id: household.id).delete_all
+      HouseholdIngredient.where(household_id: household.id).delete_all
       Ingredient.where(household_id: household.id).delete_all
       HouseholdSetting.where(household_id: household.id).delete_all
       Membership.where(household_id: household.id).delete_all

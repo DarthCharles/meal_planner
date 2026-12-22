@@ -1,12 +1,20 @@
 require "digest"
 
-# Computes a menu's shopping lines from its slots, recipes, and buying fields.
-# Sums are exact rationals; rounding happens once, on output.
+# Computes a menu's shopping lines from its slots, recipes, and the household's
+# buying answers: one amount per ingredient, in what the household buys. Sums
+# are exact rationals; rounding happens once, on output.
 class ShoppingListCalculator
   DISPLAY_PLACES = 3
   MINIMUM_DISPLAY = BigDecimal("0.001")
-  LARGER_UNITS = { "g" => "kg", "ml" => "l" }.freeze
-  WHOLE_UNITS = %w[piece package].freeze
+  # Amounts bought by weight round up to this many grams, and show in kg from
+  # a kilogram.
+  WEIGHT_STEP = 50
+  GRAMS_PER_KG = Unit.fetch("kg").factor
+
+  # The fields a stored item keeps, with the ingredient that names and places it.
+  Line = Data.define(:ingredient, *ShoppingListItem::LINE_FIELDS) do
+    def fields = to_h.except(:ingredient)
+  end
 
   attr_reader :menu
 
@@ -25,9 +33,12 @@ class ShoppingListCalculator
       .sort_by { |meal| [meal.normalized_name, meal.id] }.map(&:id)
   end
 
-  # Changes whenever the lines or the people count would change.
+  # Changes whenever a stored field of the lines or the people count would
+  # change. Names and sections are not stored, so they do not change it, and
+  # neither does the order of a line's meals.
   def digest
-    Digest::SHA256.hexdigest(JSON.generate([@menu.people_count, lines.sort_by { |line| line[:ingredient_id] }]))
+    fields = lines.sort_by(&:ingredient_id).map { |line| line.fields.merge(meal_ids: line.meal_ids.sort) }
+    Digest::SHA256.hexdigest(JSON.generate([@menu.people_count, fields]))
   end
 
   private
@@ -38,9 +49,10 @@ class ShoppingListCalculator
       meal = slot.meal
       scale = Rational(@menu.people_count, meal.servings)
       meal.meal_ingredients.each do |row|
-        next if row.ingredient.omit_from_shopping_list
+        buying = @menu.household.buying_for(row.ingredient)
+        next if buying.omit_from_shopping_list
 
-        entry = entries[row.ingredient_id] ||= { ingredient: row.ingredient, amounts: Hash.new(0), meal_ids: [] }
+        entry = entries[row.ingredient_id] ||= { ingredient: row.ingredient, buying: buying, amounts: Hash.new(0), meal_ids: [] }
         entry[:amounts][row.unit] += row.quantity * scale
         entry[:meal_ids] |= [meal.id]
       end
@@ -49,57 +61,57 @@ class ShoppingListCalculator
   end
 
   def line(entry)
-    ingredient = entry[:ingredient]
-    measure = IngredientMeasure.new(ingredient)
-    total = nil
-    approximate = false
-    leftovers = []
-    missing = nil
-    entry[:amounts].each do |unit, amount|
-      result = measure.convert(amount, unit)
-      if result.is_a?(IngredientMeasure::Missing)
-        leftovers << { quantity: Quantity.decimal_text(display(amount)), unit: unit }
-        missing ||= result.equivalence
-      else
-        total = (total || 0) + result.amount
-        approximate ||= result.approximate
-      end
-    end
-    quantity, unit, needed_quantity = amounts(total, measure.base_unit)
-    {
+    ingredient, buying = entry.values_at(:ingredient, :buying)
+    quantity, unit, approximate = amount_to_buy(ingredient, buying, entry[:amounts])
+    Line.new(
+      ingredient: ingredient,
       ingredient_id: ingredient.id,
-      name: ingredient.name,
-      shopping_category: ingredient.shopping_category,
-      quantity: quantity,
+      quantity: display(quantity),
       unit: unit,
-      package_name: unit == "package" ? ingredient.package_name : nil,
-      needed_quantity: needed_quantity,
-      needed_unit: needed_quantity && unit,
-      leftovers: leftovers.sort_by { |leftover| Unit::CODES.index(leftover[:unit]) },
-      status: if leftovers.any? then "partial" elsif approximate then "approximate" else "calculated" end,
-      missing_equivalence: missing,
+      package_name: unit == "package" ? buying.package_name : nil,
+      brand: buying.brand,
+      approximate: approximate,
       meal_ids: entry[:meal_ids]
-    }
+    )
   end
 
-  # Returns [amount to buy, its unit, amount needed] as decimals. Pieces and
-  # packages round up after rounding to display precision; grams and
-  # millilitres switch to kg and l from 1000.
-  def amounts(total, base_unit)
-    return [nil, nil, nil] if total.nil?
+  # Returns [quantity, unit code, approximate] for the amounts by recipe unit.
+  # Pieces and packages round up to whole ones.
+  def amount_to_buy(ingredient, buying, amounts)
+    measure = IngredientMeasure.new(ingredient, buying)
+    return recipe_amount(measure, amounts) if buying.buy_by.nil?
 
-    if WHOLE_UNITS.include?(base_unit)
-      needed = display(total)
-      return [BigDecimal(needed.ceil), base_unit, needed]
+    case buying.buy_by
+    when "piece"
+      count, approximate = total(measure, amounts, "count")
+      [count.ceil, "piece", approximate]
+    when "weight"
+      grams, approximate = total(measure, amounts, "mass")
+      grams = (grams / WEIGHT_STEP).ceil * WEIGHT_STEP
+      grams < GRAMS_PER_KG ? [grams, "g", approximate] : [grams / GRAMS_PER_KG, "kg", approximate]
+    when "package"
+      contents, approximate = total(measure, amounts, measure.package_dimension)
+      [(contents / measure.package_contents).ceil, "package", approximate]
+    end
+  end
+
+  # The recipes' unit when they share one; otherwise grams if any row uses
+  # weight, else millilitres. Not rounded up.
+  def recipe_amount(measure, amounts)
+    if amounts.size == 1
+      unit, amount = amounts.first
+      return [amount, unit, false]
     end
 
-    unit = base_unit
-    if total >= 1000
-      total /= 1000
-      unit = LARGER_UNITS.fetch(base_unit)
-    end
-    needed = display(total)
-    [needed, unit, needed]
+    dimension = amounts.keys.any? { |unit| Unit.fetch(unit).dimension == "mass" } ? "mass" : "volume"
+    amount, approximate = total(measure, amounts, dimension)
+    [amount, Unit::BASE_CODES.fetch(dimension), approximate]
+  end
+
+  # Returns [the sum in the base unit of `dimension`, approximate].
+  def total(measure, amounts, dimension)
+    converted = amounts.map { |unit, amount| measure.convert(amount, unit, to: dimension) }
+    [converted.sum(&:amount), converted.any?(&:approximate)]
   end
 
   def display(amount) = [Quantity.decimal(amount, DISPLAY_PLACES), MINIMUM_DISPLAY].max

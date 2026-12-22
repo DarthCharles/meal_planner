@@ -1,6 +1,6 @@
 # Recipe units. Rows store the code; labels belong to the client's translation
-# catalogs. `package` means one of the ingredient's packages, so its size comes
-# from the ingredient rather than from a factor.
+# catalogs. `package` means one of the packages the household buys, so its size
+# comes from the household's buying answer rather than from a factor.
 module Unit
   Definition = Data.define(:code, :dimension, :factor, :likely) do
     def package? = dimension == "package"

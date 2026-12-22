@@ -2,7 +2,7 @@
   "beforeStart": {
     "request": {
       "method": "GET",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list"
     },
     "response": {
       "status": 200,
@@ -17,7 +17,7 @@
   "missingList": {
     "request": {
       "method": "PATCH",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/items/0193a1f2-ffff-7fff-8fff-ffffffffffff",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list/items/0193a1f2-ffff-7fff-8fff-ffffffffffff",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -37,7 +37,7 @@
   "start": {
     "request": {
       "method": "POST",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list"
     },
     "response": {
       "status": 201,
@@ -46,8 +46,8 @@
       },
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000070",
-          "menu_id": "0193a1f2-0000-7000-8000-000000000027",
+          "id": "0193a1f2-0000-7000-8000-000000000080",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000037",
           "week_start": "2026-12-07",
           "week_end": "2026-12-13",
           "people_count": 3,
@@ -89,26 +89,18 @@
           ],
           "items": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000074",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
-              "name": "Onion",
+              "id": "0193a1f2-0000-7000-8000-000000000089",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
+              "name_es": "Cebolla",
+              "name_en": "Onion",
               "shopping_category": "produce",
               "quantity": "6",
               "unit": "piece",
               "package_name": null,
-              "needed_quantity": "5.25",
-              "needed_unit": "piece",
-              "leftovers": [
-                {
-                  "quantity": "1050",
-                  "unit": "g"
-                }
-              ],
-              "status": "partial",
-              "missing_equivalence": "grams_per_piece",
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000013",
-                "0193a1f2-0000-7000-8000-000000000002"
+                "0193a1f2-0000-7000-8000-000000000019"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -116,20 +108,56 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000072",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
-              "name": "Milk",
+              "id": "0193a1f2-0000-7000-8000-000000000085",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "name_es": "Cebolla morada",
+              "name_en": "Red onion",
+              "shopping_category": "produce",
+              "quantity": "1050",
+              "unit": "g",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000084",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "name_es": "Tomate",
+              "name_en": "Tomato",
+              "shopping_category": "produce",
+              "quantity": "21",
+              "unit": "piece",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000082",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000008",
+              "name_es": "Leche",
+              "name_en": "Milk",
               "shopping_category": "dairy_eggs",
-              "quantity": "5.04",
-              "unit": "l",
+              "quantity": "21",
+              "unit": "cup",
               "package_name": null,
-              "needed_quantity": "5.04",
-              "needed_unit": "l",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000008"
+                "0193a1f2-0000-7000-8000-000000000023"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -137,83 +165,94 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000076",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
-              "name": "Mayonnaise",
-              "shopping_category": "pantry",
-              "quantity": "2",
-              "unit": "package",
-              "package_name": "jar",
-              "needed_quantity": "1.867",
-              "needed_unit": "package",
-              "leftovers": [],
-              "status": "approximate",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000002"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000073",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000014",
-              "name": "Rice",
-              "shopping_category": "pantry",
-              "quantity": "1.575",
-              "unit": "kg",
-              "package_name": null,
-              "needed_quantity": "1.575",
-              "needed_unit": "kg",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000013"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000071",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000009",
-              "name": "Rolled oats",
-              "shopping_category": "pantry",
-              "quantity": "1.05",
-              "unit": "kg",
-              "package_name": null,
-              "needed_quantity": "1.05",
-              "needed_unit": "kg",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000008"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "id": "0193a1f2-0000-7000-8000-000000000087",
               "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
-              "name": "Tuna can",
+              "name_es": "Atún en lata",
+              "name_en": "Canned tuna in water",
               "shopping_category": "pantry",
               "quantity": "11",
               "unit": "package",
               "package_name": "can",
-              "needed_quantity": "10.5",
-              "needed_unit": "package",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": "Dolores",
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000002"
+                "0193a1f2-0000-7000-8000-000000000019"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000088",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "name_es": "Mayonesa",
+              "name_en": "Mayonnaise",
+              "shopping_category": "pantry",
+              "quantity": "2",
+              "unit": "package",
+              "package_name": "jar",
+              "brand": "McCormick",
+              "approximate": true,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000019"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000083",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000006",
+              "name_es": "Arroz",
+              "name_en": "Rice",
+              "shopping_category": "pantry",
+              "quantity": "3",
+              "unit": "package",
+              "package_name": "bag",
+              "brand": "Verde Valle",
+              "approximate": true,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000081",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000007",
+              "name_es": "Avena",
+              "name_en": "Rolled oats",
+              "shopping_category": "pantry",
+              "quantity": "1050",
+              "unit": "g",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000023"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000086",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000013",
+              "name_es": "Salsa verde de la abuela",
+              "name_en": "Salsa verde de la abuela",
+              "shopping_category": "pantry",
+              "quantity": "2.625",
+              "unit": "cup",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -229,7 +268,7 @@
   "repeatStart": {
     "request": {
       "method": "POST",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list"
     },
     "response": {
       "status": 200,
@@ -238,8 +277,8 @@
       },
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000070",
-          "menu_id": "0193a1f2-0000-7000-8000-000000000027",
+          "id": "0193a1f2-0000-7000-8000-000000000080",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000037",
           "week_start": "2026-12-07",
           "week_end": "2026-12-13",
           "people_count": 3,
@@ -281,26 +320,18 @@
           ],
           "items": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000074",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
-              "name": "Onion",
+              "id": "0193a1f2-0000-7000-8000-000000000089",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
+              "name_es": "Cebolla",
+              "name_en": "Onion",
               "shopping_category": "produce",
               "quantity": "6",
               "unit": "piece",
               "package_name": null,
-              "needed_quantity": "5.25",
-              "needed_unit": "piece",
-              "leftovers": [
-                {
-                  "quantity": "1050",
-                  "unit": "g"
-                }
-              ],
-              "status": "partial",
-              "missing_equivalence": "grams_per_piece",
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000013",
-                "0193a1f2-0000-7000-8000-000000000002"
+                "0193a1f2-0000-7000-8000-000000000019"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -308,20 +339,56 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000072",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
-              "name": "Milk",
+              "id": "0193a1f2-0000-7000-8000-000000000085",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "name_es": "Cebolla morada",
+              "name_en": "Red onion",
+              "shopping_category": "produce",
+              "quantity": "1050",
+              "unit": "g",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000084",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "name_es": "Tomate",
+              "name_en": "Tomato",
+              "shopping_category": "produce",
+              "quantity": "21",
+              "unit": "piece",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000082",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000008",
+              "name_es": "Leche",
+              "name_en": "Milk",
               "shopping_category": "dairy_eggs",
-              "quantity": "5.04",
-              "unit": "l",
+              "quantity": "21",
+              "unit": "cup",
               "package_name": null,
-              "needed_quantity": "5.04",
-              "needed_unit": "l",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000008"
+                "0193a1f2-0000-7000-8000-000000000023"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -329,83 +396,94 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000076",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
-              "name": "Mayonnaise",
-              "shopping_category": "pantry",
-              "quantity": "2",
-              "unit": "package",
-              "package_name": "jar",
-              "needed_quantity": "1.867",
-              "needed_unit": "package",
-              "leftovers": [],
-              "status": "approximate",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000002"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000073",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000014",
-              "name": "Rice",
-              "shopping_category": "pantry",
-              "quantity": "1.575",
-              "unit": "kg",
-              "package_name": null,
-              "needed_quantity": "1.575",
-              "needed_unit": "kg",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000013"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000071",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000009",
-              "name": "Rolled oats",
-              "shopping_category": "pantry",
-              "quantity": "1.05",
-              "unit": "kg",
-              "package_name": null,
-              "needed_quantity": "1.05",
-              "needed_unit": "kg",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000008"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "id": "0193a1f2-0000-7000-8000-000000000087",
               "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
-              "name": "Tuna can",
+              "name_es": "Atún en lata",
+              "name_en": "Canned tuna in water",
               "shopping_category": "pantry",
               "quantity": "11",
               "unit": "package",
               "package_name": "can",
-              "needed_quantity": "10.5",
-              "needed_unit": "package",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": "Dolores",
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000002"
+                "0193a1f2-0000-7000-8000-000000000019"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000088",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "name_es": "Mayonesa",
+              "name_en": "Mayonnaise",
+              "shopping_category": "pantry",
+              "quantity": "2",
+              "unit": "package",
+              "package_name": "jar",
+              "brand": "McCormick",
+              "approximate": true,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000019"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000083",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000006",
+              "name_es": "Arroz",
+              "name_en": "Rice",
+              "shopping_category": "pantry",
+              "quantity": "3",
+              "unit": "package",
+              "package_name": "bag",
+              "brand": "Verde Valle",
+              "approximate": true,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000081",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000007",
+              "name_es": "Avena",
+              "name_en": "Rolled oats",
+              "shopping_category": "pantry",
+              "quantity": "1050",
+              "unit": "g",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000023"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000086",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000013",
+              "name_es": "Salsa verde de la abuela",
+              "name_en": "Salsa verde de la abuela",
+              "shopping_category": "pantry",
+              "quantity": "2.625",
+              "unit": "cup",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -421,7 +499,7 @@
   "readSaved": {
     "request": {
       "method": "GET",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list"
     },
     "response": {
       "status": 200,
@@ -431,8 +509,8 @@
       },
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000070",
-          "menu_id": "0193a1f2-0000-7000-8000-000000000027",
+          "id": "0193a1f2-0000-7000-8000-000000000080",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000037",
           "week_start": "2026-12-07",
           "week_end": "2026-12-13",
           "people_count": 3,
@@ -474,26 +552,18 @@
           ],
           "items": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000074",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
-              "name": "Onion",
+              "id": "0193a1f2-0000-7000-8000-000000000089",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
+              "name_es": "Cebolla",
+              "name_en": "Onion",
               "shopping_category": "produce",
               "quantity": "6",
               "unit": "piece",
               "package_name": null,
-              "needed_quantity": "5.25",
-              "needed_unit": "piece",
-              "leftovers": [
-                {
-                  "quantity": "1050",
-                  "unit": "g"
-                }
-              ],
-              "status": "partial",
-              "missing_equivalence": "grams_per_piece",
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000013",
-                "0193a1f2-0000-7000-8000-000000000002"
+                "0193a1f2-0000-7000-8000-000000000019"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -501,20 +571,56 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000072",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
-              "name": "Milk",
+              "id": "0193a1f2-0000-7000-8000-000000000085",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "name_es": "Cebolla morada",
+              "name_en": "Red onion",
+              "shopping_category": "produce",
+              "quantity": "1050",
+              "unit": "g",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000084",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "name_es": "Tomate",
+              "name_en": "Tomato",
+              "shopping_category": "produce",
+              "quantity": "21",
+              "unit": "piece",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000082",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000008",
+              "name_es": "Leche",
+              "name_en": "Milk",
               "shopping_category": "dairy_eggs",
-              "quantity": "5.04",
-              "unit": "l",
+              "quantity": "21",
+              "unit": "cup",
               "package_name": null,
-              "needed_quantity": "5.04",
-              "needed_unit": "l",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000008"
+                "0193a1f2-0000-7000-8000-000000000023"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -522,83 +628,94 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000076",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
-              "name": "Mayonnaise",
-              "shopping_category": "pantry",
-              "quantity": "2",
-              "unit": "package",
-              "package_name": "jar",
-              "needed_quantity": "1.867",
-              "needed_unit": "package",
-              "leftovers": [],
-              "status": "approximate",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000002"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000073",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000014",
-              "name": "Rice",
-              "shopping_category": "pantry",
-              "quantity": "1.575",
-              "unit": "kg",
-              "package_name": null,
-              "needed_quantity": "1.575",
-              "needed_unit": "kg",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000013"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000071",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000009",
-              "name": "Rolled oats",
-              "shopping_category": "pantry",
-              "quantity": "1.05",
-              "unit": "kg",
-              "package_name": null,
-              "needed_quantity": "1.05",
-              "needed_unit": "kg",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000008"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "id": "0193a1f2-0000-7000-8000-000000000087",
               "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
-              "name": "Tuna can",
+              "name_es": "Atún en lata",
+              "name_en": "Canned tuna in water",
               "shopping_category": "pantry",
               "quantity": "11",
               "unit": "package",
               "package_name": "can",
-              "needed_quantity": "10.5",
-              "needed_unit": "package",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": "Dolores",
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000002"
+                "0193a1f2-0000-7000-8000-000000000019"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000088",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "name_es": "Mayonesa",
+              "name_en": "Mayonnaise",
+              "shopping_category": "pantry",
+              "quantity": "2",
+              "unit": "package",
+              "package_name": "jar",
+              "brand": "McCormick",
+              "approximate": true,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000019"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000083",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000006",
+              "name_es": "Arroz",
+              "name_en": "Rice",
+              "shopping_category": "pantry",
+              "quantity": "3",
+              "unit": "package",
+              "package_name": "bag",
+              "brand": "Verde Valle",
+              "approximate": true,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000081",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000007",
+              "name_es": "Avena",
+              "name_en": "Rolled oats",
+              "shopping_category": "pantry",
+              "quantity": "1050",
+              "unit": "g",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000023"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000086",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000013",
+              "name_es": "Salsa verde de la abuela",
+              "name_en": "Salsa verde de la abuela",
+              "shopping_category": "pantry",
+              "quantity": "2.625",
+              "unit": "cup",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -614,7 +731,7 @@
   "notModified": {
     "request": {
       "method": "GET",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list",
       "headers": {
         "If-None-Match": "\"1\""
       }
@@ -629,7 +746,7 @@
   "check": {
     "request": {
       "method": "PATCH",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/items/0193a1f2-0000-7000-8000-000000000075",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list/items/0193a1f2-0000-7000-8000-000000000087",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -642,20 +759,18 @@
       "body": {
         "data": {
           "item": {
-            "id": "0193a1f2-0000-7000-8000-000000000075",
+            "id": "0193a1f2-0000-7000-8000-000000000087",
             "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
-            "name": "Tuna can",
+            "name_es": "Atún en lata",
+            "name_en": "Canned tuna in water",
             "shopping_category": "pantry",
             "quantity": "11",
             "unit": "package",
             "package_name": "can",
-            "needed_quantity": "10.5",
-            "needed_unit": "package",
-            "leftovers": [],
-            "status": "calculated",
-            "missing_equivalence": null,
+            "brand": "Dolores",
+            "approximate": false,
             "meal_ids": [
-              "0193a1f2-0000-7000-8000-000000000002"
+              "0193a1f2-0000-7000-8000-000000000019"
             ],
             "in_menu": true,
             "checked_at": "2026-12-04T12:00:00.000Z",
@@ -670,7 +785,7 @@
   "uncheck": {
     "request": {
       "method": "PATCH",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/items/0193a1f2-0000-7000-8000-000000000075",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list/items/0193a1f2-0000-7000-8000-000000000087",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -683,20 +798,18 @@
       "body": {
         "data": {
           "item": {
-            "id": "0193a1f2-0000-7000-8000-000000000075",
+            "id": "0193a1f2-0000-7000-8000-000000000087",
             "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
-            "name": "Tuna can",
+            "name_es": "Atún en lata",
+            "name_en": "Canned tuna in water",
             "shopping_category": "pantry",
             "quantity": "11",
             "unit": "package",
             "package_name": "can",
-            "needed_quantity": "10.5",
-            "needed_unit": "package",
-            "leftovers": [],
-            "status": "calculated",
-            "missing_equivalence": null,
+            "brand": "Dolores",
+            "approximate": false,
             "meal_ids": [
-              "0193a1f2-0000-7000-8000-000000000002"
+              "0193a1f2-0000-7000-8000-000000000019"
             ],
             "in_menu": true,
             "checked_at": null,
@@ -711,7 +824,7 @@
   "missingItem": {
     "request": {
       "method": "PATCH",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/items/0193a1f2-ffff-7fff-8fff-ffffffffffff",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list/items/0193a1f2-ffff-7fff-8fff-ffffffffffff",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -731,7 +844,7 @@
   "invalidCheck": {
     "request": {
       "method": "PATCH",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/items/0193a1f2-0000-7000-8000-000000000075",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list/items/0193a1f2-0000-7000-8000-000000000087",
       "headers": {
         "Content-Type": "application/json"
       },
@@ -772,7 +885,7 @@
   "busy": {
     "request": {
       "method": "POST",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list"
     },
     "response": {
       "status": 503,
@@ -786,7 +899,7 @@
   "stale": {
     "request": {
       "method": "GET",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list",
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list",
       "headers": {
         "If-None-Match": "\"4\""
       }
@@ -799,8 +912,8 @@
       },
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000070",
-          "menu_id": "0193a1f2-0000-7000-8000-000000000027",
+          "id": "0193a1f2-0000-7000-8000-000000000080",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000037",
           "week_start": "2026-12-07",
           "week_end": "2026-12-13",
           "people_count": 3,
@@ -842,26 +955,18 @@
           ],
           "items": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000074",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
-              "name": "Onion",
+              "id": "0193a1f2-0000-7000-8000-000000000089",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
+              "name_es": "Cebolla",
+              "name_en": "Onion",
               "shopping_category": "produce",
               "quantity": "6",
               "unit": "piece",
               "package_name": null,
-              "needed_quantity": "5.25",
-              "needed_unit": "piece",
-              "leftovers": [
-                {
-                  "quantity": "1050",
-                  "unit": "g"
-                }
-              ],
-              "status": "partial",
-              "missing_equivalence": "grams_per_piece",
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000013",
-                "0193a1f2-0000-7000-8000-000000000002"
+                "0193a1f2-0000-7000-8000-000000000019"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -869,20 +974,56 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000072",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
-              "name": "Milk",
+              "id": "0193a1f2-0000-7000-8000-000000000085",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "name_es": "Cebolla morada",
+              "name_en": "Red onion",
+              "shopping_category": "produce",
+              "quantity": "1050",
+              "unit": "g",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000084",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "name_es": "Tomate",
+              "name_en": "Tomato",
+              "shopping_category": "produce",
+              "quantity": "21",
+              "unit": "piece",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000082",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000008",
+              "name_es": "Leche",
+              "name_en": "Milk",
               "shopping_category": "dairy_eggs",
-              "quantity": "5.04",
-              "unit": "l",
+              "quantity": "21",
+              "unit": "cup",
               "package_name": null,
-              "needed_quantity": "5.04",
-              "needed_unit": "l",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000008"
+                "0193a1f2-0000-7000-8000-000000000023"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -890,88 +1031,99 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000076",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
-              "name": "Mayonnaise",
-              "shopping_category": "pantry",
-              "quantity": "2",
-              "unit": "package",
-              "package_name": "jar",
-              "needed_quantity": "1.867",
-              "needed_unit": "package",
-              "leftovers": [],
-              "status": "approximate",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000002"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000073",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000014",
-              "name": "Rice",
-              "shopping_category": "pantry",
-              "quantity": "1.575",
-              "unit": "kg",
-              "package_name": null,
-              "needed_quantity": "1.575",
-              "needed_unit": "kg",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000013"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000071",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000009",
-              "name": "Rolled oats",
-              "shopping_category": "pantry",
-              "quantity": "1.05",
-              "unit": "kg",
-              "package_name": null,
-              "needed_quantity": "1.05",
-              "needed_unit": "kg",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000008"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "id": "0193a1f2-0000-7000-8000-000000000087",
               "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
-              "name": "Tuna can",
+              "name_es": "Atún en lata",
+              "name_en": "Canned tuna in water",
               "shopping_category": "pantry",
               "quantity": "11",
               "unit": "package",
               "package_name": "can",
-              "needed_quantity": "10.5",
-              "needed_unit": "package",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": "Dolores",
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000002"
+                "0193a1f2-0000-7000-8000-000000000019"
               ],
               "in_menu": true,
               "checked_at": "2026-12-04T12:00:00.000Z",
               "checked_quantity": "11",
               "checked_unit": "package"
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000088",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "name_es": "Mayonesa",
+              "name_en": "Mayonnaise",
+              "shopping_category": "pantry",
+              "quantity": "2",
+              "unit": "package",
+              "package_name": "jar",
+              "brand": "McCormick",
+              "approximate": true,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000019"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000083",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000006",
+              "name_es": "Arroz",
+              "name_en": "Rice",
+              "shopping_category": "pantry",
+              "quantity": "3",
+              "unit": "package",
+              "package_name": "bag",
+              "brand": "Verde Valle",
+              "approximate": true,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000081",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000007",
+              "name_es": "Avena",
+              "name_en": "Rolled oats",
+              "shopping_category": "pantry",
+              "quantity": "1050",
+              "unit": "g",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000023"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000086",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000013",
+              "name_es": "Salsa verde de la abuela",
+              "name_en": "Salsa verde de la abuela",
+              "shopping_category": "pantry",
+              "quantity": "2.625",
+              "unit": "cup",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
             }
           ],
           "meals_without_ingredients": []
@@ -982,7 +1134,7 @@
   "refresh": {
     "request": {
       "method": "POST",
-      "path": "/menus/0193a1f2-0000-7000-8000-000000000027/shopping_list/refresh"
+      "path": "/menus/0193a1f2-0000-7000-8000-000000000037/shopping_list/refresh"
     },
     "response": {
       "status": 200,
@@ -991,8 +1143,8 @@
       },
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000070",
-          "menu_id": "0193a1f2-0000-7000-8000-000000000027",
+          "id": "0193a1f2-0000-7000-8000-000000000080",
+          "menu_id": "0193a1f2-0000-7000-8000-000000000037",
           "week_start": "2026-12-07",
           "week_end": "2026-12-13",
           "people_count": 3,
@@ -1034,26 +1186,18 @@
           ],
           "items": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000074",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
-              "name": "Onion",
+              "id": "0193a1f2-0000-7000-8000-000000000089",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
+              "name_es": "Cebolla",
+              "name_en": "Onion",
               "shopping_category": "produce",
               "quantity": "5",
               "unit": "piece",
               "package_name": null,
-              "needed_quantity": "4.5",
-              "needed_unit": "piece",
-              "leftovers": [
-                {
-                  "quantity": "900",
-                  "unit": "g"
-                }
-              ],
-              "status": "partial",
-              "missing_equivalence": "grams_per_piece",
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000013",
-                "0193a1f2-0000-7000-8000-000000000002"
+                "0193a1f2-0000-7000-8000-000000000019"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -1061,41 +1205,18 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000072",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000010",
-              "name": "Milk",
-              "shopping_category": "dairy_eggs",
-              "quantity": "5.04",
-              "unit": "l",
+              "id": "0193a1f2-0000-7000-8000-000000000085",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000004",
+              "name_es": "Cebolla morada",
+              "name_en": "Red onion",
+              "shopping_category": "produce",
+              "quantity": "900",
+              "unit": "g",
               "package_name": null,
-              "needed_quantity": "5.04",
-              "needed_unit": "l",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000008"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000076",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000003",
-              "name": "Mayonnaise",
-              "shopping_category": "pantry",
-              "quantity": "2",
-              "unit": "package",
-              "package_name": "jar",
-              "needed_quantity": "1.6",
-              "needed_unit": "package",
-              "leftovers": [],
-              "status": "approximate",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000002"
+                "0193a1f2-0000-7000-8000-000000000026"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -1104,19 +1225,17 @@
             },
             {
               "id": "0193a1f2-0000-7000-8000-000000000084",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000081",
-              "name": "Pasta",
-              "shopping_category": "pantry",
-              "quantity": "300",
-              "unit": "g",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000005",
+              "name_es": "Tomate",
+              "name_en": "Tomato",
+              "shopping_category": "produce",
+              "quantity": "18",
+              "unit": "piece",
               "package_name": null,
-              "needed_quantity": "300",
-              "needed_unit": "g",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000080"
+                "0193a1f2-0000-7000-8000-000000000026"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -1124,20 +1243,18 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000073",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000014",
-              "name": "Rice",
-              "shopping_category": "pantry",
-              "quantity": "1.35",
-              "unit": "kg",
+              "id": "0193a1f2-0000-7000-8000-000000000082",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000008",
+              "name_es": "Leche",
+              "name_en": "Milk",
+              "shopping_category": "dairy_eggs",
+              "quantity": "21",
+              "unit": "cup",
               "package_name": null,
-              "needed_quantity": "1.35",
-              "needed_unit": "kg",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": null,
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000013"
+                "0193a1f2-0000-7000-8000-000000000023"
               ],
               "in_menu": true,
               "checked_at": null,
@@ -1145,51 +1262,123 @@
               "checked_unit": null
             },
             {
-              "id": "0193a1f2-0000-7000-8000-000000000071",
-              "ingredient_id": "0193a1f2-0000-7000-8000-000000000009",
-              "name": "Rolled oats",
-              "shopping_category": "pantry",
-              "quantity": "1.05",
-              "unit": "kg",
-              "package_name": null,
-              "needed_quantity": "1.05",
-              "needed_unit": "kg",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
-              "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000008"
-              ],
-              "in_menu": true,
-              "checked_at": null,
-              "checked_quantity": null,
-              "checked_unit": null
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000075",
+              "id": "0193a1f2-0000-7000-8000-000000000087",
               "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
-              "name": "Tuna can",
+              "name_es": "Atún en lata",
+              "name_en": "Canned tuna in water",
               "shopping_category": "pantry",
               "quantity": "9",
               "unit": "package",
               "package_name": "can",
-              "needed_quantity": "9",
-              "needed_unit": "package",
-              "leftovers": [],
-              "status": "calculated",
-              "missing_equivalence": null,
+              "brand": "Dolores",
+              "approximate": false,
               "meal_ids": [
-                "0193a1f2-0000-7000-8000-000000000002"
+                "0193a1f2-0000-7000-8000-000000000019"
               ],
               "in_menu": true,
               "checked_at": "2026-12-04T12:00:00.000Z",
               "checked_quantity": "11",
               "checked_unit": "package"
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000088",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000002",
+              "name_es": "Mayonesa",
+              "name_en": "Mayonnaise",
+              "shopping_category": "pantry",
+              "quantity": "2",
+              "unit": "package",
+              "package_name": "jar",
+              "brand": "McCormick",
+              "approximate": true,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000019"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000096",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000012",
+              "name_es": "Pasta",
+              "name_en": "Pasta",
+              "shopping_category": "pantry",
+              "quantity": "300",
+              "unit": "g",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000093"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000083",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000006",
+              "name_es": "Arroz",
+              "name_en": "Rice",
+              "shopping_category": "pantry",
+              "quantity": "3",
+              "unit": "package",
+              "package_name": "bag",
+              "brand": "Verde Valle",
+              "approximate": true,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000081",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000007",
+              "name_es": "Avena",
+              "name_en": "Rolled oats",
+              "shopping_category": "pantry",
+              "quantity": "1050",
+              "unit": "g",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000023"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
+            },
+            {
+              "id": "0193a1f2-0000-7000-8000-000000000086",
+              "ingredient_id": "0193a1f2-0000-7000-8000-000000000013",
+              "name_es": "Salsa verde de la abuela",
+              "name_en": "Salsa verde de la abuela",
+              "shopping_category": "pantry",
+              "quantity": "2.25",
+              "unit": "cup",
+              "package_name": null,
+              "brand": null,
+              "approximate": false,
+              "meal_ids": [
+                "0193a1f2-0000-7000-8000-000000000026"
+              ],
+              "in_menu": true,
+              "checked_at": null,
+              "checked_quantity": null,
+              "checked_unit": null
             }
           ],
           "meals_without_ingredients": [
             {
-              "id": "0193a1f2-0000-7000-8000-000000000083",
+              "id": "0193a1f2-0000-7000-8000-000000000095",
               "name": "Lentil soup"
             }
           ]
@@ -1202,33 +1391,31 @@
     "connection_accepted": false,
     "subscription": {
       "channel": "ShoppingListChannel",
-      "menu_id": "0193a1f2-0000-7000-8000-000000000027"
+      "menu_id": "0193a1f2-0000-7000-8000-000000000037"
     },
     "events": {
       "list_changed": {
         "type": "list_changed",
-        "menu_id": "0193a1f2-0000-7000-8000-000000000027",
+        "menu_id": "0193a1f2-0000-7000-8000-000000000037",
         "version": 1
       },
       "item_changed": {
         "type": "item_changed",
-        "menu_id": "0193a1f2-0000-7000-8000-000000000027",
+        "menu_id": "0193a1f2-0000-7000-8000-000000000037",
         "version": 2,
         "item": {
-          "id": "0193a1f2-0000-7000-8000-000000000075",
+          "id": "0193a1f2-0000-7000-8000-000000000087",
           "ingredient_id": "0193a1f2-0000-7000-8000-000000000001",
-          "name": "Tuna can",
+          "name_es": "Atún en lata",
+          "name_en": "Canned tuna in water",
           "shopping_category": "pantry",
           "quantity": "11",
           "unit": "package",
           "package_name": "can",
-          "needed_quantity": "10.5",
-          "needed_unit": "package",
-          "leftovers": [],
-          "status": "calculated",
-          "missing_equivalence": null,
+          "brand": "Dolores",
+          "approximate": false,
           "meal_ids": [
-            "0193a1f2-0000-7000-8000-000000000002"
+            "0193a1f2-0000-7000-8000-000000000019"
           ],
           "in_menu": true,
           "checked_at": "2026-12-04T12:00:00.000Z",
@@ -1238,7 +1425,7 @@
       },
       "menu_changed": {
         "type": "menu_changed",
-        "menu_id": "0193a1f2-0000-7000-8000-000000000027"
+        "menu_id": "0193a1f2-0000-7000-8000-000000000037"
       }
     }
   }

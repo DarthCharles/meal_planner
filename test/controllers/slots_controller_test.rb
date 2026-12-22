@@ -29,7 +29,7 @@ class SlotsControllerTest < ActionDispatch::IntegrationTest
     assert_equal updated, response.parsed_body.fetch("data")
     get "/home", params: { date: "2026-11-16" }
     assert_equal updated, response.parsed_body.dig("data", "current_menu")
-    assert_equal [["Carrot", "150"]], shopping_preview.fetch("items").map { |item| item.values_at("name", "quantity") }
+    assert_equal [["Carrot", "150"]], shopping_preview.fetch("items").map { |item| item.values_at("name_en", "quantity") }
   end
 
   test "lists active compatible unused candidates by name and saves one" do

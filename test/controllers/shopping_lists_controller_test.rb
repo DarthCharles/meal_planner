@@ -10,13 +10,17 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
     @path = "/menus/#{@menu.id}/shopping_list"
   end
 
-  test "starting a list uses a constant number of queries as items grow" do
+  test "starting, reading, and refreshing a list use a constant number of queries as items grow" do
     add_recipe_row(@meal, "Rice", 100)
     get "/me"
     assert_response :ok
     one_item = count_selects { post @path }
     assert_response :created
     assert_equal 1, response.parsed_body.dig("data", "items").size
+    one_read = count_selects { get @path }
+    @meal.meal_ingredients.sole.update!(quantity: 200)
+    one_refresh = count_selects { post "#{@path}/refresh" }
+    assert_equal 2, data.fetch("version")
 
     larger_menu = create_menu(@menu.week_start + 7)
     schedule_meal(larger_menu, @meal, weekday: :monday, meal_type: :lunch)
@@ -26,6 +30,11 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_equal 9, response.parsed_body.dig("data", "items").size
     assert_equal one_item, larger_list
+    assert_equal one_read, count_selects { get "/menus/#{larger_menu.id}/shopping_list" }
+    assert_equal 9, data.fetch("items").size
+    MealIngredient.where(meal: @meal).find_each { |row| row.update!(quantity: 300) }
+    assert_equal one_refresh, count_selects { post "/menus/#{larger_menu.id}/shopping_list/refresh" }
+    assert_equal 2, data.fetch("version")
   end
 
   test "access distinguishes missing menus, menus before start, and saved empty lists" do
@@ -54,33 +63,52 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "starts once with the calculator lines and keeps them, reading stale, through later edits" do
-    tuna = create_ingredient("Tuna", shopping_category: "pantry", buy_by: "package", package_name: "can",
-      package_size: 140, package_size_unit: "g")
+    tuna = create_listed_ingredient("Tuna", name_es: "Atún", shopping_category: "pantry")
+    create_buying(tuna, buy_by: "package", package_name: "can", package_size: 140, package_size_unit: "g",
+      brand: "Dolores")
     tuna_row = add_recipe_row(@meal, tuna, 280)
-    oil = create_ingredient("Oil", shopping_category: "pantry", buy_by: "volume")
+    oil = create_ingredient("Oil", shopping_category: "pantry")
     add_recipe_row(@meal, oil, 50, :ml)
     add_recipe_row(@meal, oil, 10, :g)
 
     get "/menus/#{@menu.id}/shopping_preview"
     live = data
+    assert_equal({ "ingredient_id" => tuna.id, "name_es" => "Atún", "name_en" => "Tuna",
+      "shopping_category" => "pantry", "quantity" => "2", "unit" => "package", "package_name" => "can",
+      "brand" => "Dolores", "approximate" => false, "meal_ids" => [@meal.id] }, live.fetch("items").last)
     saved = start_list
     assert_equal live.slice("menu_id", "week_start", "week_end", "people_count", "categories", "meals_without_ingredients"),
       saved.except("id", "items", "version", "stale")
     assert_equal live.fetch("items"), saved.fetch("items").map { |item| item.slice(*live.dig("items", 0).keys) }
     oil_item, tuna_item = saved.fetch("items")
-    assert_equal [oil.id, "50", "ml", "partial", "grams_per_ml", [{ "quantity" => "10", "unit" => "g" }], true, nil],
-      oil_item.values_at("ingredient_id", "quantity", "unit", "status", "missing_equivalence", "leftovers", "in_menu", "checked_at")
-    assert_equal ["2", "package", "can"], tuna_item.values_at("quantity", "unit", "package_name")
+    assert_equal %w[checked_at checked_quantity checked_unit id in_menu],
+      (tuna_item.keys - live.dig("items", 0).keys).sort
+    assert_equal [oil.id, "60", "g", nil, true, true, nil],
+      oil_item.values_at("ingredient_id", "quantity", "unit", "brand", "approximate", "in_menu", "checked_at")
     assert_equal ShoppingListCalculator.new(household: household, menu_id: @menu.id).digest, ShoppingList.find(saved["id"]).source_digest
 
     @menu.update!(people_count: 4)
     tuna_row.update!(quantity: 140)
-    tuna.update!(name: "Renamed tuna")
     assert_no_difference ["ShoppingList.count", "ShoppingListItem.count"] do
       post @path
       assert_response :ok
       assert_equal saved.merge("stale" => true), data
     end
+  end
+
+  test "a renamed ingredient changes the tag and the name without making the list stale" do
+    eggs = add_purchase
+    post @path
+
+    household.with_write_lock do
+      eggs.update!(name: "Brown eggs")
+      ShoppingListService.new.ingredient_changed(household: household, ingredient_id: eggs.id)
+    end
+
+    get @path, headers: { "If-None-Match" => %("1") }
+    assert_response :ok
+    assert_equal %("2"), response.headers.fetch("ETag")
+    assert_equal [false, "Brown eggs"], [data.fetch("stale"), data.fetch("items").sole.fetch("name_es")]
   end
 
   test "reads answer 304 to a matching If-None-Match, and the tag changes when the list goes stale" do
@@ -118,15 +146,6 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
 
     post "#{@path}/refresh"
     assert_equal 2, data.fetch("version")
-  end
-
-  test "a deleted ingredient leaves a named item" do
-    eggs = add_purchase
-    item_id = start_list.fetch("items").sole.fetch("id")
-    MealIngredient.where(ingredient: eggs).delete_all
-    eggs.destroy!
-    get @path
-    assert_equal [item_id, nil, "Eggs"], data.fetch("items").sole.values_at("id", "ingredient_id", "name")
   end
 
   test "sets and clears checks, records the amount bought, and counts versions" do
@@ -234,7 +253,8 @@ class ShoppingListsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def add_purchase
-    eggs = create_ingredient("Eggs", shopping_category: "dairy_eggs", buy_by: "piece")
+    eggs = create_ingredient("Eggs", shopping_category: "dairy_eggs")
+    create_buying(eggs, buy_by: "piece")
     add_recipe_row(@meal, eggs, 6, :piece)
     eggs
   end

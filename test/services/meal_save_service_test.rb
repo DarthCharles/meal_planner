@@ -22,7 +22,7 @@ class MealSaveServiceTest < ActiveSupport::TestCase
     assert_equal %w[name servings meal_types preferred_days ingredients[0].quantity ingredients[1].unit ingredients[2]],
       error.fields.keys
     assert_equal ["Soup", ["lunch"]], [meal.reload.name, meal.meal_types]
-    assert_nil Ingredient.find_by(normalized_name: "carrot")
+    assert_nil Ingredient.find_by(normalized_name_es: "carrot")
   end
 
   test "a new ingredient's own errors are reported under the row that names it" do
@@ -64,36 +64,17 @@ class MealSaveServiceTest < ActiveSupport::TestCase
     assert_equal [0, 3, 5, 6], warnings.select { |warning| warning[:code] == "unlikely_amount" }.pluck(:row)
   end
 
-  test "a new ingredient whose name extends or is extended by a catalog name as whole words warns" do
-    red_onion = create_ingredient("Cebolla morada")
-    create_ingredient("Cebollín")
-    warnings = save(household.meals.build, ingredients: [
-      { name: "Cebolla blanca", quantity: 1, unit: "piece" },
-      { name: "Cebolla blanca", quantity: 2, unit: "piece", note: "picada" },
-      { name: "Cebolla morada grande", quantity: 1, unit: "piece" },
-      { name: "Ceboll", quantity: 1, unit: "piece" },
-      { name: "Tomate", quantity: 1, unit: "piece" }
-    ]).warnings
-    assert_equal [
-      { code: "similar_ingredient_created", row: 0, ingredient_ids: [@onion.id] },
-      { code: "similar_ingredient_created", row: 2, ingredient_ids: [@onion.id, red_onion.id] }
-    ], warnings.select { |warning| warning[:code] == "similar_ingredient_created" }
-
-    blank = save(household.meals.build, name: "Salad", ingredients: [{ name: "Cebolla roja", quantity: 1, unit: "piece" }])
-    assert_equal [@onion.id], blank.warnings.sole.fetch(:ingredient_ids)
+  test "an addition that resembles a listed name is created without a warning" do
+    create_listed_ingredient("Onion", name_es: "Cebolla larga")
+    warnings = save(household.meals.build, ingredients: [{ name: "Cebolla larga morada", quantity: 1, unit: "piece" }]).warnings
+    assert_empty warnings
   end
 
-  test "rows a shopping list cannot count in the buying unit warn cannot_convert" do
-    milk = create_ingredient("Leche", buy_by: "volume")
-    salt = create_ingredient("Sal", omit_from_shopping_list: true)
-    warnings = save(household.meals.build, ingredients: [
-      row(@onion, 1, unit: "piece"), row(milk, 1, unit: "cup"), row(milk, 100, unit: "g"), row(salt, 1, unit: "piece"),
-      { name: "Papa", quantity: 1, unit: "kg" }, { name: "papa", quantity: 2, unit: "piece" }
-    ]).warnings
-    assert_equal [0, 2, 5], warnings.select { |warning| warning[:code] == "cannot_convert" }.pluck(:row)
-
-    @onion.update!(grams_per_piece: 150)
-    assert_empty save(household.meals.build, name: "Other", ingredients: [row(@onion, 1, unit: "piece")]).warnings
+  test "rows that name one new ingredient share one addition, left unanswered" do
+    assert_difference "household.ingredients.count", 1 do
+      save(household.meals.build, ingredients: [{ name: "Papa", quantity: 1, unit: "kg" }, { name: "papa", quantity: 2, unit: "piece" }])
+    end
+    assert_not HouseholdIngredient.exists?
   end
 
   private

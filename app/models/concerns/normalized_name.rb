@@ -1,6 +1,6 @@
 # A display name with spaces cleaned and its `normalized_name`, folded by
 # IngredientName.normalize, unique among `name_rivals`. A taken name reports
-# the record that holds it, as `{error: :taken, meal_id:}` or `ingredient_id:`.
+# the record that holds it, as `{error: :taken, meal_id:}`.
 # `by_name` sorts by the folded name, so accents and case do not change order.
 module NormalizedName
   extend ActiveSupport::Concern

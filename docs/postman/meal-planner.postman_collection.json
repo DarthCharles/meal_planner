@@ -343,14 +343,14 @@
             "url": "{{base_url}}/meals",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Tuna salad\",\n  \"instructions\": \"Mix the ingredients and serve cold.\",\n  \"servings\": 2,\n  \"recipe_url\": null,\n  \"meal_types\": [\n    \"lunch\",\n    \"dinner\"\n  ],\n  \"preferred_days\": [],\n  \"ingredients\": [\n    {\n      \"ingredient_id\": \"{{ingredient_id}}\",\n      \"quantity\": \"1\",\n      \"unit\": \"package\",\n      \"note\": \"drained\"\n    },\n    {\n      \"name\": \"Mayonnaise\",\n      \"quantity\": \"⅓\",\n      \"unit\": \"cup\",\n      \"shopping_category\": \"pantry\"\n    }\n  ]\n}",
+              "raw": "{\n  \"name\": \"Tuna salad\",\n  \"instructions\": \"Mix the ingredients and serve cold.\",\n  \"servings\": 2,\n  \"recipe_url\": null,\n  \"meal_types\": [\n    \"lunch\",\n    \"dinner\"\n  ],\n  \"preferred_days\": [],\n  \"ingredients\": [\n    {\n      \"ingredient_id\": \"{{ingredient_id}}\",\n      \"quantity\": \"1\",\n      \"unit\": \"package\",\n      \"note\": \"drained\"\n    },\n    {\n      \"name\": \"Salsa de la abuela\",\n      \"quantity\": \"⅓\",\n      \"unit\": \"cup\",\n      \"shopping_category\": \"pantry\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "An ingredient row names an existing ingredient by `ingredient_id` or a new one by `name`."
+            "description": "An ingredient row takes an `ingredient_id`, or a `name` that selects a listed ingredient or an addition, or creates an addition. `package` needs the household to buy the ingredient in a package."
           }
         },
         {
@@ -370,7 +370,7 @@
             "url": "{{base_url}}/meals/{{meal_id}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Tuna salad\",\n  \"instructions\": \"Mix the ingredients and serve cold.\",\n  \"servings\": 2,\n  \"recipe_url\": null,\n  \"meal_types\": [\n    \"lunch\",\n    \"dinner\"\n  ],\n  \"preferred_days\": [],\n  \"ingredients\": [\n    {\n      \"ingredient_id\": \"{{ingredient_id}}\",\n      \"quantity\": \"1\",\n      \"unit\": \"package\",\n      \"note\": \"drained\"\n    },\n    {\n      \"name\": \"Mayonnaise\",\n      \"quantity\": \"⅓\",\n      \"unit\": \"cup\",\n      \"shopping_category\": \"pantry\"\n    }\n  ]\n}",
+              "raw": "{\n  \"name\": \"Tuna salad\",\n  \"instructions\": \"Mix the ingredients and serve cold.\",\n  \"servings\": 2,\n  \"recipe_url\": null,\n  \"meal_types\": [\n    \"lunch\",\n    \"dinner\"\n  ],\n  \"preferred_days\": [],\n  \"ingredients\": [\n    {\n      \"ingredient_id\": \"{{ingredient_id}}\",\n      \"quantity\": \"1\",\n      \"unit\": \"package\",\n      \"note\": \"drained\"\n    },\n    {\n      \"name\": \"Salsa de la abuela\",\n      \"quantity\": \"⅓\",\n      \"unit\": \"cup\",\n      \"shopping_category\": \"pantry\"\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -408,21 +408,35 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/ingredients"
-          }
-        },
-        {
-          "name": "Get ingredient",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{base_url}}/ingredients/{{ingredient_id}}"
-          }
+            "url": "{{base_url}}/ingredients",
+            "description": "Every listed ingredient and the household's additions, each with the household's buying answer."
+          },
+          "response": [
+            {
+              "name": "Ingredients",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/ingredients",
+                "description": "Every listed ingredient and the household's additions, each with the household's buying answer."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": \"0193a1f2-0000-7000-8000-000000000001\",\n      \"listed\": true,\n      \"name_es\": \"Atún en lata\",\n      \"name_en\": \"Canned tuna in water\",\n      \"synonyms_es\": [\n        \"Atún\",\n        \"Atún en agua\"\n      ],\n      \"synonyms_en\": [\n        \"Tuna\"\n      ],\n      \"shopping_category\": \"pantry\",\n      \"grams_per_cup\": \"154\",\n      \"grams_per_piece\": null,\n      \"buying\": {\n        \"buy_by\": \"package\",\n        \"package_name\": \"can\",\n        \"package_size\": \"140\",\n        \"package_size_unit\": \"g\",\n        \"brand\": \"Dolores\",\n        \"grams_per_cup\": null,\n        \"grams_per_piece\": null,\n        \"omit_from_shopping_list\": false\n      },\n      \"recipe_units\": [\n        \"package\"\n      ],\n      \"meals\": [\n        {\n          \"id\": \"0193a1f2-0000-7000-8000-000000000019\",\n          \"name\": \"Tuna salad\"\n        }\n      ]\n    },\n    {\n      \"id\": \"0193a1f2-0000-7000-8000-000000000009\",\n      \"listed\": true,\n      \"name_es\": \"Baguette\",\n      \"name_en\": \"French bread\",\n      \"synonyms_es\": [\n        \"Pan francés\",\n        \"Baguet\",\n        \"Pan\"\n      ],\n      \"synonyms_en\": [\n        \"Vienna bread\",\n        \"Bread\"\n      ],\n      \"shopping_category\": \"bakery_tortillas\",\n      \"grams_per_cup\": null,\n      \"grams_per_piece\": \"324\",\n      \"buying\": {\n        \"buy_by\": null,\n        \"package_name\": null,\n        \"package_size\": null,\n        \"package_size_unit\": null,\n        \"brand\": null,\n        \"grams_per_cup\": null,\n        \"grams_per_piece\": null,\n        \"omit_from_shopping_list\": false\n      },\n      \"recipe_units\": [\n        \"piece\"\n      ],\n      \"meals\": [\n        {\n          \"id\": \"0193a1f2-0000-7000-8000-000000000032\",\n          \"name\": \"Garlic bread\"\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
         },
         {
           "name": "Create ingredient",
@@ -441,14 +455,91 @@
             "url": "{{base_url}}/ingredients",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Tuna\",\n  \"shopping_category\": \"pantry\",\n  \"buy_by\": \"package\",\n  \"package_name\": \"can\",\n  \"package_size\": \"140\",\n  \"package_size_unit\": \"g\"\n}",
+              "raw": "{\n  \"name\": \"Salsa de la abuela\",\n  \"shopping_category\": \"pantry\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "description": "Adds an ingredient only this household sees."
+          },
+          "response": [
+            {
+              "name": "Added",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/ingredients",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Salsa de la abuela\",\n  \"shopping_category\": \"pantry\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Adds an ingredient only this household sees."
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": \"0193a1f2-0000-7000-8000-000000000013\",\n    \"listed\": false,\n    \"name_es\": \"Salsa de la abuela\",\n    \"name_en\": \"Salsa de la abuela\",\n    \"synonyms_es\": [],\n    \"synonyms_en\": [],\n    \"shopping_category\": \"pantry\",\n    \"grams_per_cup\": null,\n    \"grams_per_piece\": null,\n    \"buying\": {\n      \"buy_by\": null,\n      \"package_name\": null,\n      \"package_size\": null,\n      \"package_size_unit\": null,\n      \"brand\": null,\n      \"grams_per_cup\": null,\n      \"grams_per_piece\": null,\n      \"omit_from_shopping_list\": false\n    },\n    \"recipe_units\": [],\n    \"meals\": []\n  }\n}"
+            },
+            {
+              "name": "Name taken",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/ingredients",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Tomate\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Adds an ingredient only this household sees."
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"fields\": {\n      \"name\": [\n        {\n          \"code\": \"taken\",\n          \"ingredient_id\": \"0193a1f2-0000-7000-8000-000000000005\"\n        }\n      ]\n    }\n  }\n}"
             }
-          }
+          ]
         },
         {
           "name": "Update ingredient",
@@ -467,15 +558,91 @@
             "url": "{{base_url}}/ingredients/{{ingredient_id}}",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"omit_from_shopping_list\": false\n}",
+              "raw": "{\n  \"name\": \"Salsa verde de la abuela\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Fields left out keep their values."
-          }
+            "description": "Changes an addition. Fields left out keep their values. A listed ingredient answers 404."
+          },
+          "response": [
+            {
+              "name": "Renamed",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/ingredients/{{ingredient_id}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Salsa verde de la abuela\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Changes an addition. Fields left out keep their values. A listed ingredient answers 404."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": \"0193a1f2-0000-7000-8000-000000000013\",\n    \"listed\": false,\n    \"name_es\": \"Salsa verde de la abuela\",\n    \"name_en\": \"Salsa verde de la abuela\",\n    \"synonyms_es\": [],\n    \"synonyms_en\": [],\n    \"shopping_category\": \"pantry\",\n    \"grams_per_cup\": null,\n    \"grams_per_piece\": null,\n    \"buying\": {\n      \"buy_by\": null,\n      \"package_name\": null,\n      \"package_size\": null,\n      \"package_size_unit\": null,\n      \"brand\": null,\n      \"grams_per_cup\": null,\n      \"grams_per_piece\": null,\n      \"omit_from_shopping_list\": false\n    },\n    \"recipe_units\": [],\n    \"meals\": []\n  }\n}"
+            },
+            {
+              "name": "Listed ingredient",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/ingredients/{{ingredient_id}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"White onion\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Changes an addition. Fields left out keep their values. A listed ingredient answers 404."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"ingredient_not_found\"\n  }\n}"
+            }
+          ]
         },
         {
           "name": "Delete ingredient",
@@ -487,13 +654,40 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/ingredients/{{ingredient_id}}"
-          }
+            "url": "{{base_url}}/ingredients/{{ingredient_id}}",
+            "description": "Deletes an addition no recipe uses. A listed ingredient answers 404."
+          },
+          "response": [
+            {
+              "name": "Used by a recipe",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/ingredients/{{ingredient_id}}",
+                "description": "Deletes an addition no recipe uses. A listed ingredient answers 404."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"ingredient_in_use\",\n    \"details\": {\n      \"meal_ids\": [\n        \"0193a1f2-0000-7000-8000-000000000026\"\n      ]\n    }\n  }\n}"
+            }
+          ]
         },
         {
-          "name": "Merge ingredient",
+          "name": "Save how an ingredient is bought",
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [
               {
                 "key": "Accept",
@@ -504,17 +698,131 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{base_url}}/ingredients/{{ingredient_id}}/merge",
+            "url": "{{base_url}}/ingredients/{{ingredient_id}}/buying",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"into_id\": \"{{into_ingredient_id}}\"\n}",
+              "raw": "{\n  \"buy_by\": \"package\",\n  \"package_name\": \"bag\",\n  \"package_size\": \"1\",\n  \"package_size_unit\": \"kg\",\n  \"brand\": \"Verde Valle\",\n  \"grams_per_cup\": null,\n  \"grams_per_piece\": null,\n  \"omit_from_shopping_list\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
+            },
+            "description": "The body is the whole answer for any ingredient the household can see; an omitted field takes its empty value."
+          },
+          "response": [
+            {
+              "name": "Bought in a package",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/ingredients/{{ingredient_id}}/buying",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"buy_by\": \"package\",\n  \"package_name\": \"can\",\n  \"package_size\": \"140\",\n  \"package_size_unit\": \"g\",\n  \"brand\": \"Dolores\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "The body is the whole answer for any ingredient the household can see; an omitted field takes its empty value."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": \"0193a1f2-0000-7000-8000-000000000001\",\n    \"listed\": true,\n    \"name_es\": \"Atún en lata\",\n    \"name_en\": \"Canned tuna in water\",\n    \"synonyms_es\": [\n      \"Atún\",\n      \"Atún en agua\"\n    ],\n    \"synonyms_en\": [\n      \"Tuna\"\n    ],\n    \"shopping_category\": \"pantry\",\n    \"grams_per_cup\": \"154\",\n    \"grams_per_piece\": null,\n    \"buying\": {\n      \"buy_by\": \"package\",\n      \"package_name\": \"can\",\n      \"package_size\": \"140\",\n      \"package_size_unit\": \"g\",\n      \"brand\": \"Dolores\",\n      \"grams_per_cup\": null,\n      \"grams_per_piece\": null,\n      \"omit_from_shopping_list\": false\n    },\n    \"recipe_units\": [],\n    \"meals\": []\n  }\n}"
+            },
+            {
+              "name": "Measured in packages by a recipe",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/ingredients/{{ingredient_id}}/buying",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"buy_by\": \"weight\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "The body is the whole answer for any ingredient the household can see; an omitted field takes its empty value."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"used_in_packages\",\n    \"details\": {\n      \"meal_ids\": [\n        \"0193a1f2-0000-7000-8000-000000000019\"\n      ]\n    }\n  }\n}"
+            },
+            {
+              "name": "Package fields missing",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{base_url}}/ingredients/{{ingredient_id}}/buying",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"buy_by\": \"package\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "The body is the whole answer for any ingredient the household can see; an omitted field takes its empty value."
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"validation_failed\",\n    \"fields\": {\n      \"package_name\": [\n        {\n          \"code\": \"blank\"\n        }\n      ],\n      \"package_size\": [\n        {\n          \"code\": \"blank\"\n        }\n      ],\n      \"package_size_unit\": [\n        {\n          \"code\": \"blank\"\n        }\n      ]\n    }\n  }\n}"
             }
-          }
+          ]
         }
       ]
     },
@@ -826,10 +1134,6 @@
     },
     {
       "key": "ingredient_id",
-      "value": ""
-    },
-    {
-      "key": "into_ingredient_id",
       "value": ""
     },
     {

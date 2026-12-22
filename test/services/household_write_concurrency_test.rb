@@ -53,36 +53,36 @@ class HouseholdWriteConcurrencyTest < ActiveSupport::TestCase
     assert_equal [onion.id, onion.id], MealIngredient.where(meal_id: household.meals.select(:id)).pluck(:ingredient_id)
   end
 
-  test "a merge moves the recipe row committed by a competing save" do
-    source = create_ingredient("Onions")
-    target = create_ingredient("Onion")
-    row = { ingredient_id: source.id, quantity: 5, unit: "g" }
+  test "deleting an addition waits for a competing recipe save that uses it, and is refused" do
+    onion = create_ingredient("Onion")
+    row = { ingredient_id: onion.id, quantity: 5, unit: "g" }
     meal = nil
 
-    result = behind_household_write(-> { meal = save_recipe(household, "Soup", row).meal }) do |current|
-      IngredientMergeService.new.call(household: current, id: source.id, into_id: target.id)
+    error = behind_household_write(-> { meal = save_recipe(household, "Soup", row).meal }) do |current|
+      IngredientService.new.destroy(household: current, id: onion.id)
     end
 
-    assert_equal target.id, result.ingredient.id
-    assert_equal [target.id], meal.reload.meal_ingredients.pluck(:ingredient_id)
-    refute Ingredient.exists?(source.id)
+    assert_equal ["ingredient_in_use", { meal_ids: [meal.id] }], [error.code, error.details]
+    assert Ingredient.exists?(onion.id)
   end
 
-  test "a list started during a merge calculates using the committed target" do
-    source = create_ingredient("Onions")
-    target = create_ingredient("Onion")
+  test "a list started during a buying answer calculates using the committed answer" do
+    onion = create_ingredient("Onion")
     menu = create_menu
     meal = create_meal("Soup", :dinner)
-    add_recipe_row(meal, source, 5)
+    add_recipe_row(meal, onion, 5, :piece)
     schedule_meal(menu, meal, weekday: :monday)
 
-    merge = -> { IngredientMergeService.new.call(household: household, id: source.id, into_id: target.id) }
-    result, created = behind_household_write(merge) do |current|
+    answer = -> do
+      IngredientBuyingService.new.call(household: household, id: onion.id,
+        attributes: { buy_by: "package", package_name: "bag", package_size: "1", package_size_unit: "piece" })
+    end
+    result, created = behind_household_write(answer) do |current|
       ShoppingListService.new.start(household: current, menu_id: menu.id)
     end
 
     assert created
-    assert_equal [target.id], result.list.items.pluck(:ingredient_id)
+    assert_equal [["package", "bag"]], result.list.items.pluck(:unit, :package_name)
     refute ShoppingListService.new.read(household: household, menu_id: menu.id).stale
   end
 

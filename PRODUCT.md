@@ -34,11 +34,11 @@ to buy.
 - Recipes include meal types, ingredients, quantities, and preferred weekdays.
   Weekly generation uses the recipe library and honors scheduling preferences,
   reporting exceptions when necessary.
-- Ingredients form a shared catalog. Shopping setup can record how an ingredient
-  is purchased and the measurements needed to calculate buying quantities.
+- Households share one list of foods and may add their own. Each household says
+  how it buys an ingredient, and nobody is asked to measure anything.
 - Weekly shopping lists group ingredients by category and scale quantities by
-  the menu's people count. Missing recipes or conversions must remain visible;
-  purchase measurements must not be invented.
+  the menu's people count. Missing recipes must remain visible; an unknown
+  weight is guessed and the amount is marked approximate.
 - Shopping checklist marks are temporary and are not persisted across leaving
   the screen or reloading.
 - People sign in with their own Auth0 email and password. A household is the

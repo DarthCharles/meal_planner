@@ -116,17 +116,20 @@ From the repository root:
 ```bash
 bundle install
 bin/rails db:prepare
+bin/rails ingredients:load
 bin/rails server -b 127.0.0.1 -p 3000
 ```
 
-`bin/setup` runs `bundle install` and `db:prepare` in one step, then clears
-logs and temporary files, and restarts the API server if it is running.
+`bin/setup` runs `bundle install`, `db:prepare`, and `ingredients:load` in one
+step, then clears logs and temporary files, and restarts the API server if it is
+running.
 `db:prepare` loads the primary and Cable schemas or runs pending migrations.
-A new application database starts empty. Units, weekdays, and meal types are
-catalogs in code, and a household's
-settings row is created with the household. It has no household or user, so
-every API request answers `403 account_required` until a household and its
-owner's user and membership are created. The API listens on
+A new application database starts empty, and
+[`ingredients:load`](backend.md#food-list) adds the ingredients every household
+shares. Units, weekdays, and meal types are catalogs in code, and a household's
+settings row is created with the household. The database has no household or
+user, so every API request answers `403 account_required` until a household and
+its owner's user and membership are created. The API listens on
 `http://127.0.0.1:3000`.
 
 After changing the Ruby version or gems, stop any running server, select the
@@ -395,9 +398,12 @@ connections before serving traffic.
 
 ```bash
 RAILS_ENV=production bin/rails db:prepare
+RAILS_ENV=production bin/rails ingredients:load
 ```
 
-This prepares the application and Cable schemas.
+The first command prepares the application and Cable schemas. The second, run
+after every migration and every change to `db/foods.csv`, adds or updates the
+[listed ingredients](backend.md#food-list).
 
 ### Origins and realtime
 

@@ -198,7 +198,9 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     current = create_menu(Date.new(2026, 11, 16))
     first = create_meal("Breakfast", :breakfast, preferred_days: %i[monday])
     second = create_meal("Lunch", :lunch, servings: 2)
-    add_recipe_row(first, "Rice", 100)
+    rice = create_listed_ingredient("Rice", name_es: "Arroz")
+    create_buying(rice, buy_by: "package", package_name: "bag", package_size: 1, package_size_unit: "kg")
+    add_recipe_row(first, rice, 1, :package)
     schedule_meal(current, second, weekday: :monday, meal_type: :lunch)
     schedule_meal(current, first, weekday: :monday, meal_type: :breakfast)
 
@@ -212,7 +214,7 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     slots = home.dig("current_menu", "days", 0, "slots")
     assert_equal [[first.id, "breakfast"], [second.id, "lunch"]], slots.map { |slot| [slot.dig("meal", "id"), slot["meal_type"]] }
     assert_equal ["monday"], slots.first.dig("meal", "preferred_days")
-    assert_equal "Rice", slots.first.dig("meal", "ingredients", 0, "name")
+    assert_equal ["Arroz", "Rice", "bag"], slots.first.dig("meal", "ingredients", 0).values_at("name_es", "name_en", "package_name")
     index_before = count_selects { get "/menus" }
 
     12.times do |index|
@@ -226,6 +228,26 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert_equal 13, response.parsed_body.fetch("data").size
   end
 
+  test "menu reads and home run the same queries for one recipe row as for many" do
+    menu = create_menu(Date.new(2026, 11, 16))
+    meal = create_meal("Breakfast", :breakfast)
+    add_packaged_row = lambda do |to, name|
+      ingredient = create_listed_ingredient(name)
+      create_buying(ingredient, buy_by: "package", package_name: "bag", package_size: 1, package_size_unit: "kg")
+      add_recipe_row(to, ingredient, 1, :package)
+    end
+    add_packaged_row.call(meal, "Rice")
+    schedule_meal(menu, meal, weekday: :monday, meal_type: :breakfast)
+    paths = ["/menus/#{menu.id}", "/home?date=2026-11-16"]
+    get "/me"
+    one = paths.map { |path| count_selects { get path } }
+
+    other = create_meal("Lunch", :lunch)
+    %w[Beans Oats Salt].each { |name| add_packaged_row.call(other, name) }
+    schedule_meal(menu, other, weekday: :tuesday, meal_type: :lunch)
+    assert_equal one, paths.map { |path| count_selects { get path } }
+  end
+
   test "the shopping preview uses live recipe data and the saved people count" do
     menu = create_menu(Date.new(2026, 11, 16), people_count: 4)
     meal = create_meal("Rice", :dinner, servings: 2)
@@ -236,16 +258,15 @@ class MenusControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal({ "menu_id" => menu.id, "week_start" => "2026-11-16", "week_end" => "2026-11-22", "people_count" => 4,
       "categories" => ShoppingCategory.catalog.as_json,
-      "items" => [{ "ingredient_id" => row.ingredient_id, "name" => "Rice", "shopping_category" => "uncategorized",
-        "quantity" => "200", "unit" => "g", "package_name" => nil, "needed_quantity" => "200", "needed_unit" => "g",
-        "leftovers" => [], "status" => "calculated", "missing_equivalence" => nil, "meal_ids" => [meal.id] }],
+      "items" => [{ "ingredient_id" => row.ingredient_id, "name_es" => "Rice", "name_en" => "Rice", "shopping_category" => "uncategorized",
+        "quantity" => "200", "unit" => "g", "package_name" => nil, "brand" => nil, "approximate" => false, "meal_ids" => [meal.id] }],
       "meals_without_ingredients" => [] }, response.parsed_body.fetch("data"))
 
     row.update!(quantity: 150)
     row.ingredient.update!(name: "White rice", shopping_category: "pantry")
     patch "/menus/#{menu.id}", params: { people_count: 2 }, as: :json
     get "/menus/#{menu.id}/shopping_preview", as: :json
-    assert_equal ["White rice", "pantry", "150"], response.parsed_body.dig("data", "items", 0).values_at("name", "shopping_category", "quantity")
+    assert_equal ["White rice", "pantry", "150"], response.parsed_body.dig("data", "items", 0).values_at("name_en", "shopping_category", "quantity")
   end
 
   test "missing menus return menu_not_found for shopping previews, updates, reads, and regeneration" do

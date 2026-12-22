@@ -20,6 +20,6 @@ class ShoppingListItemSerializer < ApplicationResource
   attribute(:checked_at) { |item| item.checked_at&.utc }
   typelize "string | null"
   attribute(:checked_quantity) { |item| Quantity.decimal_text(item.checked_quantity) }
-  typelize checked_unit: CodeTypes.nullable(CodeTypes::SHOPPING_UNIT)
+  typelize checked_unit: CodeTypes.nullable(CodeTypes::UNIT)
   attributes :checked_unit
 end

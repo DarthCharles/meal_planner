@@ -1,21 +1,18 @@
-# The calculator line fields, with amounts as decimal strings. Calculator
-# lines are hashes and stored items are ShoppingListItem records with the same
-# fields; both answer `[]` with a field name. Stored leftovers come back from
-# JSON with string keys.
+# The fields a calculator line and a stored item share: the amount as a decimal
+# string, and the names and section read from the ingredient.
 module ShoppingLineFields
   def line_attributes
-    typelize ingredient_id: "string | null", name: :string, shopping_category: CodeTypes::SHOPPING_CATEGORY
-    attributes :ingredient_id, :name, :shopping_category
-    typelize "string | null"
-    attribute(:quantity) { |line| Quantity.decimal_text(line[:quantity]) }
-    typelize unit: CodeTypes.nullable(CodeTypes::SHOPPING_UNIT), package_name: CodeTypes.nullable(CodeTypes::PACKAGE_NAME)
-    attributes :unit, :package_name
-    typelize "string | null"
-    attribute(:needed_quantity) { |line| Quantity.decimal_text(line[:needed_quantity]) }
-    typelize needed_unit: CodeTypes.nullable(CodeTypes::SHOPPING_UNIT)
-    attributes :needed_unit
-    many :leftovers, resource: ShoppingLeftoverSerializer, source: proc { self[:leftovers].map(&:symbolize_keys) }
-    typelize status: CodeTypes::LINE_STATUS, missing_equivalence: CodeTypes.nullable(CodeTypes::MISSING_EQUIVALENCE)
-    attributes :status, :missing_equivalence
+    typelize ingredient_id: :string
+    attributes :ingredient_id
+    typelize :string
+    attribute(:name_es) { |line| line.ingredient.name_es }
+    typelize :string
+    attribute(:name_en) { |line| line.ingredient.name_en }
+    typelize shopping_category: CodeTypes::SHOPPING_CATEGORY
+    attribute(:shopping_category) { |line| line.ingredient.shopping_category }
+    typelize :string
+    attribute(:quantity) { |line| Quantity.decimal_text(line.quantity) }
+    typelize unit: CodeTypes::UNIT, package_name: CodeTypes.nullable(CodeTypes::PACKAGE_NAME), brand: "string | null", approximate: :boolean
+    attributes :unit, :package_name, :brand, :approximate
   end
 end

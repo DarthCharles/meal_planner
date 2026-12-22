@@ -23,14 +23,13 @@ class HouseholdWriteLockTest < ActionDispatch::IntegrationTest
   end
 
   test "ingredient writes" do
-    source = create_ingredient("Onions")
-    target = create_ingredient("Onion")
-    unused = create_ingredient("Salt")
-    add_recipe_row(create_meal("Soup", :dinner), source, 5)
+    listed = create_listed_ingredient("Onion")
+    addition = create_ingredient("Salsa")
+    unused = create_ingredient("Chile en polvo")
 
-    assert_locks_first("create") { post "/ingredients", params: { name: "Rice", buy_by: "weight" }, as: :json }
-    assert_locks_first("update") { patch "/ingredients/#{target.id}", params: { name: "White onion" }, as: :json }
-    assert_locks_first("merge") { post "/ingredients/#{source.id}/merge", params: { into_id: target.id }, as: :json }
+    assert_locks_first("create") { post "/ingredients", params: { name: "Adobo" }, as: :json }
+    assert_locks_first("update") { patch "/ingredients/#{addition.id}", params: { name: "Salsa verde" }, as: :json }
+    assert_locks_first("buying") { put "/ingredients/#{listed.id}/buying", params: { buy_by: "piece" }, as: :json }
     assert_locks_first("destroy") { delete "/ingredients/#{unused.id}" }
   end
 

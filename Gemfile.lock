@@ -86,6 +86,7 @@ GEM
     concurrent-ruby (1.3.8)
     connection_pool (2.5.5)
     crass (1.0.8)
+    csv (3.3.2)
     date (3.6.0)
     drb (2.2.3)
     erb (6.0.7)
@@ -260,6 +261,7 @@ PLATFORMS
 DEPENDENCIES
   alba (~> 4.0)
   bootsnap (>= 1.4.2)
+  csv
   jwt (~> 3.1)
   listen (~> 3.2)
   pg (~> 1.6)

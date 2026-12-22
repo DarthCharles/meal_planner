@@ -16,6 +16,8 @@ gem "jwt", "~> 3.1"
 gem "alba", "~> 4.0"
 # Generates the client's response types from app/serializers.
 gem "typelizer", "~> 0.15"
+# The food list is built from and loaded out of CSV files.
+gem "csv"
 
 group :development, :test do
   gem "pry-rails"

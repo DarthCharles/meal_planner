@@ -15,9 +15,10 @@ class Menu < ApplicationRecord
   # What MenuSerializer reads.
   scope :with_recipe_details, -> { preload(slots: { meal: Meal::RECIPE_DETAILS }) }
   # What ShoppingListCalculator reads.
-  scope :with_shopping_rows, -> { preload(slots: { meal: { meal_ingredients: :ingredient } }) }
-  # The shared list and its items, in one query even when the list is absent or empty.
-  scope :with_shopping_list, -> { eager_load(shopping_list: :items) }
+  scope :with_shopping_rows, -> { preload(household: :household_ingredients, slots: { meal: { meal_ingredients: :ingredient } }) }
+  # The shared list, its items, and their ingredients, in one query even when the
+  # list is absent or empty.
+  scope :with_shopping_list, -> { eager_load(shopping_list: { items: :ingredient }) }
 
   def week = Week.starting(week_start)
 

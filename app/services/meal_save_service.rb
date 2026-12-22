@@ -14,7 +14,7 @@ class MealSaveService
       fields = form.validate
       raise ApplicationError.validation_failed(fields) if fields.any?
 
-      warnings = RecipeWarnings.new(household: household, rows: form.rows).call
+      warnings = RecipeWarnings.new(rows: form.rows).call
       form.save!
       Result.new(meal: household.meals.with_recipe.find(meal.id), warnings: warnings)
     end

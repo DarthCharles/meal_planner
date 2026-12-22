@@ -46,6 +46,7 @@ when the task explicitly requires them.
   shopping list channel (`channels/`).
 - `config/routes.rb`: API routes.
 - `db/migrate/`: database migrations. Reference data lives in Ruby catalogs,
+  except listed ingredients, loaded from `db/foods.csv` by `ingredients:load`,
   so `db/seeds.rb` seeds nothing.
 - `test/`: Rails unit, controller, service, and channel tests.
 - `lib/tasks/`: custom Rake tasks, including menu generation.

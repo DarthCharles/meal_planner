@@ -20,15 +20,25 @@ module Builders
     meal
   end
 
-  def create_ingredient(name, buy_by: "weight", household: self.household, **attributes)
-    household.ingredients.create!(name: name, buy_by: buy_by, **attributes)
+  # A household's addition.
+  def create_ingredient(name, household: self.household, **attributes)
+    household.ingredients.create!(name: name, **attributes)
+  end
+
+  def create_listed_ingredient(name_en, name_es: name_en, code: name_en.parameterize(separator: "_"), **attributes)
+    Ingredient.create!(code: code, name_en: name_en, name_es: name_es, **attributes)
+  end
+
+  # How the household buys an ingredient; without `buy_by` it is not answered.
+  def create_buying(ingredient, household: self.household, **attributes)
+    household.household_ingredients.create!(ingredient: ingredient, **attributes)
   end
 
   # Adds a recipe row at the end of the meal; `ingredient` is a record or the
-  # name of a new ingredient bought by the dimension of the unit.
+  # name of a new addition.
   def add_recipe_row(meal, ingredient, quantity, unit = "g", **attributes)
     unit = unit.to_s
-    ingredient = create_ingredient(ingredient, household: meal.household, buy_by: Ingredient.buy_by_for_unit(unit)) if ingredient.is_a?(String)
+    ingredient = create_ingredient(ingredient, household: meal.household) if ingredient.is_a?(String)
     position = (meal.meal_ingredients.maximum(:position) || -1) + 1
     quantity = Quantity.parse(quantity) || raise(ArgumentError, "invalid quantity #{quantity.inspect}") unless quantity.is_a?(Rational)
     row = meal.meal_ingredients.create!(ingredient: ingredient, quantity: quantity, unit: unit, position: position, **attributes)

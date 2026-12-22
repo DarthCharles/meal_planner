@@ -10,9 +10,34 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "household_ingredients", id: :string, force: :cascade do |t|
+    t.string "household_id", null: false
+    t.string "ingredient_id", null: false
+    t.string "buy_by"
+    t.string "package_name"
+    t.decimal "package_size", precision: 18, scale: 6
+    t.string "package_size_unit"
+    t.string "brand"
+    t.decimal "grams_per_cup", precision: 18, scale: 6
+    t.decimal "grams_per_piece", precision: 18, scale: 6
+    t.boolean "omit_from_shopping_list", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["household_id", "ingredient_id"], name: "index_household_ingredients_on_household_id_and_ingredient_id", unique: true
+    t.index ["ingredient_id"], name: "index_household_ingredients_on_ingredient_id"
+    t.check_constraint "TRIM(BOTH FROM brand) <> ''::text", name: "household_ingredients_brand_not_blank"
+    t.check_constraint "buy_by::text = ANY (ARRAY['piece'::text, 'weight'::text, 'package'::text])", name: "household_ingredients_known_buy_by"
+    t.check_constraint "grams_per_cup > 0::numeric AND grams_per_cup <= 1000000::numeric", name: "household_ingredients_grams_per_cup_range"
+    t.check_constraint "grams_per_piece > 0::numeric AND grams_per_piece <= 1000000::numeric", name: "household_ingredients_grams_per_piece_range"
+    t.check_constraint "num_nonnulls(package_name, package_size, package_size_unit) =\nCASE\n    WHEN buy_by::text = 'package'::text THEN 3\n    ELSE 0\nEND", name: "household_ingredients_package_fields"
+    t.check_constraint "package_name::text = ANY (ARRAY['jar'::text, 'can'::text, 'bag'::text, 'bottle'::text, 'box'::text, 'package'::text])", name: "household_ingredients_known_package_name"
+    t.check_constraint "package_size > 0::numeric AND package_size <= 1000000::numeric", name: "household_ingredients_package_size_range"
+    t.check_constraint "package_size_unit::text = ANY (ARRAY['g'::text, 'kg'::text, 'ml'::text, 'l'::text, 'piece'::text])", name: "household_ingredients_known_package_size_unit"
+  end
 
   create_table "household_settings", id: :string, force: :cascade do |t|
     t.integer "default_people_count", default: 1, null: false
@@ -32,29 +57,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   end
 
   create_table "ingredients", id: :string, force: :cascade do |t|
-    t.string "name", null: false
-    t.string "normalized_name", null: false, collation: "C"
+    t.string "name_es", null: false
+    t.string "normalized_name_es", null: false, collation: "C"
     t.string "shopping_category", default: "uncategorized", null: false
-    t.string "buy_by", null: false
-    t.string "package_name"
-    t.decimal "package_size", precision: 18, scale: 6
-    t.string "package_size_unit"
     t.decimal "grams_per_piece", precision: 18, scale: 6
-    t.decimal "grams_per_ml", precision: 18, scale: 6
-    t.boolean "omit_from_shopping_list", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.string "household_id", null: false
-    t.index ["household_id", "normalized_name"], name: "index_ingredients_on_household_id_and_normalized_name", unique: true
-    t.check_constraint "(package_size IS NULL) = (package_size_unit IS NULL)", name: "ingredients_package_size_pair"
-    t.check_constraint "buy_by::text <> 'package'::text OR package_name IS NOT NULL", name: "ingredients_package_named"
-    t.check_constraint "buy_by::text = ANY (ARRAY['piece'::text, 'weight'::text, 'volume'::text, 'package'::text])", name: "ingredients_known_buy_by"
-    t.check_constraint "grams_per_ml IS NULL OR grams_per_ml > 0::numeric AND grams_per_ml <= 1000000::numeric", name: "ingredients_grams_per_ml_range"
+    t.string "household_id"
+    t.string "code"
+    t.string "name_en", null: false
+    t.string "normalized_name_en", null: false, collation: "C"
+    t.string "synonyms_es", default: [], null: false, array: true
+    t.string "synonyms_en", default: [], null: false, array: true
+    t.decimal "grams_per_cup", precision: 18, scale: 6
+    t.decimal "kcal_per_100g", precision: 18, scale: 6
+    t.index ["code"], name: "index_ingredients_on_code", unique: true
+    t.index ["household_id", "normalized_name_es"], name: "index_added_ingredients_on_household_id_and_normalized_name", unique: true, where: "(household_id IS NOT NULL)"
+    t.index ["normalized_name_en"], name: "index_listed_ingredients_on_normalized_name_en", unique: true, where: "(household_id IS NULL)"
+    t.index ["normalized_name_es"], name: "index_listed_ingredients_on_normalized_name_es", unique: true, where: "(household_id IS NULL)"
+    t.check_constraint "(household_id IS NULL) = (code IS NOT NULL)", name: "ingredients_listed_or_added"
+    t.check_constraint "grams_per_cup > 0::numeric AND grams_per_cup <= 1000000::numeric", name: "ingredients_grams_per_cup_range"
     t.check_constraint "grams_per_piece IS NULL OR grams_per_piece > 0::numeric AND grams_per_piece <= 1000000::numeric", name: "ingredients_grams_per_piece_range"
-    t.check_constraint "length(TRIM(BOTH FROM name)) > 0", name: "ingredients_name_present"
-    t.check_constraint "package_name IS NULL OR (package_name::text = ANY (ARRAY['jar'::text, 'can'::text, 'bag'::text, 'bottle'::text, 'box'::text, 'package'::text]))", name: "ingredients_known_package_name"
-    t.check_constraint "package_size IS NULL OR package_size > 0::numeric AND package_size <= 1000000::numeric", name: "ingredients_package_size_range"
-    t.check_constraint "package_size_unit IS NULL OR (package_size_unit::text = ANY (ARRAY['g'::text, 'ml'::text, 'piece'::text]))", name: "ingredients_known_package_size_unit"
+    t.check_constraint "household_id IS NULL OR name_es::text = name_en::text AND synonyms_es = '{}'::character varying[] AND synonyms_en = '{}'::character varying[] AND num_nonnulls(grams_per_cup, grams_per_piece, kcal_per_100g) = 0", name: "ingredients_addition_fields"
+    t.check_constraint "kcal_per_100g >= 0::numeric AND kcal_per_100g <= 1000000::numeric", name: "ingredients_kcal_per_100g_range"
+    t.check_constraint "length(TRIM(BOTH FROM name_es)) > 0 AND length(TRIM(BOTH FROM name_en)) > 0", name: "ingredients_name_present"
     t.check_constraint "shopping_category::text = ANY (ARRAY['produce'::text, 'meat'::text, 'deli'::text, 'dairy_eggs'::text, 'bakery_tortillas'::text, 'pantry'::text, 'frozen'::text, 'uncategorized'::text])", name: "ingredients_known_shopping_category"
   end
 
@@ -153,17 +179,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
 
   create_table "shopping_list_items", id: :string, force: :cascade do |t|
     t.string "shopping_list_id", null: false
-    t.string "ingredient_id"
-    t.string "name", null: false
-    t.string "shopping_category", null: false
-    t.decimal "quantity", precision: 18, scale: 3
-    t.string "unit"
+    t.string "ingredient_id", null: false
+    t.decimal "quantity", precision: 18, scale: 3, null: false
+    t.string "unit", null: false
     t.string "package_name"
-    t.decimal "needed_quantity", precision: 18, scale: 3
-    t.string "needed_unit"
-    t.json "leftovers", default: [], null: false
-    t.string "status", null: false
-    t.string "missing_equivalence"
     t.json "meal_ids", default: [], null: false
     t.boolean "in_menu", default: true, null: false
     t.datetime "checked_at"
@@ -171,16 +190,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
     t.string "checked_unit"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "brand"
+    t.boolean "approximate", default: false, null: false
     t.index ["ingredient_id"], name: "index_shopping_list_items_on_ingredient_id"
-    t.index ["shopping_list_id", "ingredient_id"], name: "index_shopping_list_items_on_list_and_ingredient", unique: true, where: "(ingredient_id IS NOT NULL)"
+    t.index ["shopping_list_id", "ingredient_id"], name: "index_shopping_list_items_on_list_and_ingredient", unique: true
     t.check_constraint "(checked_quantity IS NULL) = (checked_unit IS NULL)", name: "shopping_list_items_checked_unit_pair"
-    t.check_constraint "(needed_quantity IS NULL) = (needed_unit IS NULL)", name: "shopping_list_items_needed_unit_pair"
-    t.check_constraint "(quantity IS NULL) = (unit IS NULL)", name: "shopping_list_items_quantity_unit_pair"
-    t.check_constraint "json_typeof(leftovers) = 'array'::text AND json_typeof(meal_ids) = 'array'::text", name: "shopping_list_items_json_arrays"
-    t.check_constraint "missing_equivalence IS NULL OR (missing_equivalence::text = ANY (ARRAY['grams_per_piece'::text, 'grams_per_ml'::text, 'package_size'::text]))", name: "shopping_list_items_known_missing_equivalence"
-    t.check_constraint "shopping_category::text = ANY (ARRAY['produce'::text, 'meat'::text, 'deli'::text, 'dairy_eggs'::text, 'bakery_tortillas'::text, 'pantry'::text, 'frozen'::text, 'uncategorized'::text])", name: "shopping_list_items_known_shopping_category"
-    t.check_constraint "status::text = ANY (ARRAY['calculated'::text, 'approximate'::text, 'partial'::text])", name: "shopping_list_items_known_status"
-    t.check_constraint "unit IS NULL OR (unit::text = ANY (ARRAY['g'::text, 'kg'::text, 'ml'::text, 'l'::text, 'piece'::text, 'package'::text]))", name: "shopping_list_items_known_unit"
+    t.check_constraint "json_typeof(meal_ids) = 'array'::text", name: "shopping_list_items_json_arrays"
+    t.check_constraint "unit::text = ANY (ARRAY['g'::text, 'kg'::text, 'ml'::text, 'l'::text, 'teaspoon'::text, 'tablespoon'::text, 'cup'::text, 'piece'::text, 'package'::text])", name: "shopping_list_items_known_unit"
   end
 
   create_table "shopping_lists", id: :string, force: :cascade do |t|
@@ -213,6 +229,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
     t.check_constraint "length(TRIM(BOTH FROM subject)) > 0", name: "users_subject_present"
   end
 
+  add_foreign_key "household_ingredients", "households"
+  add_foreign_key "household_ingredients", "ingredients", on_delete: :cascade
   add_foreign_key "household_settings", "households"
   add_foreign_key "ingredients", "households"
   add_foreign_key "meal_ingredients", "ingredients", on_delete: :restrict
@@ -226,7 +244,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_120000) do
   add_foreign_key "menu_slots", "menus", on_delete: :cascade
   add_foreign_key "menus", "households"
   add_foreign_key "realtime_tickets", "memberships", on_delete: :cascade
-  add_foreign_key "shopping_list_items", "ingredients", on_delete: :nullify
+  add_foreign_key "shopping_list_items", "ingredients", on_delete: :cascade
   add_foreign_key "shopping_list_items", "shopping_lists", on_delete: :cascade
   add_foreign_key "shopping_lists", "menus", on_delete: :cascade
 end

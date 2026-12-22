@@ -83,7 +83,7 @@
           "set_password_url": "https://tenant.example.test/lo/reset?ticket=example",
           "expires_at": "2026-12-05T12:00:00Z",
           "member": {
-            "id": "0193a1f2-0000-7000-8000-000000000086",
+            "id": "0193a1f2-0000-7000-8000-000000000098",
             "role": "member",
             "name": "Guest Cook",
             "email": "guest@example.test",
@@ -118,7 +118,7 @@
   "setPasswordLink": {
     "request": {
       "method": "POST",
-      "path": "/household/members/0193a1f2-0000-7000-8000-000000000086/set_password_link"
+      "path": "/household/members/0193a1f2-0000-7000-8000-000000000098/set_password_link"
     },
     "response": {
       "status": 200,
@@ -157,7 +157,7 @@
   "memberJoined": {
     "request": {
       "method": "POST",
-      "path": "/household/members/0193a1f2-0000-7000-8000-000000000086/set_password_link"
+      "path": "/household/members/0193a1f2-0000-7000-8000-000000000098/set_password_link"
     },
     "response": {
       "status": 409,
@@ -199,7 +199,7 @@
   "accountServiceUnavailable": {
     "request": {
       "method": "DELETE",
-      "path": "/household/members/0193a1f2-0000-7000-8000-000000000086"
+      "path": "/household/members/0193a1f2-0000-7000-8000-000000000098"
     },
     "response": {
       "status": 503,
@@ -216,7 +216,7 @@
   "remove": {
     "request": {
       "method": "DELETE",
-      "path": "/household/members/0193a1f2-0000-7000-8000-000000000086"
+      "path": "/household/members/0193a1f2-0000-7000-8000-000000000098"
     },
     "response": {
       "status": 204,

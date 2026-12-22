@@ -7,28 +7,74 @@
         "Content-Type": "application/json"
       },
       "body": {
-        "name": "Tuna can",
-        "shopping_category": "pantry",
-        "buy_by": "package",
-        "package_name": "can",
-        "package_size": "140",
-        "package_size_unit": "g"
+        "name": "Salsa de la abuela",
+        "shopping_category": "pantry"
       }
     },
     "response": {
       "status": 201,
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000001",
-          "name": "Tuna can",
+          "id": "0193a1f2-0000-7000-8000-000000000013",
+          "listed": false,
+          "name_es": "Salsa de la abuela",
+          "name_en": "Salsa de la abuela",
+          "synonyms_es": [],
+          "synonyms_en": [],
           "shopping_category": "pantry",
-          "buy_by": "package",
-          "package_name": "can",
-          "package_size": "140",
-          "package_size_unit": "g",
+          "grams_per_cup": null,
           "grams_per_piece": null,
-          "grams_per_ml": null,
-          "omit_from_shopping_list": false,
+          "buying": {
+            "buy_by": null,
+            "package_name": null,
+            "package_size": null,
+            "package_size_unit": null,
+            "brand": null,
+            "grams_per_cup": null,
+            "grams_per_piece": null,
+            "omit_from_shopping_list": false
+          },
+          "recipe_units": [],
+          "meals": []
+        }
+      }
+    }
+  },
+  "update": {
+    "request": {
+      "method": "PATCH",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000013",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "name": "Salsa verde de la abuela"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000013",
+          "listed": false,
+          "name_es": "Salsa verde de la abuela",
+          "name_en": "Salsa verde de la abuela",
+          "synonyms_es": [],
+          "synonyms_en": [],
+          "shopping_category": "pantry",
+          "grams_per_cup": null,
+          "grams_per_piece": null,
+          "buying": {
+            "buy_by": null,
+            "package_name": null,
+            "package_size": null,
+            "package_size_unit": null,
+            "brand": null,
+            "grams_per_cup": null,
+            "grams_per_piece": null,
+            "omit_from_shopping_list": false
+          },
+          "recipe_units": [],
           "meals": []
         }
       }
@@ -43,7 +89,7 @@
       },
       "body": {
         "name": " ",
-        "buy_by": "crate"
+        "shopping_category": "snacks"
       }
     },
     "response": {
@@ -57,7 +103,7 @@
                 "code": "blank"
               }
             ],
-            "buy_by": [
+            "shopping_category": [
               {
                 "code": "inclusion"
               }
@@ -67,36 +113,90 @@
       }
     }
   },
-  "show": {
+  "nameTooLong": {
     "request": {
-      "method": "GET",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000004"
+      "method": "POST",
+      "path": "/ingredients",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "name": "Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa Salsa "
+      }
     },
     "response": {
-      "status": 200,
+      "status": 422,
       "body": {
-        "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000004",
-          "name": "Onion",
-          "shopping_category": "produce",
-          "buy_by": "piece",
-          "package_name": null,
-          "package_size": null,
-          "package_size_unit": null,
-          "grams_per_piece": null,
-          "grams_per_ml": null,
-          "omit_from_shopping_list": false,
-          "meals": [
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000002",
-              "name": "Tuna salad"
-            }
-          ]
+        "error": {
+          "code": "validation_failed",
+          "fields": {
+            "name": [
+              {
+                "code": "too_long",
+                "count": 120
+              }
+            ]
+          }
         }
       }
     }
   },
-  "update": {
+  "nameNotText": {
+    "request": {
+      "method": "POST",
+      "path": "/ingredients",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "name": 5
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "validation_failed",
+          "fields": {
+            "name": [
+              {
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "nameTaken": {
+    "request": {
+      "method": "POST",
+      "path": "/ingredients",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "name": "Tomate"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "validation_failed",
+          "fields": {
+            "name": [
+              {
+                "code": "taken",
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000000005"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "updateListed": {
     "request": {
       "method": "PATCH",
       "path": "/ingredients/0193a1f2-0000-7000-8000-000000000003",
@@ -104,40 +204,30 @@
         "Content-Type": "application/json"
       },
       "body": {
-        "buy_by": "package",
-        "package_name": "jar",
-        "package_size": "390",
-        "package_size_unit": "g",
-        "grams_per_ml": "0.866667"
+        "name": "White onion"
       }
     },
     "response": {
-      "status": 200,
+      "status": 404,
       "body": {
-        "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000003",
-          "name": "Mayonnaise",
-          "shopping_category": "pantry",
-          "buy_by": "package",
-          "package_name": "jar",
-          "package_size": "390",
-          "package_size_unit": "g",
-          "grams_per_piece": null,
-          "grams_per_ml": "0.866667",
-          "omit_from_shopping_list": false,
-          "meals": [
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000002",
-              "name": "Tuna salad"
-            }
-          ]
+        "error": {
+          "code": "ingredient_not_found"
         }
       }
     }
   },
+  "delete": {
+    "request": {
+      "method": "DELETE",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000014"
+    },
+    "response": {
+      "status": 204
+    }
+  },
   "notFound": {
     "request": {
-      "method": "GET",
+      "method": "DELETE",
       "path": "/ingredients/0193a1f2-ffff-7fff-8fff-ffffffffffff"
     },
     "response": {
@@ -149,60 +239,209 @@
       }
     }
   },
-  "merge": {
+  "buyingPackage": {
     "request": {
-      "method": "POST",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000015/merge",
+      "method": "PUT",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000001/buying",
       "headers": {
         "Content-Type": "application/json"
       },
       "body": {
-        "into_id": "0193a1f2-0000-7000-8000-000000000004"
+        "buy_by": "package",
+        "package_name": "can",
+        "package_size": "140",
+        "package_size_unit": "g",
+        "brand": "Dolores"
       }
     },
     "response": {
       "status": 200,
       "body": {
         "data": {
-          "id": "0193a1f2-0000-7000-8000-000000000004",
-          "name": "Onion",
-          "shopping_category": "produce",
-          "buy_by": "piece",
-          "package_name": null,
-          "package_size": null,
-          "package_size_unit": null,
+          "id": "0193a1f2-0000-7000-8000-000000000001",
+          "listed": true,
+          "name_es": "Atún en lata",
+          "name_en": "Canned tuna in water",
+          "synonyms_es": [
+            "Atún",
+            "Atún en agua"
+          ],
+          "synonyms_en": [
+            "Tuna"
+          ],
+          "shopping_category": "pantry",
+          "grams_per_cup": "154",
           "grams_per_piece": null,
-          "grams_per_ml": null,
-          "omit_from_shopping_list": false,
-          "meals": [
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000013",
-              "name": "Rice bowl"
-            },
-            {
-              "id": "0193a1f2-0000-7000-8000-000000000002",
-              "name": "Tuna salad"
-            }
-          ]
-        },
-        "warnings": [
-          {
-            "code": "cannot_convert",
-            "meal_id": "0193a1f2-0000-7000-8000-000000000013",
-            "row": 1
-          }
-        ]
+          "buying": {
+            "buy_by": "package",
+            "package_name": "can",
+            "package_size": "140",
+            "package_size_unit": "g",
+            "brand": "Dolores",
+            "grams_per_cup": null,
+            "grams_per_piece": null,
+            "omit_from_shopping_list": false
+          },
+          "recipe_units": [],
+          "meals": []
+        }
       }
     }
   },
-  "mergeMissingTarget": {
+  "buyingWithCorrection": {
     "request": {
-      "method": "POST",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000004/merge",
+      "method": "PUT",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000002/buying",
       "headers": {
         "Content-Type": "application/json"
       },
-      "body": {}
+      "body": {
+        "buy_by": "package",
+        "package_name": "jar",
+        "package_size": "390",
+        "package_size_unit": "g",
+        "brand": "McCormick",
+        "grams_per_cup": "208"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000002",
+          "listed": true,
+          "name_es": "Mayonesa",
+          "name_en": "Mayonnaise",
+          "synonyms_es": [
+            "Mahonesa"
+          ],
+          "synonyms_en": [
+            "Mayo"
+          ],
+          "shopping_category": "pantry",
+          "grams_per_cup": "220",
+          "grams_per_piece": null,
+          "buying": {
+            "buy_by": "package",
+            "package_name": "jar",
+            "package_size": "390",
+            "package_size_unit": "g",
+            "brand": "McCormick",
+            "grams_per_cup": "208",
+            "grams_per_piece": null,
+            "omit_from_shopping_list": false
+          },
+          "recipe_units": [],
+          "meals": []
+        }
+      }
+    }
+  },
+  "buyingByPiece": {
+    "request": {
+      "method": "PUT",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000003/buying",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "buy_by": "piece"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": {
+          "id": "0193a1f2-0000-7000-8000-000000000003",
+          "listed": true,
+          "name_es": "Cebolla",
+          "name_en": "Onion",
+          "synonyms_es": [
+            "Cebollas",
+            "Cebolla blanca"
+          ],
+          "synonyms_en": [
+            "Onions",
+            "Yellow onion",
+            "White onion"
+          ],
+          "shopping_category": "produce",
+          "grams_per_cup": "160",
+          "grams_per_piece": "110",
+          "buying": {
+            "buy_by": "piece",
+            "package_name": null,
+            "package_size": null,
+            "package_size_unit": null,
+            "brand": null,
+            "grams_per_cup": null,
+            "grams_per_piece": null,
+            "omit_from_shopping_list": false
+          },
+          "recipe_units": [],
+          "meals": []
+        }
+      }
+    }
+  },
+  "inUse": {
+    "request": {
+      "method": "DELETE",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000013"
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "ingredient_in_use",
+          "details": {
+            "meal_ids": [
+              "0193a1f2-0000-7000-8000-000000000026"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "usedInPackages": {
+    "request": {
+      "method": "PUT",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000001/buying",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "buy_by": "weight"
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "used_in_packages",
+          "details": {
+            "meal_ids": [
+              "0193a1f2-0000-7000-8000-000000000019"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "buyingInvalid": {
+    "request": {
+      "method": "PUT",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000003/buying",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "buy_by": "crate",
+        "grams_per_cup": "a lot",
+        "grams_per_piece": "0",
+        "brand": 5,
+        "omit_from_shopping_list": "yes"
+      }
     },
     "response": {
       "status": 422,
@@ -210,7 +449,65 @@
         "error": {
           "code": "validation_failed",
           "fields": {
-            "into_id": [
+            "buy_by": [
+              {
+                "code": "inclusion"
+              }
+            ],
+            "grams_per_piece": [
+              {
+                "code": "greater_than",
+                "count": 0
+              }
+            ],
+            "omit_from_shopping_list": [
+              {
+                "code": "inclusion"
+              }
+            ],
+            "grams_per_cup": [
+              {
+                "code": "not_a_number"
+              }
+            ],
+            "brand": [
+              {
+                "code": "invalid"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "buyingPackageBlank": {
+    "request": {
+      "method": "PUT",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000003/buying",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "buy_by": "package"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "validation_failed",
+          "fields": {
+            "package_name": [
+              {
+                "code": "blank"
+              }
+            ],
+            "package_size": [
+              {
+                "code": "blank"
+              }
+            ],
+            "package_size_unit": [
               {
                 "code": "blank"
               }
@@ -220,78 +517,72 @@
       }
     }
   },
-  "sameIngredient": {
+  "buyingPackageInvalid": {
     "request": {
-      "method": "POST",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000004/merge",
+      "method": "PUT",
+      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000003/buying",
       "headers": {
         "Content-Type": "application/json"
       },
       "body": {
-        "into_id": "0193a1f2-0000-7000-8000-000000000004"
+        "buy_by": "package",
+        "package_name": "sack",
+        "package_size": "2000000",
+        "package_size_unit": "lb",
+        "brand": "Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca Marca "
       }
     },
     "response": {
       "status": 422,
       "body": {
         "error": {
-          "code": "same_ingredient"
+          "code": "validation_failed",
+          "fields": {
+            "package_name": [
+              {
+                "code": "inclusion"
+              }
+            ],
+            "package_size_unit": [
+              {
+                "code": "inclusion"
+              }
+            ],
+            "package_size": [
+              {
+                "code": "less_than_or_equal_to",
+                "count": 1000000
+              }
+            ],
+            "brand": [
+              {
+                "code": "too_long",
+                "count": 120
+              }
+            ]
+          }
         }
       }
     }
   },
-  "packageSizeRequired": {
+  "buyingNotFound": {
     "request": {
-      "method": "POST",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000001/merge",
+      "method": "PUT",
+      "path": "/ingredients/0193a1f2-ffff-7fff-8fff-ffffffffffff/buying",
       "headers": {
         "Content-Type": "application/json"
       },
       "body": {
-        "into_id": "0193a1f2-0000-7000-8000-000000000026"
+        "buy_by": "piece"
       }
     },
     "response": {
-      "status": 422,
+      "status": 404,
       "body": {
         "error": {
-          "code": "package_size_required",
-          "details": {
-            "meal_ids": [
-              "0193a1f2-0000-7000-8000-000000000002"
-            ]
-          }
+          "code": "ingredient_not_found"
         }
       }
-    }
-  },
-  "inUse": {
-    "request": {
-      "method": "DELETE",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000004"
-    },
-    "response": {
-      "status": 409,
-      "body": {
-        "error": {
-          "code": "ingredient_in_use",
-          "details": {
-            "meal_ids": [
-              "0193a1f2-0000-7000-8000-000000000002",
-              "0193a1f2-0000-7000-8000-000000000013"
-            ]
-          }
-        }
-      }
-    }
-  },
-  "delete": {
-    "request": {
-      "method": "DELETE",
-      "path": "/ingredients/0193a1f2-0000-7000-8000-000000000026"
-    },
-    "response": {
-      "status": 204
     }
   },
   "list": {
@@ -304,186 +595,461 @@
       "body": {
         "data": [
           {
-            "id": "0193a1f2-0000-7000-8000-000000000019",
-            "name": "Baguette",
-            "shopping_category": "bakery_tortillas",
-            "buy_by": "piece",
-            "package_name": null,
-            "package_size": null,
-            "package_size_unit": null,
-            "grams_per_piece": null,
-            "grams_per_ml": null,
-            "omit_from_shopping_list": false,
-            "meals": [
-              {
-                "id": "0193a1f2-0000-7000-8000-000000000018",
-                "name": "Garlic bread"
-              }
-            ]
-          },
-          {
-            "id": "0193a1f2-0000-7000-8000-000000000020",
-            "name": "Garlic",
-            "shopping_category": "produce",
-            "buy_by": "piece",
-            "package_name": null,
-            "package_size": null,
-            "package_size_unit": null,
-            "grams_per_piece": null,
-            "grams_per_ml": null,
-            "omit_from_shopping_list": false,
-            "meals": [
-              {
-                "id": "0193a1f2-0000-7000-8000-000000000018",
-                "name": "Garlic bread"
-              }
-            ]
-          },
-          {
-            "id": "0193a1f2-0000-7000-8000-000000000003",
-            "name": "Mayonnaise",
+            "id": "0193a1f2-0000-7000-8000-000000000001",
+            "listed": true,
+            "name_es": "Atún en lata",
+            "name_en": "Canned tuna in water",
+            "synonyms_es": [
+              "Atún",
+              "Atún en agua"
+            ],
+            "synonyms_en": [
+              "Tuna"
+            ],
             "shopping_category": "pantry",
-            "buy_by": "package",
-            "package_name": "jar",
-            "package_size": "390",
-            "package_size_unit": "g",
+            "grams_per_cup": "154",
             "grams_per_piece": null,
-            "grams_per_ml": "0.866667",
-            "omit_from_shopping_list": false,
+            "buying": {
+              "buy_by": "package",
+              "package_name": "can",
+              "package_size": "140",
+              "package_size_unit": "g",
+              "brand": "Dolores",
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "package"
+            ],
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000002",
+                "id": "0193a1f2-0000-7000-8000-000000000019",
                 "name": "Tuna salad"
-              }
-            ]
-          },
-          {
-            "id": "0193a1f2-0000-7000-8000-000000000010",
-            "name": "Milk",
-            "shopping_category": "dairy_eggs",
-            "buy_by": "volume",
-            "package_name": null,
-            "package_size": null,
-            "package_size_unit": null,
-            "grams_per_piece": null,
-            "grams_per_ml": null,
-            "omit_from_shopping_list": false,
-            "meals": [
-              {
-                "id": "0193a1f2-0000-7000-8000-000000000008",
-                "name": "Oatmeal"
-              }
-            ]
-          },
-          {
-            "id": "0193a1f2-0000-7000-8000-000000000004",
-            "name": "Onion",
-            "shopping_category": "produce",
-            "buy_by": "piece",
-            "package_name": null,
-            "package_size": null,
-            "package_size_unit": null,
-            "grams_per_piece": null,
-            "grams_per_ml": null,
-            "omit_from_shopping_list": false,
-            "meals": [
-              {
-                "id": "0193a1f2-0000-7000-8000-000000000013",
-                "name": "Rice bowl"
-              },
-              {
-                "id": "0193a1f2-0000-7000-8000-000000000002",
-                "name": "Tuna salad"
-              }
-            ]
-          },
-          {
-            "id": "0193a1f2-0000-7000-8000-000000000021",
-            "name": "Onion powder",
-            "shopping_category": "uncategorized",
-            "buy_by": "volume",
-            "package_name": null,
-            "package_size": null,
-            "package_size_unit": null,
-            "grams_per_piece": null,
-            "grams_per_ml": null,
-            "omit_from_shopping_list": false,
-            "meals": [
-              {
-                "id": "0193a1f2-0000-7000-8000-000000000018",
-                "name": "Garlic bread"
-              }
-            ]
-          },
-          {
-            "id": "0193a1f2-0000-7000-8000-000000000081",
-            "name": "Pasta",
-            "shopping_category": "pantry",
-            "buy_by": "weight",
-            "package_name": null,
-            "package_size": null,
-            "package_size_unit": null,
-            "grams_per_piece": null,
-            "grams_per_ml": null,
-            "omit_from_shopping_list": false,
-            "meals": [
-              {
-                "id": "0193a1f2-0000-7000-8000-000000000080",
-                "name": "Pasta"
-              }
-            ]
-          },
-          {
-            "id": "0193a1f2-0000-7000-8000-000000000014",
-            "name": "Rice",
-            "shopping_category": "pantry",
-            "buy_by": "weight",
-            "package_name": null,
-            "package_size": null,
-            "package_size_unit": null,
-            "grams_per_piece": null,
-            "grams_per_ml": null,
-            "omit_from_shopping_list": false,
-            "meals": [
-              {
-                "id": "0193a1f2-0000-7000-8000-000000000013",
-                "name": "Rice bowl"
               }
             ]
           },
           {
             "id": "0193a1f2-0000-7000-8000-000000000009",
-            "name": "Rolled oats",
-            "shopping_category": "pantry",
-            "buy_by": "weight",
-            "package_name": null,
-            "package_size": null,
-            "package_size_unit": null,
-            "grams_per_piece": null,
-            "grams_per_ml": null,
-            "omit_from_shopping_list": false,
+            "listed": true,
+            "name_es": "Baguette",
+            "name_en": "French bread",
+            "synonyms_es": [
+              "Pan francés",
+              "Baguet",
+              "Pan"
+            ],
+            "synonyms_en": [
+              "Vienna bread",
+              "Bread"
+            ],
+            "shopping_category": "bakery_tortillas",
+            "grams_per_cup": null,
+            "grams_per_piece": "324",
+            "buying": {
+              "buy_by": null,
+              "package_name": null,
+              "package_size": null,
+              "package_size_unit": null,
+              "brand": null,
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "piece"
+            ],
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000008",
+                "id": "0193a1f2-0000-7000-8000-000000000032",
+                "name": "Garlic bread"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000010",
+            "listed": true,
+            "name_es": "Ajo",
+            "name_en": "Garlic",
+            "synonyms_es": [
+              "Ajos",
+              "Diente de ajo",
+              "Dientes de ajo"
+            ],
+            "synonyms_en": [
+              "Garlic clove",
+              "Garlic cloves"
+            ],
+            "shopping_category": "produce",
+            "grams_per_cup": "136",
+            "grams_per_piece": "3",
+            "buying": {
+              "buy_by": null,
+              "package_name": null,
+              "package_size": null,
+              "package_size_unit": null,
+              "brand": null,
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "piece"
+            ],
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000032",
+                "name": "Garlic bread"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000002",
+            "listed": true,
+            "name_es": "Mayonesa",
+            "name_en": "Mayonnaise",
+            "synonyms_es": [
+              "Mahonesa"
+            ],
+            "synonyms_en": [
+              "Mayo"
+            ],
+            "shopping_category": "pantry",
+            "grams_per_cup": "220",
+            "grams_per_piece": null,
+            "buying": {
+              "buy_by": "package",
+              "package_name": "jar",
+              "package_size": "390",
+              "package_size_unit": "g",
+              "brand": "McCormick",
+              "grams_per_cup": "208",
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "cup"
+            ],
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000019",
+                "name": "Tuna salad"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000008",
+            "listed": true,
+            "name_es": "Leche",
+            "name_en": "Milk",
+            "synonyms_es": [
+              "Leche entera",
+              "Leche de vaca"
+            ],
+            "synonyms_en": [
+              "Whole milk"
+            ],
+            "shopping_category": "dairy_eggs",
+            "grams_per_cup": "244",
+            "grams_per_piece": null,
+            "buying": {
+              "buy_by": null,
+              "package_name": null,
+              "package_size": null,
+              "package_size_unit": null,
+              "brand": null,
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "cup"
+            ],
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000023",
                 "name": "Oatmeal"
               }
             ]
           },
           {
-            "id": "0193a1f2-0000-7000-8000-000000000001",
-            "name": "Tuna can",
-            "shopping_category": "pantry",
-            "buy_by": "package",
-            "package_name": "can",
-            "package_size": "140",
-            "package_size_unit": "g",
-            "grams_per_piece": null,
-            "grams_per_ml": null,
-            "omit_from_shopping_list": false,
+            "id": "0193a1f2-0000-7000-8000-000000000003",
+            "listed": true,
+            "name_es": "Cebolla",
+            "name_en": "Onion",
+            "synonyms_es": [
+              "Cebollas",
+              "Cebolla blanca"
+            ],
+            "synonyms_en": [
+              "Onions",
+              "Yellow onion",
+              "White onion"
+            ],
+            "shopping_category": "produce",
+            "grams_per_cup": "160",
+            "grams_per_piece": "110",
+            "buying": {
+              "buy_by": "piece",
+              "package_name": null,
+              "package_size": null,
+              "package_size_unit": null,
+              "brand": null,
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "piece"
+            ],
             "meals": [
               {
-                "id": "0193a1f2-0000-7000-8000-000000000002",
+                "id": "0193a1f2-0000-7000-8000-000000000019",
                 "name": "Tuna salad"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000011",
+            "listed": true,
+            "name_es": "Cebolla en polvo",
+            "name_en": "Onion powder",
+            "synonyms_es": [
+              "Cebolla molida"
+            ],
+            "synonyms_en": [],
+            "shopping_category": "pantry",
+            "grams_per_cup": "110.4",
+            "grams_per_piece": null,
+            "buying": {
+              "buy_by": null,
+              "package_name": null,
+              "package_size": null,
+              "package_size_unit": null,
+              "brand": null,
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "teaspoon"
+            ],
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000032",
+                "name": "Garlic bread"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000012",
+            "listed": true,
+            "name_es": "Pasta",
+            "name_en": "Pasta",
+            "synonyms_es": [
+              "Pasta seca",
+              "Sopa de pasta"
+            ],
+            "synonyms_en": [
+              "Dry pasta"
+            ],
+            "shopping_category": "pantry",
+            "grams_per_cup": null,
+            "grams_per_piece": null,
+            "buying": {
+              "buy_by": null,
+              "package_name": null,
+              "package_size": null,
+              "package_size_unit": null,
+              "brand": null,
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "g"
+            ],
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000093",
+                "name": "Pasta"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000004",
+            "listed": true,
+            "name_es": "Cebolla morada",
+            "name_en": "Red onion",
+            "synonyms_es": [
+              "Cebolla roja",
+              "Cebolla"
+            ],
+            "synonyms_en": [
+              "Red onions",
+              "Purple onion",
+              "Onion"
+            ],
+            "shopping_category": "produce",
+            "grams_per_cup": "160",
+            "grams_per_piece": "110",
+            "buying": {
+              "buy_by": null,
+              "package_name": null,
+              "package_size": null,
+              "package_size_unit": null,
+              "brand": null,
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "g"
+            ],
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000026",
+                "name": "Rice bowl"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000006",
+            "listed": true,
+            "name_es": "Arroz",
+            "name_en": "Rice",
+            "synonyms_es": [
+              "Arroz blanco",
+              "Arroz de grano largo"
+            ],
+            "synonyms_en": [
+              "White rice",
+              "Long grain rice"
+            ],
+            "shopping_category": "pantry",
+            "grams_per_cup": "185",
+            "grams_per_piece": null,
+            "buying": {
+              "buy_by": "package",
+              "package_name": "bag",
+              "package_size": "1",
+              "package_size_unit": "kg",
+              "brand": "Verde Valle",
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "g",
+              "cup"
+            ],
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000026",
+                "name": "Rice bowl"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000007",
+            "listed": true,
+            "name_es": "Avena",
+            "name_en": "Rolled oats",
+            "synonyms_es": [
+              "Hojuelas de avena",
+              "Avena en hojuelas"
+            ],
+            "synonyms_en": [
+              "Oats",
+              "Oatmeal",
+              "Porridge oats"
+            ],
+            "shopping_category": "pantry",
+            "grams_per_cup": "81",
+            "grams_per_piece": null,
+            "buying": {
+              "buy_by": null,
+              "package_name": null,
+              "package_size": null,
+              "package_size_unit": null,
+              "brand": null,
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "g"
+            ],
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000023",
+                "name": "Oatmeal"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000013",
+            "listed": false,
+            "name_es": "Salsa verde de la abuela",
+            "name_en": "Salsa verde de la abuela",
+            "synonyms_es": [],
+            "synonyms_en": [],
+            "shopping_category": "pantry",
+            "grams_per_cup": null,
+            "grams_per_piece": null,
+            "buying": {
+              "buy_by": null,
+              "package_name": null,
+              "package_size": null,
+              "package_size_unit": null,
+              "brand": null,
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "cup"
+            ],
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000026",
+                "name": "Rice bowl"
+              }
+            ]
+          },
+          {
+            "id": "0193a1f2-0000-7000-8000-000000000005",
+            "listed": true,
+            "name_es": "Tomate",
+            "name_en": "Tomato",
+            "synonyms_es": [
+              "Tomates",
+              "Tomate rojo",
+              "Tomate bola"
+            ],
+            "synonyms_en": [
+              "Tomatoes"
+            ],
+            "shopping_category": "produce",
+            "grams_per_cup": "180",
+            "grams_per_piece": "123",
+            "buying": {
+              "buy_by": null,
+              "package_name": null,
+              "package_size": null,
+              "package_size_unit": null,
+              "brand": null,
+              "grams_per_cup": null,
+              "grams_per_piece": null,
+              "omit_from_shopping_list": false
+            },
+            "recipe_units": [
+              "piece"
+            ],
+            "meals": [
+              {
+                "id": "0193a1f2-0000-7000-8000-000000000026",
+                "name": "Rice bowl"
               }
             ]
           }

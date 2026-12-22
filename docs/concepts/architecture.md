@@ -60,6 +60,14 @@ flowchart LR
 - **More:** [Shopping lists](../guides/shopping-lists.md) and
   [Shared shopping checklist](../reference/api.md#shared-shopping-checklist).
 
+### Food list
+
+- **Does:** provides the ingredients every household shares, with their names,
+  store sections, and weights of a cup and a piece.
+- **Code:** `db/foods_source.csv` and the built `db/foods.csv`;
+  `IngredientListBuild` and `IngredientLoad` in `lib/`.
+- **More:** [Food list](../development/backend.md#food-list).
+
 ### Databases
 
 - **Does:** PostgreSQL holds application data in one database and Action Cable
@@ -120,8 +128,9 @@ access before each checklist delivery.
   [API authentication](../reference/api.md#authentication).
 - **The client's date decides "today".** Requests that depend on today send
   the device's date; the server clock is used only where no client exists.
-- **Reference data is code.** Catalogs live in Ruby, so a new database starts
-  empty and `db/seeds.rb` seeds nothing.
+- **Reference data is code, except foods.** Catalogs live in Ruby and
+  `db/seeds.rb` seeds nothing. Listed ingredients are rows that
+  `ingredients:load` writes from `db/foods.csv`.
 - **One contract, two sides.** The API reference, the recorded fixtures in
   `docs/fixtures/`, and the generated types describe the same responses, and
   tests fail when they drift.

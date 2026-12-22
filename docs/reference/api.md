@@ -28,8 +28,8 @@ explains how they are generated and checked.
 
 ### Envelope
 
-A successful response puts its payload under `data`. A meal save and an
-ingredient merge also return [`warnings`](#recipe-warnings) beside it. A
+A successful response puts its payload under `data`. A meal save also returns
+[`warnings`](#recipe-warnings) beside it. A
 `204 No Content` response has no body. A failed response puts an `error`
 object in place of `data`:
 
@@ -49,7 +49,7 @@ object in place of `data`:
 | --- | --- |
 | `code` | One of the [error codes](#error-codes). It decides the HTTP status. |
 | `fields` | Only for `validation_failed`: each rejected field maps to a list of [field errors](#field-errors). A recipe row's field includes the row's index, as in `ingredients[2].unit`. |
-| `details` | Data that some codes carry, such as the `meal_ids` of `ingredient_in_use`. Absent otherwise. |
+| `details` | Data that some codes carry, such as the `meal_ids` of `ingredient_in_use` and `used_in_packages`. Absent otherwise. |
 
 Responses carry no display text. Clients word every message from the codes,
 and weekday names, meal types, units, and categories are codes too.
@@ -75,7 +75,7 @@ Each field error has a `code`, and some codes add data:
 | `not_found` | — | The referenced record does not exist |
 | `archived` | — | The referenced meal is archived |
 | `ingredient_id_or_name` | — | A recipe row with both or neither of `ingredient_id` and `name` |
-| `package_size_unknown` | — | `package` for an ingredient without a package size |
+| `package_size_unknown` | — | `package` for an ingredient the household does not buy in a package |
 | `not_monday` | — | A `week_start` that is not a Monday |
 | `too_early` | — | A `week_start` before the earliest week that can be planned |
 
@@ -88,6 +88,7 @@ Each field error has a `code`, and some codes add data:
 | Calendar dates | `YYYY-MM-DD` |
 | Recipe quantities | Strings: a whole number (`"2"`), a decimal of up to six places (`"0.125"`), or a fraction (`"1/3"`) when no such decimal is exact |
 | Shopping amounts | Decimal strings without trailing zeros, for example `"1.5"` or `"400"` |
+| Weights and package sizes | Decimal strings without trailing zeros, for example `"185"` or `"155.2"` |
 | Counts (`servings`, `people_count`, `default_people_count`) | Integers from 1 to 100. Requests may also send an integer string such as `"4"`. A missing count, any other type, and a JSON number with a fraction such as `2.5` return `not_a_number`; a string with a fraction returns `not_an_integer`; a count outside the range returns `in`. |
 | Weekdays | Lowercase English names, `monday` through `sunday` |
 
@@ -126,9 +127,10 @@ recovers. Authenticated responses and authentication errors carry
 Every API route, including [`GET /me`](#get-me) and the reference catalogs,
 requires an account. A valid token receives `403 account_required` if its
 user, membership, or household is missing or soft-deleted.
-Recipes, ingredients, menus, shopping lists, and settings are scoped to
-the signed-in user's household. IDs from another household behave exactly
-like absent records. Path IDs return the resource-specific `404`. IDs in
+Recipes, menus, shopping lists, settings, and the household's
+[additions and buying answers](#ingredients) are scoped to the signed-in user's
+household, and listed ingredients are shared by every household. IDs from
+another household behave exactly like absent records. Path IDs return the resource-specific `404`. IDs in
 request bodies follow each endpoint's existing field errors and other
 responses, such as `409 stale_slot` for a mismatched expected meal.
 
@@ -145,9 +147,8 @@ responses, such as `409 stale_slot` for a mismatched expected meal.
 | `database_busy` | `503` | A PostgreSQL lock wait timed out or PostgreSQL rolled back a deadlock. Try again. |
 | `meal_not_found` | `404` | [Meals](#meals) |
 | `ingredient_not_found` | `404` | [Ingredients](#ingredients) |
-| `ingredient_in_use` | `409` | Ingredients |
-| `same_ingredient` | `422` | [Merge ingredients](#merge-ingredients) |
-| `package_size_required` | `422` | Merge ingredients |
+| `ingredient_in_use` | `409` | [Delete an addition](#delete-an-addition) |
+| `used_in_packages` | `409` | [Save how an ingredient is bought](#save-how-an-ingredient-is-bought) |
 | `menu_not_found` | `404` | [Menus](#menus), scheduled meal changes, shopping lists, and the shared checklist |
 | `menu_exists` | `409` | [Generate a menu](#generate-a-menu) |
 | `menu_in_past` | `409` | Generate a menu |
@@ -454,8 +455,8 @@ Returns the recipe units in display order.
 | `package` | `package` | `package` | `null` |
 
 `factor` converts one unit to its base unit. `package` means one of the
-ingredient's packages, so its size comes from the ingredient's
-[buying fields](#buying-fields).
+packages the household buys, so its size comes from the household's
+[buying answer](#save-how-an-ingredient-is-bought).
 
 ### `GET /meal_types`
 
@@ -504,7 +505,8 @@ A meal is a recipe.
     {
       "id": "0193a1f2-7c4f-7b10-8e2a-6d1c3b9f0a21",
       "ingredient_id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d32",
-      "name": "Tuna",
+      "name_es": "Atún en lata",
+      "name_en": "Canned tuna in water",
       "quantity": "1",
       "unit": "package",
       "package_name": "can",
@@ -514,7 +516,8 @@ A meal is a recipe.
     {
       "id": "0193a1f2-7c4f-7b10-8e2a-6d1c3b9f0a22",
       "ingredient_id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d33",
-      "name": "Mayonnaise",
+      "name_es": "Mayonesa",
+      "name_en": "Mayonnaise",
       "quantity": "1/3",
       "unit": "cup",
       "package_name": null,
@@ -532,8 +535,9 @@ A meal is a recipe.
 | `meal_types` | Meal type codes the meal can fill, in catalog order |
 | `preferred_days` | Weekdays the generator prefers, Monday first. An empty array means any day. |
 | `archived_at` | When the meal was archived, or `null` |
-| `ingredients` | Recipe rows ordered by `position`. A catalog ingredient can appear in several rows. |
-| `ingredients[].package_name` | For a row measured in `package`, the ingredient's package name, such as `can`. Otherwise `null`. |
+| `ingredients` | Recipe rows ordered by `position`. An ingredient can appear in several rows. |
+| `ingredients[].name_es`, `name_en` | The ingredient's names; the client picks the language. Equal for an [addition](#ingredient-object). |
+| `ingredients[].package_name` | For a row measured in `package`, the package name from the household's buying answer, such as `can`. Otherwise `null`. |
 
 ### Routes
 
@@ -566,7 +570,7 @@ an archived meal changes nothing.
   "preferred_days": [],
   "ingredients": [
     { "ingredient_id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d32", "quantity": "1", "unit": "package", "note": "drained" },
-    { "name": "Mayonnaise", "quantity": "⅓", "unit": "cup", "shopping_category": "pantry" }
+    { "name": "Salsa de la abuela", "quantity": "⅓", "unit": "cup", "shopping_category": "pantry" }
   ]
 }
 ```
@@ -588,19 +592,22 @@ Each `ingredients` row:
 
 | Field | Rules |
 | --- | --- |
-| `ingredient_id` or `name` | Exactly one. `ingredient_id` selects a catalog ingredient. `name` matches an ingredient ignoring case, accents, and extra spaces; an unmatched name creates one. |
+| `ingredient_id` or `name` | Exactly one. `ingredient_id` selects a listed ingredient or one of the household's additions. `name` matches as described below. |
 | `quantity` | Required [quantity](#values) |
-| `unit` | Required unit code from `GET /units`, matched ignoring case. `package` needs an ingredient with a package size. |
+| `unit` | Required unit code from `GET /units`, matched ignoring case. `package` needs an ingredient the household buys in a package. |
 | `note` | Optional string such as `diced`. A blank string is stored as `null`. |
-| `shopping_category` | Optional category for an ingredient the row creates. Ignored otherwise. |
+| `shopping_category` | Optional category for an addition the row creates, `uncategorized` when left out. Ignored otherwise. |
 
-Rows keep the order of the array. An ingredient that a row creates is bought by
-the dimension of the row's unit: `weight` for `g` and `kg`, `volume` for the
-volume units, and `piece` for `piece`. Several rows with the same new name
-create one ingredient, from the first such row. Saving a meal does not change
-an existing ingredient.
+A `name` matches a listed ingredient's Spanish name, then a listed English
+name, then one of the household's additions, ignoring case, accents, and extra
+spaces. [Synonyms](#ingredient-object) never match, because several foods share
+them. An unmatched name creates one addition, shared by every row with that
+name, with the category of the first such row. Saving a meal never changes an
+existing ingredient.
 
-The meal, its tags, preferred days, recipe rows, and new catalog ingredients
+Rows keep the order of the array.
+
+The meal, its tags, preferred days, recipe rows, and new additions
 save in one transaction. Any failure returns `422 validation_failed` with
 every invalid field, the meal's and every row's, and changes nothing.
 
@@ -616,12 +623,12 @@ every invalid field, the meal's and every row's, and changes nothing.
 | `preferred_days` | `invalid` | `null`, not an array, or an unknown name |
 | `ingredients` | `invalid` | Not an array of objects |
 | `ingredients[i]` | `ingredient_id_or_name` | Both or neither |
-| `ingredients[i].ingredient_id` | `not_found` | Not in the catalog |
+| `ingredients[i].ingredient_id` | `not_found` | Neither a listed ingredient nor one of the household's additions |
 | `ingredients[i].unit` | `inclusion` | Missing or unknown `unit` |
-| `ingredients[i].unit` | `package_size_unknown` | `package` for an ingredient without a package size, including a new one |
+| `ingredients[i].unit` | `package_size_unknown` | `package` for an ingredient the household does not buy in a package, including a new one |
 | `ingredients[i].quantity` | `invalid` | Missing, not positive, or above `1000000` |
 | `ingredients[i].note` | `invalid` | Not a string |
-| `ingredients[i].<field>` | The ingredient's [field error](#field-errors) | An ingredient the row creates is invalid, such as `ingredients[i].shopping_category` with `inclusion` |
+| `ingredients[i].<field>` | The ingredient's [field error](#field-errors) | An addition the row creates is invalid, such as `ingredients[i].name` with `too_long` or `ingredients[i].shopping_category` with `inclusion` |
 
 #### Recipe warnings
 
@@ -634,7 +641,7 @@ returns `"warnings": []`.
 {
   "warnings": [
     { "code": "unlikely_amount", "row": 1 },
-    { "code": "similar_ingredient_created", "row": 2, "ingredient_ids": ["0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d34"] }
+    { "code": "duplicate_ingredient", "rows": [2, 3] }
   ]
 }
 ```
@@ -644,120 +651,163 @@ returns `"warnings": []`.
 | `no_ingredients` | | The recipe has no rows. No other warning comes with it. |
 | `duplicate_ingredient` | `rows` | These rows use the same ingredient with the same unit and note |
 | `unlikely_amount` | `row` | The quantity is outside its unit's likely range: below 1 or above 5000 for `g` and `ml` (0.001 to 5 for `kg` and `l`), above 20 spoons or cups, above 50 pieces, or above 10 packages |
-| `similar_ingredient_created` | `row`, `ingredient_ids` | The row created an ingredient whose name, ignoring case and accents, begins with a catalog ingredient's whole name followed by more words, or the reverse, as `Cebolla` and `Cebolla morada`. `ingredient_ids` lists those catalog ingredients by name. |
-| `cannot_convert` | `row` | A shopping list cannot count the row in its ingredient's buying unit until the ingredient has the missing equivalence or package size. Ingredients left off shopping lists are skipped. |
 
 ## Ingredients
 
-Each household has its own ingredient catalog. Each has a name, a shopping category, and
-the buying fields that decide its [shopping list](#shopping-lists) line.
+Every household shares one list of foods. A food on that list is a **listed**
+ingredient, with names in Spanish and English, a shopping category, and the
+weights of a cup and a piece where they are known. A household may also add an
+**addition**, an ingredient only it can see. How an ingredient is bought is a
+separate answer that each household gives for itself.
+
+An ID of another household's addition behaves exactly like an unknown ID.
 
 ### Ingredient object
 
 ```json
 {
   "id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d33",
-  "name": "Mayonnaise",
+  "listed": true,
+  "name_es": "Mayonesa",
+  "name_en": "Mayonnaise",
+  "synonyms_es": ["Mahonesa"],
+  "synonyms_en": ["Mayo"],
   "shopping_category": "pantry",
-  "buy_by": "package",
-  "package_name": "jar",
-  "package_size": "390",
-  "package_size_unit": "g",
+  "grams_per_cup": "220",
   "grams_per_piece": null,
-  "grams_per_ml": "0.866667",
-  "omit_from_shopping_list": false,
+  "buying": {
+    "buy_by": "package",
+    "package_name": "jar",
+    "package_size": "390",
+    "package_size_unit": "g",
+    "brand": "McCormick",
+    "grams_per_cup": null,
+    "grams_per_piece": null,
+    "omit_from_shopping_list": false
+  },
+  "recipe_units": ["cup"],
   "meals": [{ "id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10", "name": "Tuna salad" }]
 }
 ```
 
-`meals` lists the meals that use the ingredient, archived or not, sorted by name
-ignoring case and accents. An unused ingredient has `"meals": []`.
-
-#### Buying fields
-
-| Field | Rules |
+| Field | Description |
 | --- | --- |
-| `buy_by` | `piece`, `weight`, `volume`, or `package`: what the shopping list counts |
-| `package_name` | `jar`, `can`, `bag`, `bottle`, `box`, or `package`, matched ignoring case. Required when `buy_by` is `package`. |
-| `package_size`, `package_size_unit` | Contents of one package: a positive number up to 1000000 and `g`, `ml`, or `piece`. Send both or neither. |
-| `grams_per_piece` | Optional weight of one piece in grams |
-| `grams_per_ml` | Optional density in grams per millilitre |
-| `omit_from_shopping_list` | `true` keeps the ingredient in recipes and off shopping lists, for staples such as salt. Defaults to `false`. |
+| `listed` | `true` for a listed ingredient, `false` for an addition |
+| `name_es`, `name_en` | An addition holds the same typed name in both |
+| `synonyms_es`, `synonyms_en` | Other words for the food, for searching. Empty for an addition. |
+| `shopping_category` | The store section, a code from `GET /shopping_categories` |
+| `grams_per_cup`, `grams_per_piece` | The food list's weights, or `null`. Always `null` for an addition. |
+| `buying` | The household's answer, always an object. Without a saved answer every field is `null` and `omit_from_shopping_list` is `false`. |
+| `buying.grams_per_cup`, `grams_per_piece` | The household's corrections of the weights, or `null` |
+| `recipe_units` | The units this household's recipes use for it, in `GET /units` order |
+| `meals` | This household's meals that use it, archived or not, sorted by name ignoring case and accents |
 
-Number fields return decimal strings without trailing zeros, or `null`.
+The food list's internal codes and calories are not returned.
 
 ### Routes
 
-| Method | Path | Body | Success |
-| --- | --- | --- | --- |
-| `GET` | `/ingredients` | — | `200` with every ingredient, sorted by name ignoring case and accents |
-| `GET` | `/ingredients/:id` | — | `200` with the ingredient |
-| `POST` | `/ingredients` | `name`, `buy_by`, optional `shopping_category` and other buying fields | `201` with the ingredient |
-| `PATCH` | `/ingredients/:id` | Any of the create fields | `200` with the ingredient |
-| `DELETE` | `/ingredients/:id` | — | `204` |
-| `POST` | `/ingredients/:id/merge` | `into_id` | `200` with the target ingredient and warnings; see [Merge ingredients](#merge-ingredients) |
+| Method | Path | Success |
+| --- | --- | --- |
+| `GET` | `/ingredients` | `200` with every listed ingredient and the household's additions, sorted by `name_en` ignoring case and accents, then by `id`. Sort by the language you show. |
+| `POST` | `/ingredients` | `201` with the new [addition](#add-or-change-an-addition) |
+| `PATCH` | `/ingredients/:id` | `200` with the changed [addition](#add-or-change-an-addition) |
+| `DELETE` | `/ingredients/:id` | `204`; see [Delete an addition](#delete-an-addition) |
+| `PUT` | `/ingredients/:id/buying` | `200` with the ingredient; see [Save how an ingredient is bought](#save-how-an-ingredient-is-bought) |
 
-Names lose surrounding and repeated spaces and must be unique ignoring case and
-accents. `shopping_category` takes a code from `GET /shopping_categories` and
-defaults to `uncategorized`. Fields left out of an update keep their values.
-Renaming keeps the ID, so every meal, menu, and shopping list preview shows the
-new name.
+### Add or change an addition
 
-An ingredient used by any recipe row cannot be deleted. Saved shopping
-checklists keep their items for a deleted ingredient, with `ingredient_id` set
-to `null`.
+`POST /ingredients` and `PATCH /ingredients/:id`
+
+```json
+{ "name": "Salsa de la abuela", "shopping_category": "pantry" }
+```
+
+| Field | Required | Rules |
+| --- | --- | --- |
+| `name` | On create | 1 to 120 characters after removing surrounding and repeated spaces. It cannot repeat a listed name in either language or another addition of the household, ignoring case and accents. |
+| `shopping_category` | No | A code from `GET /shopping_categories`. Defaults to `uncategorized`. |
+
+`PATCH` keeps the fields left out. A name is checked only when it changes, so an
+addition that already shares a listed name keeps it. Listed ingredients cannot
+be changed. How an addition is bought is saved through
+[`PUT /ingredients/:id/buying`](#save-how-an-ingredient-is-bought).
+
+A rename or a new category appears at once in meals, menus, and shopping list
+previews. It also raises the `version` of every saved
+[shopping list](#shared-shopping-checklist) that holds the ingredient.
 
 | Status | `code` | Cause |
 | --- | --- | --- |
-| `404` | `ingredient_not_found` | Unknown ID |
-| `409` | `ingredient_in_use` | Deleting an ingredient that recipe rows use; `details.meal_ids` lists their meals, archived or not |
+| `404` | `ingredient_not_found` | `PATCH` on an unknown or listed ingredient |
 | `422` | `validation_failed` | An invalid field; see below |
 
 | Field key | `code` | Cause |
 | --- | --- | --- |
-| `name` | `blank` | Blank name |
+| `name` | `blank` | Missing or blank |
 | `name` | `too_long` | Longer than 120 characters |
-| `name` | `taken`, with `ingredient_id` | Another ingredient has the same name |
-| `shopping_category` | `inclusion` | Unknown, blank, or `null` category |
-| `buy_by` | `inclusion` | Missing or unknown `buy_by` |
-| `package_name` | `inclusion` or `blank` | Unknown name, or none while `buy_by` is `package` |
-| `package_size`, `package_size_unit` | `blank` | Only one of the two is set |
-| `package_size_unit` | `inclusion` | Not `g`, `ml`, or `piece` |
-| `package_size`, `grams_per_piece`, `grams_per_ml` | `not_a_number`, `greater_than`, or `less_than_or_equal_to` | Not a positive number up to `1000000` |
-| `omit_from_shopping_list` | `inclusion` | Not a JSON `true` or `false` |
+| `name` | `invalid` | Not a string |
+| `name` | `taken`, with `ingredient_id` | A listed name in either language, or another addition of the household. A listed ingredient is named first. |
+| `shopping_category` | `inclusion` | Not a known code |
 
-### Merge ingredients
+### Delete an addition
 
-`POST /ingredients/:id/merge` with `{"into_id": "<target id>"}` moves every
-recipe row of ingredient `:id`, in archived meals too, to the target, then
-deletes `:id`. It runs in one transaction.
-
-- The target keeps its name and buying fields. It takes `grams_per_piece` and
-  `grams_per_ml` from `:id` only where its own are `null`, and `:id`'s
-  `shopping_category` only when its own is `uncategorized`.
-- A shared shopping checklist item for `:id` moves to the target unless the
-  checklist already has an item for the target. The items left behind keep
-  their name, with `ingredient_id` set to `null`.
-
-The response is the target [ingredient object](#ingredient-object) in `data`
-and `warnings` beside it. Each warning is `cannot_convert` with `meal_id` and
-`row`, the moved row's position in that meal, for a moved row that a shopping
-list cannot count in the target's buying unit. A target left off shopping
-lists returns `"warnings": []`.
-
-```json
-{
-  "data": { "id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d33", "name": "Mayonnaise", "...": "..." },
-  "warnings": [{ "code": "cannot_convert", "meal_id": "0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10", "row": 1 }]
-}
-```
+`DELETE /ingredients/:id` answers `204` and also deletes the household's buying
+answer and any saved shopping list item for the ingredient, raising the
+`version` of those lists.
 
 | Status | `code` | Cause |
 | --- | --- | --- |
-| `404` | `ingredient_not_found` | `:id` or `into_id` is unknown |
-| `422` | `validation_failed` | `fields.into_id`: `blank` when `into_id` is missing or not a nonblank string |
-| `422` | `same_ingredient` | `into_id` is `:id`. This is checked before either ID is looked up, so it also answers an unknown `:id` merged into itself. |
-| `422` | `package_size_required` | Rows of `:id` use `package` and the target has no package size; `details.meal_ids` lists their meals |
+| `404` | `ingredient_not_found` | Unknown or listed ingredient |
+| `409` | `ingredient_in_use` | A recipe uses it, archived or not; `details.meal_ids` lists the meals |
+
+### Save how an ingredient is bought
+
+`PUT /ingredients/:id/buying` saves the household's answer for any ingredient it
+can see, listed or added. The body is the whole answer: an omitted field takes
+its empty value.
+
+```json
+{
+  "buy_by": "package",
+  "package_name": "bag",
+  "package_size": "1",
+  "package_size_unit": "kg",
+  "brand": "Verde Valle",
+  "grams_per_cup": null,
+  "grams_per_piece": null,
+  "omit_from_shopping_list": false
+}
+```
+
+| Field | Rules |
+| --- | --- |
+| `buy_by` | `piece`, `weight`, `package`, or `null` when not answered: how the shopping list counts the ingredient |
+| `package_name` | `jar`, `can`, `bag`, `bottle`, `box`, or `package`, ignoring case. Required when `buy_by` is `package`. |
+| `package_size`, `package_size_unit` | Contents of one package: a positive number up to 1000000, and `g`, `kg`, `ml`, `l`, or `piece`, ignoring case. Both required when `buy_by` is `package`. |
+| `brand` | Optional text of up to 120 characters, shown on the shopping line. Blank is stored as `null`. |
+| `grams_per_cup`, `grams_per_piece` | Optional corrections of the food list's weights, up to 1000000 |
+| `omit_from_shopping_list` | `true` keeps the ingredient in recipes and off shopping lists, for staples such as salt. A JSON boolean; defaults to `false`. |
+
+The package fields of any other `buy_by` are ignored and stored as `null`. The
+answer is the household's own: it never changes what another household sees.
+Saving it can turn a shopping list [`stale`](#shared-shopping-checklist).
+
+| Status | `code` | Cause |
+| --- | --- | --- |
+| `404` | `ingredient_not_found` | Neither a listed ingredient nor one of the household's additions |
+| `409` | `used_in_packages` | `buy_by` is not `package` while recipes, archived or not, measure it in packages; `details.meal_ids` lists the meals |
+| `422` | `validation_failed` | An invalid field; see below |
+
+Field errors are checked before `used_in_packages`.
+
+| Field key | `code` | Cause |
+| --- | --- | --- |
+| `buy_by` | `inclusion` | Not `piece`, `weight`, `package`, or `null` |
+| `package_name`, `package_size`, `package_size_unit` | `blank` | Missing while `buy_by` is `package` |
+| `package_name`, `package_size_unit` | `inclusion` | Not one of the values above |
+| `package_size`, `grams_per_cup`, `grams_per_piece` | `not_a_number`, `greater_than`, or `less_than_or_equal_to` | Not a positive number up to 1000000 |
+| `brand` | `invalid` or `too_long` | Not a string, or over 120 characters |
+| `omit_from_shopping_list` | `inclusion` | Sent, and not a JSON `true` or `false` |
 
 ## Settings
 
@@ -1033,8 +1083,9 @@ type, and must not appear anywhere in the menu.
 ## Shopping lists
 
 `GET /menus/:menu_id/shopping_preview` calculates the menu's groceries from its
-current meals and ingredients. It saves nothing; to save a list that several
-devices share, see the [shared shopping checklist](#shared-shopping-checklist).
+current meals and the household's buying answers. It saves nothing; to save a
+list that several devices share, see the
+[shared shopping checklist](#shared-shopping-checklist).
 
 ```json
 {
@@ -1046,31 +1097,15 @@ devices share, see the [shared shopping checklist](#shared-shopping-checklist).
     "categories": [{ "code": "produce", "position": 0 }],
     "items": [
       {
-        "ingredient_id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d32",
-        "name": "Tuna",
+        "ingredient_id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d40",
+        "name_es": "Arroz",
+        "name_en": "Rice",
         "shopping_category": "pantry",
-        "quantity": "2",
+        "quantity": "1",
         "unit": "package",
-        "package_name": "can",
-        "needed_quantity": "1.5",
-        "needed_unit": "package",
-        "leftovers": [],
-        "status": "calculated",
-        "missing_equivalence": null,
-        "meal_ids": ["0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10"]
-      },
-      {
-        "ingredient_id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d34",
-        "name": "Tomato",
-        "shopping_category": "produce",
-        "quantity": "2",
-        "unit": "piece",
-        "package_name": null,
-        "needed_quantity": "2",
-        "needed_unit": "piece",
-        "leftovers": [{ "quantity": "300", "unit": "g" }],
-        "status": "partial",
-        "missing_equivalence": "grams_per_piece",
+        "package_name": "bag",
+        "brand": "Verde Valle",
+        "approximate": true,
         "meal_ids": ["0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10"]
       }
     ],
@@ -1082,13 +1117,12 @@ devices share, see the [shared shopping checklist](#shared-shopping-checklist).
 | Field | Description |
 | --- | --- |
 | `categories` | The full category catalog, as in `GET /shopping_categories` |
-| `items` | One item per ingredient, sorted by category position, then by name ignoring case and accents |
-| `items[].quantity`, `unit` | The amount to buy in `g`, `kg`, `ml`, `l`, `piece`, or `package`, or both `null` when nothing converts |
-| `items[].package_name` | The ingredient's package name when `unit` is `package`, otherwise `null` |
-| `items[].needed_quantity`, `needed_unit` | The amount the recipes need, before rounding up to whole pieces or packages |
-| `items[].leftovers` | Amounts that could not convert to `unit`, each in its recipe unit |
-| `items[].status` | `calculated`; `approximate` when `grams_per_piece` or `grams_per_ml` took part; `partial` when `leftovers` is not empty |
-| `items[].missing_equivalence` | The buying field that would convert the leftovers: `grams_per_piece`, `grams_per_ml`, or `package_size`. Otherwise `null`. |
+| `items` | One item per ingredient, sorted by category position, then by `name_en` ignoring case and accents, then by ingredient ID |
+| `items[].name_es`, `name_en`, `shopping_category` | The ingredient's current names and category |
+| `items[].quantity`, `unit` | The amount to buy. `unit` is a unit code from `GET /units`. Neither is ever `null`. |
+| `items[].package_name` | The household's package name when `unit` is `package`, otherwise `null` |
+| `items[].brand` | The brand in the household's buying answer, or `null`, whatever `buy_by` is |
+| `items[].approximate` | `true` when the weight of a cup or a piece took part, so the amount may be a little off |
 | `items[].meal_ids` | The scheduled meals that use the ingredient |
 | `meals_without_ingredients` | Scheduled meals with no recipe rows, sorted by name |
 
@@ -1098,33 +1132,50 @@ A missing menu returns `404 menu_not_found`.
 
 Every scheduled occurrence of a meal contributes each recipe row's quantity
 multiplied by `people_count ÷ servings`. Totals for one ingredient are summed
-exactly across the whole menu before any rounding. Ingredients with
-`omit_from_shopping_list` are left out.
+exactly across the whole menu, and rounding happens once, at the end.
+Ingredients with `omit_from_shopping_list` are left out.
 
-The ingredient's `buy_by` decides the unit to buy: grams for `weight`,
-millilitres for `volume`, `piece`, or `package`. Rows convert to it as follows:
+The household's `buy_by` decides what the line counts:
+
+| `buy_by` | Line | Rounding |
+| --- | --- | --- |
+| `piece` | `piece` | Up to a whole piece |
+| `weight` | `g`, or `kg` from 1000 g | Up to the next 50 g |
+| `package` | `package` | Up to a whole package, so 1.5 cans is 2 |
+| `null` | The recipes' unit when every row uses the same one. Otherwise `g` if any row uses `g` or `kg`, else `ml`. | No rounding up |
+
+Every amount is shown to at most three decimal places and never below `0.001`.
+
+Recipe units convert to the line's unit as follows:
 
 - Units of the same dimension convert through the [unit catalog](#get-units).
-- Mass and volume convert through `grams_per_ml`; mass and pieces through
-  `grams_per_piece`; volume and pieces through both. These conversions make the item `approximate`.
-- Rows in `package` count packages directly. Other rows convert to packages
-  through `package_size`, and package rows convert to other units the same way.
+  A cup is 240 ml.
+- Volume and weight convert through the weight of a cup, and pieces and weight
+  through the weight of a piece. Volume and pieces use both.
+- A `package` row holds the household's package contents, and packages are
+  counted by dividing the total by those contents.
 
-A row amount that cannot convert stays in `leftovers`, in its own unit.
-
-The total rounds to three decimal places, and never shows less than `0.001`.
-Pieces and packages then round up to a whole number, so 1.5 cans to buy is 2.
-Grams and millilitres switch to `kg` and `l` from 1000.
+The weight of a cup or a piece is the first of the household's correction, the
+food list's weight for the ingredient, and a default: **240 g for a cup**, like
+water, and **100 g for a piece**. A conversion that uses any of them makes the
+item `approximate`.
 
 ## Shared shopping checklist
 
 Starting shopping saves a copy of the menu's calculated list. Every device
-reads the same copy and its checkmarks. The copy does not change when the
-menu, meals, or ingredients change later; instead, `stale` turns `true` when
-the menu's slots, the meals' recipe rows, the ingredients' names, shopping
-categories, and buying fields, the meals without ingredients, or the people count would now give a
-different list, until a [refresh](#refresh-the-checklist). Reading never
-changes the list.
+reads the same copy and its checkmarks. The copy's amounts do not change when
+the menu, meals, or buying answers change later; instead, `stale` turns `true`
+when the menu's slots, the meals' recipe rows, the buying answers, or the food
+list's weights would now give a different amount, unit, package, brand,
+`approximate`, or set of meals, or when the meals without ingredients differ,
+until a [refresh](#refresh-the-checklist). A changed people count always makes
+the list stale. Reading never changes the list.
+
+Names and categories are read from the ingredient and not copied, so they never
+make a list stale. Renaming an addition, changing its category, or deleting it
+raises the `version` of every saved list that holds it and sends
+`list_changed`. Loading a new food list is different: an open list shows a
+corrected listed name or category after its next change.
 
 | Method | Path | Success |
 | --- | --- | --- |
@@ -1152,16 +1203,14 @@ Responses with a list carry an `ETag` made of its `version`, followed by
       {
         "id": "0193a1f4-0a0c-7001-8000-000000000001",
         "ingredient_id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d35",
-        "name": "Eggs",
+        "name_es": "Huevo",
+        "name_en": "Egg",
         "shopping_category": "dairy_eggs",
         "quantity": "6",
         "unit": "piece",
         "package_name": null,
-        "needed_quantity": "6",
-        "needed_unit": "piece",
-        "leftovers": [],
-        "status": "calculated",
-        "missing_equivalence": null,
+        "brand": null,
+        "approximate": false,
         "meal_ids": ["0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10"],
         "in_menu": true,
         "checked_at": "2026-12-07T12:00:00.000Z",
@@ -1176,11 +1225,11 @@ Responses with a list carry an `ETag` made of its `version`, followed by
 
 The list has the preview's `week_start`, `week_end`, `people_count`,
 `categories`, `meals_without_ingredients`, and item order. Each item stores the
-[preview item](#shopping-lists) as it was at the start or the last refresh,
-plus its own `id`, `in_menu`, and the checked fields. The item keeps its values
-if the ingredient is later renamed, and keeps its name with `ingredient_id` set
-to `null` if the ingredient is deleted. `version` starts at 1 and increases with
-each change of checkmark and each refresh that changes the list, in the same
+[preview item](#shopping-lists), plus its own `id`, `in_menu`, and the checked
+fields. Its names and category are the ingredient's current ones; the rest is as
+it was at the start or the last refresh. `version` starts at 1 and increases
+with each change of checkmark, each refresh that changes the list, and each
+rename, category change, or deletion of an ingredient on it, in the same
 transaction.
 
 Checking sets `checked_at` to the server's current UTC time and records the
@@ -1209,16 +1258,14 @@ The response holds the whole item and the list's `version` after the change:
     "item": {
       "id": "0193a1f4-0a0c-7001-8000-000000000001",
       "ingredient_id": "0193a1f2-6a10-7c55-a3d4-1e9b7f2c8d35",
-      "name": "Eggs",
+      "name_es": "Huevo",
+      "name_en": "Egg",
       "shopping_category": "dairy_eggs",
       "quantity": "6",
       "unit": "piece",
       "package_name": null,
-      "needed_quantity": "6",
-      "needed_unit": "piece",
-      "leftovers": [],
-      "status": "calculated",
-      "missing_equivalence": null,
+      "brand": null,
+      "approximate": false,
       "meal_ids": ["0193a1f2-7c4e-7d3a-9b1e-2f6c8a4d5e10"],
       "in_menu": true,
       "checked_at": "2026-12-07T12:00:00.000Z",
@@ -1240,7 +1287,7 @@ menu and merges the new lines into its items. Item IDs and checkmarks survive:
 
 | Line | Item |
 | --- | --- |
-| Still in the menu | Takes the new values. A checked item whose amount to buy grew past `checked_quantity` is unchecked and keeps `checked_quantity` and `checked_unit`, as is one whose new unit cannot be compared with `checked_unit`. A line with nothing to buy (`quantity` `null`) keeps the check. |
+| Still in the menu | Takes the new values. A checked item whose amount to buy grew past `checked_quantity` is unchecked and keeps `checked_quantity` and `checked_unit`, as is one whose new unit cannot be compared with `checked_unit`. |
 | No longer in the menu | Deleted if unchecked; kept with `in_menu: false` if checked |
 | New | Added unchecked with `in_menu: true` |
 
@@ -1278,7 +1325,7 @@ carry the new list `version`.
 
 | `type` | Fields | Sent after | On receipt |
 | --- | --- | --- | --- |
-| `list_changed` | `version` | Shopping starts, or a refresh changes the list | Read `GET /menus/:menu_id/shopping_list` |
+| `list_changed` | `version` | Shopping starts, a refresh changes the list, or an ingredient on it is renamed, moved to another category, or deleted | Read `GET /menus/:menu_id/shopping_list` |
 | `item_changed` | `version`, `item` | A checkmark changes. `item` is the whole checklist item, shortened above. | If the local `version` is one less, apply `item`; otherwise read the list |
 | `menu_changed` | | Regenerating the menu, or a scheduled meal change | Read the menu and the list again; the list itself is unchanged and may now read `stale` |
 

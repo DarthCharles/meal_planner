@@ -10,9 +10,9 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
       "id" => meal.id, "name" => "Oatmeal", "instructions" => "Con leche", "servings" => 1, "recipe_url" => nil,
       "meal_types" => ["breakfast"], "preferred_days" => [], "archived_at" => nil,
       "ingredients" => [
-        { "id" => apple.id, "ingredient_id" => apple.ingredient_id, "name" => "Apple", "quantity" => "1",
+        { "id" => apple.id, "ingredient_id" => apple.ingredient_id, "name_es" => "Apple", "name_en" => "Apple", "quantity" => "1",
           "unit" => "piece", "package_name" => nil, "note" => nil, "position" => 0 },
-        { "id" => banana.id, "ingredient_id" => banana.ingredient_id, "name" => "Banana", "quantity" => "0.125",
+        { "id" => banana.id, "ingredient_id" => banana.ingredient_id, "name_es" => "Banana", "name_en" => "Banana", "quantity" => "0.125",
           "unit" => "cup", "package_name" => nil, "note" => "sliced", "position" => 1 }
       ]
     }
@@ -164,15 +164,18 @@ class MealsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the meal list runs the same queries for one meal as for many" do
-    carrot = create_ingredient("Carrot")
-    add_recipe_row(create_meal("Soup", :lunch, preferred_days: %i[monday]), carrot, 100)
+    carrot = create_listed_ingredient("Carrot")
+    create_buying(carrot, buy_by: "package", package_name: "bag", package_size: 1, package_size_unit: "kg")
+    add_recipe_row(create_meal("Soup", :lunch, preferred_days: %i[monday]), carrot, 1, :package)
     get "/me"
     assert_response :ok
     one = count_selects { get "/meals", as: :json }
 
     4.times do |index|
       meal = create_meal("Stew #{index}", :dinner, :lunch, preferred_days: %i[friday])
-      add_recipe_row(meal, "Onion #{index}", 1, :piece)
+      onion = create_ingredient("Onion #{index}")
+      create_buying(onion, buy_by: "package", package_name: "bag", package_size: 1, package_size_unit: "kg")
+      add_recipe_row(meal, onion, 1, :package)
       add_recipe_row(meal, carrot, 50)
     end
     assert_equal one, count_selects { get "/meals", as: :json }

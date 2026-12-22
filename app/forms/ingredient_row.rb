@@ -2,28 +2,24 @@
 
 # One recipe row of a meal save, parsed before anything is written. Its field
 # errors are keyed as the API reports them, such as `ingredients[2].unit`.
-# MealForm resolves its `ingredient`: a catalog record, or a new unsaved one
-# shared by every row that names it.
+# MealForm resolves its `ingredient`: a saved record, or a new unsaved
+# addition shared by every row that names it.
 class IngredientRow
   attr_reader :index, :unit, :quantity, :note, :ingredient_id, :name, :normalized_name, :shopping_category, :errors
   attr_accessor :ingredient
-  # True for the first row that names a new ingredient.
-  attr_accessor :creates_ingredient
 
   def initialize(index, attributes)
     @index = index
     @key = "ingredients[#{index}]"
     @errors = {}
     @unit = Unit.normalize(attributes[:unit])
-    add(:unit, :inclusion) unless unit_valid?
+    add(:unit, :inclusion) unless Unit::CODES.include?(@unit)
     @quantity = Quantity.parse(attributes[:quantity])
     add(:quantity, :invalid) unless @quantity
     parse_note(attributes[:note])
     parse_ingredient(attributes[:ingredient_id], attributes[:name])
     @shopping_category = attributes[:shopping_category]
   end
-
-  def unit_valid? = Unit::CODES.include?(@unit)
 
   # `field` nil reports on the row itself.
   def add(field, code, **details)
@@ -47,7 +43,7 @@ class IngredientRow
     end
   end
 
-  # Exactly one of a catalog id or a nonblank name.
+  # Exactly one of an ingredient id or a nonblank name.
   def parse_ingredient(id, name)
     has_id = !id.nil?
     has_name = name.is_a?(String) && name.strip.present?

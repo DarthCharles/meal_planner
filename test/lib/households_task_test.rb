@@ -100,14 +100,17 @@ class HouseholdsTaskTest < ActiveSupport::TestCase
     active, active_owner = account("active", deleted_at: nil)
     meal = create_meal("Soup", :dinner, household: expired)
     row = add_recipe_row(meal, "Onion", 5)
+    listed = create_listed_ingredient("Rice")
+    answer = create_buying(listed, household: expired, buy_by: "weight")
+    kept_answer = create_buying(listed, household: active, buy_by: "piece")
     menu = create_menu(household: expired)
     slot = schedule_meal(menu, meal, weekday: :monday)
-    result, = ShoppingListService.new.start(household: expired, menu_id: menu.id)
-    list = result.list
+    list = menu.create_shopping_list!(people_count: 1)
+    item = list.items.create!(ingredient: row.ingredient, quantity: 5, unit: "g")
     invited_user = User.create!(issuer: AuthenticatedRequests::ISSUER, subject: "invited")
     invite = expired.memberships.create!(user: invited_user, role: "member")
     records = [expired, former_owner, former_owner.user, expired.setting, row.ingredient,
-      row, meal, menu, slot, list, list.items.sole, invite, invited_user]
+      row, meal, menu, slot, list, item, answer, invite, invited_user]
     expect_management_token
     [former_owner, invite].sort_by(&:id).each do |member|
       status = member == former_owner ? Net::HTTPNotFound : Net::HTTPNoContent
@@ -117,7 +120,7 @@ class HouseholdsTaskTest < ActiveSupport::TestCase
     run_task("households:purge")
 
     records.each { |record| assert_not record.class.exists?(record.id), "#{record.class} was left behind" }
-    [boundary, current_owner, current_owner.user, active, active_owner, active_owner.user].each do |record|
+    [boundary, current_owner, current_owner.user, active, active_owner, active_owner.user, listed, kept_answer].each do |record|
       assert record.class.exists?(record.id), "#{record.class} was purged"
     end
   end

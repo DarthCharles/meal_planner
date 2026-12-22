@@ -100,14 +100,14 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
     log.verify
   end
 
-  test "reads report stale when the menu, recipes, buying fields, or meals without rows change" do
+  test "reads report stale when the menu, recipes, buying answers, or meals without rows change" do
     @service.start(household: household, menu_id: @menu.id)
     assert_not stale?
 
     changes = [
       -> { @menu.update!(people_count: 2) },
       -> { @apple_row.update!(quantity: 3) },
-      -> { @apple_row.ingredient.update!(shopping_category: "produce") },
+      -> { create_buying(@apple_row.ingredient, brand: "Orchard") },
       -> { schedule_meal(@menu, create_meal("Toast", :breakfast), weekday: :monday, meal_type: :breakfast) }
     ]
     changes.each do |change|
@@ -153,6 +153,7 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
 
   test "refresh compares amounts across kg and g and leaves an unchanged list alone" do
     rice = create_ingredient("Shared list rice")
+    create_buying(rice, buy_by: "weight")
     row = add_recipe_row(@meal, rice, 900)
     item = @service.start(household: household, menu_id: @menu.id).first.list.items.find { |candidate| candidate.ingredient_id == rice.id }
     @service.check(household: household, menu_id: @menu.id, item_id: item.id, checked: true)
@@ -164,23 +165,75 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
     assert_equal [nil, "kg"], [item.reload.checked_at, item.unit]
   end
 
-  test "refresh reopens a check in a unit that no longer compares, keeps one with nothing to buy, and takes the people count" do
-    egg = create_ingredient("Shared list egg", buy_by: "piece")
-    flour = create_ingredient("Shared list flour", buy_by: "piece")
+  test "refresh reopens a check in a unit that no longer compares and takes the people count" do
+    egg = create_ingredient("Shared list egg")
+    answer = create_buying(egg, buy_by: "piece")
     add_recipe_row(@meal, egg, 2, :piece)
-    add_recipe_row(@meal, flour, 1, :piece)
-    items = @service.start(household: household, menu_id: @menu.id).first.list.items.index_by(&:ingredient_id)
-    [egg, flour].each { |ingredient| @service.check(household: household, menu_id: @menu.id, item_id: items[ingredient.id].id, checked: true) }
+    item = @service.start(household: household, menu_id: @menu.id).first.list.items.find { |candidate| candidate.ingredient_id == egg.id }
+    @service.check(household: household, menu_id: @menu.id, item_id: item.id, checked: true)
 
-    egg.update!(buy_by: "weight", grams_per_piece: 50) # Grams against pieces bought: reopens.
-    flour.update!(buy_by: "weight")                     # Pieces without grams_per_piece: nothing to buy.
+    answer.assign_attributes(buy_by: "weight", grams_per_piece: 50) # Grams against pieces bought: reopens.
+    household.save_buying!(answer)
     @menu.update!(people_count: 2)
     list = @service.refresh(household: household, menu_id: @menu.id).list
-    items = list.items.index_by(&:ingredient_id)
-    assert_equal [nil, "200", "g"], [items[egg.id].checked_at, Quantity.decimal_text(items[egg.id].quantity), items[egg.id].unit]
-    assert_equal [nil, true], [items[flour.id].quantity, items[flour.id].checked?]
+    assert_equal [nil, "200", "g", true],
+      [item.reload.checked_at, Quantity.decimal_text(item.quantity), item.unit, item.approximate]
     assert_equal 2, list.people_count
     assert list.refreshed_at
+  end
+
+  test "a changed ingredient gives each saved list that holds it a new version and event" do
+    rice = create_listed_ingredient("Shared list rice")
+    add_recipe_row(@meal, rice, 100)
+    later = create_menu(@menu.week_start + 7)
+    schedule_meal(later, @meal, weekday: :monday)
+    without = create_menu(@menu.week_start + 14)
+    plain = create_meal("Without rice", :dinner)
+    add_recipe_row(plain, "Shared list salt", 1)
+    schedule_meal(without, plain, weekday: :monday)
+    other = create_household
+    foreign = create_menu(household: other)
+    foreign_meal = create_meal("Other rice", :dinner, household: other)
+    add_recipe_row(foreign_meal, rice, 100)
+    schedule_meal(foreign, foreign_meal, weekday: :monday)
+    menus = [@menu, later, without].map { |menu| @service.start(household: household, menu_id: menu.id).first.list }
+    foreign_list = @service.start(household: other, menu_id: foreign.id).first.list
+
+    messages = nil
+    later_messages = nil
+    assert_no_broadcasts(ShoppingListChannel.broadcasting_for(without.id)) do
+      assert_no_broadcasts(ShoppingListChannel.broadcasting_for(foreign.id)) do
+        later_messages = capture_broadcasts(ShoppingListChannel.broadcasting_for(later.id)) do
+          messages = capture_broadcasts(@stream) do
+            household.with_write_lock do
+              rice.update!(shopping_category: "frozen")
+              @service.ingredient_changed(household: household, ingredient_id: rice.id)
+              assert_no_broadcasts @stream
+            end
+          end
+        end
+      end
+    end
+
+    assert_equal [{ "type" => "list_changed", "menu_id" => @menu.id, "version" => 2 }], messages
+    assert_equal [{ "type" => "list_changed", "menu_id" => later.id, "version" => 2 }], later_messages
+    assert_equal [2, 2, 1, 1], (menus + [foreign_list]).map { |list| list.reload.version }
+    assert_not stale?
+  end
+
+  test "a changed ingredient uses as many queries for several lists as for one" do
+    rice = create_listed_ingredient("Shared list rice")
+    add_recipe_row(@meal, rice, 100)
+    @service.start(household: household, menu_id: @menu.id)
+    changed = -> { household.with_write_lock { @service.ingredient_changed(household: household, ingredient_id: rice.id) } }
+    one_list = count_statements(&changed)
+
+    3.times do |index|
+      menu = create_menu(@menu.week_start + 7 * (index + 1))
+      schedule_meal(menu, @meal, weekday: :monday)
+      @service.start(household: household, menu_id: menu.id)
+    end
+    assert_equal one_list, count_statements(&changed)
   end
 
   test "refresh needs a started list" do
@@ -191,4 +244,12 @@ class ShoppingListServiceTest < ActiveSupport::TestCase
   private
 
   def stale? = @service.read(household: household, menu_id: @menu.id).stale
+
+  # Every statement, so that a write per list would show too.
+  def count_statements
+    statements = 0
+    subscriber = ->(*, payload) { statements += 1 unless %w[SCHEMA TRANSACTION].include?(payload[:name]) }
+    ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") { yield }
+    statements
+  end
 end

@@ -28,10 +28,9 @@ Rails.application.routes.draw do
   resources :meal_types, only: :index
   resources :shopping_categories, only: :index
   resources :units, only: :index
-  resources :ingredients, only: %i[index show create destroy] do
-    post :merge, on: :member
-  end
+  resources :ingredients, only: %i[index create destroy]
   patch "ingredients/:id", to: "ingredients#update"
+  put "ingredients/:id/buying", to: "ingredients#buying"
 
   get "settings", to: "settings#show"
   patch "settings", to: "settings#update"
