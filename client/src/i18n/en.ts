@@ -241,8 +241,7 @@ export const en = {
     leave_retry: "Account deletion paused. It’s safe to try again.",
   },
   shopping_list: {
-    menu_meals_title: "Meals with %{name}",
-    menu_meals_help: "Recipes in the current version of this menu that use this ingredient.",
+    every_day: "Every day",
     unused_in_menu: "No meals in this menu use this ingredient.",
     ingredient_removed: "This ingredient has been removed from the recipe library.",
     menu_missing: "This menu is no longer available.",
@@ -302,7 +301,6 @@ export const en = {
       ingredient_example: "e.g. Tomato",
       rename_ingredient_help:
         "Renaming this ingredient updates its name in every meal that uses it.",
-      meals_using: "Meals using this ingredient",
       unused_ingredient: "Not used in any meals yet.",
       deleting: "Deleting…",
       delete_ingredient: "Delete ingredient",
@@ -313,6 +311,12 @@ export const en = {
       edit_ingredient: "Edit ingredient",
       add_ingredient_title: "Add ingredient",
       name: "Ingredient name",
+    },
+    preview: {
+      recipes: "Recipes",
+      buying: "Buying",
+      buy_by: "How you buy it",
+      omitted: "Left off the shopping list",
     },
     buying: {
       title: "How do you buy it?",

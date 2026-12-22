@@ -246,8 +246,11 @@ test("Ingredients combines category and usage filters and keeps them on Back", a
   await filters.click();
 
   await row.click();
-  const preview = page.getByRole("dialog", { name: "Meals with Ánise", exact: true });
-  await expect(preview).toBeVisible();
+  const preview = page.getByRole("dialog", { name: "Ánise", exact: true });
+  await expect(preview.getByRole("tab", { name: "Recipes 0", selected: true })).toBeVisible();
+  await expect(preview.getByText("Not used in any meals yet.")).toBeVisible();
+  await preview.getByRole("tab", { name: "Buying", exact: true }).click();
+  await expect(preview.getByRole("tabpanel").getByText("Left off the shopping list")).toBeVisible();
   await preview.getByRole("button", { name: "Close", exact: true }).click();
   await expect(row).toBeFocused();
 
@@ -263,15 +266,65 @@ test("returns from a recipe preview to the ingredient and then to the catalog", 
   await page.goto("/ingredients");
   const onion = page.getByRole("link", { name: "Onion", exact: true });
   await onion.click();
-  const ingredient = page.getByRole("dialog", { name: "Meals with Onion", exact: true });
-  await ingredient.getByRole("button", { name: "Tuna salad", exact: true }).click();
+  const ingredient = page.getByRole("dialog", { name: "Onion", exact: true });
+  await expect(ingredient.getByText("Fruit & vegetables · By the piece")).toBeVisible();
+  const recipes = ingredient.getByRole("tab", { name: "Recipes 2", exact: true });
+  await expect(recipes).toHaveAttribute("aria-selected", "true");
+  await ingredient.getByRole("tab", { name: "Buying", exact: true }).click();
+  const buying = ingredient.getByRole("tabpanel", { name: "Buying" });
+  await expect(buying.getByText("Fruit & vegetables", { exact: true })).toBeVisible();
+  await expect(buying.getByText("By the piece", { exact: true })).toBeVisible();
+  await expect(buying.getByText("Package", { exact: true })).toHaveCount(0);
+  await expect(ingredient.getByRole("button", { name: "Edit ingredient" })).toBeVisible();
+  await recipes.click();
+  const recipeRow = ingredient.getByRole("button", { name: "Tuna salad", exact: true });
+  await recipeRow.click();
   const preview = page.getByRole("dialog", { name: "Tuna salad", exact: true });
   await preview.getByRole("button", { name: "Back to meals", exact: true }).click();
   await expect(preview).toHaveCount(0);
+  await expect(recipes).toHaveAttribute("aria-selected", "true");
+  await expect(recipeRow).toBeFocused();
   await ingredient.getByRole("button", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL("/ingredients");
   await expect(onion).toBeFocused();
 });
+
+test(
+  "keeps Edit ingredient in reach while recipes scroll",
+  { tag: "@responsive" },
+  async ({ page, api }) => {
+    const ingredient = ingredientNamed("Onion");
+    const meal = mealNamed("Tuna salad");
+    for (let index = 1; index <= 24; index++) {
+      api.meals.push({
+        ...meal,
+        id: `0193a1f2-0000-7000-8000-${String(900 + index).padStart(12, "0")}`,
+        name: `Weeknight salad ${index}`,
+      });
+    }
+    await page.goto("/ingredients");
+    await page.getByRole("link", { name: "Onion", exact: true }).click();
+    const preview = page.getByRole("dialog", { name: "Onion", exact: true });
+    const panel = preview.getByRole("tabpanel", { name: "Recipes 26", exact: true });
+    const first = panel.getByRole("button", { name: "Rice bowl", exact: true });
+    const last = panel.getByRole("button", { name: "Weeknight salad 9", exact: true });
+    const edit = preview.getByRole("button", { name: "Edit ingredient", exact: true });
+    await first.scrollIntoViewIfNeeded();
+    await expect(first).toBeInViewport();
+    await expect(edit).toBeInViewport();
+    const beforeScroll = await edit.boundingBox();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(first).not.toBeInViewport();
+    expect(await edit.boundingBox()).toEqual(beforeScroll);
+    await preview.getByRole("tab", { name: "Buying", exact: true }).click();
+    await expect(preview.getByRole("tabpanel", { name: "Buying" })).toBeVisible();
+    await expect(preview.getByRole("button", { name: "Rice bowl", exact: true })).toHaveCount(0);
+    expect(await edit.boundingBox()).toEqual(beforeScroll);
+    await edit.click();
+    await expect(page).toHaveURL(`/ingredients/${ingredient.id}/edit`);
+  },
+);
 
 test("Meals shows loading, retries a failure, and offers a first recipe for an empty library", async ({
   page,

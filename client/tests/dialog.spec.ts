@@ -133,6 +133,9 @@ test(
           : Math.abs(bounds.y + bounds.height / 2 - height / 2);
       })
       .toBeLessThanOrEqual(2);
+    if (isDrawer) {
+      expect((await dialog.boundingBox())!.height).toBeCloseTo(height * 0.9, 0);
+    }
 
     await page.evaluate(() => {
       localStorage.setItem("comal.locale", "es");

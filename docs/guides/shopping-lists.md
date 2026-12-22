@@ -41,7 +41,9 @@ incomplete without them.
 belongs to the menu, so it also applies to future visits.
 
 Changes to the menu, its recipes, or their ingredients update the live list.
-Selecting an ingredient name shows the menu's recipes that use it.
+Selecting an ingredient name opens its preview, with the same **Recipes** and
+**Buying** tabs as in My Ingredients. **Recipes** lists only the menu's recipes
+that use it, each with its days (**Every day** when it is on all seven).
 
 ## Start shopping
 

@@ -13,6 +13,7 @@ export type DialogOptions = {
   fallbackFocus?: HTMLElement | null;
   restoreScroll?: boolean;
   fullHeight?: boolean;
+  fixedHeight?: boolean;
   scrollBody?: boolean;
   wide?: boolean;
   content: (controls: {

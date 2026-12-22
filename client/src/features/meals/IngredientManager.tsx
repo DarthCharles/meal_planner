@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { Button, Item } from "@darthcharles/greda";
+import { Button, Item, ItemSeparator } from "@darthcharles/greda";
 import { ChevronRight, Plus } from "@darthcharles/greda/icons";
 import { type UseFieldArrayReturn, useFormContext, useWatch } from "react-hook-form";
 
@@ -83,13 +83,13 @@ export function IngredientManager({
         </p>
       )}
       {fields.length > 0 && (
-        <ul className="m-0 min-w-0 list-none divide-y border-b border-secondary p-0 *:border-secondary">
+        <ul role="list" className="min-w-0">
           {fields.map(({ id }, index) => {
             const row = rows[index];
             const packageName = rowIngredient(row, catalog)?.package_name;
             return (
-              <li key={id}>
-                <Item asChild size="sm" className="w-full">
+              <li key={id} className="grid min-w-0">
+                <Item asChild size="sm" inset="flush">
                   <button
                     ref={(button) => {
                       if (button) rowButtons.current.set(index, button);
@@ -126,6 +126,7 @@ export function IngredientManager({
                     </span>
                   </button>
                 </Item>
+                <ItemSeparator />
               </li>
             );
           })}

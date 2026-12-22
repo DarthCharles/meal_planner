@@ -119,8 +119,15 @@ browse those ingredients, or select **Back to ingredients** to return to the ful
 catalog. Both views use the same search and category filters.
 Search ignores case and accents.
 
-Select an ingredient to preview the recipes using it. Closing the preview
-returns to the same search, filters, and scroll position.
+Select an ingredient to open its preview: a phone drawer or desktop dialog
+headed by its shopping category and how you buy it. **Recipes**, open first,
+shows how many recipes use the ingredient and lists them; select one to open
+its preview, and going back returns to the same recipe. **Buying** shows the
+shopping category, how you buy it, the package and its size when you buy it
+by the package, and whether it is left off the shopping list. **Edit
+ingredient** stays at the bottom. On phones, previews open at one height, so
+switching tabs or moving between previews does not resize the drawer. Closing
+the preview returns to the same search, filters, and scroll position.
 
 ## Add or edit an ingredient
 

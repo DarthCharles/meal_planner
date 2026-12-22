@@ -72,9 +72,10 @@ export function PreviewController() {
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusMealId = previousMeal.current;
     openDialog({
-      title: mealId ? name : () => t("shopping_list.menu_meals_title", { name }),
+      title: name,
       wide: true,
-      scrollBody: Boolean(mealId),
+      scrollBody: true,
+      fixedHeight: true,
       restoreScroll: true,
       onDismiss: dismiss,
       returnFocus: opener.current,
@@ -89,7 +90,7 @@ export function PreviewController() {
             {ingredientId && (
               <Button
                 variant="link"
-                className="mb-md h-auto whitespace-normal"
+                className="mb-md h-auto shrink-0 self-start whitespace-normal"
                 onClick={() => {
                   if (location.state?.previewParent) navigate(-1);
                   else {

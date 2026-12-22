@@ -620,6 +620,7 @@ test(
       await sheet.getByRole("button", { name: "Close", exact: true }).click();
       const mealField = (await editor.getByLabel("Meal name", { exact: true }).boundingBox())!;
       const mealRow = (await row.boundingBox())!;
+      const mealRowContent = (await row.locator(":scope > span").boundingBox())!;
       const mealPlan = (await editor.locator('[data-slot="recipe-plan-summary"]').boundingBox())!;
       const mealBar = (await bar.boundingBox())!;
 
@@ -629,10 +630,14 @@ test(
       await expect(field).toHaveValue("Tuna can");
       const ingredientField = (await field.boundingBox())!;
       const ingredientBar = (await ingredient.locator('[data-slot="action-bar"]').boundingBox())!;
-      for (const box of [mealField, mealRow, mealPlan]) {
+      for (const box of [mealField, mealRowContent, mealPlan]) {
         expect(box.x).toBeCloseTo(ingredientField.x, 0);
         expect(box.width).toBeCloseTo(ingredientField.width, 0);
       }
+      expect(mealRow.x).toBeLessThanOrEqual(ingredientField.x);
+      expect(mealRow.x + mealRow.width).toBeGreaterThanOrEqual(
+        ingredientField.x + ingredientField.width,
+      );
       expect(mealBar.x).toBeCloseTo(ingredientBar.x, 0);
       expect(mealBar.width).toBeCloseTo(ingredientBar.width, 0);
     }

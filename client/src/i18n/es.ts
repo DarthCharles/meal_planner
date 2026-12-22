@@ -246,8 +246,7 @@ export const es: typeof en = {
     leave_retry: "Puedes volver a intentar eliminar tu cuenta sin problema.",
   },
   shopping_list: {
-    menu_meals_title: "Comidas con %{name}",
-    menu_meals_help: "Recetas de la versión actual de este menú que usan este ingrediente.",
+    every_day: "Todos los días",
     unused_in_menu: "Ninguna comida de este menú usa este ingrediente.",
     ingredient_removed: "Este ingrediente se eliminó del recetario.",
     menu_missing: "Este menú ya no está disponible.",
@@ -308,7 +307,6 @@ export const es: typeof en = {
       ingredient_example: "p. ej., Tomate",
       rename_ingredient_help:
         "Cambiar el nombre de este ingrediente lo actualiza en todas las comidas que lo usan.",
-      meals_using: "Comidas que usan este ingrediente",
       unused_ingredient: "Aún no se usa en ninguna comida.",
       deleting: "Eliminando…",
       delete_ingredient: "Eliminar ingrediente",
@@ -319,6 +317,12 @@ export const es: typeof en = {
       edit_ingredient: "Editar ingrediente",
       add_ingredient_title: "Agregar ingrediente",
       name: "Nombre del ingrediente",
+    },
+    preview: {
+      recipes: "Recetas",
+      buying: "Compra",
+      buy_by: "Cómo lo compras",
+      omitted: "No se incluye en la lista de compras",
     },
     buying: {
       title: "¿Cómo lo compras?",

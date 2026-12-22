@@ -25,8 +25,18 @@ export function DialogHost({
   onDismiss: () => void;
   onRestoreFocus: () => void;
 }) {
-  const { title, description, hideTitle, eyebrow, content, close, fullHeight, scrollBody, wide } =
-    dialog;
+  const {
+    title,
+    description,
+    hideTitle,
+    eyebrow,
+    content,
+    close,
+    fullHeight,
+    fixedHeight,
+    scrollBody,
+    wide,
+  } = dialog;
   const { t } = useI18n();
   const descriptionId = useId();
 
@@ -58,6 +68,7 @@ export function DialogHost({
 
   return (
     <Root
+      {...(isDrawer ? { fixedHeight } : {})}
       open
       onOpenChange={(open) => {
         if (!open && !blockedRef.current) onDismiss();

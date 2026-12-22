@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import type { ShoppingListEvent } from "../src/types";
 import { advanceShoppingListPoll, expect, openConnectedShoppingList, test } from "./fixtures/app";
-import { contracts, menuForWeek, menuId, startedList } from "./fixtures/data";
+import { contracts, ingredientNamed, menuForWeek, menuId, startedList } from "./fixtures/data";
 
 const screenPath = `/menus/${menuId}/shopping-list`;
 const listPath = `/menus/${menuId}/shopping_list`;
@@ -117,6 +117,91 @@ test("shows what a saved line could not combine or is approximate", async ({ pag
   ).toBeVisible();
   await expect(receipt(page).getByTitle("Approximate amount")).toHaveCount(1);
   await expect(receipt(page).getByRole("region", { name: "Pantry", exact: true })).toBeVisible();
+});
+
+test("previews the menu's recipes and the catalog's buying details from a shopping line", async ({
+  page,
+  api,
+}) => {
+  const tuna = ingredientNamed("Tuna can");
+  const catalogOnlyRecipe = api.meals.find(({ name }) => name === "Lentil soup")!;
+  const tunaSalad = api.meals.find(({ name }) => name === "Tuna salad")!;
+  catalogOnlyRecipe.ingredients.push(
+    structuredClone(tunaSalad.ingredients.find(({ ingredient_id }) => ingredient_id === tuna.id)!),
+  );
+  const catalog = api.hold("GET", "/ingredients");
+  await page.goto(screenPath);
+  await receipt(page).getByRole("button", { name: tuna.name, exact: true }).click();
+  const preview = page.getByRole("dialog", { name: tuna.name, exact: true });
+  await catalog.reached;
+  try {
+    await expect(preview.getByRole("status")).toHaveText("Loading shopping list…");
+    await expect(preview.getByRole("button", { name: "Tuna salad", exact: true })).toHaveCount(0);
+  } finally {
+    catalog.release();
+  }
+  const recipes = preview.getByRole("tab", { name: "Recipes 1", selected: true });
+  await expect(recipes).toBeVisible();
+  await expect(preview.getByText("Pantry · By the package")).toBeVisible();
+  const recipe = preview.getByRole("button", { name: "Tuna salad", exact: true });
+  const days = "Every day";
+  await expect(recipe.getByText(days, { exact: true })).toBeVisible();
+  await expect(recipe).toHaveAccessibleDescription(days);
+  await expect(preview.getByRole("button", { name: "Lentil soup", exact: true })).toHaveCount(0);
+  await preview.getByRole("tab", { name: "Buying", exact: true }).click();
+  const buying = preview.getByRole("tabpanel");
+  await expect(buying.getByText("How you buy it", { exact: true })).toBeVisible();
+  await expect(buying.getByText("Can · 140 g", { exact: true })).toBeVisible();
+  await expect(preview.getByRole("button", { name: "Edit ingredient", exact: true })).toBeVisible();
+  await preview.getByRole("tab", { name: "Recipes 1" }).click();
+  await recipe.click();
+  await page
+    .getByRole("dialog", { name: "Tuna salad", exact: true })
+    .getByRole("button", { name: "Back to meals", exact: true })
+    .click();
+  await expect(recipes).toBeVisible();
+  await expect(recipe).toBeFocused();
+});
+
+test("keeps menu recipes available when the shopping ingredient lookup fails or is missing", async ({
+  page,
+  api,
+}) => {
+  api.shoppingLists[menuId] = startedList();
+  const menu = api.menus.find(({ id }) => id === menuId)!;
+  const otherDays = menu.days.filter(({ weekday }) => weekday !== "monday" && weekday !== "friday");
+  for (const day of otherDays) {
+    day.slots = day.slots.filter(({ meal }) => meal.name !== "Tuna salad");
+  }
+  const failure = api.override("GET", "/ingredients", contracts.shopping.busy.response);
+  await page.goto(screenPath);
+  await receipt(page).getByRole("button", { name: "Tuna can", exact: true }).click();
+  const preview = page.getByRole("dialog", { name: "Tuna can", exact: true });
+  const recipe = preview.getByRole("button", { name: "Tuna salad", exact: true });
+  await expect(recipe).toBeVisible();
+  await expect(recipe.getByText("Mon, Fri", { exact: true })).toBeVisible();
+  await expect(preview.getByRole("alert")).toHaveText("The server is busy. Try again in a moment.");
+  await expect(preview.getByRole("tab")).toHaveCount(0);
+  await expect(preview.getByRole("button", { name: "Edit ingredient", exact: true })).toHaveCount(
+    0,
+  );
+
+  failure.stop();
+  api.ingredients.splice(
+    api.ingredients.findIndex(({ name }) => name === "Tuna can"),
+    1,
+  );
+  const retry = preview.getByRole("button", { name: "Try again", exact: true });
+  await retry.click();
+  await expect(
+    preview.getByText("This ingredient has been removed from the recipe library."),
+  ).toBeVisible();
+  await expect(recipe).toBeVisible();
+  await expect(retry).toHaveCount(0);
+  await expect(preview.getByRole("tab")).toHaveCount(0);
+  await expect(preview.getByRole("button", { name: "Edit ingredient", exact: true })).toHaveCount(
+    0,
+  );
 });
 
 test("connects with one ticket, applies the next checklist event and replaces a read after a gap", async ({

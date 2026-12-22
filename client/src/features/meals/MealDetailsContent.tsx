@@ -25,7 +25,7 @@ export function MealDetailsContent({
         role="region"
         aria-label={t("preview.meal")}
         tabIndex={0}
-        className="@container -mx-2xs min-h-0 min-w-0 overflow-y-auto overscroll-contain px-2xs py-2xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="@container -mx-2xs min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-2xs py-2xs focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {loading && <MealDetailsSkeleton />}
         {error && (
