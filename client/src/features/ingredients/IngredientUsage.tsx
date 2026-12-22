@@ -5,6 +5,7 @@ import { Button } from "@darthcharles/greda";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { useIngredients } from "../meals/queries";
+import { BuyingForm } from "./BuyingForm";
 import { IngredientPreview } from "./IngredientPreview";
 
 export function IngredientUsage({
@@ -38,6 +39,7 @@ export function IngredientUsage({
       focusMealId={focusMealId}
       emptyMessage={t("ingredients.form.unused_ingredient")}
       onEdit={onEdit}
+      buying={<BuyingForm key={ingredient.id} ingredient={ingredient} />}
     />
   );
 }

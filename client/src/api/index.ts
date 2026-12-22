@@ -1,4 +1,4 @@
-export { API_URL, type Saved } from "./client";
+export { API_URL } from "./client";
 export {
   AccessTokenError,
   ApiError,
@@ -7,6 +7,7 @@ export {
   isApiError,
   isAuthenticationError,
   NetworkError,
+  refusedMealIds,
 } from "./errors";
 export {
   getSessionBlock,

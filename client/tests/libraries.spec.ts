@@ -1,5 +1,5 @@
-import { cancelEditor, editorScreen, expect, navigateTo, test } from "./fixtures/app";
-import { ingredientNamed, mealNamed } from "./fixtures/data";
+import { editorScreen, expect, navigateTo, test } from "./fixtures/app";
+import { mealNamed } from "./fixtures/data";
 
 test("Meals files accented recipes by letter, combines filters, and keeps them on Back", async ({
   page,
@@ -67,7 +67,7 @@ test("a recipe row previews immediately and its editor waits for a successful de
     const preview = page.getByRole("dialog", { name: meal.name, exact: true });
     await expect(preview.getByText("Mix and serve cold.")).toBeVisible();
     const ingredients = preview.getByRole("region", { name: "Ingredients", exact: true });
-    const tuna = ingredients.getByRole("listitem").filter({ hasText: "Tuna can" });
+    const tuna = ingredients.getByRole("listitem").filter({ hasText: "Canned tuna in water" });
     await expect(tuna).toContainText("1 can");
     await expect(tuna.getByText("drained", { exact: true })).toBeVisible();
     const mayonnaise = ingredients.getByRole("listitem").filter({ hasText: "Mayonnaise" });
@@ -108,11 +108,13 @@ test("Meals browses the archive and returns to active recipes", async ({ page, a
   await page.goto("/meals");
 
   await expect(page.getByRole("link", { name: "Lentil soup", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Archived · 1" }).click();
+  await page.getByRole("button", { name: "Archived · 2" }).click();
   await expect(page.getByRole("heading", { name: "Archived recipes" })).toBeVisible();
   const archivedRecipe = page.getByRole("link", { name: "Lentil soup", exact: true });
   await expect(archivedRecipe).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Recipes by letter" })).toHaveCount(0);
+  await expect(
+    page.getByRole("navigation", { name: "Recipes by letter" }).getByRole("link"),
+  ).toHaveText(["G", "L"]);
   await archivedRecipe.click();
   const preview = page.getByRole("dialog", { name: "Lentil soup", exact: true });
   await expect(preview.getByText("Archived", { exact: true })).toBeVisible();
@@ -169,184 +171,6 @@ test("a direct recipe preview loads tiles, retries a failure, and handles no ing
   await expect(preview.getByRole("link", { name: "Open recipe", exact: true })).toHaveCount(0);
   await expect(preview.getByRole("button", { name: "Edit meal", exact: true })).toBeVisible();
 });
-
-test("Ingredients combines category and usage filters and keeps them on Back", async ({
-  page,
-  api,
-}) => {
-  const unused = {
-    ...ingredientNamed("Onion powder"),
-    id: "0193a1f2-0000-7000-8000-000000000701",
-    name: "Ánise",
-    meals: [],
-    omit_from_shopping_list: true,
-  };
-  api.ingredients.push(unused);
-  for (let i = 0; i < 24; i++) {
-    api.ingredients.push({
-      ...unused,
-      id: `0193a1f2-0000-7000-8000-${String(5000 + i).padStart(12, "0")}`,
-      name: `Seasoning with anise ${i}`,
-      omit_from_shopping_list: false,
-    });
-  }
-  const ingredients = api.hold("GET", "/ingredients");
-  await page.goto("/");
-  await navigateTo(page, "My Ingredients");
-  try {
-    await ingredients.reached;
-    await expect(page.getByRole("status", { name: "Loading ingredients" })).toBeVisible();
-    await expect(page.getByRole("searchbox", { name: "Search ingredients" })).toBeEditable();
-  } finally {
-    ingredients.release();
-  }
-
-  const catalog = page.getByRole("region", { name: "Ingredient catalog" });
-  await expect(catalog.getByRole("heading").first()).toHaveText("Uncategorized");
-  await expect(
-    catalog.getByRole("link", { name: "Onion", exact: true }),
-  ).toHaveAccessibleDescription("2 recipes");
-  const unusedFilter = page.getByRole("button", { name: "Unused · 28", exact: true });
-  await expect(page.getByRole("button", { name: /^Not on list/ })).toHaveCount(0);
-  await unusedFilter.click();
-  const unusedHeading = page.getByRole("heading", { name: "Unused", exact: true });
-  await expect(unusedHeading).toBeVisible();
-  await expect(catalog.getByRole("link", { name: "Onion", exact: true })).toHaveCount(0);
-
-  const category = page.getByRole("combobox", { name: "Category" });
-  await category.click();
-  await page.getByRole("option", { name: "Uncategorized", exact: true }).click();
-  const search = page.getByRole("searchbox", { name: "Search ingredients" });
-  await search.fill("anise");
-
-  const row = catalog.getByRole("link", { name: "Ánise", exact: true });
-  await expect(catalog.getByRole("listitem")).toHaveCount(25);
-  await expect(page.getByText("· 25 uncategorized", { exact: false })).toHaveCount(0);
-  const toolbar = page.getByTestId("collection-toolbar");
-  const rowScrollY = await toolbar.evaluate(
-    (element) => element.getBoundingClientRect().top + scrollY + 12,
-  );
-  const filters = page.getByRole("button", { name: "Filters", exact: true });
-  const uncategorized = catalog.getByRole("group", { name: "Uncategorized", exact: true });
-  await uncategorized.evaluate((group) =>
-    window.scrollBy(0, group.getBoundingClientRect().top + 24),
-  );
-  await expect(filters).toHaveAttribute("aria-expanded", "false");
-  const compact = (await page.getByTestId("compact-collection-toolbar").boundingBox())!;
-  const bandTop = await uncategorized
-    .getByRole("heading")
-    .evaluate((heading) => heading.parentElement!.getBoundingClientRect().top);
-  expect(bandTop).toBeCloseTo(compact.y + compact.height, 0);
-
-  await page.evaluate((top) => window.scrollTo(0, top), rowScrollY);
-  await expect(filters).toHaveAttribute("aria-expanded", "false");
-  const chooseCategory = catalog.getByRole("button", { name: "Choose category for Ánise" });
-  await expect(row.getByRole("button")).toHaveCount(0);
-  const scrollY = await page.evaluate(() => window.scrollY);
-  expect(scrollY).toBeGreaterThan(0);
-  await chooseCategory.click();
-  await expect(page).toHaveURL(`/ingredients/${unused.id}/edit?section=category`);
-  const shoppingCategory = editorScreen(page).getByRole("combobox", { name: "Shopping category" });
-  await expect(shoppingCategory).toBeFocused();
-  await expect(shoppingCategory).toBeInViewport();
-  await cancelEditor(page);
-
-  await expect(chooseCategory).toBeFocused();
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrollY);
-  await filters.click();
-  await expect(category).toContainText("Uncategorized");
-  await expect(unusedHeading).toBeVisible();
-  await expect(search).toHaveValue("anise");
-  await filters.click();
-
-  await row.click();
-  const preview = page.getByRole("dialog", { name: "Ánise", exact: true });
-  await expect(preview.getByRole("tab", { name: "Recipes 0", selected: true })).toBeVisible();
-  await expect(preview.getByText("Not used in any meals yet.")).toBeVisible();
-  await preview.getByRole("tab", { name: "Buying", exact: true }).click();
-  await expect(preview.getByRole("tabpanel").getByText("Left off the shopping list")).toBeVisible();
-  await preview.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(row).toBeFocused();
-
-  await page.getByRole("button", { name: "Back to ingredients", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Ingredients", exact: true })).toBeVisible();
-  await expect(search).toHaveValue("anise");
-  await expect(unusedFilter).toBeVisible();
-});
-
-test("returns from a recipe preview to the ingredient and then to the catalog", async ({
-  page,
-}) => {
-  await page.goto("/ingredients");
-  const onion = page.getByRole("link", { name: "Onion", exact: true });
-  await onion.click();
-  const ingredient = page.getByRole("dialog", { name: "Onion", exact: true });
-  await expect(ingredient.getByText("Fruit & vegetables · By the piece")).toBeVisible();
-  const recipes = ingredient.getByRole("tab", { name: "Recipes 2", exact: true });
-  await expect(recipes).toHaveAttribute("aria-selected", "true");
-  await ingredient.getByRole("tab", { name: "Buying", exact: true }).click();
-  const buying = ingredient.getByRole("tabpanel", { name: "Buying" });
-  await expect(buying.getByText("Fruit & vegetables", { exact: true })).toBeVisible();
-  await expect(buying.getByText("By the piece", { exact: true })).toBeVisible();
-  await expect(buying.getByText("Package", { exact: true })).toHaveCount(0);
-  await expect(ingredient.getByRole("button", { name: "Edit ingredient" })).toBeVisible();
-  await recipes.click();
-  const recipeRow = ingredient.getByRole("button", { name: "Tuna salad", exact: true });
-  await recipeRow.click();
-  const preview = page.getByRole("dialog", { name: "Tuna salad", exact: true });
-  await preview.getByRole("button", { name: "Back to meals", exact: true }).click();
-  await expect(preview).toHaveCount(0);
-  await expect(recipes).toHaveAttribute("aria-selected", "true");
-  await expect(recipeRow).toBeFocused();
-  await ingredient.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(page).toHaveURL("/ingredients");
-  await expect(onion).toBeFocused();
-});
-
-test(
-  "keeps Edit ingredient in reach while recipes scroll",
-  { tag: "@responsive" },
-  async ({ page, api }) => {
-    const ingredient = ingredientNamed("Onion");
-    const meal = mealNamed("Tuna salad");
-    for (let index = 1; index <= 24; index++) {
-      api.meals.push({
-        ...meal,
-        id: `0193a1f2-0000-7000-8000-${String(900 + index).padStart(12, "0")}`,
-        name: `Weeknight salad ${index}`,
-      });
-    }
-    await page.goto("/ingredients");
-    await page.getByRole("link", { name: "Onion", exact: true }).click();
-    const preview = page.getByRole("dialog", { name: "Onion", exact: true });
-    const panel = preview.getByRole("tabpanel", { name: "Recipes 26", exact: true });
-    const first = panel.getByRole("button", { name: "Rice bowl", exact: true });
-    const last = panel.getByRole("button", { name: "Weeknight salad 9", exact: true });
-    const edit = preview.getByRole("button", { name: "Edit ingredient", exact: true });
-    await first.scrollIntoViewIfNeeded();
-    await expect(first).toBeInViewport();
-    await expect(edit).toBeInViewport();
-    await expect(edit).toHaveCSS("height", "48px");
-    const beforeScroll = (await edit.boundingBox())!;
-    const footer = (await preview.locator("footer").boundingBox())!;
-    expect(beforeScroll.x + beforeScroll.width).toBeCloseTo(footer.x + footer.width, 0);
-    if (page.viewportSize()!.width < 760) {
-      expect(beforeScroll.width).toBeCloseTo(footer.width, 0);
-    } else {
-      expect(beforeScroll.width).toBeLessThan(footer.width / 2);
-    }
-    await last.scrollIntoViewIfNeeded();
-    await expect(last).toBeInViewport({ ratio: 1 });
-    await expect(first).not.toBeInViewport();
-    expect(await edit.boundingBox()).toEqual(beforeScroll);
-    await preview.getByRole("tab", { name: "Buying", exact: true }).click();
-    await expect(preview.getByRole("tabpanel", { name: "Buying" })).toBeVisible();
-    await expect(preview.getByRole("button", { name: "Rice bowl", exact: true })).toHaveCount(0);
-    expect(await edit.boundingBox()).toEqual(beforeScroll);
-    await edit.click();
-    await expect(page).toHaveURL(`/ingredients/${ingredient.id}/edit`);
-  },
-);
 
 test("Meals shows loading, retries a failure, and offers a first recipe for an empty library", async ({
   page,
@@ -653,21 +477,26 @@ for (const labels of [
     all: "Todas",
     long: "Panadería y tortillas",
     unused: /^Sin usar · \d+$/,
-    choose: "Elegir categoría para Onion powder",
+    choose: "Elegir categoría para Cebolla en polvo",
   },
 ]) {
   test(
     `ingredient filter controls stay readable in ${labels.locale}`,
     { tag: "@responsive" },
-    async ({ page }) => {
+    async ({ page, api }) => {
       await page.addInitScript(
         (locale) => localStorage.setItem("comal.locale", locale),
         labels.locale,
       );
+      // One of the household's own, without a section, and one that no recipe uses.
+      const own = api.ingredients.find(({ name_en }) => name_en === "Onion powder")!;
+      own.listed = false;
+      own.shopping_category = "uncategorized";
+      api.ingredients.push({ ...own, id: "0193a1f2-0000-7000-8000-000000000701" });
       await page.goto("/ingredients");
       const category = page.getByRole("combobox", { name: labels.category });
       const unused = page.getByRole("button", { name: labels.unused });
-      const choose = page.getByRole("button", { name: labels.choose, exact: true });
+      const choose = page.getByRole("button", { name: labels.choose, exact: true }).first();
       await expect(choose).toBeVisible();
 
       for (const option of [labels.all, labels.long]) {

@@ -3,12 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Ingredient } from "@api/types";
 
 import type { IngredientRowValues } from "../../types";
-import {
-  ingredientFieldForError,
-  normalizeName,
-  recipeRows,
-  rowIngredient,
-} from "./ingredientDraft";
+import { ingredientFieldForError, recipeRows, rowIngredient } from "./ingredientDraft";
 
 const row = (values: Partial<IngredientRowValues>): IngredientRowValues => ({
   name: "",
@@ -50,15 +45,22 @@ describe("ingredientFieldForError", () => {
 });
 
 describe("rowIngredient", () => {
-  const catalog = [{ id: "a", name: "Jalapeño" }] as Ingredient[];
+  const ingredients = [
+    {
+      id: "a",
+      listed: true,
+      name_es: "Cebolla",
+      name_en: "Onion",
+      synonyms_es: ["Cebolla blanca"],
+      synonyms_en: [],
+    },
+  ] as unknown as Ingredient[];
 
-  it("finds a row's ingredient by ID or by a normalized name", () => {
-    expect(rowIngredient({ ingredient_id: "a", name: "" }, catalog)?.id).toBe("a");
-    expect(rowIngredient({ name: "  JALAPENO " }, catalog)?.id).toBe("a");
-    expect(rowIngredient({ name: "Serrano" }, catalog)).toBeUndefined();
-  });
-
-  it("normalizes accents, case, and spaces", () => {
-    expect(normalizeName("  Chile   Ancho  Ñ ")).toBe("chile ancho n");
+  it("finds a row's ingredient by ID or by either name, never by a synonym", () => {
+    expect(rowIngredient({ ingredient_id: "a", name: "" }, ingredients)?.id).toBe("a");
+    expect(rowIngredient({ name: "  ONION " }, ingredients)?.id).toBe("a");
+    expect(rowIngredient({ name: "cebolla" }, ingredients)?.id).toBe("a");
+    expect(rowIngredient({ name: "Cebolla blanca" }, ingredients)).toBeUndefined();
+    expect(rowIngredient({ name: "Onion" }, undefined)).toBeUndefined();
   });
 });

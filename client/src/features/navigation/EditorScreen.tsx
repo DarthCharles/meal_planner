@@ -2,28 +2,24 @@ import { useCallback, useEffect, useRef } from "react";
 
 import { Button } from "@darthcharles/greda";
 import { ArrowLeft } from "@darthcharles/greda/icons";
-import { useBlocker, useLocation, useNavigate, useParams } from "react-router";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router";
 
-import type { Ingredient, Meal } from "@api/types";
+import type { Meal } from "@api/types";
 
-import { getSessionBlock } from "../../api";
 import { Notice } from "../../components/Notice";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
-import type { MergeWarning, RecipeWarning } from "../../types";
+import type { RecipeWarning } from "../../types";
 import { IngredientForm } from "../ingredients/IngredientForm";
-import { MergeWarnings } from "../ingredients/MergeWarnings";
 import { MealEditor } from "../meals/MealEditor";
 import { useIngredients, useMealForEditing } from "../meals/queries";
 import { RecipeWarnings } from "../meals/RecipeWarnings";
 import { EditorDraftContext } from "./EditorDraftContext";
+import { useDiscardGuard } from "./useDiscardGuard";
 import { routeId, useWorkspaceNavigation } from "./useWorkspaceNavigation";
 
-/** What a save leaves for the editor to show after it reopens on the saved record. */
-type SaveResult =
-  | { kind: "recipe"; warnings: RecipeWarning[] }
-  | { kind: "merge"; source: string; warnings: MergeWarning[] };
-type SaveNotice = SaveResult & { key: number };
+/** What a recipe save leaves for the editor to show after it reopens on the saved recipe. */
+type SaveNotice = { warnings: RecipeWarning[]; key: number };
 
 export function EditorScreen({
   kind,
@@ -39,53 +35,30 @@ export function EditorScreen({
   const { finishEditor } = useWorkspaceNavigation();
   const heading = useRef<HTMLHeadingElement>(null);
   const section = new URLSearchParams(location.search).get("section");
-  const focusHeadingOnMount = useRef(
-    kind !== "ingredient" || (section !== "measurements" && section !== "category"),
-  );
+  const focusHeadingOnMount = useRef(kind !== "ingredient" || section !== "category");
   const drafts = useRef(new Set<string>());
   const registerDraft = useCallback((id: string, dirty: boolean) => {
     if (dirty) drafts.current.add(id);
     else drafts.current.delete(id);
   }, []);
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      drafts.current.size > 0 && currentLocation.pathname !== nextLocation.pathname,
+  useDiscardGuard(
+    useCallback(() => drafts.current.size > 0, []),
+    ({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname,
   );
-  useEffect(() => {
-    if (blocker.state === "blocked") {
-      if (window.confirm(t("editor.discard"))) blocker.proceed();
-      else blocker.reset();
-    }
-  }, [blocker, t]);
-  useEffect(() => {
-    const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (drafts.current.size && !getSessionBlock()) {
-        event.preventDefault();
-        event.returnValue = "";
-      }
-    };
-    window.addEventListener("beforeunload", beforeUnload);
-    return () => window.removeEventListener("beforeunload", beforeUnload);
-  }, []);
   const saved = () => {
     drafts.current.clear();
     finishEditor();
   };
   const notice = location.state?.saveNotice as SaveNotice | undefined;
-  /** Reopens the editor on a saved record, showing what its save reported. */
-  const reopen = (path: string, saveNotice: SaveResult) => {
+  /** Reopens the editor on a saved recipe, showing what its save reported. */
+  const savedMeal = (savedRecord: Meal, warnings: RecipeWarning[]) => {
+    if (!warnings.length) return saved();
     drafts.current.clear();
-    navigate(path, {
+    navigate(`/meals/${savedRecord.id}/edit`, {
       replace: true,
-      state: { ...location.state, saveNotice: { ...saveNotice, key: Date.now() } },
+      state: { ...location.state, saveNotice: { warnings, key: Date.now() } },
     });
   };
-  const savedMeal = (savedRecord: Meal, warnings: RecipeWarning[]) => {
-    if (!warnings.length) saved();
-    else reopen(`/meals/${savedRecord.id}/edit`, { kind: "recipe", warnings });
-  };
-  const merged = (target: Ingredient, source: string, warnings: MergeWarning[]) =>
-    reopen(`/ingredients/${target.id}/edit`, { kind: "merge", source, warnings });
   const recordId = routeId(id) ?? "";
   const valid = create || !!recordId;
   const {
@@ -107,11 +80,14 @@ export function EditorScreen({
   const missing =
     !valid || (!create && !loading && !error && !(kind === "meal" ? meal : ingredient));
   useEffect(() => {
-    if (focusHeadingOnMount.current) {
-      heading.current?.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
-    }
+    if (!focusHeadingOnMount.current) return;
+    window.scrollTo(0, 0);
+    // A sheet that led here still holds the focus until it has closed.
+    const frame = requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
   }, []);
+  if (kind === "ingredient" && !create && ingredient?.listed)
+    return <Navigate to={`/ingredients?ingredient=${ingredient.id}`} replace />;
   const title =
     kind === "meal"
       ? t(create ? "meals.dialog.new_favorite" : "meals.details.edit_meal")
@@ -153,16 +129,8 @@ export function EditorScreen({
         </div>
       )}
       {missing && <Notice>{t("editor.missing")}</Notice>}
-      {!loading && !missing && notice?.kind === "recipe" && meal && (
+      {!loading && !missing && notice && meal && (
         <RecipeWarnings meal={meal} warnings={notice.warnings} onDone={saved} />
-      )}
-      {!loading && !missing && notice?.kind === "merge" && ingredient && (
-        <MergeWarnings
-          ingredient={ingredient}
-          source={notice.source}
-          warnings={notice.warnings}
-          onDone={saved}
-        />
       )}
       <EditorDraftContext.Provider value={registerDraft}>
         {kind === "meal" ? (
@@ -180,16 +148,17 @@ export function EditorScreen({
           />
         ) : !loading && !blockingError && !missing ? (
           <IngredientForm
-            key={`${ingredient?.id ?? "new"}:${notice?.key ?? ""}`}
-            onMerged={merged}
-            onCreated={(entry) => {
-              drafts.current.clear();
-              navigate(`/ingredients/${entry.id}/edit`, { replace: true, state: location.state });
-            }}
+            key={ingredient?.id ?? "new"}
             ingredient={create ? undefined : ingredient}
+            initialName={new URLSearchParams(location.search).get("name") ?? undefined}
             focusCategory={!create && section === "category"}
             close={finishEditor}
-            onSaved={saved}
+            onDeleted={saved}
+            onCreated={(entry) => {
+              drafts.current.clear();
+              // Open the new ingredient, where the household says how it buys it.
+              navigate(`/ingredients?ingredient=${entry.id}`, { replace: true });
+            }}
           />
         ) : null}
       </EditorDraftContext.Provider>

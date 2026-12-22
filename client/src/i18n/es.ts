@@ -11,18 +11,13 @@ export const es: typeof en = {
     no_search_results: "No hay resultados para «%{search}»",
   },
   recipe: {
-    servings: "Porciones de la receta",
     servings_label: "Porciones",
     servings_error: "Ingresa un número entero de porciones del 1 al 100.",
-    serves: {
-      one: "Receta para %{count} persona",
-      other: "Receta para %{count} personas",
-    },
     package_size: "Cada %{package} contiene %{size}.",
     no_package_size:
-      "%{name} no tiene tamaño de envase. Agrégalo en la forma de compra del ingrediente para medirlo en envases.",
+      "Para medir %{name} en envases, primero indica en Ingredientes que compras este ingrediente en envase.",
     new_package:
-      "Un ingrediente nuevo aún no tiene tamaño de envase. Guarda la receta con otra unidad y después agrega el tamaño de envase del ingrediente.",
+      "Para medir un ingrediente nuevo en envases, guarda la receta con otra unidad y después indica en Ingredientes cómo lo compras.",
   },
   shopping_details: {
     pending: "Actualizando lista…",
@@ -55,10 +50,10 @@ export const es: typeof en = {
     database_busy: "El servidor está ocupado. Intenta de nuevo en un momento.",
     meal_not_found: "Esta receta ya no existe.",
     ingredient_not_found: "Este ingrediente ya no existe.",
-    ingredient_in_use: "Hay recetas que usan este ingrediente, así que no se puede eliminar.",
-    same_ingredient: "Elige otro ingrediente para combinarlo.",
-    package_size_required:
-      "Algunas recetas miden este ingrediente en envases y el ingrediente que elegiste no tiene tamaño de envase. Agrégalo primero.",
+    ingredient_in_use:
+      "Hay recetas que usan este ingrediente, así que no se puede eliminar. Primero quítalo de ellas.",
+    used_in_packages:
+      "Algunas recetas lo miden en envases, así que debes seguir comprándolo en envase. Cambia primero esas recetas.",
     menu_not_found: "Este menú ya no existe.",
     menu_exists: "Esa semana ya tiene un menú.",
     menu_in_past: "Esta semana ya terminó, así que su menú no se puede volver a planear.",
@@ -98,7 +93,7 @@ export const es: typeof en = {
     archived: "Esta receta está archivada.",
     ingredient_id_or_name: "Elige o escribe un ingrediente.",
     package_size_unknown:
-      "Este ingrediente no tiene tamaño de envase. Elige otra unidad o agrega primero su tamaño de envase.",
+      "Todavía no compras este ingrediente en envase. Elige otra unidad o indícalo en Ingredientes.",
     not_monday: "Elige un lunes.",
     too_early: "Esa semana está demasiado en el pasado para planearla.",
   },
@@ -107,14 +102,6 @@ export const es: typeof en = {
       "Esta receta no tiene ingredientes, así que las listas de compras no pueden incluirla.",
     duplicate_ingredient: "%{name} aparece en más de una fila con la misma unidad y nota.",
     unlikely_amount: "Revisa la cantidad de %{name}; es inusualmente grande o pequeña.",
-    similar_ingredient_created:
-      "%{name} se agregó como ingrediente nuevo, pero se parece a %{similar}. Si son el mismo, combínalos.",
-    similar_ingredient_unknown:
-      "%{name} se agregó como ingrediente nuevo, pero se parece a uno que ya tienes.",
-    cannot_convert:
-      "Las listas de compras aún no pueden contar %{name} en la unidad en que lo compras. Agrega la equivalencia que falta al ingrediente.",
-    merge_cannot_convert:
-      "%{meal}, ingrediente %{row}: las listas de compras aún no pueden contarlo en la unidad en que lo compras.",
     unknown: "Revisa esta receta.",
   },
   app: {
@@ -269,7 +256,7 @@ export const es: typeof en = {
     starting: "Guardando la lista…",
     stale_checks:
       "Se muestra la última lista confirmada. Intenta de nuevo para ver las marcas más recientes.",
-    stale: "El menú o sus recetas cambiaron desde que empezaron las compras.",
+    stale: "Algo cambió desde que empezaste las compras.",
     refresh_help:
       "Actualizar la lista conserva tus marcas. Un producto marcado se vuelve a abrir si ahora necesitas más.",
     refresh: "Actualizar lista",
@@ -278,7 +265,7 @@ export const es: typeof en = {
     retry_check: "Reintentar la marca de %{name}",
     purchase_changed: "Un producto cambió y ya no está disponible en esta lista.",
     approximate: "Cantidad aproximada",
-    leftovers: "Además, %{amounts}, que no se pudieron combinar.",
+    approximate_help: "≈ significa que usamos pesos típicos para sumarlo.",
     not_in_menu: "Ya no está en el menú.",
     bought: "Comprado: %{amount}.",
     title: "Lista de compras",
@@ -295,6 +282,7 @@ export const es: typeof en = {
     close: "Cerrar",
     demo_mode: "No pudimos cargar tus datos guardados. Por ahora mostramos ejemplos.",
     try_again: "Intentar de nuevo",
+    save: "Guardar",
     optional: "(opcional)",
     cancel: "Cancelar",
     saving: "Guardando…",
@@ -310,54 +298,45 @@ export const es: typeof en = {
       unused_ingredient: "Aún no se usa en ninguna comida.",
       deleting: "Eliminando…",
       delete_ingredient: "Eliminar ingrediente",
-      delete_in_use:
-        "Hay recetas que usan este ingrediente, así que no se puede eliminar. Puedes combinarlo con otro.",
+      delete_in_use: "Hay recetas que usan este ingrediente. Quítalo de ellas antes de eliminarlo.",
       save_ingredient: "Guardar ingrediente",
       saved: "Ingrediente guardado.",
       edit_ingredient: "Editar ingrediente",
       add_ingredient_title: "Agregar ingrediente",
       name: "Nombre del ingrediente",
+      name_taken: "Ya tenemos %{name}. Usa ese ingrediente.",
     },
     preview: {
       recipes: "Recetas",
       buying: "Compra",
-      buy_by: "Cómo lo compras",
-      omitted: "No se incluye en la lista de compras",
     },
     buying: {
       title: "¿Cómo lo compras?",
-      buy_by: "Las listas de compras lo cuentan",
       package_name: "Envase",
-      package_name_optional: "Envase (opcional)",
+      package_size: "Contiene",
+      package_size_unit: "Unidad",
+      choose: "Elige",
       package_name_required: "Elige el envase en que lo compras.",
-      no_package: "Sin envase",
-      package_size: "Contenido de un envase (opcional)",
-      package_size_unit: "Unidad del contenido",
-      no_unit: "Sin unidad",
-      size_and_unit: "Ingresa el contenido y su unidad, o ninguno de los dos.",
-      package_help:
-        "Con un tamaño de envase, las recetas pueden medir este ingrediente en envases y las listas de compras pueden convertir entre envases y otras unidades.",
-      grams_per_piece: "Peso de una pieza en gramos (opcional)",
-      grams_per_ml: "Gramos por mililitro (opcional)",
-      conversion_help:
-        "Con estos datos, las listas de compras combinan recetas que lo miden por peso, volumen y pieza.",
+      package_size_required: "Escribe cuánto trae cada envase.",
+      package_unit_required: "Elige la unidad.",
+      brand: "Marca",
+      typical_weights: "Pesos típicos",
+      typical_help:
+        "Los usamos para sumar recetas que lo miden de distintas formas. Cambia alguno solo si el tuyo es distinto.",
+      cup_weight: "Gramos en una taza",
+      piece_weight: "Gramos en una pieza",
+      typical_value: "Normalmente: %{grams} g",
+      typical_guess: "No conocemos este, así que contamos %{grams} g.",
       number_error: "Ingresa un número positivo de hasta 1,000,000 o deja el campo vacío.",
-      omit: "No incluirlo en las listas de compras, como la sal o el agua",
+      saved: "Guardado. Tus listas de compras lo usarán.",
+      used_in: "Recetas que lo miden en envases:",
+      package_summary: "%{Package} de %{size}",
+      omitted: "No va en la lista",
     },
-    merge: {
-      title: "Combinar con otro ingrediente",
-      help: "Todas las recetas que usan %{name} usarán el ingrediente que elijas y %{name} se eliminará.",
-      target: "Ingrediente que se conserva",
-      start: "Combinar…",
-      merging: "Combinando…",
-      confirm_title: "¿Combinar %{source} con %{target}?",
-      confirm_help:
-        "Las recetas y listas de compras que usan %{source} usarán %{target}, y %{source} se eliminará. No se puede deshacer.",
-      confirm: "Combinar",
-      merged: "%{source} se combinó con %{target}.",
-      warnings_help:
-        "Algunas filas de recetas que se movieron necesitan un dato de compra para que las listas de compras puedan contarlas:",
-      blocked_meals: "Recetas afectadas: %{meals}.",
+    search: {
+      add_own: "Agregar «%{name}» como tuyo",
+      also_called: "También se le dice %{name}",
+      other_language: "En inglés: %{name}",
     },
     screen: {
       add_ingredient: "Agregar",
@@ -366,14 +345,18 @@ export const es: typeof en = {
       choose_category: "Elegir categoría",
       choose_ingredient_category: "Elegir categoría para %{name}",
       uncategorized_count: "%{count} sin categoría",
-      ingredient_count: { one: "%{count} ingrediente", other: "%{count} ingredientes" },
       recipe_count: { one: "%{count} receta", other: "%{count} recetas" },
       unused: "Sin usar",
       unused_count: "Sin usar · %{count}",
       back_to_ingredients: "Volver a los ingredientes",
       no_unused_ingredients: "No hay ingredientes sin usar",
       search_ingredients: "Buscar ingredientes",
-      ingredient_catalog: "Catálogo de ingredientes",
+      ingredient_catalog: "Tus ingredientes",
+      in_kitchen: "En tu cocina",
+      in_kitchen_count: "%{count} en tu cocina",
+      more_foods: "Más alimentos",
+      keep_typing: "Escribe más letras para ver otros alimentos.",
+      search_any: "Buscar cualquier alimento",
       no_ingredients_found: "No se encontraron ingredientes",
       no_ingredients: "Aún no hay ingredientes",
       first_ingredient: "Agrega tu primer ingrediente aquí o al crear una comida.",
@@ -417,10 +400,10 @@ export const es: typeof en = {
     },
     warnings: {
       title: "Receta guardada. Revisa algunos detalles:",
-      edit_ingredient: "Editar %{name}",
       done: "Listo",
     },
     ingredient_manager: {
+      see_ingredient: "Ver ingrediente",
       done: "Listo",
       add_ingredient: "Agregar ingrediente",
       edit_ingredient: "Editar %{name}",
@@ -444,10 +427,7 @@ export const es: typeof en = {
       ingredient: "ingrediente",
       empty_options: "No se encontraron ingredientes.",
       loading_options_list: "Cargando opciones…",
-      creating_option: "Agregando al borrador de la receta…",
-      create_option_error: "No se pudo agregar el ingrediente al borrador.",
-      create_ingredient: "Agregar “%{name}” como nuevo ingrediente",
-      can_create_option: "Puedes agregarlo como nuevo ingrediente.",
+      can_create_option: "Puedes agregarlo como tuyo.",
       options_available: {
         one: "%{count} opción disponible.",
         other: "%{count} opciones disponibles.",
@@ -666,13 +646,14 @@ export const es: typeof en = {
     buy_by: {
       piece: "Por pieza",
       weight: "Por peso",
-      volume: "Por volumen",
-      package: "Por envase",
+      package: "En envase",
+      omit: "No lo pongo en la lista",
     },
-    missing_equivalence: {
-      grams_per_piece: "Agrega al ingrediente el peso de una pieza para combinarlas.",
-      grams_per_ml: "Agrega al ingrediente los gramos por mililitro para combinarlas.",
-      package_size: "Agrega al ingrediente un tamaño de envase para combinarlas.",
+    buy_by_help: {
+      piece: "La lista cuenta piezas enteras",
+      weight: "La lista muestra gramos o kilos",
+      package: "La lista cuenta bolsas, latas, botellas, frascos, cajas o paquetes",
+      omit: "Se queda en las recetas, pero no en la lista",
     },
   },
 };

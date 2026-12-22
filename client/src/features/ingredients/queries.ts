@@ -1,11 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { Ingredient, Meal } from "@api/types";
+import type { Ingredient, IngredientBuying, Meal } from "@api/types";
 
-import { catalogsApi, ingredientsApi, type Saved } from "../../api";
+import { catalogsApi, ingredientsApi } from "../../api";
 import { queryKeys } from "../../queryKeys";
-import type { IngredientPayload, MergeWarning } from "../../types";
+import type { IngredientPayload } from "../../types";
 import { updateCachedMenus } from "../menu/queries";
 
 export function useShoppingCategories() {
@@ -16,24 +16,69 @@ export function useShoppingCategories() {
   });
 }
 
-function byName(left: { name: string }, right: { name: string }) {
-  return left.name.localeCompare(right.name, undefined, { sensitivity: "base" });
+/** Recipe rows carry their ingredient's names and, in packages, its package name. */
+function withIngredient(meal: Meal, ingredient: Ingredient): Meal {
+  return {
+    ...meal,
+    ingredients: meal.ingredients.map((row) =>
+      row.ingredient_id === ingredient.id
+        ? {
+            ...row,
+            name_es: ingredient.name_es,
+            name_en: ingredient.name_en,
+            package_name: row.unit === "package" ? ingredient.buying.package_name : null,
+          }
+        : row,
+    ),
+  };
 }
 
-/**
- * Data that depends on an ingredient's name, package name, and buying fields:
- * recipe rows in meals and menus, and every shopping list.
- */
-async function invalidateIngredientUses(client: QueryClient) {
-  await Promise.all([
-    client.invalidateQueries({ queryKey: queryKeys.meals }),
-    client.invalidateQueries({ queryKey: queryKeys.mealDetails }),
-    client.invalidateQueries({ queryKey: queryKeys.menus }),
+function invalidateShopping(client: QueryClient) {
+  return Promise.all([
     client.invalidateQueries({ queryKey: queryKeys.shoppingPreviews }),
     client.invalidateQueries({ queryKey: queryKeys.shoppingLists }),
   ]);
 }
 
+/**
+ * Puts a saved ingredient in every cached copy of it, then reads again what the
+ * API derives from it.
+ */
+async function storeIngredient(client: QueryClient, ingredient: Ingredient) {
+  await Promise.all(
+    [queryKeys.ingredients, queryKeys.meals, queryKeys.mealDetails].map((queryKey) =>
+      client.cancelQueries({ queryKey }),
+    ),
+  );
+  client.setQueryData<Ingredient[]>(queryKeys.ingredients, (cached) => {
+    if (!cached) return cached;
+    return cached.some((item) => item.id === ingredient.id)
+      ? cached.map((item) => (item.id === ingredient.id ? ingredient : item))
+      : [...cached, ingredient];
+  });
+  const update = (meal: Meal) => withIngredient(meal, ingredient);
+  client.setQueriesData<Meal[]>({ queryKey: queryKeys.meals }, (meals) => meals?.map(update));
+  client.setQueriesData<Meal>({ queryKey: queryKeys.mealDetails }, (meal) => meal && update(meal));
+  await updateCachedMenus(client, (menu) => ({
+    ...menu,
+    days: menu.days.map((day) => ({
+      ...day,
+      slots: day.slots.map((slot) => ({ ...slot, meal: update(slot.meal) })),
+    })),
+  }));
+  await Promise.all([
+    client.invalidateQueries({ queryKey: queryKeys.ingredients }),
+    client.invalidateQueries({ queryKey: queryKeys.meals }),
+    client.invalidateQueries({ queryKey: queryKeys.mealDetails }),
+    client.invalidateQueries({ queryKey: queryKeys.menus }),
+    invalidateShopping(client),
+  ]);
+}
+
+// A refused write means the cached ingredients may be out of date. The mutation's
+// error keeps the refusal's code, fields, and details.
+
+/** Adds one of the household's own ingredients, or changes it when `id` is given. */
 export function useSaveIngredient() {
   const client = useQueryClient();
   return useMutation({
@@ -41,38 +86,18 @@ export function useSaveIngredient() {
       id === undefined
         ? ingredientsApi.createIngredient(values)
         : ingredientsApi.updateIngredient(id, values),
-    onSuccess: async (ingredient) => {
-      await Promise.all([
-        client.cancelQueries({ queryKey: queryKeys.ingredients }),
-        client.cancelQueries({ queryKey: queryKeys.meals }),
-        client.cancelQueries({ queryKey: queryKeys.mealDetails }),
-      ]);
-      client.setQueryData<Ingredient[]>(
-        queryKeys.ingredients,
-        (catalog) =>
-          catalog &&
-          [...catalog.filter((item) => item.id !== ingredient.id), ingredient].sort(byName),
-      );
-      const rename = (meal: Meal): Meal => ({
-        ...meal,
-        ingredients: meal.ingredients.map((row) =>
-          row.ingredient_id === ingredient.id ? { ...row, name: ingredient.name } : row,
-        ),
-      });
-      client.setQueryData<Meal[]>(queryKeys.meals, (meals) => meals?.map(rename));
-      client.setQueriesData<Meal>(
-        { queryKey: queryKeys.mealDetails },
-        (meal) => meal && rename(meal),
-      );
-      await updateCachedMenus(client, (menu) => ({
-        ...menu,
-        days: menu.days.map((day) => ({
-          ...day,
-          slots: day.slots.map((slot) => ({ ...slot, meal: rename(slot.meal) })),
-        })),
-      }));
-      await invalidateIngredientUses(client);
-    },
+    onSuccess: (ingredient) => storeIngredient(client, ingredient),
+    onError: () => client.invalidateQueries({ queryKey: queryKeys.ingredients }),
+  });
+}
+
+/** Saves how the household buys an ingredient. */
+export function useSaveBuying(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (buying: IngredientBuying) => ingredientsApi.saveBuying(id, buying),
+    onSuccess: (ingredient) => storeIngredient(client, ingredient),
+    onError: () => client.invalidateQueries({ queryKey: queryKeys.ingredients }),
   });
 }
 
@@ -81,38 +106,13 @@ export function useDeleteIngredient(onDeleted?: () => void) {
   return useMutation({
     mutationFn: ingredientsApi.deleteIngredient,
     onSuccess: async (_, id) => {
-      // Leave a live editor before removing the catalog entry that supplies its draft.
+      // Leave a live editor before removing the entry that supplies its draft.
       onDeleted?.();
       await client.cancelQueries({ queryKey: queryKeys.ingredients });
-      client.setQueryData<Ingredient[]>(queryKeys.ingredients, (catalog) =>
-        catalog?.filter((ingredient) => ingredient.id !== id),
+      client.setQueryData<Ingredient[]>(queryKeys.ingredients, (cached) =>
+        cached?.filter((ingredient) => ingredient.id !== id),
       );
-    },
-    onError: () => client.invalidateQueries({ queryKey: queryKeys.ingredients }),
-  });
-}
-
-export function useMergeIngredient(
-  sourceId: string,
-  onMerged?: (result: Saved<Ingredient, MergeWarning>) => void,
-) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: (intoId: string) => ingredientsApi.mergeIngredient(sourceId, intoId),
-    onSuccess: async (result) => {
-      const target = result.data;
-      // Move the editor to the target before the source leaves the catalog.
-      onMerged?.(result);
-      await client.cancelQueries({ queryKey: queryKeys.ingredients });
-      client.setQueryData<Ingredient[]>(queryKeys.ingredients, (catalog) =>
-        catalog
-          ?.filter((item) => item.id !== sourceId)
-          .map((item) => (item.id === target.id ? target : item)),
-      );
-      await Promise.all([
-        client.invalidateQueries({ queryKey: queryKeys.ingredients }),
-        invalidateIngredientUses(client),
-      ]);
+      await invalidateShopping(client);
     },
     onError: () => client.invalidateQueries({ queryKey: queryKeys.ingredients }),
   });

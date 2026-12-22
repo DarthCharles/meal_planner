@@ -82,6 +82,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
           dialog={dialog}
           onDismiss={() => {
             if (activeDialog.current?.id !== dialog.id) return;
+            if (dialog.onDismissRequest) return dialog.onDismissRequest();
             dialog.close();
             dialog.onDismiss?.();
           }}

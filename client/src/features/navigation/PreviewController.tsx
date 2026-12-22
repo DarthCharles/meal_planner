@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from "react-router";
 
 import { useDialog } from "../../components/dialog/useDialog";
 import { useI18n } from "../../i18n";
+import { ingredientName } from "../../ingredientNames";
 import { IngredientUsage } from "../ingredients/IngredientUsage";
 import { MealDetailsContent } from "../meals/MealDetailsContent";
 import { useIngredients, useMeal } from "../meals/queries";
@@ -30,22 +31,17 @@ export function PreviewController() {
   const ingredientId = routeId(params.get("ingredient"));
   const menuId = shoppingListMenuId(location.pathname);
   const editing = isEditorPath(location.pathname);
-  const { data: meal } = useMeal(mealId ?? "", { enabled: !!mealId && !editing });
   const { data: ingredients } = useIngredients({ enabled: false });
   const ingredient = ingredients?.find((entry) => entry.id === ingredientId);
+  // An unknown ID in a followed link stays, to say the ingredient is missing.
+  const shownIngredient = useRef<string>();
+  if (ingredient) shownIngredient.current = ingredient.id;
   const catalogItemRemoved =
     location.pathname === "/ingredients" &&
-    !!location.state?.previewParent &&
+    (!!location.state?.previewParent || shownIngredient.current === ingredientId) &&
     !!ingredientId &&
     !!ingredients &&
     !ingredient;
-  const name = mealId
-    ? (meal?.name ?? params.get("previewName") ?? t("preview.meal"))
-    : (ingredient?.name ??
-      params.get("ingredientName") ??
-      params.get("previewName") ??
-      t("shopping_list.ingredient"));
-
   useEffect(() => {
     if (editing || (!mealId && !ingredientId)) {
       closeDialog();
@@ -72,20 +68,17 @@ export function PreviewController() {
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusMealId = previousMeal.current;
     openDialog({
-      title: name,
+      title: <PreviewTitle mealId={mealId} ingredientId={ingredientId} />,
       wide: true,
       scrollBody: true,
       fixedHeight: true,
       restoreScroll: true,
-      onDismiss: dismiss,
+      onDismissRequest: dismiss,
       returnFocus: opener.current,
-      content: ({ close }) => {
-        const edit = (path: string, trigger: HTMLButtonElement) => {
-          openEditor(path, trigger);
-          // Release the modal focus trap before the editor takes focus.
-          close();
-        };
-        return mealId ? (
+      // Edit buttons only navigate: the sheet closes once the address is the
+      // editor's, so a refused navigation keeps it, with what was typed in it.
+      content: () =>
+        mealId ? (
           <>
             {ingredientId && (
               <Button
@@ -110,7 +103,7 @@ export function PreviewController() {
             )}
             <MealDetailsContent
               id={mealId}
-              onEdit={({ currentTarget }) => edit(`/meals/${mealId}/edit`, currentTarget)}
+              onEdit={({ currentTarget }) => openEditor(`/meals/${mealId}/edit`, currentTarget)}
             />
           </>
         ) : menuId ? (
@@ -118,16 +111,19 @@ export function PreviewController() {
             menuId={menuId}
             ingredientId={ingredientId!}
             focusMealId={focusMealId}
-            onEdit={({ currentTarget }) => edit(`/ingredients/${ingredientId}/edit`, currentTarget)}
+            onEdit={({ currentTarget }) =>
+              openEditor(`/ingredients/${ingredientId}/edit`, currentTarget)
+            }
           />
         ) : (
           <IngredientUsage
             ingredientId={ingredientId!}
             focusMealId={focusMealId}
-            onEdit={({ currentTarget }) => edit(`/ingredients/${ingredientId}/edit`, currentTarget)}
+            onEdit={({ currentTarget }) =>
+              openEditor(`/ingredients/${ingredientId}/edit`, currentTarget)
+            }
           />
-        );
-      },
+        ),
     });
     previousMeal.current = mealId;
   }, [
@@ -136,7 +132,6 @@ export function PreviewController() {
     mealId,
     ingredientId,
     menuId,
-    name,
     location,
     navigate,
     openEditor,
@@ -146,4 +141,20 @@ export function PreviewController() {
   ]);
   useEffect(() => () => closeDialog(), [closeDialog]);
   return null;
+}
+
+/** The dialog's heading, kept current while the dialog stays open. */
+function PreviewTitle({ mealId, ingredientId }: { mealId?: string; ingredientId?: string }) {
+  const { t, locale } = useI18n();
+  const params = new URLSearchParams(useLocation().search);
+  const { data: meal } = useMeal(mealId ?? "", { enabled: !!mealId });
+  const { data: ingredients } = useIngredients({ enabled: false });
+  if (mealId) return meal?.name ?? params.get("previewName") ?? t("preview.meal");
+  const ingredient = ingredients?.find((entry) => entry.id === ingredientId);
+  return (
+    (ingredient && ingredientName(ingredient, locale)) ??
+    params.get("ingredientName") ??
+    params.get("previewName") ??
+    t("shopping_list.ingredient")
+  );
 }

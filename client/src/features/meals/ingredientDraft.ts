@@ -1,5 +1,8 @@
 import type { Ingredient } from "@api/types";
 
+import type { Locale } from "../../i18n";
+import { ingredientName } from "../../ingredientNames";
+import { findIngredientByName } from "../../ingredientSearch";
 import type { IngredientRowValues, MealPayload } from "../../types";
 
 export function isEmptyIngredient({
@@ -51,21 +54,21 @@ export function ingredientFieldForError(
   return { index, field: formField };
 }
 
-/** The catalog ingredient a row refers to, by ID or by a name the API would match. */
+/** The ingredient a row stands for: the picked one, or the one the API would match by name. */
 export function rowIngredient(
   row: Pick<IngredientRowValues, "ingredient_id" | "name">,
-  catalog: Ingredient[] | undefined,
+  ingredients: Ingredient[] | undefined,
 ) {
-  if (row.ingredient_id) return catalog?.find((item) => item.id === row.ingredient_id);
-  const name = normalizeName(row.name);
-  return name ? catalog?.find((item) => normalizeName(item.name) === name) : undefined;
+  if (row.ingredient_id) return ingredients?.find((item) => item.id === row.ingredient_id);
+  return ingredients && findIngredientByName(ingredients, row.name);
 }
 
-export function normalizeName(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/\p{Mark}/gu, "")
-    .trim()
-    .replace(/\s+/g, " ")
-    .toLowerCase();
+/** A picked ingredient's row reads in the current language; a typed one reads as typed. */
+export function rowName(
+  row: Pick<IngredientRowValues, "ingredient_id" | "name">,
+  ingredients: Ingredient[] | undefined,
+  locale: Locale,
+) {
+  const picked = row.ingredient_id ? rowIngredient(row, ingredients) : undefined;
+  return picked ? ingredientName(picked, locale) : row.name;
 }

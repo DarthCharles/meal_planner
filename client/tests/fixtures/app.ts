@@ -7,6 +7,7 @@ import type {
   Household,
   HouseholdMember,
   Ingredient,
+  IngredientBuying,
   Me,
   Meal,
   MealIngredient,
@@ -14,15 +15,17 @@ import type {
   Menu,
   MenuSummary,
   Settings,
+  ShoppingCategoryCode,
   ShoppingLine,
   ShoppingList,
   ShoppingListItem,
   ShoppingListPreview,
-  ShoppingUnitCode,
   SlotOptions,
+  UnitCode,
   WeekdayName,
 } from "@api/types";
 
+import type { RecipeWarning } from "../../src/types";
 import * as data from "./data";
 
 const API = "http://127.0.0.1:4174";
@@ -59,7 +62,7 @@ export type MockApi = {
   accountDeleted: boolean;
   shoppingLists: Record<string, ShoppingList>;
   /** Warnings the next meal save returns. */
-  mealWarnings: unknown[];
+  mealWarnings: RecipeWarning[];
   /** Every request, in order, except CORS preflights. */
   requests: LoggedRequest[];
   /** Makes every request fail as if the network were down. */
@@ -103,20 +106,37 @@ const normalize = (name: string) =>
     .replace(/\s+/g, " ")
     .toLowerCase();
 const decimal = (value: number) => String(Number(value.toFixed(3)));
+/** Names compare without case, accents, or extra spaces, in the API's order. */
+const compareNames = (left: string, right: string) => {
+  const [a, b] = [normalize(left), normalize(right)];
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+};
 const fractions: Record<string, number> = {
-  "½": 0.5,
+  "¼": 1 / 4,
+  "½": 1 / 2,
+  "¾": 3 / 4,
   "⅓": 1 / 3,
-  "¼": 0.25,
-  "¾": 0.75,
   "⅔": 2 / 3,
+  "⅕": 1 / 5,
+  "⅖": 2 / 5,
+  "⅗": 3 / 5,
+  "⅘": 4 / 5,
+  "⅙": 1 / 6,
+  "⅚": 5 / 6,
+  "⅛": 1 / 8,
+  "⅜": 3 / 8,
+  "⅝": 5 / 8,
+  "⅞": 7 / 8,
 };
 
+/** A quantity as the API reads it, or `NaN`. */
 function quantityValue(text: string) {
-  const glyph = text.match(/^(\d+)?\s*([½⅓¼¾⅔])$/);
+  const glyph = text.match(/^(\d+)?\s*([¼½¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])$/);
   if (glyph) return Number(glyph[1] ?? 0) + fractions[glyph[2]];
   const fraction = text.match(/^(?:(\d+)\s+)?(\d+)\/(\d+)$/);
   if (fraction) return Number(fraction[1] ?? 0) + Number(fraction[2]) / Number(fraction[3]);
-  return Number(text);
+  return /^(?:\d+(?:\.\d{1,6})?|\.\d{1,6})$/.test(text) ? Number(text) : NaN;
 }
 
 /** A recipe quantity as the API stores it: a decimal when exact, otherwise a fraction. */
@@ -127,17 +147,14 @@ function storedQuantity(text: string) {
   return `${thirds}/3`;
 }
 
-function fieldError(field: string, code: string, count?: unknown): Reply {
-  return {
-    status: 422,
-    body: {
-      error: {
-        code: "validation_failed",
-        fields: { [field]: [{ code, ...(count ? { count } : {}) }] },
-      },
-    },
-  };
-}
+type Fields = Record<string, { code: string; [data: string]: unknown }[]>;
+
+const invalid = (fields: Fields): Reply => ({
+  status: 422,
+  body: { error: { code: "validation_failed", fields } },
+});
+const fieldError = (field: string, code: string, count?: unknown) =>
+  invalid({ [field]: [{ code, ...(count !== undefined ? { count } : {}) }] });
 const error = (status: number, code: string, details?: unknown): Reply => ({
   status,
   body: { error: { code, ...(details ? { details } : {}) } },
@@ -153,7 +170,7 @@ function createApi(): Omit<MockApi, "cable"> & {
   const overrides: Override[] = [];
   const holds: Hold[] = [];
   const api = {
-    meals: data.meals(),
+    meals: [...data.meals(), ...data.archivedMeals()],
     ingredients: data.ingredients(),
     menus: [data.menu()],
     settings: data.settings(),
@@ -161,7 +178,7 @@ function createApi(): Omit<MockApi, "cable"> & {
     household: data.household(),
     accountDeleted: false,
     shoppingLists: {} as Record<string, ShoppingList>,
-    mealWarnings: [] as unknown[],
+    mealWarnings: [] as RecipeWarning[],
     requests: [] as LoggedRequest[],
     unavailable: false,
     issuedTickets: new Map<string, Page>(),
@@ -203,13 +220,34 @@ function createApi(): Omit<MockApi, "cable"> & {
 
 type State = ReturnType<typeof createApi>;
 
-function withIngredientMeals(api: State, ingredient: Ingredient): Ingredient {
-  const meals = api.meals
-    .filter((meal) => meal.ingredients.some((row) => row.ingredient_id === ingredient.id))
-    .map(({ id, name }) => ({ id, name }))
-    .sort((left, right) => left.name.localeCompare(right.name));
-  return { ...ingredient, meals };
+/** Additions the household holds; listed ingredients answer as unknown to writes. */
+const addition = (api: State, id: string) =>
+  api.ingredients.find((entry) => entry.id === id && !entry.listed);
+
+/** The ingredient with the units and meals of the household's recipes. */
+function withUses(api: State, ingredient: Ingredient): Ingredient {
+  const uses = (meal: Meal) =>
+    meal.ingredients.filter((row) => row.ingredient_id === ingredient.id);
+  const meals = api.meals.filter((meal) => uses(meal).length);
+  const used = new Set(meals.flatMap(uses).map((row) => row.unit));
+  return {
+    ...ingredient,
+    recipe_units: data.units.map((unit) => unit.code).filter((code) => used.has(code)),
+    meals: meals
+      .map(({ id, name }) => ({ id, name }))
+      .sort((left, right) => compareNames(left.name, right.name)),
+  };
 }
+
+const mealIdsUsing = (api: State, ingredientId: string, unit?: UnitCode) =>
+  api.meals
+    .filter((meal) =>
+      meal.ingredients.some(
+        (row) => row.ingredient_id === ingredientId && (!unit || row.unit === unit),
+      ),
+    )
+    .map((meal) => meal.id)
+    .sort();
 
 function liveMeal(api: State, meal: Meal): Meal {
   const current = api.meals.find((entry) => entry.id === meal.id) ?? meal;
@@ -217,10 +255,12 @@ function liveMeal(api: State, meal: Meal): Meal {
     ...current,
     ingredients: current.ingredients.map((row) => {
       const ingredient = api.ingredients.find((entry) => entry.id === row.ingredient_id);
+      if (!ingredient) return row;
       return {
         ...row,
-        name: ingredient?.name ?? row.name,
-        package_name: row.unit === "package" ? (ingredient?.package_name ?? null) : null,
+        name_es: ingredient.name_es,
+        name_en: ingredient.name_en,
+        package_name: row.unit === "package" ? ingredient.buying.package_name : null,
       };
     }),
   };
@@ -236,115 +276,222 @@ function liveMenu(api: State, menu: Menu): Menu {
   };
 }
 
+const unit = (code: string) => data.units.find((entry) => entry.code === code)!;
+/** Sums are floating point, so a whole amount may sit a hair above itself. */
+const roundUp = (value: number) => Math.ceil(value - 1e-9);
+
+/** One line's amount from the recipe amounts by unit, in what the household buys. */
+function amountToBuy(ingredient: Ingredient, amounts: Map<UnitCode, number>) {
+  const { buying } = ingredient;
+  const weights = {
+    mass: 1,
+    volume: Number(buying.grams_per_cup ?? ingredient.grams_per_cup ?? 240) / unit("cup").factor!,
+    count: Number(buying.grams_per_piece ?? ingredient.grams_per_piece ?? 100),
+  };
+  const contents = () => Number(buying.package_size) * unit(buying.package_size_unit!).factor!;
+
+  /** The sum in the base unit of `dimension`, and whether a weight took part. */
+  function total(dimension: "mass" | "volume" | "count") {
+    let sum = 0;
+    let approximate = false;
+    for (const [code, amount] of amounts) {
+      const packaged = code === "package";
+      const source = unit(packaged ? buying.package_size_unit! : code)
+        .dimension as keyof typeof weights;
+      const base = amount * (packaged ? contents() : unit(code).factor!);
+      if (source === dimension) sum += base;
+      else {
+        sum += (base * weights[source]) / weights[dimension];
+        approximate = true;
+      }
+    }
+    return { sum, approximate };
+  }
+
+  const line = (quantity: number, code: UnitCode, approximate: boolean) => ({
+    quantity: decimal(Math.max(quantity, 0.001)),
+    unit: code,
+    package_name: code === "package" ? buying.package_name : null,
+    approximate,
+  });
+
+  if (buying.buy_by === "piece") {
+    const { sum, approximate } = total("count");
+    return line(roundUp(sum), "piece", approximate);
+  }
+  if (buying.buy_by === "weight") {
+    const { sum, approximate } = total("mass");
+    const grams = roundUp(sum / 50) * 50;
+    return grams < 1000 ? line(grams, "g", approximate) : line(grams / 1000, "kg", approximate);
+  }
+  if (buying.buy_by === "package") {
+    const dimension = unit(buying.package_size_unit!).dimension as keyof typeof weights;
+    const { sum, approximate } = total(dimension);
+    return line(roundUp(sum / contents()), "package", approximate);
+  }
+  const [first, ...others] = [...amounts];
+  if (!others.length) return line(first[1], first[0], false);
+  const mass = [...amounts.keys()].some((code) => unit(code).dimension === "mass");
+  const { sum, approximate } = total(mass ? "mass" : "volume");
+  return line(sum, mass ? "g" : "ml", approximate);
+}
+
+/** Items in list order, with their ingredient's current names and category. */
+function listed<T extends ShoppingLine>(api: State, items: T[]): T[] {
+  const position = (code: ShoppingCategoryCode) =>
+    data.shoppingCategories.find((category) => category.code === code)!.position;
+  return items
+    .map((item) => {
+      const ingredient = api.ingredients.find((entry) => entry.id === item.ingredient_id);
+      if (!ingredient) return item;
+      const { name_es, name_en, shopping_category } = ingredient;
+      return { ...item, name_es, name_en, shopping_category };
+    })
+    .sort(
+      (left, right) =>
+        position(left.shopping_category) - position(right.shopping_category) ||
+        compareNames(left.name_en, right.name_en) ||
+        left.ingredient_id.localeCompare(right.ingredient_id),
+    );
+}
+
 function preview(api: State, menu: Menu): ShoppingListPreview {
   const live = liveMenu(api, menu);
-  const lines = new Map<string, ShoppingLine>();
+  const entries = new Map<
+    string,
+    { ingredient: Ingredient; amounts: Map<UnitCode, number>; meals: Set<string> }
+  >();
   const empty = new Map<string, { id: string; name: string }>();
   for (const { meal } of live.days.flatMap((day) => day.slots)) {
     if (!meal.ingredients.length) empty.set(meal.id, { id: meal.id, name: meal.name });
     for (const row of meal.ingredients) {
       const ingredient = api.ingredients.find((entry) => entry.id === row.ingredient_id);
-      if (!ingredient || ingredient.omit_from_shopping_list) continue;
-      // Kitchen volumes are bought in millilitres.
-      const unitInfo = data.units.find((entry) => entry.code === row.unit)!;
-      const kitchen = ["teaspoon", "tablespoon", "cup"].includes(row.unit);
-      const unit = (kitchen ? "ml" : row.unit) as ShoppingUnitCode;
-      const amount =
-        (quantityValue(row.quantity) * (kitchen ? unitInfo.factor! : 1) * menu.people_count) /
-        meal.servings;
-      const key = `${row.ingredient_id}:${unit}`;
-      const line = lines.get(key);
-      const total = (line ? Number(line.needed_quantity) : 0) + amount;
-      lines.set(key, {
-        ingredient_id: ingredient.id,
-        name: ingredient.name,
-        shopping_category: ingredient.shopping_category,
-        quantity: decimal(total),
-        unit,
-        package_name: unit === "package" ? ingredient.package_name : null,
-        needed_quantity: decimal(total),
-        needed_unit: unit,
-        leftovers: [],
-        status: "calculated",
-        missing_equivalence: null,
-        meal_ids: [...new Set([...(line?.meal_ids ?? []), meal.id])],
-      });
+      if (!ingredient || ingredient.buying.omit_from_shopping_list) continue;
+      const entry = entries.get(ingredient.id) ?? {
+        ingredient,
+        amounts: new Map<UnitCode, number>(),
+        meals: new Set<string>(),
+      };
+      entries.set(ingredient.id, entry);
+      const amount = (quantityValue(row.quantity) * menu.people_count) / meal.servings;
+      entry.amounts.set(row.unit, (entry.amounts.get(row.unit) ?? 0) + amount);
+      entry.meals.add(meal.id);
     }
   }
+  const items = [...entries.values()].map(({ ingredient, amounts, meals }) => ({
+    ingredient_id: ingredient.id,
+    name_es: ingredient.name_es,
+    name_en: ingredient.name_en,
+    shopping_category: ingredient.shopping_category,
+    ...amountToBuy(ingredient, amounts),
+    brand: ingredient.buying.brand,
+    meal_ids: [...meals],
+  }));
   return {
     menu_id: menu.id,
     week_start: menu.week_start,
     week_end: menu.week_end,
     people_count: menu.people_count,
     categories: structuredClone(data.shoppingCategories),
-    items: [...lines.values()].sort((left, right) => left.name.localeCompare(right.name)),
-    meals_without_ingredients: [...empty.values()],
+    items: listed(api, items),
+    meals_without_ingredients: [...empty.values()].sort((left, right) =>
+      compareNames(left.name, right.name),
+    ),
   };
 }
 
+const unchecked = (line: ShoppingLine): ShoppingListItem => ({
+  ...line,
+  id: newId(),
+  in_menu: true,
+  checked_at: null,
+  checked_quantity: null,
+  checked_unit: null,
+});
+
 function startList(api: State, menu: Menu): ShoppingList {
-  const { items, ...rest } = preview(api, menu);
-  return {
-    ...rest,
-    id: newId(),
-    version: 1,
-    stale: false,
-    items: items.map((line) => ({
-      ...line,
-      id: newId(),
-      in_menu: true,
-      checked_at: null,
-      checked_quantity: null,
-      checked_unit: null,
-    })),
-  };
+  const fresh = preview(api, menu);
+  const { items, ...rest } = fresh;
+  const list = { ...rest, id: newId(), version: 1, stale: false, items: items.map(unchecked) };
+  sources.set(list, stored(fresh));
+  return list;
+}
+
+/** Whether the amount to buy now exceeds the amount bought. */
+function grew(item: ShoppingListItem, line: ShoppingLine) {
+  if (item.checked_quantity === null) return false;
+  const needed = unit(line.unit);
+  const bought = unit(item.checked_unit!);
+  if (needed.dimension !== bought.dimension) return true;
+  return (
+    Number(line.quantity) * (needed.factor ?? 1) >
+    Number(item.checked_quantity) * (bought.factor ?? 1)
+  );
 }
 
 function refreshList(api: State, menu: Menu, list: ShoppingList): ShoppingList {
   const fresh = preview(api, menu);
-  const key = (line: { ingredient_id: string | null; name: string; unit: string | null }) =>
-    `${line.ingredient_id ?? line.name}:${line.unit}`;
-  const items: ShoppingListItem[] = fresh.items.map((line) => {
-    const saved = list.items.find((item) => key(item) === key(line));
-    if (!saved) {
-      return {
-        ...line,
-        id: newId(),
-        in_menu: true,
-        checked_at: null,
-        checked_quantity: null,
-        checked_unit: null,
-      };
-    }
-    const grew =
-      saved.checked_at &&
-      (saved.checked_unit !== line.unit ||
-        Number(line.quantity) > Number(saved.checked_quantity ?? 0));
-    return {
-      ...saved,
-      ...line,
-      id: saved.id,
-      in_menu: true,
-      checked_at: grew ? null : saved.checked_at,
-      checked_quantity: saved.checked_quantity,
-      checked_unit: saved.checked_unit,
-    };
+  const items = fresh.items.map((line) => {
+    const saved = list.items.find((item) => item.ingredient_id === line.ingredient_id);
+    if (!saved) return unchecked(line);
+    const reopen = saved.checked_at !== null && grew(saved, line);
+    return { ...saved, ...line, in_menu: true, checked_at: reopen ? null : saved.checked_at };
   });
   const gone = list.items
-    .filter((item) => item.checked_at && !fresh.items.some((line) => key(line) === key(item)))
+    .filter(
+      (item) =>
+        item.checked_at && !fresh.items.some((line) => line.ingredient_id === item.ingredient_id),
+    )
     .map((item) => ({ ...item, in_menu: false }));
-  return {
+  const refreshed = {
     ...list,
     people_count: fresh.people_count,
     meals_without_ingredients: fresh.meals_without_ingredients,
-    items: [...items, ...gone],
+    items: listed(api, [...items, ...gone]),
     version: list.version + 1,
     stale: false,
   };
+  sources.set(refreshed, stored(fresh));
+  return refreshed;
 }
 
-function markStale(api: State) {
-  for (const list of Object.values(api.shoppingLists)) list.stale = true;
+/** What a saved list stores of its menu; names and categories are not stored. */
+function stored(list: ShoppingList | ShoppingListPreview) {
+  const lines = list.items
+    .filter((item) => !("in_menu" in item) || item.in_menu)
+    .map((item) => [
+      item.ingredient_id,
+      item.quantity,
+      item.unit,
+      item.package_name,
+      item.brand,
+      item.approximate,
+      [...item.meal_ids].sort(),
+    ])
+    .sort(([left], [right]) => String(left).localeCompare(String(right)));
+  const empty = list.meals_without_ingredients.map((meal) => meal.id);
+  return JSON.stringify([list.people_count, lines, empty]);
+}
+
+/** What a list was calculated from when it started or was last refreshed. */
+const sources = new WeakMap<ShoppingList, string>();
+
+/** Whether the menu would now calculate the list differently. */
+const isStale = (api: State, menu: Menu, list: ShoppingList) =>
+  (sources.get(list) ?? stored(list)) !== stored(preview(api, menu));
+
+const liveList = (api: State, list: ShoppingList): ShoppingList => ({
+  ...list,
+  items: listed(api, list.items),
+});
+
+/** A renamed, moved, or deleted ingredient raises the version of every list that holds it. */
+function ingredientChanged(api: State, cable: Cable, ingredientId: string) {
+  for (const [menuId, list] of Object.entries(api.shoppingLists)) {
+    if (!list.items.some((item) => item.ingredient_id === ingredientId)) continue;
+    list.version += 1;
+    cable.send({ type: "list_changed", menu_id: menuId, version: list.version });
+  }
 }
 
 /** A deterministic menu: each day takes, for each meal type, the next meal that fits. */
@@ -379,7 +526,8 @@ function plan(api: State, weekStart: string, offset: number): Menu["days"] | Rep
     if (!code) throw failure;
     return error(422, "insufficient_meals", {
       meal_types: [code],
-      available: api.meals.filter((meal) => meal.meal_types.includes(code)).length,
+      available: api.meals.filter((meal) => !meal.archived_at && meal.meal_types.includes(code))
+        .length,
     });
   }
 }
@@ -439,143 +587,330 @@ function slotOptions(api: State, menu: Menu, slotId: string): SlotOptions | unde
 }
 
 type MealRowPayload = {
-  ingredient_id?: string;
-  name?: string;
-  quantity: string;
-  unit: MealIngredient["unit"];
-  note: string | null;
+  ingredient_id?: string | null;
+  name?: unknown;
+  quantity?: unknown;
+  unit?: unknown;
+  note?: unknown;
+  shopping_category?: ShoppingCategoryCode | null;
 };
-type MealBody = Omit<Meal, "id" | "archived_at" | "ingredients"> & {
-  ingredients: MealRowPayload[];
+type MealBody = {
+  name?: unknown;
+  instructions?: string | null;
+  servings?: unknown;
+  recipe_url?: unknown;
+  meal_types?: unknown;
+  preferred_days?: unknown;
+  ingredients?: unknown;
 };
+
+const blankBuying = (): IngredientBuying => ({
+  buy_by: null,
+  package_name: null,
+  package_size: null,
+  package_size_unit: null,
+  brand: null,
+  grams_per_cup: null,
+  grams_per_piece: null,
+  omit_from_shopping_list: false,
+});
+
+const newAddition = (name: string, shopping_category: ShoppingCategoryCode): Ingredient => ({
+  id: newId(),
+  listed: false,
+  name_es: name,
+  name_en: name,
+  synonyms_es: [],
+  synonyms_en: [],
+  shopping_category,
+  grams_per_cup: null,
+  grams_per_piece: null,
+  buying: blankBuying(),
+  recipe_units: [],
+  meals: [],
+});
+
+/** A row's name selects a listed Spanish name, a listed English one, then an addition. */
+function ingredientByName(ingredients: Ingredient[], name: string) {
+  const wanted = normalize(name);
+  return (
+    ingredients.find((entry) => entry.listed && normalize(entry.name_es) === wanted) ??
+    ingredients.find((entry) => entry.listed && normalize(entry.name_en) === wanted) ??
+    ingredients.find((entry) => !entry.listed && normalize(entry.name_es) === wanted)
+  );
+}
+
+const collapse = (name: unknown) =>
+  typeof name === "string" ? name.trim().replace(/\s+/g, " ") : "";
+const validCategory = (code: unknown) =>
+  data.shoppingCategories.some((category) => category.code === code);
+
+function nameError(name: string) {
+  if (!name) return { code: "blank" };
+  if (name.length > 120) return { code: "too_long", count: 120 };
+}
+
+/** The meal's own field errors, and its values as the API stores them. */
+function mealFields(api: State, existing: Meal | undefined, body: MealBody) {
+  const fields: Fields = {};
+  const name = collapse(body.name);
+  const invalidName = nameError(name);
+  if (invalidName) fields.name = [invalidName];
+  else if (!existing?.archived_at) {
+    const taken = api.meals.find(
+      (meal) => meal !== existing && !meal.archived_at && normalize(meal.name) === normalize(name),
+    );
+    if (taken) fields.name = [{ code: "taken", meal_id: taken.id }];
+  }
+
+  const { servings } = body;
+  const count =
+    typeof servings === "string" && servings.trim() ? Number(servings) : (servings as number);
+  if (typeof count !== "number" || Number.isNaN(count)) {
+    fields.servings = [{ code: "not_a_number" }];
+  } else if (!Number.isInteger(count)) {
+    const code = typeof servings === "string" ? "not_an_integer" : "not_a_number";
+    fields.servings = [{ code }];
+  } else if (!validCount(count)) {
+    fields.servings = [{ code: "in", count: { min: 1, max: 100 } }];
+  }
+
+  const recipeUrl = typeof body.recipe_url === "string" ? body.recipe_url.trim() : "";
+  if (recipeUrl.length > 2048) fields.recipe_url = [{ code: "too_long", count: 2048 }];
+  else if (recipeUrl && !/^https?:\/\/[^/\s]+/i.test(recipeUrl)) {
+    fields.recipe_url = [{ code: "invalid" }];
+  }
+
+  const types = Array.isArray(body.meal_types) ? (body.meal_types as MealTypeCode[]) : [];
+  if (!types.length) fields.meal_types = [{ code: "blank" }];
+  else if (!types.every((type) => data.mealTypes.some(({ code }) => code === type))) {
+    fields.meal_types = [{ code: "inclusion" }];
+  }
+
+  const days = body.preferred_days === undefined ? [] : body.preferred_days;
+  if (!Array.isArray(days) || !days.every((day) => weekdays.includes(day as WeekdayName))) {
+    fields.preferred_days = [{ code: "invalid" }];
+  }
+
+  return {
+    fields,
+    meal: {
+      name,
+      instructions: body.instructions || null,
+      servings: count,
+      recipe_url: recipeUrl || null,
+      meal_types: types,
+      preferred_days: days as WeekdayName[],
+    },
+  };
+}
+
+/** The recipe rows, the additions they create, and every row's field errors. */
+function recipeRows(api: State, sent: unknown) {
+  const fields: Fields = {};
+  const added: Ingredient[] = [];
+  const rows: MealIngredient[] = [];
+  const payload = sent === undefined ? [] : sent;
+  if (!Array.isArray(payload) || !payload.every((row) => row && typeof row === "object")) {
+    fields.ingredients = [{ code: "invalid" }];
+    return { fields, added, rows };
+  }
+
+  for (const [position, row] of (payload as MealRowPayload[]).entries()) {
+    const key = `ingredients[${position}]`;
+    const code = typeof row.unit === "string" ? row.unit.trim().toLowerCase() : "";
+    const unitCode = data.units.find((entry) => entry.code === code)?.code;
+    if (!unitCode) fields[`${key}.unit`] = [{ code: "inclusion" }];
+    const quantity = String(row.quantity ?? "").trim();
+    const amount = quantityValue(quantity);
+    if (!(amount > 0 && amount <= 1_000_000)) fields[`${key}.quantity`] = [{ code: "invalid" }];
+    const note = row.note ?? null;
+    if (note !== null && typeof note !== "string") fields[`${key}.note`] = [{ code: "invalid" }];
+
+    const byId = row.ingredient_id !== undefined && row.ingredient_id !== null;
+    const name = collapse(row.name);
+    const badName = row.name !== undefined && row.name !== null && typeof row.name !== "string";
+    if (byId === !!name || badName) {
+      fields[key] = [{ code: "ingredient_id_or_name" }];
+      continue;
+    }
+    let ingredient = byId
+      ? api.ingredients.find((entry) => entry.id === row.ingredient_id)
+      : ingredientByName([...api.ingredients, ...added], name);
+    if (!ingredient && byId) {
+      fields[`${key}.ingredient_id`] = [{ code: "not_found" }];
+      continue;
+    }
+    if (!ingredient) {
+      const category = row.shopping_category ?? "uncategorized";
+      const invalidName = nameError(name);
+      if (invalidName) fields[`${key}.name`] = [invalidName];
+      if (!validCategory(category)) fields[`${key}.shopping_category`] = [{ code: "inclusion" }];
+      ingredient = newAddition(name, category);
+      added.push(ingredient);
+    }
+    if (unitCode === "package" && !ingredient.buying.package_size) {
+      fields[`${key}.unit`] = [{ code: "package_size_unknown" }];
+    }
+    if (!unitCode) continue;
+    rows.push({
+      id: newId(),
+      ingredient_id: ingredient.id,
+      name_es: ingredient.name_es,
+      name_en: ingredient.name_en,
+      quantity: amount > 0 ? storedQuantity(quantity) : quantity,
+      unit: unitCode,
+      package_name: unitCode === "package" ? ingredient.buying.package_name : null,
+      note: typeof note === "string" ? note.trim() || null : null,
+      position,
+    });
+  }
+  return { fields, added, rows };
+}
 
 function saveMeal(api: State, id: string | undefined, body: MealBody): Reply {
   const existing = id ? api.meals.find((meal) => meal.id === id) : undefined;
   if (id && !existing) return error(404, "meal_not_found");
-  if (!body.name?.trim()) return fieldError("name", "blank");
-  if (!body.meal_types?.length) return fieldError("meal_types", "blank");
-  if (!validCount(body.servings)) return fieldError("servings", "in", { min: 1, max: 100 });
-  const taken = api.meals.some(
-    (meal) => meal.id !== id && normalize(meal.name) === normalize(body.name),
-  );
-  if (taken) return fieldError("name", "taken");
-  const rows: MealIngredient[] = [];
-  for (const [position, row] of body.ingredients.entries()) {
-    let ingredient = row.ingredient_id
-      ? api.ingredients.find((entry) => entry.id === row.ingredient_id)
-      : api.ingredients.find((entry) => normalize(entry.name) === normalize(row.name ?? ""));
-    if (!ingredient && row.ingredient_id) {
-      return fieldError(`ingredients[${position}].ingredient_id`, "not_found");
-    }
-    if (row.unit === "package" && !ingredient?.package_size) {
-      return fieldError(`ingredients[${position}].unit`, "package_size_unknown");
-    }
-    if (!ingredient) {
-      ingredient = {
-        id: newId(),
-        name: row.name!.trim(),
-        shopping_category: "uncategorized",
-        buy_by: "weight",
-        package_name: null,
-        package_size: null,
-        package_size_unit: null,
-        grams_per_piece: null,
-        grams_per_ml: null,
-        omit_from_shopping_list: false,
-        meals: [],
-      };
-      api.ingredients.push(ingredient);
-    }
-    rows.push({
-      id: newId(),
-      ingredient_id: ingredient.id,
-      name: ingredient.name,
-      quantity: storedQuantity(row.quantity),
-      unit: row.unit,
-      package_name: row.unit === "package" ? ingredient.package_name : null,
-      note: row.note,
-      position,
-    });
-  }
+  const own = mealFields(api, existing, body);
+  const recipe = recipeRows(api, body.ingredients);
+  const fields = { ...own.fields, ...recipe.fields };
+  // Nothing is written unless every field passes.
+  if (Object.keys(fields).length) return invalid(fields);
+
+  api.ingredients.push(...recipe.added);
   const meal: Meal = {
+    ...own.meal,
     id: existing?.id ?? newId(),
-    name: body.name.trim(),
-    instructions: body.instructions ?? null,
-    servings: body.servings,
-    recipe_url: body.recipe_url ?? null,
-    meal_types: body.meal_types,
-    preferred_days: body.preferred_days ?? [],
-    archived_at: null,
-    ingredients: rows,
+    archived_at: existing?.archived_at ?? null,
+    ingredients: recipe.rows,
   };
   api.meals = existing
     ? api.meals.map((entry) => (entry.id === meal.id ? meal : entry))
     : [...api.meals, meal];
-  if (existing) markStale(api);
   const warnings = api.mealWarnings;
   api.mealWarnings = [];
   return { status: existing ? 200 : 201, body: { data: meal, warnings } };
 }
 
-type IngredientBody = Partial<Omit<Ingredient, "id" | "meals">>;
+function saveAddition(api: State, cable: Cable, id: string | undefined, body: RequestBody): Reply {
+  const existing = id === undefined ? undefined : addition(api, id);
+  if (id !== undefined && !existing) return error(404, "ingredient_not_found");
+  // A field left out keeps its value; a sent `null` is a value.
+  const sent = "name" in body ? body.name : existing?.name_es;
+  const name = collapse(sent);
+  const category = (
+    "shopping_category" in body
+      ? body.shopping_category
+      : (existing?.shopping_category ?? "uncategorized")
+  ) as ShoppingCategoryCode;
 
-function saveIngredient(api: State, id: string | undefined, body: IngredientBody): Reply {
-  const existing = id ? api.ingredients.find((entry) => entry.id === id) : undefined;
-  if (id && !existing) return error(404, "ingredient_not_found");
-  const name = body.name ?? existing?.name ?? "";
-  if (!name.trim()) return fieldError("name", "blank");
-  if (
-    api.ingredients.some((entry) => entry.id !== id && normalize(entry.name) === normalize(name))
-  ) {
-    return fieldError("name", "taken");
+  const fields: Fields = {};
+  const invalidName = nameError(name);
+  if (sent !== undefined && sent !== null && typeof sent !== "string") {
+    fields.name = [{ code: "invalid" }];
+  } else if (invalidName) fields.name = [invalidName];
+  else if (!existing || normalize(existing.name_es) !== normalize(name)) {
+    // A listed ingredient is named before another addition.
+    const others = api.ingredients.filter((entry) => entry !== existing);
+    const taken = ingredientByName(others, name);
+    if (taken) fields.name = [{ code: "taken", ingredient_id: taken.id }];
   }
-  const merged = { ...existing, ...body };
-  if (merged.buy_by === "package" && !merged.package_name) {
-    return fieldError("package_name", "blank");
+  if (!validCategory(category)) {
+    fields.shopping_category = [{ code: "inclusion" }];
   }
-  const ingredient: Ingredient = {
-    id: existing?.id ?? newId(),
-    name: name.trim(),
-    shopping_category: merged.shopping_category ?? "uncategorized",
-    buy_by: merged.buy_by ?? "weight",
-    package_name: merged.package_name ?? null,
-    package_size: merged.package_size ?? null,
-    package_size_unit: merged.package_size_unit ?? null,
-    grams_per_piece: merged.grams_per_piece ?? null,
-    grams_per_ml: merged.grams_per_ml ?? null,
-    omit_from_shopping_list: merged.omit_from_shopping_list ?? false,
-    meals: [],
-  };
-  api.ingredients = existing
-    ? api.ingredients.map((entry) => (entry.id === ingredient.id ? ingredient : entry))
-    : [...api.ingredients, ingredient];
-  if (existing) markStale(api);
-  return { status: existing ? 200 : 201, body: { data: withIngredientMeals(api, ingredient) } };
+  if (Object.keys(fields).length) return invalid(fields);
+
+  if (!existing) {
+    const ingredient = newAddition(name, category);
+    api.ingredients.push(ingredient);
+    return { status: 201, body: { data: withUses(api, ingredient) } };
+  }
+  const shown = existing.name_es !== name || existing.shopping_category !== category;
+  Object.assign(existing, { name_es: name, name_en: name, shopping_category: category });
+  if (shown) ingredientChanged(api, cable, existing.id);
+  return { status: 200, body: { data: withUses(api, existing) } };
 }
 
-function mergeIngredient(api: State, sourceId: string, intoId: unknown): Reply {
-  const source = api.ingredients.find((entry) => entry.id === sourceId);
-  if (!source) return error(404, "ingredient_not_found");
-  if (intoId === sourceId) return error(422, "same_ingredient");
-  const target = api.ingredients.find((entry) => entry.id === intoId);
-  if (!target) return fieldError("into_id", "not_found");
-  const packaged = api.meals.filter((meal) =>
-    meal.ingredients.some((row) => row.ingredient_id === sourceId && row.unit === "package"),
-  );
-  if (packaged.length && !target.package_size) {
-    return error(422, "package_size_required", { meal_ids: packaged.map((meal) => meal.id) });
+function deleteAddition(api: State, cable: Cable, id: string): Reply {
+  if (!addition(api, id)) return error(404, "ingredient_not_found");
+  const mealIds = mealIdsUsing(api, id);
+  if (mealIds.length) return error(409, "ingredient_in_use", { meal_ids: mealIds });
+  ingredientChanged(api, cable, id);
+  for (const list of Object.values(api.shoppingLists)) {
+    list.items = list.items.filter((item) => item.ingredient_id !== id);
   }
-  api.meals = api.meals.map((meal) => ({
-    ...meal,
-    ingredients: meal.ingredients.map((row) =>
-      row.ingredient_id === sourceId
-        ? { ...row, ingredient_id: target.id, name: target.name }
-        : row,
-    ),
-  }));
-  api.ingredients = api.ingredients.filter((entry) => entry.id !== sourceId);
-  markStale(api);
-  return { status: 200, body: { data: withIngredientMeals(api, target), warnings: [] } };
+  api.ingredients = api.ingredients.filter((entry) => entry.id !== id);
+  return { status: 204 };
+}
+
+const packageNames = ["jar", "can", "bag", "bottle", "box", "package"];
+const packageSizeUnits = ["g", "kg", "ml", "l", "piece"];
+
+/** The whole answer: a field left out takes its empty value. */
+function saveBuying(api: State, id: string, body: RequestBody): Reply {
+  const ingredient = api.ingredients.find((entry) => entry.id === id);
+  if (!ingredient) return error(404, "ingredient_not_found");
+  const fields: Fields = {};
+  const reject = (field: string, code: string, count?: number) => {
+    fields[field] = [{ code, ...(count === undefined ? {} : { count }) }];
+    return null;
+  };
+  /** Package codes ignore case and surrounding spaces, and blank is missing. */
+  const code = (field: "package_name" | "package_size_unit", codes: string[]) => {
+    const value = body[field] ?? null;
+    if (value === null || (typeof value === "string" && !value.trim())) return null;
+    const text = typeof value === "string" ? value.trim().toLowerCase() : "";
+    return codes.includes(text) ? text : reject(field, "inclusion");
+  };
+  const number = (field: "package_size" | "grams_per_cup" | "grams_per_piece") => {
+    const value = body[field] ?? null;
+    const blank = typeof value === "string" && !value.trim();
+    // A blank package size is a missing one; a blank weight is not a number.
+    if (value === null || (blank && field === "package_size")) return null;
+    const numeric = typeof value === "number" || (typeof value === "string" && !blank);
+    const amount = numeric ? Number(value) : NaN;
+    if (!Number.isFinite(amount)) return reject(field, "not_a_number");
+    if (amount <= 0) return reject(field, "greater_than", 0);
+    if (amount > 1_000_000) return reject(field, "less_than_or_equal_to", 1_000_000);
+    return String(Number(amount.toFixed(6)));
+  };
+
+  const sentBuyBy = body.buy_by ?? null;
+  const buyBy =
+    sentBuyBy === null || ["piece", "weight", "package"].includes(sentBuyBy as string)
+      ? sentBuyBy
+      : reject("buy_by", "inclusion");
+  const packaged = body.buy_by === "package";
+  const answer = {
+    buy_by: buyBy,
+    package_name: packaged ? code("package_name", packageNames) : null,
+    package_size: packaged ? number("package_size") : null,
+    package_size_unit: packaged ? code("package_size_unit", packageSizeUnits) : null,
+    grams_per_cup: number("grams_per_cup"),
+    grams_per_piece: number("grams_per_piece"),
+    brand: null as string | null,
+    omit_from_shopping_list: false,
+  };
+  if (packaged) {
+    for (const field of ["package_name", "package_size", "package_size_unit"] as const) {
+      if (answer[field] === null && !fields[field]) reject(field, "blank");
+    }
+  }
+  if (typeof body.brand === "string") {
+    if (body.brand.trim().length > 120) reject("brand", "too_long", 120);
+    else answer.brand = body.brand.trim() || null;
+  } else if (body.brand !== undefined && body.brand !== null) reject("brand", "invalid");
+  if (typeof body.omit_from_shopping_list === "boolean") {
+    answer.omit_from_shopping_list = body.omit_from_shopping_list;
+  } else if (body.omit_from_shopping_list !== undefined) {
+    reject("omit_from_shopping_list", "inclusion");
+  }
+  if (Object.keys(fields).length) return invalid(fields);
+
+  const mealIds = answer.buy_by === "package" ? [] : mealIdsUsing(api, id, "package");
+  if (mealIds.length) return error(409, "used_in_packages", { meal_ids: mealIds });
+  ingredient.buying = answer as IngredientBuying;
+  return { status: 200, body: { data: withUses(api, ingredient) } };
 }
 
 /** The fields any mocked request may send; each route reads its own. */
@@ -590,8 +925,16 @@ type RequestBody = {
   meal_id?: string;
   a?: { slot_id: string; expected_meal_id: string };
   b?: { slot_id: string; expected_meal_id: string };
-  into_id?: string;
   checked?: unknown;
+  shopping_category?: unknown;
+  buy_by?: unknown;
+  package_name?: unknown;
+  package_size?: unknown;
+  package_size_unit?: unknown;
+  brand?: unknown;
+  grams_per_cup?: unknown;
+  grams_per_piece?: unknown;
+  omit_from_shopping_list?: unknown;
 };
 
 function listEtag(list: ShoppingList) {
@@ -742,39 +1085,37 @@ function respond(
       api.meals
         .filter((meal) => !!meal.archived_at === archived)
         .map((meal) => liveMeal(api, meal))
-        .sort((left, right) => left.name.localeCompare(right.name)),
+        .sort((left, right) => compareNames(left.name, right.name)),
     );
   }
   if ((match = path.match(/^\/meals\/([^/]+)$/))) {
     if (method === "PUT") return saveMeal(api, match[1], body as MealBody);
     const meal = api.meals.find((entry) => entry.id === match![1]);
-    return meal ? ok(liveMeal(api, meal)) : error(404, "meal_not_found");
+    if (!meal) return error(404, "meal_not_found");
+    if (method === "DELETE") {
+      meal.archived_at ??= `${data.today}T12:00:00.000Z`;
+      return { status: 204 };
+    }
+    return ok(liveMeal(api, meal));
   }
 
   if (path === "/ingredients") {
-    if (method === "POST") return saveIngredient(api, undefined, body as IngredientBody);
+    if (method === "POST") return saveAddition(api, cable, undefined, body);
     return ok(
       api.ingredients
-        .map((ingredient) => withIngredientMeals(api, ingredient))
-        .sort((left, right) => left.name.localeCompare(right.name)),
+        .map((ingredient) => withUses(api, ingredient))
+        .sort(
+          (left, right) =>
+            compareNames(left.name_en, right.name_en) || left.id.localeCompare(right.id),
+        ),
     );
   }
-  if ((match = path.match(/^\/ingredients\/([^/]+)\/merge$/))) {
-    return mergeIngredient(api, match[1], body.into_id);
+  if ((match = path.match(/^\/ingredients\/([^/]+)\/buying$/)) && method === "PUT") {
+    return saveBuying(api, match[1], body);
   }
   if ((match = path.match(/^\/ingredients\/([^/]+)$/))) {
-    const id = match[1];
-    if (method === "PATCH") return saveIngredient(api, id, body as IngredientBody);
-    const ingredient = api.ingredients.find((entry) => entry.id === id);
-    if (!ingredient) return error(404, "ingredient_not_found");
-    if (method === "DELETE") {
-      const { meals } = withIngredientMeals(api, ingredient);
-      if (meals.length)
-        return error(409, "ingredient_in_use", { meal_ids: meals.map((m) => m.id) });
-      api.ingredients = api.ingredients.filter((entry) => entry.id !== id);
-      return { status: 204 };
-    }
-    return ok(withIngredientMeals(api, ingredient));
+    if (method === "PATCH") return saveAddition(api, cable, match[1], body);
+    if (method === "DELETE") return deleteAddition(api, cable, match[1]);
   }
 
   if (path === "/menus") {
@@ -810,13 +1151,13 @@ function respond(
     if (!menu) return error(404, "menu_not_found");
     const rest = match[2] ?? "";
     const list = api.shoppingLists[menu.id];
+    if (list) list.stale = isStale(api, menu, list);
 
     if (rest === "") {
       if (method === "GET") return ok(liveMenu(api, menu));
       if (!validCount(body.people_count)) {
         return fieldError("people_count", "in", { min: 1, max: 100 });
       }
-      if (body.people_count !== menu.people_count) markStale(api);
       menu.people_count = body.people_count;
       return ok(liveMenu(api, menu));
     }
@@ -825,7 +1166,6 @@ function respond(
       const days = plan(api, menu.week_start, 1);
       if (!Array.isArray(days)) return days;
       menu.days = days;
-      if (list) list.stale = true;
       cable.send({ type: "menu_changed", menu_id: menu.id });
       return ok(liveMenu(api, menu));
     }
@@ -847,7 +1187,6 @@ function respond(
         return error(409, "meal_already_scheduled");
       }
       slot.meal = meal;
-      if (list) list.stale = true;
       cable.send({ type: "menu_changed", menu_id: menu.id });
       return ok(liveMenu(api, menu));
     }
@@ -860,7 +1199,6 @@ function respond(
         return error(409, "stale_slot");
       }
       [a.meal, b.meal] = [b.meal, a.meal];
-      if (list) list.stale = true;
       cable.send({ type: "menu_changed", menu_id: menu.id });
       return ok(liveMenu(api, menu));
     }
@@ -870,9 +1208,9 @@ function respond(
       if (method === "GET") {
         const tag = (ifNoneMatch ?? "").replace(/^W\//, "");
         if (list && tag === listEtag(list)) return { status: 304, headers };
-        return { status: 200, body: { data: list ?? null }, headers };
+        return { status: 200, body: { data: list ? liveList(api, list) : null }, headers };
       }
-      if (list) return { status: 200, body: { data: list }, headers };
+      if (list) return { status: 200, body: { data: liveList(api, list) }, headers };
       const started = startList(api, menu);
       api.shoppingLists[menu.id] = started;
       cable.send({ type: "list_changed", menu_id: menu.id, version: 1 });
@@ -881,7 +1219,11 @@ function respond(
     if (rest === "/shopping_list/refresh") {
       if (!list) return error(404, "shopping_list_not_found");
       if (!list.stale)
-        return { status: 200, body: { data: list }, headers: { ETag: listEtag(list) } };
+        return {
+          status: 200,
+          body: { data: liveList(api, list) },
+          headers: { ETag: listEtag(list) },
+        };
       const refreshed = refreshList(api, menu, list);
       api.shoppingLists[menu.id] = refreshed;
       cable.send({ type: "list_changed", menu_id: menu.id, version: refreshed.version });
@@ -908,10 +1250,10 @@ function respond(
           type: "item_changed",
           menu_id: menu.id,
           version: list.version,
-          item: structuredClone(item),
+          item: listed(api, [item])[0],
         });
       }
-      return ok({ item, version: list.version });
+      return ok({ item: listed(api, [item])[0], version: list.version });
     }
   }
   throw new Error(`Unexpected API request: ${method} ${path}`);

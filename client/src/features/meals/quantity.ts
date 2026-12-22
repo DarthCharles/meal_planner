@@ -53,10 +53,11 @@ export function validQuantity(value: string) {
 // Units measured in kitchen fractions rather than decimals.
 const fractionalUnits = new Set(["piece", "cup", "teaspoon", "tablespoon", "package"]);
 
-function glyphFor(amount: number) {
+function glyphFor(amount: number, tolerance = 5e-7) {
   const whole = Math.floor(amount);
   const match = Object.entries(fractions).find(
-    ([, [numerator, denominator]]) => Math.abs(amount - whole - numerator / denominator) < 5e-7,
+    ([, [numerator, denominator]]) =>
+      Math.abs(amount - whole - numerator / denominator) < tolerance,
   );
   return match && `${whole || ""}${match[0]}`;
 }
@@ -92,11 +93,17 @@ export function formatRecipeAmount(value: string, unit: string, packageName?: st
   return `${formatRecipeQuantity(value, unit)} ${unitLabel(unit, count, packageName)}`;
 }
 
-/** A shopping amount (a decimal string) with its unit, such as `1.5 kg` or `2 cans`. */
+/**
+ * A shopping amount (a decimal string of up to three places) with its unit, such as
+ * `1.5 kg`, `2 cans`, or `⅓ cup`; up to one reads as singular.
+ */
 export function formatAmount(quantity: string, unit: string, packageName?: string | null) {
   const amount = Number(quantity);
-  const number = new Intl.NumberFormat(formatLocale(), { maximumFractionDigits: 3 }).format(amount);
-  return `${number} ${unitLabel(unit, amount, packageName)}`;
+  // Half of the last decimal place: the API writes ⅓ as 0.333.
+  const number =
+    (fractionalUnits.has(unit) && glyphFor(amount, 5e-4)) ||
+    new Intl.NumberFormat(formatLocale(), { maximumFractionDigits: 3 }).format(amount);
+  return `${number} ${unitLabel(unit, amount <= 1 ? 1 : amount, packageName)}`;
 }
 
 /** Returns the next editable amount, or undefined when a step would leave the valid range. */

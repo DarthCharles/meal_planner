@@ -8,7 +8,6 @@ import { SkeletonText } from "./SkeletonText";
 export function CollectionRow({
   name,
   description,
-  reserveDescription,
   marker,
   action,
   link,
@@ -20,9 +19,8 @@ export function CollectionRow({
       name: string;
       description?: string;
       link: Pick<LinkProps, "to" | "state" | "preventScrollReset">;
-      reserveDescription?: never;
     }
-  | { name?: never; description?: never; link?: never; reserveDescription?: boolean }
+  | { name?: never; description?: never; link?: never }
 )) {
   const nameId = useId();
   const descriptionId = useId();
@@ -40,7 +38,6 @@ export function CollectionRow({
             {description}
           </ItemDescription>
         )}
-        {reserveDescription && <SkeletonText className="w-2xl text-caption" />}
       </ItemContent>
       {marker && (
         <div id={markerId} className="flex min-w-0 max-w-[55%] flex-wrap justify-end gap-2xs">

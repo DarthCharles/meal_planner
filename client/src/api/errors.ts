@@ -36,6 +36,12 @@ export function isApiError(error: unknown, ...codes: string[]): error is ApiErro
   return error instanceof ApiError && (!codes.length || codes.includes(error.code));
 }
 
+/** The meals that made the API refuse a write, such as `ingredient_in_use`. */
+export function refusedMealIds(error: unknown): string[] {
+  const ids = error instanceof ApiError ? error.details.meal_ids : undefined;
+  return Array.isArray(ids) ? ids.map(String) : [];
+}
+
 export function isAuthenticationError(error: unknown) {
   return (
     error instanceof AccessTokenError ||

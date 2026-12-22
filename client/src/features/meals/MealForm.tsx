@@ -6,8 +6,9 @@ import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import type { Meal, MealTypeCatalog, UnitCatalog } from "@api/types";
 
 import { isApiError } from "../../api";
-import { useI18n } from "../../i18n";
+import { type Locale, useI18n } from "../../i18n";
 import { fieldErrorMessages } from "../../i18n/apiMessages";
+import { ingredientName } from "../../ingredientNames";
 import type { MealFormValues, RecipeWarning } from "../../types";
 import { useEditorDraft } from "../navigation/EditorDraftContext";
 import { ingredientFieldForError, type IngredientRowErrors, recipeRows } from "./ingredientDraft";
@@ -20,7 +21,7 @@ export const recipeFormId = "recipe-editor-form";
 
 const topLevelFields = ["name", "servings", "recipe_url", "meal_types", "preferred_days"] as const;
 
-function initialValues(meal: Meal | null): MealFormValues {
+function initialValues(meal: Meal | null, locale: Locale): MealFormValues {
   return {
     name: meal?.name ?? "",
     servings: meal ? String(meal.servings) : "",
@@ -29,12 +30,12 @@ function initialValues(meal: Meal | null): MealFormValues {
     meal_types: meal?.meal_types ?? [],
     preferred_days: meal?.preferred_days ?? [],
     ingredients:
-      meal?.ingredients.map(({ ingredient_id, name, quantity, unit, note }) => ({
-        ingredient_id,
-        name,
-        quantity: recipeQuantityDraft(quantity, unit),
-        unit,
-        note: note ?? "",
+      meal?.ingredients.map((row) => ({
+        ingredient_id: row.ingredient_id,
+        name: ingredientName(row, locale),
+        quantity: recipeQuantityDraft(row.quantity, row.unit),
+        unit: row.unit,
+        note: row.note ?? "",
       })) ?? [],
   };
 }
@@ -58,8 +59,8 @@ export function MealForm({
   saving: boolean;
   resetSave: () => void;
 }) {
-  const { t } = useI18n();
-  const methods = useForm<MealFormValues>({ defaultValues: initialValues(initialMeal) });
+  const { t, locale } = useI18n();
+  const methods = useForm<MealFormValues>({ defaultValues: initialValues(initialMeal, locale) });
   const {
     register,
     handleSubmit,

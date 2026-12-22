@@ -61,11 +61,12 @@ URLs at any other host. CI sets `/api` for its build step.
 | `src/auth/` | Auth0 configuration, account query, sign-in and no-access screens, API bridge, and tab sign-out |
 | `src/api/` | Every HTTP request to the API: one module per domain (`meals.ts`, `menus.ts`, `shoppingList.ts`, `realtime.ts`, and so on), the authenticated transport in `client.ts` and `session.ts`, and the errors it throws in `errors.ts`; import from `src/api` |
 | `src/api/types/` | Response types generated from the API's serializers, imported as `@api/types`; see [Generated client types](backend.md#generated-client-types) |
+| `src/ingredientNames.ts`, `src/ingredientSearch.ts` | The name shown and its order in the current language, and search over names and synonyms |
 | `src/types.ts` | Request payloads, form values, and the warning and checklist event shapes the generator does not cover |
 | `src/queryClient.ts`, `src/queryKeys.ts` | React Query client and cache keys |
 | `src/features/menu/` | Home, the Saved Menus list, individual week pages, menu editing, and shopping lists |
 | `src/features/meals/` | My Meals, recipe previews, and the recipe form |
-| `src/features/ingredients/` | My Ingredients, the ingredient form with its buying fields, and merging |
+| `src/features/ingredients/` | My Ingredients, the ingredient sheet with the buying form, and the editor for the household's own ingredients. `buying.ts` converts between the form and the API. |
 | `src/features/navigation/` | Previews, editor pages, and unsaved-change prompts |
 | `src/features/settings/` | Household details, people count, members, and account deletion |
 | `src/hooks/` | Shared React hooks, such as `useMediaQuery` |
@@ -87,7 +88,7 @@ URLs at any other host. CI sets `/api` for its build step.
 | `/meals` | My Meals |
 | `/meals/new`, `/meals/:id/edit` | Recipe editor |
 | `/ingredients` | My Ingredients |
-| `/ingredients/new`, `/ingredients/:id/edit` | Ingredient editor |
+| `/ingredients/new`, `/ingredients/:id/edit` | Name and section of the household's own ingredients. A listed food's edit path redirects to its sheet. |
 | `/settings` | Household |
 
 Any other path shows **Page not found** with a link to Home. Record IDs in
@@ -154,6 +155,9 @@ ingredient, **Back to meals** returns to the ingredient, and **Close** closes th
 A preview is stored in the current route's query string (`meal`, `ingredient`,
 `ingredientName`, and `previewName`), so a link to it reopens it.
 `features/navigation/PreviewController.tsx` turns these parameters into dialogs.
+`/ingredients?ingredient=<id>` opens the sheet of any ingredient, used or not.
+Only the Ingredients screen's sheet has the **Buying** tab; the one opened from
+a shopping line lists recipes.
 
 #### Editors
 
@@ -163,14 +167,16 @@ unsaved input, and scroll position survive. Leaving the editor returns to it,
 reopens the preview it came from, and restores focus. An editor opened directly
 returns to its library.
 
-With unsaved changes, leaving the editor or the page asks for confirmation.
+With unsaved changes, leaving the editor, the buying form, or the page asks for
+confirmation (`features/navigation/useDiscardGuard.ts`).
 
 ### Server data and forms
 
 React Query holds all server data in memory. The account gate uses
 `src/auth/queries.ts`. Features define queries and mutations in their own
 `queries.ts` files, and screens call them for the data they show. Display
-components receive data through props. After a save, mutations
+components receive data through props. A save made offline fails at once and is
+not sent later. After a save, mutations
 update every cached copy of the changed data, such as a recipe inside cached
 menus, and invalidate the shopping lists the change affects.
 
@@ -195,7 +201,9 @@ and retries. Saving requires both catalogs to load. See
 renders each one as a Greda `Drawer` below 760 px and a Greda `Dialog` from
 760 px; Greda handles dismissal, focus trapping, and scroll locking. Dialog
 content receives a `close` function bound to its own dialog, so a slow save
-cannot close a dialog opened after it. If the opener is removed while the
+cannot close a dialog opened after it. A dialog given `onDismissRequest` stays
+open until its owner closes it, which lets a preview refuse to drop unsaved
+changes. If the opener is removed while the
 dialog is open, `fallbackFocus` can name a connected element to receive focus
 when it closes. Content can call `setTitle` to update the accessible title
 and focus it during an in-dialog transition.
@@ -288,7 +296,7 @@ week actions sit in the header.
 within reach. It stays in the page flow, includes safe-area padding, and stops
 sticking on very short screens. Bars at the end of a page supply its bottom
 spacing. Editing an existing ingredient keeps the normal page spacing below
-the Merge and Delete sections that follow its form.
+the deletion section that follows its form.
 
 `EditMealPicker` opens in the shared dialog shell. The slot-options query
 supplies eligible swaps and replacements, and the meals query adds meal times

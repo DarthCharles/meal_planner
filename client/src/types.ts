@@ -12,9 +12,11 @@ import type {
   WeekdayName,
 } from "@api/types";
 
-export type MealIngredientPayload = (
-  { ingredient_id: string } | { name: string; shopping_category?: ShoppingCategoryCode }
-) & { quantity: string; unit: UnitCode; note: string | null };
+export type MealIngredientPayload = ({ ingredient_id: string } | { name: string }) & {
+  quantity: string;
+  unit: UnitCode;
+  note: string | null;
+};
 
 export type MealPayload = {
   name: string;
@@ -44,28 +46,24 @@ export type MealFormValues = {
   ingredients: IngredientRowValues[];
 };
 
+/** A household's own ingredient, as its form holds it and the API adds or changes it. */
 export type IngredientPayload = {
   name: string;
   shopping_category: ShoppingCategoryCode;
-  buy_by: BuyBy;
-  package_name: PackageName | null;
-  package_size: string | null;
-  package_size_unit: PackageSizeUnit | null;
-  grams_per_piece: string | null;
-  grams_per_ml: string | null;
-  omit_from_shopping_list: boolean;
 };
 
-export type IngredientFormValues = {
-  name: string;
-  shopping_category: ShoppingCategoryCode;
-  buy_by: BuyBy;
+/** The answers to "How do you buy it?"; `omit` keeps it off shopping lists. */
+export type BuyingChoice = BuyBy | "omit";
+
+export type BuyingFormValues = {
+  /** Empty until the household answers. */
+  choice: BuyingChoice | "";
   package_name: PackageName | "";
   package_size: string;
   package_size_unit: PackageSizeUnit | "";
+  brand: string;
+  grams_per_cup: string;
   grams_per_piece: string;
-  grams_per_ml: string;
-  omit_from_shopping_list: boolean;
 };
 
 export type HouseholdNamePayload = { name: string };
@@ -83,12 +81,7 @@ export type SwapPayload = {
 export type RecipeWarning =
   | { code: "no_ingredients" }
   | { code: "duplicate_ingredient"; rows: number[] }
-  | { code: "unlikely_amount"; row: number }
-  | { code: "similar_ingredient_created"; row: number; ingredient_ids: string[] }
-  | { code: "cannot_convert"; row: number };
-
-/** `row` is the moved row's position in the meal. */
-export type MergeWarning = { code: "cannot_convert"; meal_id: string; row: number };
+  | { code: "unlikely_amount"; row: number };
 
 export type ShoppingListEvent =
   | { type: "list_changed"; menu_id: string; version: number }

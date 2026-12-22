@@ -387,7 +387,6 @@ export function useSharedShoppingFlow(menuId: string) {
     error: startError,
     isPending: isStarting,
   } = useMutation({
-    networkMode: "always",
     mutationFn: () => shoppingListApi.startShopping(menuId),
     onSuccess: storeList,
     onError: failedForMenu,
@@ -397,7 +396,6 @@ export function useSharedShoppingFlow(menuId: string) {
     error: refreshError,
     isPending: isRefreshing,
   } = useMutation({
-    networkMode: "always",
     mutationFn: () => shoppingListApi.refreshShoppingList(menuId),
     onSuccess: storeList,
     onError: (error) => {

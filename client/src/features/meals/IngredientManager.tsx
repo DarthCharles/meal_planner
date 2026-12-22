@@ -8,7 +8,7 @@ import type { UnitCatalog } from "@api/types";
 
 import { useI18n } from "../../i18n";
 import type { IngredientRowValues, MealFormValues } from "../../types";
-import { type IngredientRowErrors, rowIngredient } from "./ingredientDraft";
+import { type IngredientRowErrors, rowIngredient, rowName } from "./ingredientDraft";
 import { IngredientSheet } from "./IngredientSheet";
 import { formatRecipeAmount, validQuantity } from "./quantity";
 import { useIngredients } from "./queries";
@@ -34,7 +34,7 @@ export function IngredientManager({
   rowErrors: Record<string, IngredientRowErrors>;
   onRowErrorsChange: (id: string, errors?: IngredientRowErrors) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { data: catalog, isPending: loading, error, refetch } = useIngredients();
   const { control, getValues, setValue } = useFormContext<MealFormValues>();
   useWatch({ control, name: "ingredients" });
@@ -47,7 +47,9 @@ export function IngredientManager({
   const returnIndex = useRef<number | null>(null);
   const adding = activeIndex === fields.length;
   const removalMessage = removed
-    ? t("meals.ingredient_manager.removed_ingredient", { name: removed.row.name })
+    ? t("meals.ingredient_manager.removed_ingredient", {
+        name: rowName(removed.row, catalog, locale),
+      })
     : "";
 
   useLayoutEffect(() => {
@@ -86,7 +88,8 @@ export function IngredientManager({
         <ul role="list" className="min-w-0">
           {fields.map(({ id }, index) => {
             const row = rows[index];
-            const packageName = rowIngredient(row, catalog)?.package_name;
+            const packageName = rowIngredient(row, catalog)?.buying.package_name;
+            const name = rowName(row, catalog, locale);
             return (
               <li key={id} className="grid min-w-0">
                 <Item asChild size="sm" inset="flush">
@@ -98,7 +101,7 @@ export function IngredientManager({
                     type="button"
                     disabled={disabled}
                     aria-haspopup="dialog"
-                    aria-label={t("meals.ingredient_manager.edit_ingredient", { name: row.name })}
+                    aria-label={t("meals.ingredient_manager.edit_ingredient", { name })}
                     aria-describedby={rowErrors[id] ? `${id}-amount ${id}-details` : `${id}-amount`}
                     onClick={() => openRow(index)}
                   >
@@ -113,7 +116,7 @@ export function IngredientManager({
                       </span>
                       <span className="grid min-w-0 text-body wrap-anywhere">
                         <span>
-                          {row.name}
+                          {name}
                           {row.note && <span className="text-muted-foreground">, {row.note}</span>}
                         </span>
                         {rowErrors[id] && (

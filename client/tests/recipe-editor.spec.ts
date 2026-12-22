@@ -1,42 +1,37 @@
-import type { Dialog, Page } from "@playwright/test";
+import type { Dialog, Locator, Page } from "@playwright/test";
 
 import { editorScreen, expect, openEditorFromIndex, test } from "./fixtures/app";
-import { contracts, ingredientNamed, mealNamed } from "./fixtures/data";
+import { contracts, ingredientNamed, ingredients, mealNamed } from "./fixtures/data";
 
 const planSheet = (page: Page) => page.getByRole("dialog", { name: "Edit plan", exact: true });
 
-async function addRow(
-  page: Page,
-  row: { name: string; quantity: string; unit: string; note?: string; pick?: boolean },
-) {
-  await editorScreen(page).getByRole("button", { name: "Add ingredient", exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: "Add ingredient", exact: true });
-  const more = sheet.getByRole("button", { name: "More actions", exact: true });
-  await expect(more).toHaveCount(0);
-  await sheet.getByRole("combobox", { name: "Ingredient name" }).fill(row.name);
-  if (row.pick) await expect(more).toBeVisible();
-  else await expect(more).toHaveCount(0);
+const addSheet = (page: Page) => page.getByRole("dialog", { name: "Add ingredient", exact: true });
+const nameBox = (sheet: Locator) => sheet.getByRole("combobox", { name: "Ingredient name" });
+const addOwn = (name: string) => `Add “${name}” as your own`;
 
-  const option = row.pick ? row.name : `Add “${row.name}” as a new ingredient`;
-  await sheet.getByRole("option", { name: option, exact: true }).click();
-  if (row.pick) {
-    await more.click();
-    const menu = sheet.getByRole("menu", { name: "More actions", exact: true });
-    const editLink = menu.getByRole("menuitem", { name: "Edit ingredient (opens in a new tab)" });
-    await expect(menu.getByRole("menuitem")).toHaveCount(1);
-    await expect(editLink).toHaveAttribute(
-      "href",
-      `/ingredients/${ingredientNamed(row.name).id}/edit`,
-    );
-    await expect(editLink).toHaveAttribute("target", "_blank");
-    await page.keyboard.press("Escape");
-    await expect(more).toBeFocused();
-  }
+async function openAddSheet(page: Page) {
+  await editorScreen(page).getByRole("button", { name: "Add ingredient", exact: true }).click();
+  return addSheet(page);
+}
+
+async function finishRow(sheet: Locator, row: { quantity: string; unit: string; note?: string }) {
   await sheet.getByLabel("Quantity", { exact: true }).fill(row.quantity);
   await sheet.getByRole("radio", { name: row.unit, exact: true }).click();
   if (row.note) await sheet.getByLabel("Preparation note", { exact: true }).fill(row.note);
   await sheet.getByRole("button", { name: "Done", exact: true }).click();
   await expect(sheet).toHaveCount(0);
+}
+
+/** Adds a row by choosing the listed ingredient, or by adding the name as the household's own. */
+async function addRow(
+  page: Page,
+  row: { name: string; quantity: string; unit: string; note?: string; own?: boolean },
+) {
+  const sheet = await openAddSheet(page);
+  await nameBox(sheet).fill(row.name);
+  const option = row.own ? addOwn(row.name) : row.name;
+  await sheet.getByRole("option", { name: option, exact: true }).click();
+  await finishRow(sheet, row);
 }
 
 async function newMeal(page: Page) {
@@ -52,11 +47,23 @@ async function newMeal(page: Page) {
   return editor;
 }
 
-test("creates a recipe with a catalog ingredient and a new one", async ({ page, api }) => {
+test("saves a mixed recipe: chosen, typed by name, and the household's own", async ({
+  page,
+  api,
+}) => {
   const editor = await newMeal(page);
   await editor.getByLabel(/^Instructions/).fill("Fry and fold.");
-  await addRow(page, { name: "Milk", quantity: "½", unit: "cups", pick: true });
-  await addRow(page, { name: "Epazote", quantity: "2", unit: "g", note: "fresh" });
+  await addRow(page, { name: "Milk", quantity: "½", unit: "cups" });
+
+  // The other language's exact name, left without choosing from the list.
+  const typed = await openAddSheet(page);
+  await nameBox(typed).fill("  cebolla ");
+  await expect(typed.getByRole("option", { name: /as your own$/ })).toHaveCount(0);
+  await typed.getByLabel("Quantity", { exact: true }).focus();
+  await expect(nameBox(typed)).toHaveValue("Onion");
+  await finishRow(typed, { quantity: "1", unit: "pieces" });
+
+  await addRow(page, { name: "Epazote", quantity: "2", unit: "g", note: "fresh", own: true });
   await editor.getByRole("button", { name: "Save meal", exact: true }).click();
   await expect(page).toHaveURL("/meals");
   await expect(page.getByRole("link", { name: "Tacos de papa", exact: true })).toBeVisible();
@@ -70,10 +77,215 @@ test("creates a recipe with a catalog ingredient and a new one", async ({ page, 
       preferred_days: [],
       ingredients: [
         { ingredient_id: ingredientNamed("Milk").id, quantity: "½", unit: "cup", note: null },
+        { ingredient_id: ingredientNamed("Onion").id, quantity: "1", unit: "piece", note: null },
         { name: "Epazote", quantity: "2", unit: "g", note: "fresh" },
       ],
     },
   ]);
+});
+
+test("offers the plainest match first, explains other matches, and adds your own last", async ({
+  page,
+  api,
+}) => {
+  const food = (name_es: string, name_en: string, synonyms_es: string[] = []) => ({
+    ...ingredientNamed("Milk"),
+    id: crypto.randomUUID(),
+    name_es,
+    name_en,
+    synonyms_es,
+    synonyms_en: [],
+  });
+  api.ingredients.push(
+    food("Queso cheddar", "Cheddar cheese"),
+    food("Tarta de queso", "Cheesecake"),
+    food("Queso", "Cheese"),
+    food("Betabel", "Beetroot", ["Remolacha"]),
+  );
+  await page.addInitScript(() => localStorage.setItem("comal.locale", "es"));
+  await page.goto("/meals/new");
+  await editorScreen(page)
+    .getByRole("button", { name: "Agregar ingrediente", exact: true })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Agregar ingrediente", exact: true });
+  const name = sheet.getByRole("combobox", { name: "Nombre del ingrediente" });
+  const options = sheet.getByRole("option");
+
+  await name.fill("queso");
+  await expect(options).toHaveText(["Queso", "Queso cheddar", "Tarta de queso"]);
+  await name.fill("quesos de");
+  await expect(options.last()).toHaveText("Agregar «quesos de» como tuyo");
+  await name.fill("remola");
+  await expect(options).toHaveText([
+    "BetabelTambién se le dice Remolacha",
+    "Agregar «remola» como tuyo",
+  ]);
+  await name.fill("cheddar cheese");
+  await expect(options.first()).toHaveText("Queso cheddarEn inglés: Cheddar cheese");
+  await options.first().click();
+  await expect(name).toHaveValue("Queso cheddar");
+});
+
+test("keeps a long list of matches short, with adding your own still at its end", async ({
+  page,
+  api,
+}) => {
+  const milk = ingredientNamed("Milk");
+  api.ingredients.push(
+    ...Array.from({ length: 80 }, (_, index) => ({
+      ...milk,
+      id: crypto.randomUUID(),
+      name_es: `Salsa ${index}`,
+      name_en: `Sauce ${index}`,
+      synonyms_es: [],
+      synonyms_en: [],
+    })),
+  );
+  await newMeal(page);
+  const sheet = await openAddSheet(page);
+  await nameBox(sheet).fill("Sau");
+  const options = sheet.getByRole("option");
+  await expect(options).toHaveCount(51);
+  await nameBox(sheet).press("ArrowUp");
+  await expect(options.last()).toHaveText(addOwn("Sau"));
+  await expect(options.last()).toBeInViewport();
+  await nameBox(sheet).press("Enter");
+  await expect(nameBox(sheet)).toHaveValue("Sau");
+});
+
+test("asks for another unit when an ingredient is not bought in a package", async ({
+  page,
+  api,
+}) => {
+  const editor = await newMeal(page);
+  for (const [name, own, message] of [
+    [
+      "Onion",
+      false,
+      "To measure Onion in packages, first say under Ingredients that you buy it in a package.",
+    ],
+    [
+      "Epazote",
+      true,
+      "To measure a new ingredient in packages, save the recipe with another unit, then say how you buy it under Ingredients.",
+    ],
+  ] as const) {
+    const sheet = await openAddSheet(page);
+    await nameBox(sheet).fill(name);
+    await sheet.getByRole("option", { name: own ? addOwn(name) : name, exact: true }).click();
+    await sheet.getByLabel("Quantity", { exact: true }).fill("1");
+    await expect(sheet.getByText(message, { exact: true })).toHaveCount(0);
+    await sheet.getByRole("radio", { name: "packages", exact: true }).click();
+    await sheet.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(sheet.getByRole("alert")).toHaveText(message);
+    await finishRow(sheet, { quantity: "1", unit: "g" });
+  }
+  await editor.getByRole("button", { name: "Save meal", exact: true }).click();
+  await expect(page).toHaveURL("/meals");
+  expect(api.calls("POST", "/meals")).toHaveLength(1);
+});
+
+test("accepts packages on returning to the draft once the ingredient is bought that way", async ({
+  page,
+  api,
+}) => {
+  const editor = await newMeal(page);
+  const sheet = await openAddSheet(page);
+  await nameBox(sheet).fill("Garlic");
+  await sheet.getByRole("option", { name: "Garlic", exact: true }).click();
+  await sheet.getByLabel("Quantity", { exact: true }).fill("2");
+  await sheet.getByRole("radio", { name: "packages", exact: true }).click();
+  const refusal = sheet.getByText("To measure Garlic in packages", { exact: false });
+  await expect(refusal).toBeVisible();
+
+  // The household says how it buys garlic in another tab, then comes back to this one.
+  Object.assign(api.ingredients.find(({ name_en }) => name_en === "Garlic")!.buying, {
+    buy_by: "package",
+    package_name: "bag",
+    package_size: "200",
+    package_size_unit: "g",
+  });
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await expect(refusal).toHaveCount(0);
+  await expect(sheet.getByLabel("Quantity", { exact: true })).toHaveValue("2");
+  await sheet.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(editor.getByRole("button", { name: "Edit Garlic", exact: true })).toContainText(
+    "2 bags",
+  );
+  await expect(editor.getByLabel("Meal name", { exact: true })).toHaveValue("Tacos de papa");
+});
+
+test("rows follow a language change without changing the draft", async ({ page }) => {
+  await page.goto("/meals");
+  await openEditorFromIndex(page, "Tuna salad", "Edit meal");
+  const editor = editorScreen(page);
+  await editor.getByRole("button", { name: "Edit Mayonnaise", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Mayonnaise", exact: true })).toBeVisible();
+
+  // Another tab switches the language.
+  await page.evaluate(() => {
+    localStorage.setItem("comal.locale", "es");
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "comal.locale", storageArea: localStorage }),
+    );
+  });
+  const sheet = page.getByRole("dialog", { name: "Mayonesa", exact: true });
+  const name = sheet.getByRole("combobox", { name: "Nombre del ingrediente" });
+  await expect(name).toHaveValue("Mayonesa");
+  await name.focus();
+  await sheet.getByRole("textbox", { name: "Cantidad", exact: true }).focus();
+  await sheet.getByRole("button", { name: "Listo", exact: true }).click();
+  await expect(editor.getByRole("button", { name: "Editar Atún en lata" })).toBeVisible();
+  await expect(editor.getByRole("button", { name: "Editar Mayonesa" })).toBeVisible();
+
+  const prompts: string[] = [];
+  page.on("dialog", (dialog) => {
+    prompts.push(dialog.message());
+    void dialog.dismiss();
+  });
+  await editor.getByRole("button", { name: "Volver", exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  expect(prompts).toEqual([]);
+});
+
+test("puts a rejected package unit and a taken name on their rows", async ({ page, api }) => {
+  api.override(
+    "POST",
+    "/meals",
+    {
+      status: 422,
+      body: {
+        error: {
+          code: "validation_failed",
+          fields: {
+            "ingredients[0].unit": [{ code: "package_size_unknown" }],
+            "ingredients[1].name": [{ code: "taken", ingredient_id: ingredientNamed("Milk").id }],
+          },
+        },
+      },
+    },
+    1,
+  );
+  const editor = await newMeal(page);
+  await addRow(page, { name: "Rice", quantity: "1", unit: "packages" });
+  await addRow(page, { name: "Epazote", quantity: "2", unit: "g", own: true });
+  // The household stops buying rice in a package after the row was made.
+  api.ingredients.find(({ name_en }) => name_en === "Rice")!.buying.package_size = null;
+  await editor.getByRole("button", { name: "Save meal", exact: true }).click();
+
+  const rice = editor.getByRole("button", { name: "Edit Rice", exact: true });
+  await expect(rice).toContainText("Check this ingredient");
+  await rice.click();
+  const riceSheet = page.getByRole("dialog", { name: "Rice", exact: true });
+  await expect(riceSheet.getByRole("alert")).toHaveText(
+    "To measure Rice in packages, first say under Ingredients that you buy it in a package.",
+  );
+  await riceSheet.getByRole("button", { name: "Close", exact: true }).click();
+
+  await editor.getByRole("button", { name: "Edit Epazote", exact: true }).click();
+  const epazote = page.getByRole("dialog", { name: "Epazote", exact: true });
+  await expect(nameBox(epazote)).toHaveAttribute("aria-invalid", "true");
+  await expect(epazote.getByRole("alert")).toHaveText("That name is already in use.");
 });
 
 test("shows the API's field errors beside their fields and keeps the draft", async ({
@@ -82,7 +294,7 @@ test("shows the API's field errors beside their fields and keeps the draft", asy
 }) => {
   api.override("POST", "/meals", contracts.meals.invalid.response, 1);
   const editor = await newMeal(page);
-  await addRow(page, { name: "Epazote", quantity: "2", unit: "g" });
+  await addRow(page, { name: "Epazote", quantity: "2", unit: "g", own: true });
   await editor.getByRole("button", { name: "Save meal", exact: true }).click();
   await expect(editor.locator('[data-slot="action-bar"]').getByRole("alert")).toHaveText(
     "Some fields need attention.",
@@ -129,8 +341,8 @@ test("keeps rejected ingredient messages on the correct row after a removal", as
     1,
   );
   const editor = await newMeal(page);
-  await addRow(page, { name: "Milk", quantity: "½", unit: "cups", pick: true });
-  await addRow(page, { name: "Epazote", quantity: "2", unit: "g" });
+  await addRow(page, { name: "Milk", quantity: "½", unit: "cups" });
+  await addRow(page, { name: "Epazote", quantity: "2", unit: "g", own: true });
   const rejected = editor.getByRole("button", { name: "Edit Epazote", exact: true });
   await editor.getByRole("button", { name: "Save meal", exact: true }).click();
   await expect(rejected).toContainText("Check this ingredient");
@@ -159,22 +371,21 @@ test("keeps rejected ingredient messages on the correct row after a removal", as
   await expect(rejected).not.toContainText("Check this ingredient");
 });
 
-test("lists save warnings on the saved recipe and links to the ingredient", async ({
-  page,
-  api,
-}) => {
+test("lists save warnings on the saved recipe", async ({ page, api }) => {
   api.mealWarnings = [
     { code: "unlikely_amount", row: 0 },
-    { code: "similar_ingredient_created", row: 0, ingredient_ids: [ingredientNamed("Onion").id] },
+    { code: "duplicate_ingredient", rows: [1, 2] },
   ];
   const editor = await newMeal(page);
-  await addRow(page, { name: "Onion red", quantity: "80", unit: "pieces" });
+  await addRow(page, { name: "Onion", quantity: "80", unit: "pieces" });
+  await addRow(page, { name: "Milk", quantity: "1", unit: "cups" });
+  await addRow(page, { name: "Milk", quantity: "2", unit: "cups" });
   await editor.getByRole("button", { name: "Save meal", exact: true }).click();
 
   const warnings = page.getByRole("region", { name: "Recipe saved. A few things to check:" });
   await expect(warnings.getByRole("listitem")).toHaveText([
-    "Check the amount of Onion red; it is unusually large or small.",
-    /^Onion red was added as a new ingredient, but it looks like Onion\. If they are the same, merge them\. Edit Onion red$/,
+    "Check the amount of Onion; it is unusually large or small.",
+    "Milk appears in more than one row with the same unit and note.",
   ]);
   await expect(page).toHaveURL(/\/meals\/[0-9a-f-]{36}\/edit$/);
   await expect(editor.getByRole("button", { name: "Save meal", exact: true })).toBeVisible();
@@ -182,34 +393,34 @@ test("lists save warnings on the saved recipe and links to the ingredient", asyn
   await expect(page).toHaveURL("/meals");
 });
 
-test("measures in packages only an ingredient with a package size", async ({ page, api }) => {
+test("shows a package row's size and links each ingredient to where it is changed", async ({
+  page,
+  api,
+}) => {
   const meal = mealNamed("Tuna salad");
+  const tunaFood = ingredientNamed("Canned tuna in water");
+  const own = api.ingredients.find(({ listed }) => !listed)!;
   await page.goto(`/meals/${meal.id}/edit`);
   const editor = editorScreen(page);
   await expect(
-    editor.getByText("Changes update this saved recipe wherever it is used.", {
-      exact: true,
-    }),
+    editor.getByText("Changes update this saved recipe wherever it is used.", { exact: true }),
   ).toBeVisible();
-  await editor.getByRole("button", { name: "Edit Tuna can", exact: true }).click();
-  const tuna = page.getByRole("dialog", { name: "Tuna can", exact: true });
+  await editor.getByRole("button", { name: "Edit Canned tuna in water", exact: true }).click();
+  const tuna = page.getByRole("dialog", { name: "Canned tuna in water", exact: true });
   await expect(tuna.getByText("One can holds 140 g.", { exact: true })).toBeVisible();
   await expect(tuna.getByRole("radio", { name: "packages", exact: true })).toBeChecked();
-  await expect(tuna.getByRole("heading", { name: "Tuna can", exact: true })).toBeFocused();
-  await expect(tuna.getByRole("combobox", { name: "Ingredient name" })).toHaveValue("Tuna can");
+  await expect(
+    tuna.getByRole("heading", { name: "Canned tuna in water", exact: true }),
+  ).toBeFocused();
+  await expect(nameBox(tuna)).toHaveValue("Canned tuna in water");
   const actions = tuna.locator("footer");
   const more = actions.getByRole("button", { name: "More actions", exact: true });
   await more.click();
   const menu = tuna.getByRole("menu", { name: "More actions", exact: true });
-  const editIngredient = menu.getByRole("menuitem", {
-    name: "Edit ingredient (opens in a new tab)",
-  });
-  await expect(menu.getByRole("menuitem")).toHaveText([/^Edit ingredient/, "Remove"]);
-  await expect(editIngredient).toHaveAttribute(
-    "href",
-    `/ingredients/${ingredientNamed("Tuna can").id}/edit`,
-  );
-  await expect(editIngredient).toHaveAttribute("target", "_blank");
+  await expect(menu.getByRole("menuitem")).toHaveText([/^See ingredient/, "Remove"]);
+  const see = menu.getByRole("menuitem", { name: "See ingredient (opens in a new tab)" });
+  await expect(see).toHaveAttribute("href", `/ingredients?ingredient=${tunaFood.id}`);
+  await expect(see).toHaveAttribute("target", "_blank");
   await page.keyboard.press("Escape");
   await expect(more).toBeFocused();
   await actions.getByRole("button", { name: "Done", exact: true }).click();
@@ -219,21 +430,20 @@ test("measures in packages only an ingredient with a package size", async ({ pag
   await expect(mayonnaise.getByRole("textbox", { name: "Quantity", exact: true })).toHaveValue("⅓");
   await mayonnaise.getByRole("button", { name: "Done", exact: true }).click();
 
-  await editor.getByRole("button", { name: "Edit Onion", exact: true }).click();
-  const onion = page.getByRole("dialog", { name: "Onion", exact: true });
-  await expect(onion.getByRole("radio", { name: "packages", exact: true })).toHaveCount(0);
-  await onion.getByRole("radio", { name: "pieces", exact: true }).click();
-  await onion.getByRole("button", { name: "Done", exact: true }).click();
+  const added = await openAddSheet(page);
+  await nameBox(added).fill(own.name_es);
+  await added.getByRole("option", { name: own.name_en, exact: true }).click();
+  await added.getByRole("button", { name: "More actions", exact: true }).click();
+  const seeOwn = added.getByRole("menuitem", { name: "See ingredient (opens in a new tab)" });
+  await expect(seeOwn).toHaveAttribute("href", `/ingredients?ingredient=${own.id}`);
+  await page.keyboard.press("Escape");
+  await finishRow(added, { quantity: "1", unit: "g" });
+
   await editor.getByRole("button", { name: "Save meal", exact: true }).click();
   await expect(page).not.toHaveURL(/\/edit$/);
   const [request] = api.calls("PUT", `/meals/${meal.id}`);
   expect((request.body as { ingredients: unknown[] }).ingredients).toEqual([
-    {
-      ingredient_id: ingredientNamed("Tuna can").id,
-      quantity: "1",
-      unit: "package",
-      note: "drained",
-    },
+    { ingredient_id: tunaFood.id, quantity: "1", unit: "package", note: "drained" },
     { ingredient_id: ingredientNamed("Mayonnaise").id, quantity: "⅓", unit: "cup", note: null },
     {
       ingredient_id: ingredientNamed("Onion").id,
@@ -241,6 +451,7 @@ test("measures in packages only an ingredient with a package size", async ({ pag
       unit: "piece",
       note: meal.ingredients[2].note,
     },
+    { ingredient_id: own.id, quantity: "1", unit: "g", note: null },
   ]);
 });
 
@@ -266,9 +477,9 @@ for (const catalogState of ["loading", "failed"] as const) {
         await expect(
           editor.getByRole("alert").filter({ hasText: "Could not load ingredients." }),
         ).toBeVisible();
-      const tuna = editor.getByRole("button", { name: "Edit Tuna can", exact: true });
+      const tuna = editor.getByRole("button", { name: "Edit Canned tuna in water", exact: true });
       await tuna.click();
-      const sheet = page.getByRole("dialog", { name: "Tuna can", exact: true });
+      const sheet = page.getByRole("dialog", { name: "Canned tuna in water", exact: true });
       await expect(sheet.getByRole("radio", { name: "packages", exact: true })).toBeChecked();
       await sheet.getByRole("button", { name: "Increase quantity", exact: true }).click();
       await sheet.getByRole("button", { name: "Done", exact: true }).click();
@@ -344,12 +555,12 @@ test("Undo of the only draft change restores focus and leaves the editor clean",
   const ingredients = editor.getByRole("region", { name: "Ingredients", exact: true });
   const announcement = ingredients.getByRole("status");
   await expect(announcement).toBeEmpty();
-  const tuna = ingredients.getByRole("button", { name: "Edit Tuna can", exact: true });
+  const tuna = ingredients.getByRole("button", { name: "Edit Canned tuna in water", exact: true });
   await tuna.click();
-  const sheet = page.getByRole("dialog", { name: "Tuna can", exact: true });
+  const sheet = page.getByRole("dialog", { name: "Canned tuna in water", exact: true });
   await sheet.getByRole("button", { name: "More actions", exact: true }).click();
-  await sheet.getByRole("menuitem", { name: "Remove Tuna can", exact: true }).click();
-  await expect(announcement).toHaveText("Removed Tuna can");
+  await sheet.getByRole("menuitem", { name: "Remove Canned tuna in water", exact: true }).click();
+  await expect(announcement).toHaveText("Removed Canned tuna in water");
 
   const back = editor.getByRole("button", { name: "Back", exact: true });
   await expectDiscardPrompt(page, () => back.click());
@@ -385,7 +596,7 @@ test("a linked preview shows amounts and notes while its detail request is pendi
     await expect(preview.getByText("Mix and serve cold.")).toBeVisible();
     const tiles = preview.getByRole("region", { name: "Ingredients", exact: true });
     await expect(tiles.getByRole("listitem")).toHaveCount(3);
-    const tuna = tiles.getByRole("listitem").filter({ hasText: "Tuna can" });
+    const tuna = tiles.getByRole("listitem").filter({ hasText: "Canned tuna in water" });
     await expect(tuna).toContainText("1 can");
     await expect(tuna.getByText("drained", { exact: true })).toBeVisible();
     await expect(tiles.getByRole("listitem").filter({ hasText: "Mayonnaise" })).toContainText(
@@ -555,7 +766,7 @@ test("keeps drawer edits in the draft and restores removed ingredients with Undo
     servings: meal.servings + 1,
     preferred_days: ["monday"],
     ingredients: [
-      expect.objectContaining({ ingredient_id: ingredientNamed("Tuna can").id }),
+      expect.objectContaining({ ingredient_id: ingredientNamed("Canned tuna in water").id }),
       expect.objectContaining({ ingredient_id: ingredientNamed("Mayonnaise").id, quantity: "½" }),
       expect.objectContaining({ ingredient_id: ingredientNamed("Onion").id }),
     ],
@@ -608,12 +819,12 @@ test(
         return !!field && !!footer && field.y >= 0 && field.y + field.height <= footer.y;
       })
       .toBe(true);
-    const row = editor.getByRole("button", { name: "Edit Tuna can", exact: true });
+    const row = editor.getByRole("button", { name: "Edit Canned tuna in water", exact: true });
     await expect
       .poll(async () => (await row.boundingBox())?.height ?? 0)
       .toBeGreaterThanOrEqual(48);
     await row.click();
-    const sheet = page.getByRole("dialog", { name: "Tuna can", exact: true });
+    const sheet = page.getByRole("dialog", { name: "Canned tuna in water", exact: true });
     await expect
       .poll(async () => {
         const bounds = await sheet.boundingBox();
@@ -673,10 +884,11 @@ test(
       const mealPlan = (await editor.locator('[data-slot="recipe-plan-summary"]').boundingBox())!;
       const mealBar = (await bar.boundingBox())!;
 
-      await page.goto(`/ingredients/${ingredientNamed("Tuna can").id}/edit`);
+      const own = ingredients().find(({ listed }) => !listed)!;
+      await page.goto(`/ingredients/${own.id}/edit`);
       const ingredient = editorScreen(page);
       const field = ingredient.getByLabel("Ingredient name", { exact: true });
-      await expect(field).toHaveValue("Tuna can");
+      await expect(field).toHaveValue(own.name_en);
       const ingredientField = (await field.boundingBox())!;
       const ingredientBar = (await ingredient.locator('[data-slot="action-bar"]').boundingBox())!;
       for (const box of [mealField, mealRowContent, mealPlan]) {
@@ -702,9 +914,11 @@ test(
     await page.emulateMedia({ reducedMotion: "reduce" });
     const meal = mealNamed("Tuna salad");
     await page.goto(`/meals/${meal.id}/edit`);
-    await editorScreen(page).getByRole("button", { name: "Editar Tuna can", exact: true }).click();
+    await editorScreen(page)
+      .getByRole("button", { name: "Editar Atún en lata", exact: true })
+      .click();
 
-    const sheet = page.getByRole("dialog", { name: "Tuna can", exact: true });
+    const sheet = page.getByRole("dialog", { name: "Atún en lata", exact: true });
     const actions = sheet.locator("footer");
     const more = actions.getByRole("button", { name: "Más acciones", exact: true });
     const done = actions.getByRole("button", { name: "Listo", exact: true });
@@ -727,11 +941,11 @@ test(
     const menu = sheet.getByRole("menu", { name: "Más acciones", exact: true });
     await expect(
       menu.getByRole("menuitem", {
-        name: "Editar ingrediente (se abre en una pestaña nueva)",
+        name: "Ver ingrediente (se abre en una pestaña nueva)",
       }),
     ).toBeInViewport({ ratio: 1 });
     await expect(
-      menu.getByRole("menuitem", { name: "Quitar Tuna can", exact: true }),
+      menu.getByRole("menuitem", { name: "Quitar Atún en lata", exact: true }),
     ).toBeInViewport({ ratio: 1 });
     const menuBox = (await menu.boundingBox())!;
     expect(menuBox.x).toBeGreaterThanOrEqual(drawer.x);

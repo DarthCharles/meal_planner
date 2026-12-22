@@ -1,7 +1,7 @@
-import type { Ingredient } from "@api/types";
+import type { Ingredient, IngredientBuying } from "@api/types";
 
-import type { IngredientPayload, MergeWarning } from "../types";
-import { json, request, requestWithWarnings } from "./client";
+import type { IngredientPayload } from "../types";
+import { json, request } from "./client";
 
 export const ingredientsApi = {
   getIngredients: (signal?: AbortSignal) => request<Ingredient[]>("/ingredients", { signal }),
@@ -10,9 +10,7 @@ export const ingredientsApi = {
   updateIngredient: (id: string, ingredient: IngredientPayload) =>
     request<Ingredient>(`/ingredients/${id}`, json("PATCH", ingredient)),
   deleteIngredient: (id: string) => request<void>(`/ingredients/${id}`, json("DELETE")),
-  mergeIngredient: (id: string, intoId: string) =>
-    requestWithWarnings<Ingredient, MergeWarning>(
-      `/ingredients/${id}/merge`,
-      json("POST", { into_id: intoId }),
-    ),
+  /** Saves the whole answer for how the household buys an ingredient. */
+  saveBuying: (id: string, buying: IngredientBuying) =>
+    request<Ingredient>(`/ingredients/${id}/buying`, json("PUT", buying)),
 };

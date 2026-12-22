@@ -1,25 +1,24 @@
 import type { ShoppingCategoryCatalog, ShoppingCategoryCode } from "@api/types";
 
-type Line = { name: string; ingredient_id: string | null; shopping_category: ShoppingCategoryCode };
+import type { Locale } from "../../i18n";
+import { sortByName } from "../../ingredientNames";
 
-/** Lines grouped by category in catalog order, each group sorted by name for `locale`. */
+type Line = { name_es: string; name_en: string; shopping_category: ShoppingCategoryCode };
+
+/** Lines grouped by category in catalog order, each group sorted by the shown name. */
 export function groupShoppingLines<T extends Line>(
   categories: ShoppingCategoryCatalog[],
   lines: T[],
-  locale: string,
+  locale: Locale,
 ) {
-  const collator = new Intl.Collator(locale, { sensitivity: "base" });
   return [...categories]
     .sort((left, right) => left.position - right.position)
     .map(({ code }) => ({
       code,
-      items: lines
-        .filter((line) => line.shopping_category === code)
-        .sort(
-          (left, right) =>
-            collator.compare(left.name, right.name) ||
-            (left.ingredient_id ?? "").localeCompare(right.ingredient_id ?? ""),
-        ),
+      items: sortByName(
+        lines.filter((line) => line.shopping_category === code),
+        locale,
+      ),
     }))
     .filter(({ items }) => items.length > 0);
 }

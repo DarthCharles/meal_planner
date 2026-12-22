@@ -40,7 +40,7 @@ test(
     const longIngredient = api.ingredients.find(
       ({ id }) => id === recipe.ingredients[1].ingredient_id,
     )!;
-    longIngredient.name = longName;
+    longIngredient.name_es = longIngredient.name_en = longName;
     recipe.servings = 4;
     recipe.recipe_url = "https://example.com/tuna-salad";
     recipe.meal_types = ["lunch", "dinner"];

@@ -49,6 +49,7 @@ export const shoppingCategories = data<ShoppingCategoryCatalog[]>(
   referenceContract.shoppingCategories,
 );
 export const meals = () => data<Meal[]>(mealContract.list);
+export const archivedMeals = () => data<Meal[]>(mealContract.listArchived);
 export const ingredients = () => data<Ingredient[]>(ingredientContract.list);
 export const menu = () => data<Menu>(menuContract.show);
 
@@ -85,7 +86,7 @@ export function mealNamed(name: string) {
 }
 
 export function ingredientNamed(name: string) {
-  const ingredient = ingredients().find((entry) => entry.name === name);
+  const ingredient = ingredients().find((entry) => entry.name_en === name);
   if (!ingredient) throw new Error(`No fixture ingredient named ${name}`);
   return ingredient;
 }

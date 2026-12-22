@@ -13,9 +13,7 @@ import { ChevronRight } from "@darthcharles/greda/icons";
 
 import type { Ingredient, MealReference } from "@api/types";
 
-import { PreviewActions } from "../../components/PreviewActions";
-import { formatLocale, unitLabel, useI18n } from "../../i18n";
-import { formatAmount } from "../meals/quantity";
+import { formatLocale, useI18n } from "../../i18n";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 
 type PreviewRecipe = MealReference & { days?: string };
@@ -31,6 +29,7 @@ export function IngredientPreview({
   emptyMessage,
   catalogStatus,
   onEdit,
+  buying,
 }: {
   ingredient?: Ingredient;
   ingredientId: string;
@@ -39,6 +38,8 @@ export function IngredientPreview({
   emptyMessage: string;
   catalogStatus?: ReactNode;
   onEdit: MouseEventHandler<HTMLButtonElement>;
+  /** The buying form, shown as a second tab where the question is asked. */
+  buying?: ReactNode;
 }) {
   const { t } = useI18n();
   const { preview } = useWorkspaceNavigation();
@@ -89,93 +90,59 @@ export function IngredientPreview({
     </>
   );
 
-  if (!ingredient) {
-    return (
-      <div
-        role="region"
-        aria-label={t("shopping_list.ingredient")}
-        tabIndex={0}
-        className={scrollRegion}
-      >
-        {recipeList}
-      </div>
-    );
-  }
+  const recipeRegion = (
+    <div
+      role="region"
+      aria-label={t("shopping_list.ingredient")}
+      tabIndex={0}
+      className={`flex-1 ${scrollRegion}`}
+    >
+      {recipeList}
+    </div>
+  );
+  if (!ingredient) return recipeRegion;
 
   const category = t(`reference.shopping_categories.${ingredient.shopping_category}`);
-  const buyBy = t(`reference.buy_by.${ingredient.buy_by}`);
-  const locale = formatLocale();
-  const count = new Intl.NumberFormat(locale).format(recipes.length);
-  const packageName = ingredient.package_name && unitLabel("package", 1, ingredient.package_name);
+  const count = new Intl.NumberFormat(formatLocale()).format(recipes.length);
 
   return (
     <>
-      <p className="shrink-0 text-caption text-muted-foreground">
-        {category}
-        {" · "}
-        {buyBy}
-      </p>
-      <Tabs
-        stableHeight
-        defaultValue="recipes"
-        className="mt-sm min-h-0 min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)]"
-      >
-        <TabsList
-          aria-label={t("shopping_list.ingredient")}
-          className="grid grid-cols-2 justify-self-stretch"
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-sm">
+        <p className="m-0 text-caption text-muted-foreground">{category}</p>
+        {!ingredient.listed && (
+          <Button type="button" variant="link" className="h-auto" onClick={onEdit}>
+            {t("ingredients.form.edit_ingredient")}
+          </Button>
+        )}
+      </div>
+      {buying ? (
+        <Tabs
+          stableHeight
+          defaultValue="recipes"
+          className="mt-sm min-h-0 min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)]"
         >
-          <TabsTrigger value="recipes" className="group">
-            <span>
-              {t("ingredients.preview.recipes")}{" "}
-              <span className="text-action group-aria-selected:text-inherit">{count}</span>
-            </span>
-          </TabsTrigger>
-          <TabsTrigger value="buying">{t("ingredients.preview.buying")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="recipes" className={scrollRegion}>
-          {recipeList}
-        </TabsContent>
-        <TabsContent value="buying" className={scrollRegion}>
-          <dl className="grid gap-sm wrap-anywhere">
-            <div>
-              <dt className="text-label text-muted-foreground">
-                {t("ingredients.form.shopping_category")}
-              </dt>
-              <dd className="text-body">{category}</dd>
-            </div>
-            <div>
-              <dt className="text-label text-muted-foreground">
-                {t("ingredients.preview.buy_by")}
-              </dt>
-              <dd className="text-body">{buyBy}</dd>
-            </div>
-            {ingredient.buy_by === "package" && packageName && (
-              <div>
-                <dt className="text-label text-muted-foreground">
-                  {t("ingredients.buying.package_name")}
-                </dt>
-                <dd className="text-body">
-                  {packageName.charAt(0).toLocaleUpperCase(locale) + packageName.slice(1)}
-                  {ingredient.package_size && ingredient.package_size_unit && (
-                    <>
-                      {" · "}
-                      {formatAmount(ingredient.package_size, ingredient.package_size_unit)}
-                    </>
-                  )}
-                </dd>
-              </div>
-            )}
-          </dl>
-          {ingredient.omit_from_shopping_list && (
-            <p className="mt-sm text-body">{t("ingredients.preview.omitted")}</p>
-          )}
-        </TabsContent>
-      </Tabs>
-      <PreviewActions>
-        <Button type="button" size="lg" onClick={onEdit}>
-          {t("ingredients.form.edit_ingredient")}
-        </Button>
-      </PreviewActions>
+          <TabsList
+            aria-label={t("shopping_list.ingredient")}
+            className="grid grid-cols-2 justify-self-stretch"
+          >
+            <TabsTrigger value="recipes" className="group">
+              <span>
+                {t("ingredients.preview.recipes")}{" "}
+                <span className="text-action group-aria-selected:text-inherit">{count}</span>
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value="buying">{t("ingredients.preview.buying")}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="recipes" className={scrollRegion}>
+            {recipeList}
+          </TabsContent>
+          <TabsContent value="buying" className="flex min-h-0 min-w-0 flex-col">
+            {buying}
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <div className="mt-sm flex min-h-0 flex-1 flex-col">{recipeRegion}</div>
+      )}
     </>
   );
 }

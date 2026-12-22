@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 
+import type { ShoppingList, ShoppingListItem } from "@api/types";
+
 import type { ShoppingListEvent } from "../src/types";
 import { advanceShoppingListPoll, expect, openConnectedShoppingList, test } from "./fixtures/app";
 import { contracts, ingredientNamed, menuForWeek, menuId, startedList } from "./fixtures/data";
@@ -12,10 +14,39 @@ const itemChanged = contracts.shopping.realtime.events.item_changed as Extract<
   { type: "item_changed" }
 >;
 const itemPath = new RegExp(`^${listPath}/items/`);
-const tunaCheck = (page: Page) =>
-  page.getByRole("checkbox", { name: "Tuna can, 11 cans", exact: true });
-const milkCheck = (page: Page) => page.getByRole("checkbox", { name: "Milk, 5.04 l", exact: true });
+const tunaName = "Canned tuna in water";
+const tunaLabel = `${tunaName}, 11 cans, Dolores`;
+const tunaCheck = (page: Page) => page.getByRole("checkbox", { name: tunaLabel, exact: true });
+const milkCheck = (page: Page) =>
+  page.getByRole("checkbox", { name: "Milk, 21 cups", exact: true });
 const receipt = (page: Page) => page.getByRole("region", { name: "Shopping receipt", exact: true });
+
+/** A saved list holding exactly these lines. */
+function listOf(lines: Partial<ShoppingListItem>[]): ShoppingList {
+  const list = startedList();
+  const blank = list.items[0];
+  const items = lines.map((line, index) => ({
+    ...blank,
+    id: `line-${index}`,
+    ingredient_id: `ingredient-${index}`,
+    shopping_category: "pantry" as const,
+    package_name: null,
+    brand: null,
+    approximate: false,
+    ...line,
+  }));
+  return { ...list, items };
+}
+const named = (name_en: string, name_es = name_en) => ({ name_en, name_es });
+const bag = { quantity: "1", unit: "package" as const, package_name: "bag" as const };
+
+const switchToSpanish = (page: Page) =>
+  page.evaluate(() => {
+    localStorage.setItem("comal.locale", "es");
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "comal.locale", storageArea: localStorage }),
+    );
+  });
 
 async function setVisibility(page: Page, visibilityState: "visible" | "hidden") {
   await page.evaluate((value) => {
@@ -71,11 +102,11 @@ test("previews the menu, starts shopping, and keeps a check without reading agai
 }) => {
   await page.goto(screenPath);
   await expect(receipt(page).getByText("For 3 people", { exact: true })).toBeVisible();
-  await expect(receipt(page).getByRole("button", { name: "Tuna can", exact: true })).toBeVisible();
+  await expect(receipt(page).getByRole("button", { name: tunaName, exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Start shopping", exact: true }).click();
-  const tuna = page.getByRole("checkbox", { name: "Tuna can, 10.5 cans", exact: true });
+  const tuna = tunaCheck(page);
   await expect(tuna).not.toBeChecked();
   expect(api.calls("POST", listPath)).toHaveLength(1);
 
@@ -104,26 +135,116 @@ test("changes the menu's people count before shopping starts", async ({ page, ap
   ]);
 });
 
-test("shows what a saved line could not combine or is approximate", async ({ page, api }) => {
-  api.shoppingLists[menuId] = startedList();
+test("shows one amount per ingredient, as the household buys it", async ({ page, api }) => {
+  // What the list shows for each row of the buying rules; the API does the arithmetic.
+  const list = listOf([
+    { ...named("Rice"), ...bag, brand: "Verde Valle", approximate: true },
+    { ...named("Onion"), quantity: "5", unit: "piece", approximate: true },
+    { ...named("Lime"), quantity: "6", unit: "piece" },
+    { ...named("Milk"), quantity: "2", unit: "package", package_name: "bottle" },
+    {
+      ...named("Mayonnaise"),
+      quantity: "1",
+      unit: "package",
+      package_name: "jar",
+      approximate: true,
+    },
+    { ...named("Ground beef"), quantity: "1", unit: "kg" },
+    { ...named("Quinoa"), ...bag, approximate: true },
+    { ...named("Lentils"), quantity: "2", unit: "cup" },
+    { ...named("Flour"), quantity: "0.333", unit: "cup" },
+  ]);
+  api.override("GET", listPath, { status: 200, body: { data: list } });
   await page.goto(screenPath);
-  await expect(page.getByRole("checkbox", { name: "Onion, 6 pieces", exact: true })).toBeVisible();
-  await expect(receipt(page).getByText("Also 1,050 g, which couldn’t be combined.")).toBeVisible();
+  const approximate = "Approximate amount, ";
+  for (const label of [
+    `Rice, ${approximate}1 bag, Verde Valle`,
+    `Onion, ${approximate}5 pieces`,
+    "Lime, 6 pieces",
+    "Milk, 2 bottles",
+    `Mayonnaise, ${approximate}1 jar`,
+    "Ground beef, 1 kg",
+    `Quinoa, ${approximate}1 bag`,
+    "Lentils, 2 cups",
+    "Flour, ⅓ cup",
+  ]) {
+    await expect(page.getByRole("checkbox", { name: label, exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole("checkbox")).toHaveCount(9);
+  const rice = receipt(page).getByRole("listitem").filter({ hasText: "Rice" });
+  await expect(rice).toContainText("≈ Approximate amount 1 bag");
+  await expect(rice.getByText("Verde Valle", { exact: true })).toBeVisible();
   await expect(
-    receipt(page).getByText("Add the weight of one piece to the ingredient to combine them."),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("checkbox", { name: "Mayonnaise, 2 jars", exact: true }),
-  ).toBeVisible();
-  await expect(receipt(page).getByTitle("Approximate amount")).toHaveCount(1);
-  await expect(receipt(page).getByRole("region", { name: "Pantry", exact: true })).toBeVisible();
+    receipt(page).getByText("≈ means we used typical weights to add it up.", { exact: true }),
+  ).toHaveCount(1);
 });
 
-test("previews the menu's recipes and the catalog's buying details from a shopping line", async ({
+test("leaves the approximate note out when every amount is exact", async ({ page, api }) => {
+  api.override("GET", listPath, {
+    status: 200,
+    body: { data: listOf([{ ...named("Lime"), quantity: "6", unit: "piece" }]) },
+  });
+  await page.goto(screenPath);
+  await expect(page.getByRole("checkbox", { name: "Lime, 6 pieces" })).toBeVisible();
+  await expect(receipt(page).getByText("≈", { exact: false })).toHaveCount(0);
+});
+
+test("names and sorts lines in the chosen language", async ({ page, api }) => {
+  const list = listOf([
+    { ...named("Apple", "Manzana"), quantity: "2", unit: "piece" },
+    { ...named("Rice", "Arroz"), ...bag, approximate: true },
+    { ...named("Zucchini", "Ejote"), quantity: "3", unit: "cup" },
+  ]);
+  api.override("GET", listPath, { status: 200, body: { data: list } });
+  await page.goto(screenPath);
+  const names = page
+    .getByRole("region", { name: /^(Pantry|Abarrotes)$/ })
+    .getByRole("listitem")
+    .getByRole("button");
+  await expect(names).toHaveText(["Apple", "Rice", "Zucchini"]);
+
+  await switchToSpanish(page);
+  await expect(names).toHaveText(["Arroz", "Ejote", "Manzana"]);
+  for (const label of [
+    "Arroz, Cantidad aproximada, 1 bolsa",
+    "Ejote, 3 tazas",
+    "Manzana, 2 piezas",
+  ]) {
+    await expect(page.getByRole("checkbox", { name: label, exact: true })).toBeVisible();
+  }
+});
+
+test(
+  "keeps a long name and its brand readable beside the amount",
+  { tag: "@responsive" },
+  async ({ page, api }) => {
+    const name = "Extra virgin olive oil from the first cold pressing";
+    const brand = "Cooperativa La Laguna";
+    const list = listOf([{ ...named(name), ...bag, brand, approximate: true }]);
+    api.override("GET", listPath, { status: 200, body: { data: list } });
+    await page.goto(screenPath);
+    const line = receipt(page).getByRole("listitem");
+    const title = line.getByRole("button", { name, exact: true });
+    await expect(title).toBeVisible();
+    await expect(line).toContainText("1 bag");
+    const viewport = page.viewportSize()!.width;
+    const amount = line.getByText(brand);
+    const [titleBox, amountBox] = [await title.boundingBox(), await amount.boundingBox()];
+    expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(amountBox!.x);
+    expect(amountBox!.x + amountBox!.width).toBeLessThanOrEqual(viewport);
+    for (const part of [title, amount]) {
+      expect(
+        await part.evaluate((node) => node.scrollWidth - node.clientWidth),
+      ).toBeLessThanOrEqual(0);
+    }
+  },
+);
+
+test("opens the menu's recipes from a shopping line without asking how it is bought", async ({
   page,
   api,
 }) => {
-  const tuna = ingredientNamed("Tuna can");
+  const tuna = ingredientNamed(tunaName);
   const catalogOnlyRecipe = api.meals.find(({ name }) => name === "Lentil soup")!;
   const tunaSalad = api.meals.find(({ name }) => name === "Tuna salad")!;
   catalogOnlyRecipe.ingredients.push(
@@ -131,8 +252,8 @@ test("previews the menu's recipes and the catalog's buying details from a shoppi
   );
   const catalog = api.hold("GET", "/ingredients");
   await page.goto(screenPath);
-  await receipt(page).getByRole("button", { name: tuna.name, exact: true }).click();
-  const preview = page.getByRole("dialog", { name: tuna.name, exact: true });
+  await receipt(page).getByRole("button", { name: tunaName, exact: true }).click();
+  const preview = page.getByRole("dialog", { name: tunaName, exact: true });
   await catalog.reached;
   try {
     await expect(preview.getByRole("status")).toHaveText("Loading shopping list…");
@@ -140,27 +261,32 @@ test("previews the menu's recipes and the catalog's buying details from a shoppi
   } finally {
     catalog.release();
   }
-  const recipes = preview.getByRole("tab", { name: "Recipes 1", selected: true });
-  await expect(recipes).toBeVisible();
-  await expect(preview.getByText("Pantry · By the package")).toBeVisible();
   const recipe = preview.getByRole("button", { name: "Tuna salad", exact: true });
   const days = "Every day";
   await expect(recipe.getByText(days, { exact: true })).toBeVisible();
   await expect(recipe).toHaveAccessibleDescription(days);
   await expect(preview.getByRole("button", { name: "Lentil soup", exact: true })).toHaveCount(0);
-  await preview.getByRole("tab", { name: "Buying", exact: true }).click();
-  const buying = preview.getByRole("tabpanel");
-  await expect(buying.getByText("How you buy it", { exact: true })).toBeVisible();
-  await expect(buying.getByText("Can · 140 g", { exact: true })).toBeVisible();
-  await expect(preview.getByRole("button", { name: "Edit ingredient", exact: true })).toBeVisible();
-  await preview.getByRole("tab", { name: "Recipes 1" }).click();
+  await expect(preview.getByText("Pantry", { exact: true })).toBeVisible();
+  await expect(preview.getByRole("tab")).toHaveCount(0);
+  await expect(preview.getByRole("radio")).toHaveCount(0);
+  await expect(preview.getByRole("button", { name: "Edit ingredient", exact: true })).toHaveCount(
+    0,
+  );
   await recipe.click();
   await page
     .getByRole("dialog", { name: "Tuna salad", exact: true })
     .getByRole("button", { name: "Back to meals", exact: true })
     .click();
-  await expect(recipes).toBeVisible();
   await expect(recipe).toBeFocused();
+});
+
+test("offers to edit the household's own ingredient from its line", async ({ page, api }) => {
+  api.shoppingLists[menuId] = startedList();
+  await page.goto(screenPath);
+  const name = "Salsa verde de la abuela";
+  await receipt(page).getByRole("button", { name, exact: true }).click();
+  const preview = page.getByRole("dialog", { name, exact: true });
+  await expect(preview.getByRole("button", { name: "Edit ingredient", exact: true })).toBeVisible();
 });
 
 test("keeps menu recipes available when the shopping ingredient lookup fails or is missing", async ({
@@ -175,8 +301,8 @@ test("keeps menu recipes available when the shopping ingredient lookup fails or 
   }
   const failure = api.override("GET", "/ingredients", contracts.shopping.busy.response);
   await page.goto(screenPath);
-  await receipt(page).getByRole("button", { name: "Tuna can", exact: true }).click();
-  const preview = page.getByRole("dialog", { name: "Tuna can", exact: true });
+  await receipt(page).getByRole("button", { name: tunaName, exact: true }).click();
+  const preview = page.getByRole("dialog", { name: tunaName, exact: true });
   const recipe = preview.getByRole("button", { name: "Tuna salad", exact: true });
   await expect(recipe).toBeVisible();
   await expect(recipe.getByText("Mon, Fri", { exact: true })).toBeVisible();
@@ -188,7 +314,7 @@ test("keeps menu recipes available when the shopping ingredient lookup fails or 
 
   failure.stop();
   api.ingredients.splice(
-    api.ingredients.findIndex(({ name }) => name === "Tuna can"),
+    api.ingredients.findIndex(({ name_en }) => name_en === tunaName),
     1,
   );
   const retry = preview.getByRole("button", { name: "Try again", exact: true });
@@ -233,9 +359,9 @@ test("connects with one ticket, applies the next checklist event and replaces a 
 
   // Another device checked Milk twice; this device missed version 3.
   const list = api.shoppingLists[menuId];
-  const milk = list.items.find((item) => item.name === "Milk")!;
-  Object.assign(milk, { checked_at: event.item.checked_at, checked_quantity: "5.04" });
-  milk.checked_unit = "l";
+  const milk = list.items.find((item) => item.name_en === "Milk")!;
+  Object.assign(milk, { checked_at: event.item.checked_at, checked_quantity: "21" });
+  milk.checked_unit = "cup";
   list.version = 4;
   api.cable.send({ ...event, version: 4, item: milk });
   await cancelled;
@@ -323,15 +449,15 @@ test("reconnects with a new ticket, reads missed checks and receives events agai
   expect(api.cable.tickets()).toEqual([expect.any(String), expect.any(String)]);
   expect(new Set(api.cable.tickets()).size).toBe(2);
 
-  const milk = list.items.find(({ name }) => name === "Milk")!;
+  const milk = list.items.find(({ name_en }) => name_en === "Milk")!;
   api.cable.send({
     ...event,
     version: list.version + 1,
     item: {
       ...milk,
       checked_at: event.item.checked_at,
-      checked_quantity: "5.04",
-      checked_unit: "l",
+      checked_quantity: "21",
+      checked_unit: "cup",
     },
   });
   await expect(milkCheck(page)).toBeChecked();
@@ -454,25 +580,26 @@ test("aborts a pending ticket when leaving the list and never opens its socket",
 
 test("offers to update a stale list and keeps its checks", async ({ page, api }) => {
   const list = startedList();
-  const tuna = list.items.find((item) => item.name === "Tuna can")!;
+  const tuna = list.items.find((item) => item.name_en === tunaName)!;
   Object.assign(tuna, {
     checked_at: "2026-12-09T12:00:00.000Z",
     checked_quantity: "11",
     checked_unit: "package",
   });
-  api.shoppingLists[menuId] = { ...list, stale: true, version: 2 };
+  api.shoppingLists[menuId] = list;
+  api.menus.find(({ id }) => id === menuId)!.people_count = 2;
   await page.goto(screenPath);
   await expect(
-    page.getByText("The menu or its recipes changed since shopping started.", { exact: true }),
+    page.getByText("Something changed since you started shopping.", { exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Update list", exact: true }).click();
   await expect(
-    page.getByText("The menu or its recipes changed since shopping started.", { exact: true }),
+    page.getByText("Something changed since you started shopping.", { exact: true }),
   ).toHaveCount(0);
   expect(api.calls("POST", `${listPath}/refresh`)).toHaveLength(1);
-  // The menu now needs 10.5 cans, fewer than the 11 bought, so Tuna stays checked.
+  // Two people need fewer cans than the 11 bought, so the tuna stays checked.
   await expect(
-    page.getByRole("checkbox", { name: "Tuna can, 10.5 cans", exact: true }),
+    page.getByRole("checkbox", { name: `${tunaName}, 7 cans, Dolores`, exact: true }),
   ).toBeChecked();
 });
 
@@ -483,7 +610,7 @@ test("explains a failed first load and retries it", async ({ page, api }) => {
   await expect(page.getByRole("alert")).toHaveText("The server is busy. Try again in a moment.");
   failure.stop();
   await page.getByRole("button", { name: "Try again", exact: true }).click();
-  await expect(receipt(page).getByRole("button", { name: "Tuna can", exact: true })).toBeVisible();
+  await expect(receipt(page).getByRole("button", { name: tunaName, exact: true })).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
   ticket.release();
 });
@@ -516,15 +643,18 @@ test("keeps Try again visible during a saved-list retry and hides it after succe
   await expect(tunaCheck(page)).toBeVisible();
 });
 
-test("reports a check the server did not confirm and retries it", async ({ page, api }) => {
+test("says a check made offline was not confirmed and retries it", async ({ page, api }) => {
   api.shoppingLists[menuId] = startedList();
   api.override("PATCH", itemPath, "abort", 1);
   await page.goto(screenPath);
-  await page.getByRole("checkbox", { name: "Tuna can, 11 cans", exact: true }).click();
+  await expect(tunaCheck(page)).toBeVisible();
+  // The abort stands for the lost connection: mocked requests are answered even while offline.
+  await page.context().setOffline(true);
+  await tunaCheck(page).click();
   await expect(page.getByText("Couldn’t confirm this change.", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Retry check for Tuna can", exact: true }).click();
-  await expect(
-    page.getByRole("checkbox", { name: "Tuna can, 11 cans", exact: true }),
-  ).toBeChecked();
+  await expect(tunaCheck(page)).not.toBeChecked();
+  await page.context().setOffline(false);
+  await page.getByRole("button", { name: `Retry check for ${tunaName}`, exact: true }).click();
+  await expect(tunaCheck(page)).toBeChecked();
   await expect(page.getByText("Couldn’t confirm this change.", { exact: true })).toHaveCount(0);
 });

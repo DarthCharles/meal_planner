@@ -45,7 +45,7 @@ function initialLocale(): Locale {
 
 let locale = initialLocale();
 export const getLocale = () => locale;
-export const formatLocale = () => (locale === "es" ? "es-MX" : "en-US");
+export const formatLocale = (of: Locale = locale) => (of === "es" ? "es-MX" : "en-US");
 
 export const t: Translate = (key, values = {}) => {
   const category =
@@ -63,10 +63,16 @@ export const t: Translate = (key, values = {}) => {
       : typeof plural === "string"
         ? plural
         : `translation missing: ${locale}.${key}`;
-  return message.replace(/%\{(\w+)\}/g, (placeholder, name: string) => {
+  // A capitalized placeholder, such as %{Package}, capitalizes the value of %{package}.
+  return message.replace(/%\{(\w+)\}/g, (placeholder, written: string) => {
+    const name = written[0].toLowerCase() + written.slice(1);
     if (!Object.prototype.hasOwnProperty.call(values, name)) return placeholder;
     const value = values[name];
-    return typeof value === "number" ? new Intl.NumberFormat(formatLocale()).format(value) : value;
+    const text =
+      typeof value === "number" ? new Intl.NumberFormat(formatLocale()).format(value) : value;
+    return written === name
+      ? text
+      : text.charAt(0).toLocaleUpperCase(formatLocale()) + text.slice(1);
   });
 };
 

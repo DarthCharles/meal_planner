@@ -1,7 +1,6 @@
 import { type MouseEvent, useState } from "react";
 
 import {
-  Badge,
   Button,
   Select,
   SelectContent,
@@ -9,6 +8,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@darthcharles/greda";
+import { ChevronRight, Plus } from "@darthcharles/greda/icons";
+
+import type { Ingredient } from "@api/types";
 
 import { CollectionEmpty } from "../../components/CollectionEmpty";
 import { CollectionError } from "../../components/CollectionError";
@@ -17,16 +19,21 @@ import { CollectionHeader } from "../../components/CollectionHeader";
 import { CollectionRow } from "../../components/CollectionRow";
 import { CollectionRowsSkeleton } from "../../components/CollectionRowsSkeleton";
 import { CollectionScreen } from "../../components/CollectionScreen";
-import { searchableName } from "../../components/collectionSearch";
 import { SkeletonButton } from "../../components/SkeletonButton";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
+import { ingredientName, sortByName } from "../../ingredientNames";
+import { findIngredientByName, searchIngredients } from "../../ingredientSearch";
 import { useIngredients } from "../meals/queries";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
+import { buyingSummary, inKitchen } from "./buying";
 import { useShoppingCategories } from "./queries";
 
+/** Foods beyond the household's own that a search shows before asking for more letters. */
+const moreLimit = 20;
+
 export function IngredientsScreen() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { openEditor, previewLink } = useWorkspaceNavigation();
   const {
     data: ingredients,
@@ -45,19 +52,18 @@ export function IngredientsScreen() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [unused, setUnused] = useState(false);
-  const query = searchableName(search.trim());
+  const text = search.trim();
   const loading = loadingIngredients || loadingCategories;
   const error = ingredientsError ?? categoriesError;
   const pending = loading && !error;
   const ready = !!ingredients && !!categoryCatalog;
-  const unusedIngredients = ingredients?.filter((ingredient) => ingredient.meals.length === 0);
-  const unusedCount = unusedIngredients?.length ?? 0;
-  const catalog = unused ? unusedIngredients : ingredients;
-  const filtered = (catalog ?? []).filter(
-    (ingredient) =>
-      (category === "all" || ingredient.shopping_category === category) &&
-      searchableName(ingredient.name).includes(query),
-  );
+  const kitchen = ingredients?.filter(inKitchen) ?? [];
+  const unusedIngredients = kitchen.filter((ingredient) => ingredient.meals.length === 0);
+  const unusedCount = unusedIngredients.length;
+  const shown = unused ? unusedIngredients : kitchen;
+  const inCategory = (ingredient: Ingredient) =>
+    category === "all" || ingredient.shopping_category === category;
+  const filtered = sortByName(shown.filter(inCategory), locale);
   const categories = [...(categoryCatalog ?? [])].sort((left, right) => {
     const leftPosition = left.code === "uncategorized" ? -1 : left.position;
     const rightPosition = right.code === "uncategorized" ? -1 : right.position;
@@ -69,18 +75,88 @@ export function IngredientsScreen() {
       items: filtered.filter((item) => item.shopping_category === code),
     }))
     .filter(({ items }) => items.length);
+  const matches = searchIngredients(ingredients ?? [], text, locale).filter(({ ingredient }) =>
+    inCategory(ingredient),
+  );
+  const shownIds = new Set(shown.map(({ id }) => id));
+  const ownMatches = matches.filter(({ ingredient }) => shownIds.has(ingredient.id));
+  const moreMatches = unused ? [] : matches.filter(({ ingredient }) => !inKitchen(ingredient));
+  const canAddOwn = !unused && !!text && !findIngredientByName(ingredients ?? [], text);
   const uncategorized = groups.find(({ code }) => code === "uncategorized")?.items.length ?? 0;
   const activeCategory = categories.find(({ code }) => code === category);
   const filterDescription = activeCategory
     ? t(`reference.shopping_categories.${activeCategory.code}`)
     : undefined;
-  const count = t("ingredients.screen.ingredient_count", { count: filtered.length });
+  const count = t("ingredients.screen.in_kitchen_count", { count: filtered.length });
   const addIngredient = ({ currentTarget }: MouseEvent<HTMLButtonElement>) =>
     openEditor("/ingredients/new", currentTarget);
   const clearFilters = () => {
     setSearch("");
     setCategory("all");
   };
+
+  /** One ingredient, with how it is bought and its recipes when the household has them. */
+  const row = (ingredient: Ingredient, explanation?: string) => {
+    const name = ingredientName(ingredient, locale);
+    const summary = buyingSummary(ingredient.buying, t);
+    return (
+      <CollectionRow
+        key={ingredient.id}
+        name={name}
+        description={explanation}
+        link={previewLink({ ingredient: ingredient.id, name })}
+        marker={
+          <span className="flex items-center gap-xs text-muted-foreground">
+            {/* Apart enough to read as two facts, on one line or two. */}
+            <span className="flex flex-wrap justify-end gap-x-md text-right text-caption">
+              {summary && <span>{summary}</span>}
+              {ingredient.meals.length > 0 && (
+                <span>
+                  {t("ingredients.screen.recipe_count", { count: ingredient.meals.length })}
+                </span>
+              )}
+            </span>
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+          </span>
+        }
+        action={
+          ingredient.shopping_category === "uncategorized" &&
+          !ingredient.listed && (
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto max-w-[40%] whitespace-normal"
+              aria-label={t("ingredients.screen.choose_ingredient_category", { name })}
+              onClick={({ currentTarget }) =>
+                openEditor(`/ingredients/${ingredient.id}/edit?section=category`, currentTarget)
+              }
+            >
+              {t("ingredients.screen.choose_category")}
+            </Button>
+          )
+        }
+      />
+    );
+  };
+  /** A group of matches, counting all of them even when it shows only some. */
+  const results = (title: string, found: typeof matches, limit?: number) => (
+    <CollectionGroup title={title} count={found.length}>
+      {found
+        .slice(0, limit)
+        .map(({ ingredient, via }) =>
+          row(
+            ingredient,
+            via &&
+              t(
+                via.kind === "synonym"
+                  ? "ingredients.search.also_called"
+                  : "ingredients.search.other_language",
+                { name: via.text },
+              ),
+          ),
+        )}
+    </CollectionGroup>
+  );
 
   return (
     <CollectionScreen
@@ -107,14 +183,10 @@ export function IngredientsScreen() {
         />
       }
       search={
-        pending || (ready && !!catalog?.length)
+        pending || (ready && !!ingredients.length)
           ? {
               label: t("ingredients.screen.search_ingredients"),
-              placeholder: catalog
-                ? t("collection.search_count", {
-                    entries: t("ingredients.screen.ingredient_count", { count: catalog.length }),
-                  })
-                : t("ingredients.screen.search_ingredients"),
+              placeholder: t("ingredients.screen.search_any"),
               value: search,
               onChange: setSearch,
               filters: (
@@ -173,25 +245,13 @@ export function IngredientsScreen() {
           <CollectionGroups>
             {[1, 2, 2].map((count, index) => (
               <CollectionGroup key={index} count={count} pending>
-                <CollectionRowsSkeleton
-                  count={count}
-                  description
-                  firstAction={
-                    index === 0 && (
-                      <SkeletonButton variant="ghost" className="h-auto max-w-[55%]">
-                        <Badge variant="secondary" className="whitespace-normal">
-                          {t("ingredients.screen.choose_category")}
-                        </Badge>
-                      </SkeletonButton>
-                    )
-                  }
-                />
+                <CollectionRowsSkeleton count={count} />
               </CollectionGroup>
             ))}
           </CollectionGroups>
         </div>
       )}
-      {ready && !catalog?.length && (
+      {ready && !text && !shown.length && (
         <CollectionEmpty
           title={t(
             unused
@@ -206,13 +266,29 @@ export function IngredientsScreen() {
           }
         />
       )}
-      {ready && !!catalog?.length && !groups.length && (
+      {ready && !text && !!shown.length && !groups.length && (
         <CollectionEmpty
-          title={
-            search.trim()
-              ? t("collection.no_search_results", { search: search.trim() })
-              : t("ingredients.screen.no_ingredients_found")
-          }
+          title={t("ingredients.screen.no_ingredients_found")}
+          description={t("collection.current_filters", { filters: filterDescription! })}
+          action={{ label: t("collection.clear_filters"), run: clearFilters }}
+        />
+      )}
+      {ready && !text && !!groups.length && (
+        <CollectionGroups label={t("ingredients.screen.ingredient_catalog")}>
+          {groups.map(({ code, items }) => (
+            <CollectionGroup
+              key={code}
+              title={t(`reference.shopping_categories.${code}`)}
+              count={items.length}
+            >
+              {items.map((ingredient) => row(ingredient))}
+            </CollectionGroup>
+          ))}
+        </CollectionGroups>
+      )}
+      {ready && !!text && !ownMatches.length && !moreMatches.length && (
+        <CollectionEmpty
+          title={t("collection.no_search_results", { search: text })}
           description={
             filterDescription
               ? t("collection.current_filters", { filters: filterDescription })
@@ -221,51 +297,30 @@ export function IngredientsScreen() {
           action={{ label: t("collection.clear_filters"), run: clearFilters }}
         />
       )}
-      {ready && !!groups.length && (
+      {ready && !!text && (!!ownMatches.length || !!moreMatches.length) && (
         <CollectionGroups label={t("ingredients.screen.ingredient_catalog")}>
-          {groups.map(({ code, items }) => (
-            <CollectionGroup
-              key={code}
-              title={t(`reference.shopping_categories.${code}`)}
-              count={items.length}
-            >
-              {items.map((ingredient) => (
-                <CollectionRow
-                  key={ingredient.id}
-                  name={ingredient.name}
-                  description={
-                    ingredient.meals.length
-                      ? t("ingredients.screen.recipe_count", { count: ingredient.meals.length })
-                      : t("ingredients.screen.unused")
-                  }
-                  link={previewLink({ ingredient: ingredient.id, name: ingredient.name })}
-                  action={
-                    code === "uncategorized" && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        className="h-auto max-w-[55%]"
-                        aria-label={t("ingredients.screen.choose_ingredient_category", {
-                          name: ingredient.name,
-                        })}
-                        onClick={({ currentTarget }) =>
-                          openEditor(
-                            `/ingredients/${ingredient.id}/edit?section=category`,
-                            currentTarget,
-                          )
-                        }
-                      >
-                        <Badge variant="secondary" className="whitespace-normal">
-                          {t("ingredients.screen.choose_category")}
-                        </Badge>
-                      </Button>
-                    )
-                  }
-                />
-              ))}
-            </CollectionGroup>
-          ))}
+          {!!ownMatches.length && results(t("ingredients.screen.in_kitchen"), ownMatches)}
+          {!!moreMatches.length &&
+            results(t("ingredients.screen.more_foods"), moreMatches, moreLimit)}
         </CollectionGroups>
+      )}
+      {ready && !!text && moreMatches.length > moreLimit && (
+        <p className="my-sm text-caption text-muted-foreground">
+          {t("ingredients.screen.keep_typing")}
+        </p>
+      )}
+      {ready && canAddOwn && (
+        <Button
+          type="button"
+          variant="link"
+          className="mt-sm h-auto max-w-full justify-start text-left whitespace-normal wrap-anywhere"
+          onClick={({ currentTarget }) =>
+            openEditor(`/ingredients/new?${new URLSearchParams({ name: text })}`, currentTarget)
+          }
+        >
+          <Plus aria-hidden="true" className="mr-xs size-4 shrink-0" />
+          {t("ingredients.search.add_own", { name: text })}
+        </Button>
       )}
     </CollectionScreen>
   );

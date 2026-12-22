@@ -12,8 +12,9 @@ import { ChevronRight } from "@darthcharles/greda/icons";
 import type { ShoppingLine, ShoppingList, ShoppingListItem, ShoppingListPreview } from "@api/types";
 
 import { ReceiptTear } from "../../components/ReceiptTear";
-import { formatList, formatLocale, useI18n } from "../../i18n";
+import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
+import { ingredientName } from "../../ingredientNames";
 import { formatAmount } from "../meals/quantity";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 import { formatMenuDateRange } from "./menuDates";
@@ -38,7 +39,7 @@ export function ShoppingReceipt({
     onCheck: (item: ShoppingListItem, checked: boolean) => void;
   };
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { preview } = useWorkspaceNavigation();
   const items: (ShoppingLine | ShoppingListItem)[] = list.items;
   function isChecked(item: ShoppingListItem) {
@@ -46,7 +47,7 @@ export function ShoppingReceipt({
     return intent?.phase === "pending" ? intent.checked : item.checked_at !== null;
   }
   const checkedCount = items.filter((item) => isSaved(item) && isChecked(item)).length;
-  const groups = groupShoppingLines(list.categories, items, formatLocale());
+  const groups = groupShoppingLines(list.categories, items, locale);
 
   return (
     <ReceiptPaper label={t("shopping_list.receipt")}>
@@ -81,6 +82,11 @@ export function ShoppingReceipt({
       {!items.length && (
         <p className="my-lg text-center text-muted-foreground">{t("shopping_list.empty")}</p>
       )}
+      {items.some((item) => item.approximate) && (
+        <p className="mt-sm mb-0 text-center font-sans text-caption text-muted-foreground">
+          {t("shopping_list.approximate_help")}
+        </p>
+      )}
       <div className="mt-lg columns-1 gap-xl desktop:columns-2 min-[1100px]:columns-3">
         {groups.map(({ code, items }) => (
           <section
@@ -99,21 +105,25 @@ export function ShoppingReceipt({
               className="mt-sm flex justify-between gap-sm text-[10px] uppercase tracking-widest text-muted-foreground"
             >
               <span>{t("shopping_list.ingredient")}</span>
-              {items.some((item) => item.quantity !== null) && (
-                <span>{t("shopping_list.amount")}</span>
-              )}
+              <span>{t("shopping_list.amount")}</span>
             </div>
             <ul className="m-0 list-none p-0">
               {items.map((item) => {
                 const saved = isSaved(item) ? item : undefined;
                 const intent = saved && checklist?.intents.get(saved.id);
                 const checked = saved ? isChecked(saved) : false;
-                const quantity =
-                  item.quantity !== null && item.unit !== null
-                    ? formatAmount(item.quantity, item.unit, item.package_name)
-                    : null;
+                const name = ingredientName(item, locale);
+                const amount = formatAmount(item.quantity, item.unit, item.package_name);
+                const spoken = [
+                  name,
+                  item.approximate && t("shopping_list.approximate"),
+                  amount,
+                  item.brand,
+                ]
+                  .filter(Boolean)
+                  .join(", ");
                 return (
-                  <li key={saved?.id ?? item.ingredient_id ?? item.name}>
+                  <li key={saved?.id ?? item.ingredient_id}>
                     <div className="flex min-h-14 min-w-0 items-start gap-2xs">
                       {saved && checklist && (
                         <label
@@ -121,7 +131,7 @@ export function ShoppingReceipt({
                         >
                           <Checkbox
                             className="shrink-0"
-                            aria-label={quantity ? `${item.name}, ${quantity}` : item.name}
+                            aria-label={spoken}
                             checked={checked}
                             aria-disabled={!!intent}
                             onCheckedChange={(value) => {
@@ -134,43 +144,34 @@ export function ShoppingReceipt({
                         className={`min-w-0 flex-1 py-md ${checked ? "text-muted-foreground" : ""}`}
                       >
                         <span className="flex min-w-0 items-baseline gap-xs">
-                          {item.ingredient_id ? (
-                            <Button
-                              type="button"
-                              variant="link"
-                              className={`h-auto min-w-0 whitespace-normal break-words px-0 py-0 text-left font-mono text-sm font-normal text-inherit ${checked ? "line-through" : ""}`}
-                              onClick={() =>
-                                preview({ ingredient: item.ingredient_id!, name: item.name })
-                              }
-                            >
-                              {item.name}
-                            </Button>
-                          ) : (
-                            <span
-                              className={`min-w-0 break-words ${checked ? "line-through" : ""}`}
-                            >
-                              {item.name}
-                            </span>
-                          )}
+                          <Button
+                            type="button"
+                            variant="link"
+                            className={`h-auto min-w-0 whitespace-normal break-words px-0 py-0 text-left font-mono text-sm font-normal text-inherit ${checked ? "line-through" : ""}`}
+                            onClick={() => preview({ ingredient: item.ingredient_id, name })}
+                          >
+                            {name}
+                          </Button>
                           <span
                             aria-hidden="true"
                             className="min-w-2 flex-1 border-b border-dashed border-primary"
                           />
-                          {quantity && (
-                            <span
-                              className={`max-w-[45%] shrink-0 break-words text-right tabular-nums ${checked ? "line-through" : ""}`}
-                            >
-                              {item.status === "approximate" && (
-                                <abbr
-                                  title={t("shopping_list.approximate")}
-                                  className="no-underline"
-                                >
-                                  ≈{" "}
-                                </abbr>
+                          <span
+                            className={`max-w-[45%] shrink-0 break-words text-right tabular-nums ${checked ? "line-through" : ""}`}
+                          >
+                            <span className="block">
+                              {item.approximate && (
+                                <>
+                                  <span aria-hidden="true">≈ </span>
+                                  <span className="sr-only">{t("shopping_list.approximate")} </span>
+                                </>
                               )}
-                              {quantity}
+                              {amount}
                             </span>
-                          )}
+                            {item.brand && (
+                              <span className="block text-muted-foreground">{item.brand}</span>
+                            )}
+                          </span>
                         </span>
                         <LineNotes item={item} checked={checked} />
                         {saved && checklist && intent?.phase === "failed" && (
@@ -181,7 +182,7 @@ export function ShoppingReceipt({
                             <Button
                               type="button"
                               variant="link"
-                              aria-label={t("shopping_list.retry_check", { name: item.name })}
+                              aria-label={t("shopping_list.retry_check", { name })}
                               onClick={() => checklist.onCheck(saved, intent.checked)}
                             >
                               {t("common.try_again")}
@@ -206,19 +207,10 @@ export function ShoppingReceipt({
   );
 }
 
-/** Notes under a line: what could not be converted, and what a saved item remembers. */
+/** Notes under a line about what a saved item remembers. */
 function LineNotes({ item, checked }: { item: ShoppingLine | ShoppingListItem; checked: boolean }) {
   const { t } = useI18n();
   const notes: string[] = [];
-  if (item.leftovers.length) {
-    notes.push(
-      t("shopping_list.leftovers", {
-        amounts: formatList(item.leftovers.map((left) => formatAmount(left.quantity, left.unit))),
-      }),
-    );
-    if (item.missing_equivalence)
-      notes.push(t(`reference.missing_equivalence.${item.missing_equivalence}`));
-  }
   if (isSaved(item)) {
     if (!item.in_menu) notes.push(t("shopping_list.not_in_menu"));
     if (!checked && item.checked_quantity !== null && item.checked_unit !== null)

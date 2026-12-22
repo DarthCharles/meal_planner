@@ -19,20 +19,26 @@ it from. If you open the shopping list directly, the link goes to Saved Menus.
 
 ## Review the live list
 
-The list shows one line per ingredient, grouped by shopping category. Each
-recipe's quantities are scaled from its servings to the menu's people count and
-added up across the week. The ingredient's
-[buying fields](recipes-and-ingredients.md#buying-fields) decide the unit, and
-ingredients marked to leave off shopping lists do not appear.
+The list shows one line per ingredient with one amount, grouped by shopping
+category and sorted by name in the chosen language. Each recipe's quantities are
+scaled from its servings to the menu's people count and added up across the
+week. Ingredients marked to leave off shopping lists do not appear.
 
-A line can carry notes:
+The amount follows
+[how you buy the ingredient](recipes-and-ingredients.md#buying-fields):
 
-- **≈** before the amount: the amount is rounded from a conversion and is
-  approximate.
-- **Also …, which couldn't be combined**: amounts in units the ingredient has
-  no conversion for, followed by the buying field that would combine them,
-  such as the weight of one piece.
-- A line with nothing to buy shows the ingredient by name only.
+| How you buy it | The line shows |
+| --- | --- |
+| By the piece | Whole pieces, such as **6 pieces** |
+| By weight | Grams or kilos, such as **1 kg** |
+| In a package | Whole packages, such as **1 bag** or **2 bottles** |
+| Not answered | The recipes' own measure, such as **2 cups** or **⅓ cup** |
+
+The brand, when you have saved one, appears under the amount.
+
+**≈** before an amount means typical cup or piece weights were used to add it
+up, so it may be a little off. The list explains the symbol once when any line
+has it.
 
 The list warns when planned recipes have no ingredients, because the list is
 incomplete without them.
@@ -40,10 +46,11 @@ incomplete without them.
 **Adjust** changes the menu's people count and recalculates the list. The count
 belongs to the menu, so it also applies to future visits.
 
-Changes to the menu, its recipes, or their ingredients update the live list.
-Selecting an ingredient name opens its preview, with the same **Recipes** and
-**Buying** tabs as in My Ingredients. **Recipes** lists only the menu's recipes
-that use it, each with its days (**Every day** when it is on all seven).
+Changes to the menu, its recipes, or how you buy an ingredient update the live
+list. Selecting an ingredient name shows the menu's recipes that use it, each
+with its days (**Every day** when it is on all seven). An ingredient your
+household added also offers **Edit ingredient**. The shopping list never asks
+how you buy something; answer that under My Ingredients.
 
 ## Start shopping
 
@@ -51,15 +58,17 @@ that use it, each with its days (**Every day** when it is on all seven).
 menu's shopping list. Opening the list on another device shows the same saved
 list. When two devices start at the same time, both get the same list.
 
-The saved list keeps its items and quantities when the menu or recipes change
-later, and keeps an ingredient's line after the ingredient is renamed or
-deleted. Selecting an ingredient name still shows the recipes in the menu as it
-is now that use it.
+The saved list keeps its items and quantities when the menu or recipes change,
+or how you buy an ingredient changes. An ingredient's name and category are not
+saved with it, so renaming or moving one shows on the list right away, and
+deleting an ingredient removes its line. Selecting an ingredient name shows the
+recipes in the menu as it is now that use it.
 
 ## Update a list after the menu changes
 
-When the menu, its recipes, their ingredients, or the people count change in a
-way that would give a different list, the saved list says so and offers
+When the menu, its recipes, how you buy an ingredient, or the people count
+change in a way that would give a different list, the saved list says that
+something changed and offers
 **Update list**. Updating recalculates the items and keeps the checkmarks:
 
 - An item still in the menu takes its new amount. A checked item whose amount

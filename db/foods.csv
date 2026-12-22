@@ -1,26 +1,26 @@
 code,group,es,en,synonyms_es,synonyms_en,shopping_category,grams_per_cup,cup_source,grams_per_piece,piece_source,kcal_per_100g,nutrition_fdc_id,note
 onion,vegetables,Cebolla,Onion,Cebollas;Cebolla blanca,Onions;Yellow onion;White onion,produce,160,"FDC 170000: 1 cup, chopped = 160 g",110,"FDC 170000: 1 medium (2-1/2"" dia) = 110 g",40,170000,1 medium onion
-red_onion,vegetables,Cebolla morada,Red onion,Cebolla roja;Cebolla,Red onions;Purple onion;Onion,produce,160,"FDC 170000: 1 cup, chopped = 160 g",110,"FDC 170000: 1 medium (2-1/2"" dia) = 110 g",40,170000,"Generic raw onion record, physically equivalent. 1 medium onion"
-green_onion,vegetables,Cebolla de cambray,Scallion,Cebollita de cambray;Cebollín tierno;Cebollitas;Cebolla;Cebollín,Scallions;Green onion;Spring onion;Onion,produce,100,"FDC 170005: 1 cup, chopped = 100 g",15,"FDC 170005: 1 medium (4-1/8"" long) = 15 g",32,170005,"1 medium scallion, not the Mexican bulb cambray"
+red_onion,vegetables,Cebolla morada,Red onion,Cebolla roja,Red onions;Purple onion,produce,160,"FDC 170000: 1 cup, chopped = 160 g",110,"FDC 170000: 1 medium (2-1/2"" dia) = 110 g",40,170000,"Generic raw onion record, physically equivalent. 1 medium onion"
+green_onion,vegetables,Cebolla de cambray,Scallion,Cebollita de cambray;Cebollín tierno;Cebollitas,Scallions;Green onion;Spring onion,produce,100,"FDC 170005: 1 cup, chopped = 100 g",15,"FDC 170005: 1 medium (4-1/8"" long) = 15 g",32,170005,"1 medium scallion, not the Mexican bulb cambray"
 shallot,vegetables,Chalota,Shallot,Echalote;Chalotas,Shallots,produce,160,FDC 170499: 1 tbsp chopped = 10 g,,,72,170499,Cup is chopped. No piece weight in USDA
 leek,vegetables,Poro,Leek,Puerro;Poros,Leeks,produce,89,FDC 169246: 1 cup = 89 g,89,FDC 169246: 1 leek = 89 g,61,169246,"1 leek, bulb and lower leaves"
 garlic,vegetables,Ajo,Garlic,Ajos;Diente de ajo;Dientes de ajo,Garlic clove;Garlic cloves,produce,136,FDC 169230: 1 cup = 136 g,3,FDC 169230: 1 clove = 3 g,149,169230,1 clove
 ginger,vegetables,Jengibre,Fresh ginger,Raíz de jengibre,Ginger;Ginger root,produce,96,"FDC 169231: 0.25 cup slices (1"" dia) = 24 g",,,80,169231,
-turmeric_root,vegetables,Cúrcuma fresca,Fresh turmeric,Raíz de cúrcuma;Cúrcuma,Turmeric root;Turmeric,produce,,,,,,,
+turmeric_root,vegetables,Cúrcuma fresca,Fresh turmeric,Raíz de cúrcuma,Turmeric root,produce,,,,,,,
 tomato,vegetables,Tomate,Tomato,Tomates;Tomate rojo;Tomate bola,Tomatoes,produce,180,"FDC 170457: 1 cup, chopped or sliced = 180 g",123,"FDC 170457: 1 medium whole (2-3/5"" dia) = 123 g",18,170457,1 medium round tomato
-plum_tomato,vegetables,Tomate saladet,Plum tomato,Tomate guaje;Tomate roma;Tomates saladet;Tomate,Roma tomato;Italian tomato;Tomato,produce,180,"FDC 170457: 1 cup, chopped or sliced = 180 g",62,FDC 170457: 1 Italian tomato = 62 g,18,170457,1 Italian tomato; cup figure is the general red tomato
-cherry_tomato,vegetables,Tomate cherry,Cherry tomato,Tomate cereza;Tomates cherry;Tomate,Cherry tomatoes;Grape tomato;Tomato,produce,149,FDC 170457: 1 cup cherry tomatoes = 149 g,17,FDC 170457: 1 cherry = 17 g,18,170457,1 cherry tomato
+plum_tomato,vegetables,Tomate saladet,Plum tomato,Tomate guaje;Tomate roma;Tomates saladet,Roma tomato;Italian tomato,produce,180,"FDC 170457: 1 cup, chopped or sliced = 180 g",62,FDC 170457: 1 Italian tomato = 62 g,18,170457,1 Italian tomato; cup figure is the general red tomato
+cherry_tomato,vegetables,Tomate cherry,Cherry tomato,Tomate cereza;Tomates cherry,Cherry tomatoes;Grape tomato,produce,149,FDC 170457: 1 cup cherry tomatoes = 149 g,17,FDC 170457: 1 cherry = 17 g,18,170457,1 cherry tomato
 tomatillo,vegetables,Tomatillo,Tomatillo,Tomatillos;Tomate verde,Husk tomato,produce,132,"FDC 168566: 0.5 cup, chopped or diced = 66 g",34,FDC 168566: 1 medium = 34 g,32,168566,1 medium tomatillo
-sundried_tomato,vegetables,Tomate deshidratado,Sun-dried tomato,Tomate seco;Tomate,Sun-dried tomatoes;Tomato,pantry,54,FDC 168567: 1 cup = 54 g,2,FDC 168567: 1 piece = 2 g,258,168567,1 dried piece
-sundried_tomato_oil,vegetables,Tomate deshidratado en aceite,Sun-dried tomato in oil,Tomate seco en aceite;Tomate,Sun-dried tomatoes in oil;Tomato,pantry,110,FDC 169384: 1 cup = 110 g,3,FDC 169384: 1 piece = 3 g,213,169384,"1 piece, drained"
+sundried_tomato,vegetables,Tomate deshidratado,Sun-dried tomato,Tomate seco,Sun-dried tomatoes,pantry,54,FDC 168567: 1 cup = 54 g,2,FDC 168567: 1 piece = 2 g,258,168567,1 dried piece
+sundried_tomato_oil,vegetables,Tomate deshidratado en aceite,Sun-dried tomato in oil,Tomate seco en aceite,Sun-dried tomatoes in oil,pantry,110,FDC 169384: 1 cup = 110 g,3,FDC 169384: 1 piece = 3 g,213,169384,"1 piece, drained"
 potato,vegetables,Papa,Potato,Papas;Patata;Papa blanca,Potatoes;White potato,produce,150,"FDC 170026: 0.5 cup, diced = 75 g",213,"FDC 170026: 1 Potato medium (2-1/4"" to 3-1/4"" dia) = 213 g",77,170026,1 medium potato
-red_potato,vegetables,Papa roja,Red potato,Papas rojas;Papa,Red potatoes;New potatoes;Potato,produce,150,"FDC 170029: 0.5 cup, diced = 75 g",213,"FDC 170029: 1 potato medium (2-1/4"" to 3-1/4"" dia) = 213 g",70,170029,1 medium red potato
+red_potato,vegetables,Papa roja,Red potato,Papas rojas,Red potatoes;New potatoes,produce,150,"FDC 170029: 0.5 cup, diced = 75 g",213,"FDC 170029: 1 potato medium (2-1/4"" to 3-1/4"" dia) = 213 g",70,170029,1 medium red potato
 sweet_potato,vegetables,Camote,Sweet potato,Camotes;Batata;Boniato,Sweet potatoes,produce,133,"FDC 168482: 1 cup, cubes = 133 g",130,"FDC 168482: 1 sweetpotato, 5"" long = 130 g",86,168482,1 sweet potato 5 in long
 cassava,vegetables,Yuca,Cassava,Mandioca,Manioc;Yuca root,produce,206,FDC 169985: 1 cup = 206 g,408,FDC 169985: 1 root = 408 g,160,169985,1 root
 yam,vegetables,Ñame,Yam,,True yam,produce,150,"FDC 170071: 1 cup, cubes = 150 g",,,118,170071,
 taro,vegetables,Taro,Taro,Malanga,Dasheen,produce,104,"FDC 169308: 1 cup, sliced = 104 g",,,112,169308,
-green_plantain,vegetables,Plátano macho verde,Green plantain,Plátano verde;Plátano,Green plantains;Plantain,produce,,,267,FDC 168215: 1 plantain = 267 g,152,168215,1 plantain
-ripe_plantain,vegetables,Plátano macho,Ripe plantain,Plátano maduro;Plátano para freír;Plátano,Plantain;Plantains;Yellow plantain,produce,148,"FDC 169130: 1 cup, sliced = 148 g",270,FDC 169130: 1 plantain = 270 g,122,169130,1 ripe plantain
+green_plantain,vegetables,Plátano macho verde,Green plantain,Plátano verde,Green plantains,produce,,,267,FDC 168215: 1 plantain = 267 g,152,168215,1 plantain
+ripe_plantain,vegetables,Plátano macho,Ripe plantain,Plátano maduro;Plátano para freír,Plantain;Plantains;Yellow plantain,produce,148,"FDC 169130: 1 cup, sliced = 148 g",270,FDC 169130: 1 plantain = 270 g,122,169130,1 ripe plantain
 carrot,vegetables,Zanahoria,Carrot,Zanahorias,Carrots,produce,128,FDC 170393: 1 cup chopped = 128 g,61,FDC 170393: 1 medium = 61 g,41,170393,1 medium carrot
 baby_carrot,vegetables,Zanahoria baby,Baby carrot,Zanahorias baby,Baby carrots,produce,,,10,FDC 168568: 1 medium = 10 g,35,168568,1 medium baby carrot
 parsnip,vegetables,Chirivía,Parsnip,Pastinaca,Parsnips,produce,133,FDC 170417: 1 cup slices = 133 g,,,75,170417,
@@ -34,47 +34,49 @@ celeriac,vegetables,Apio nabo,Celeriac,,Celery root,produce,156,FDC 170400: 1 cu
 fennel,vegetables,Hinojo,Fennel,Bulbo de hinojo,Fennel bulb,produce,87,"FDC 169385: 1 cup, sliced = 87 g",234,FDC 169385: 1 bulb = 234 g,31,169385,1 bulb
 cucumber,vegetables,Pepino,Cucumber,Pepinos,Cucumbers,produce,133,"FDC 169225: 1 cup, pared, chopped = 133 g",301,"FDC 168409: 1 cucumber (8-1/4"") = 301 g",15,168409,1 unpeeled cucumber 8 in; cup is peeled and chopped. Calories from FDC 168409: better match for the food as named than weight record 169225
 zucchini,vegetables,Calabacita,Zucchini,Calabacitas;Calabacín;Calabaza italiana;Calabaza;Calabacita italiana,Courgette;Zucchinis;Squash,produce,124,"FDC 169291: 1 cup, chopped = 124 g",196,FDC 169291: 1 medium = 196 g,17,169291,1 medium zucchini
-yellow_squash,vegetables,Calabaza de verano,Summer squash,Calabaza amarilla;Calabaza,Yellow squash;Squash,produce,113,"FDC 170487: 1 cup, sliced = 113 g",196,FDC 170487: 1 medium = 196 g,16,170487,1 medium squash
-butternut_squash,vegetables,Calabaza butternut,Butternut squash,Calabaza cacahuate;Calabaza moscada;Calabaza,Butternut;Squash,produce,140,"FDC 169295: 1 cup, cubes = 140 g",,,45,169295,
-acorn_squash,vegetables,Calabaza bellota,Acorn squash,Calabaza,Squash,produce,140,"FDC 168472: 1 cup, cubes = 140 g",431,FDC 168472: 1 squash (4 inch dia) = 431 g,40,168472,1 squash 4 in across
-pumpkin,vegetables,Calabaza de Castilla,Pumpkin,Calabaza,Pumpkins;Squash,produce,116,"FDC 168448: 1 cup (1"" cubes) = 116 g",,,26,168448,
+yellow_squash,vegetables,Calabaza de verano,Summer squash,Calabaza amarilla,Yellow squash,produce,113,"FDC 170487: 1 cup, sliced = 113 g",196,FDC 170487: 1 medium = 196 g,16,170487,1 medium squash
+butternut_squash,vegetables,Calabaza butternut,Butternut squash,Calabaza cacahuate;Calabaza moscada,Butternut,produce,140,"FDC 169295: 1 cup, cubes = 140 g",,,45,169295,
+acorn_squash,vegetables,Calabaza bellota,Acorn squash,,,produce,140,"FDC 168472: 1 cup, cubes = 140 g",431,FDC 168472: 1 squash (4 inch dia) = 431 g,40,168472,1 squash 4 in across
+pumpkin,vegetables,Calabaza de Castilla,Pumpkin,,Pumpkins,produce,116,"FDC 168448: 1 cup (1"" cubes) = 116 g",,,26,168448,
 chayote,vegetables,Chayote,Chayote,Chayotes,Chayote squash;Christophene,produce,132,"FDC 170402: 1 cup (1"" pieces) = 132 g",203,"FDC 170402: 1 chayote (5-3/4"") = 203 g",19,170402,1 chayote
 eggplant,vegetables,Berenjena,Eggplant,Berenjenas,Aubergine;Eggplants,produce,82,"FDC 169228: 1 cup, cubes = 82 g",548,"FDC 169228: 1 eggplant, unpeeled (approx 1-1/4 lb) = 548 g",25,169228,"1 whole eggplant, about 550 g"
-red_bell_pepper,vegetables,Pimiento morrón rojo,Red bell pepper,Pimiento rojo;Morrón rojo;Pimentón rojo fresco;Pimiento;Morrón;Pimentón,Red pepper;Red capsicum;Bell pepper;Capsicum;Pepper,produce,149,"FDC 170108: 1 cup, chopped = 149 g",119,"FDC 170108: 1 medium (approx 2-3/4"" long, 2-1/2 dia.) = 119 g",26,170108,1 medium pepper
-green_bell_pepper,vegetables,Pimiento morrón verde,Green bell pepper,Pimiento verde;Morrón;Pimiento morrón;Chile morrón;Pimiento,Bell pepper;Green pepper;Capsicum;Pepper,produce,149,"FDC 170427: 1 cup, chopped = 149 g",119,"FDC 170427: 1 medium (approx 2-3/4"" long, 2-1/2"" dia) = 119 g",20,170427,1 medium pepper
-yellow_bell_pepper,vegetables,Pimiento morrón amarillo,Yellow bell pepper,Pimiento amarillo;Morrón amarillo;Pimiento;Morrón,Yellow pepper;Orange pepper;Bell pepper;Capsicum;Pepper,produce,,,186,"FDC 169383: 1 pepper, large (3-3/4"" long, 3"" dia) = 186 g",27,169383,1 LARGE pepper; USDA has no medium
-jalapeno,vegetables,Chile jalapeño,Jalapeño,Jalapeños;Chiles jalapeños;Cuaresmeño;Chile;Chiles,Jalapeno pepper;Chili,produce,90,"FDC 168576: 1 cup, sliced = 90 g",14,FDC 168576: 1 pepper = 14 g,29,168576,1 chile
+red_bell_pepper,vegetables,Pimiento morrón rojo,Red bell pepper,Pimiento rojo;Morrón rojo;Pimentón rojo fresco,Red pepper;Red capsicum,produce,149,"FDC 170108: 1 cup, chopped = 149 g",119,"FDC 170108: 1 medium (approx 2-3/4"" long, 2-1/2 dia.) = 119 g",26,170108,1 medium pepper
+green_bell_pepper,vegetables,Pimiento morrón verde,Green bell pepper,Pimiento verde;Chile morrón verde,Green pepper;Green capsicum,produce,149,"FDC 170427: 1 cup, chopped = 149 g",119,"FDC 170427: 1 medium (approx 2-3/4"" long, 2-1/2"" dia) = 119 g",20,170427,1 medium pepper
+yellow_bell_pepper,vegetables,Pimiento morrón amarillo,Yellow bell pepper,Pimiento amarillo;Morrón amarillo,Yellow pepper;Orange pepper;Yellow capsicum,produce,,,186,"FDC 169383: 1 pepper, large (3-3/4"" long, 3"" dia) = 186 g",27,169383,1 LARGE pepper; USDA has no medium
+jalapeno,vegetables,Chile jalapeño,Jalapeño,Jalapeños;Chiles jalapeños;Cuaresmeño,Jalapeno pepper;Jalapeño chili,produce,90,"FDC 168576: 1 cup, sliced = 90 g",14,FDC 168576: 1 pepper = 14 g,29,168576,1 chile
 serrano,vegetables,Chile serrano,Serrano pepper,Chiles serranos;Serrano;Chile;Chiles,Serrano chile;Chili,produce,105,"FDC 169395: 1 cup, chopped = 105 g",6.1,FDC 169395: 1 pepper = 6.1 g,32,169395,1 chile
-green_chile,vegetables,Chile verde picante,Hot green chile,Chile güero verde;Chile;Chiles,Green chili;Green chilli;Chili,produce,150,"FDC 170497: 0.5 cup, chopped or diced = 75 g",45,FDC 170497: 1 pepper = 45 g,40,170497,"1 chile, generic hot green (45 g)"
-red_chile,vegetables,Chile rojo picante,Hot red chile,Chile fresco rojo;Chile;Chiles,Red chili;Red chilli;Chili,produce,150,"FDC 170106: 0.5 cup, chopped or diced = 75 g",45,FDC 170106: 1 pepper = 45 g,40,170106,"1 chile, generic hot red (45 g)"
-poblano,vegetables,Chile poblano,Poblano pepper,Chiles poblanos;Poblano;Chile;Chiles,Chili,produce,,,,,,,
-habanero,vegetables,Chile habanero,Habanero,Habaneros;Chile;Chiles,Habanero pepper;Scotch bonnet;Chili,produce,,,,,,,
-thai_chile,vegetables,Chile tailandés,Thai chile,Chile ojo de pájaro;Chile;Chiles,Bird's eye chili;Chili,produce,,,,,,,
-banana_pepper,vegetables,Chile güero,Hungarian wax pepper,Chile caribe;Chiles güeros;Chile;Chiles,Banana pepper;Wax pepper;Chili,produce,,,27,FDC 168578: 1 pepper = 27 g,29,168578,1 chile
-ancho_chile,vegetables,Chile ancho,Ancho chile,Chiles anchos;Ancho;Chile;Chiles;Chile seco,Dried ancho;Chili,pantry,,,17,FDC 169396: 1 pepper = 17 g,281,169396,1 dried chile
-pasilla_chile,vegetables,Chile pasilla,Pasilla chile,Chiles pasilla;Pasilla;Chile;Chiles;Chile seco,Dried pasilla;Chili,pantry,,,7,FDC 168579: 1 pepper = 7 g,345,168579,1 dried chile
-guajillo_chile,vegetables,Chile guajillo,Guajillo chile,Chiles guajillos;Guajillo;Chile;Chiles;Chile seco,Dried guajillo;Chili,pantry,,,,,,,
-arbol_chile,vegetables,Chile de árbol,Chile de arbol,Chiles de árbol;Chile;Chiles;Chile seco,Arbol chile;Chili,pantry,,,,,,,
-chipotle_adobo,vegetables,Chile chipotle adobado,Chipotle in adobo,Chipotle;Chiles chipotles;Chipotles en adobo;Chile;Chiles;Chiles chipotles adobados;Chile chipotle en lata,Chipotles;Chili,pantry,,,,,,,
+green_chile,vegetables,Chile verde picante,Hot green chile,Chile güero verde,Green chili;Green chilli,produce,150,"FDC 170497: 0.5 cup, chopped or diced = 75 g",45,FDC 170497: 1 pepper = 45 g,40,170497,"1 chile, generic hot green (45 g)"
+red_chile,vegetables,Chile rojo picante,Hot red chile,Chile fresco rojo,Red chili;Red chilli,produce,150,"FDC 170106: 0.5 cup, chopped or diced = 75 g",45,FDC 170106: 1 pepper = 45 g,40,170106,"1 chile, generic hot red (45 g)"
+poblano,vegetables,Chile poblano,Poblano pepper,Chiles poblanos;Poblano,Poblano chili,produce,,,,,,,
+anaheim_chile,vegetables,Chile Anaheim,Anaheim pepper,Chile California;Chile verde;Chile verde California;Chiles Anaheim,Anaheim chili;California chili,produce,,,,,,,No USDA record
+habanero,vegetables,Chile habanero,Habanero,Habaneros;Chiles habaneros,Habanero pepper;Scotch bonnet;Habanero chili,produce,,,,,,,
+thai_chile,vegetables,Chile tailandés,Thai chile,Chile ojo de pájaro,Bird's eye chili,produce,,,,,,,
+banana_pepper,vegetables,Chile güero,Hungarian wax pepper,Chile caribe;Chiles güeros,Banana pepper;Wax pepper,produce,,,27,FDC 168578: 1 pepper = 27 g,29,168578,1 chile
+ancho_chile,vegetables,Chile ancho,Ancho chile,Chiles anchos;Ancho;Chile ancho seco,Dried ancho;Ancho chili,pantry,,,17,FDC 169396: 1 pepper = 17 g,281,169396,1 dried chile
+pasilla_chile,vegetables,Chile pasilla,Pasilla chile,Chiles pasilla;Pasilla;Chile pasilla seco,Dried pasilla;Pasilla chili,pantry,,,7,FDC 168579: 1 pepper = 7 g,345,168579,1 dried chile
+guajillo_chile,vegetables,Chile guajillo,Guajillo chile,Chiles guajillos;Guajillo;Chile seco,Dried guajillo;Guajillo chili,pantry,,,,,,,
+arbol_chile,vegetables,Chile de árbol,Chile de arbol,Chiles de árbol;Chile de árbol seco,Arbol chile;Arbol chili,pantry,,,,,,,
+chipotle_adobo,vegetables,Chile chipotle adobado,Chipotle in adobo,Chipotle;Chiles chipotles;Chipotles en adobo;Chiles chipotles adobados;Chile chipotle en lata,Chipotles;Chipotle chili in adobo,pantry,,,,,,,
 broccoli,vegetables,Brócoli,Broccoli,Brocoli en floretes;Brécol,Broccoli florets,produce,91,FDC 170379: 1 cup chopped = 91 g,151,FDC 170379: 1 stalk = 151 g,34,170379,1 stalk (151 g)
+frozen_broccoli,vegetables,Brócoli congelado,Frozen broccoli,Brócolis congelados,,frozen,156,FDC 169968: 1 cup = 156 g,,,26,169968,
 cauliflower,vegetables,Coliflor,Cauliflower,,Cauliflower florets,produce,107,"FDC 169986: 1 cup chopped (1/2"" pieces) = 107 g",588,"FDC 169986: 1 head medium (5-6"" dia.) = 588 g",25,169986,1 medium head
 cabbage,vegetables,Col,Cabbage,Repollo;Col blanca,Green cabbage;White cabbage,produce,89,"FDC 169975: 1 cup, chopped = 89 g",908,"FDC 169975: 1 head, medium (about 5-3/4"" dia) = 908 g",25,169975,1 medium head
-red_cabbage,vegetables,Col morada,Red cabbage,Repollo morado;Lombarda;Col;Repollo,Purple cabbage;Cabbage,produce,89,"FDC 169977: 1 cup, chopped = 89 g",839,"FDC 169977: 1 head, medium (about 5"" dia) = 839 g",31,169977,1 medium head
-savoy_cabbage,vegetables,Col de Saboya,Savoy cabbage,Col rizada de Milán;Col;Repollo,Cabbage,produce,70,"FDC 170388: 1 cup, shredded = 70 g",,,27,170388,
+red_cabbage,vegetables,Col morada,Red cabbage,Repollo morado;Lombarda,Purple cabbage,produce,89,"FDC 169977: 1 cup, chopped = 89 g",839,"FDC 169977: 1 head, medium (about 5"" dia) = 839 g",31,169977,1 medium head
+savoy_cabbage,vegetables,Col de Saboya,Savoy cabbage,Col rizada de Milán;Repollo de Saboya,,produce,70,"FDC 170388: 1 cup, shredded = 70 g",,,27,170388,
 bok_choy,vegetables,Bok choy,Bok choy,Pak choi;Col china pak choi,,produce,70,"FDC 170390: 1 cup, shredded = 70 g",840,FDC 170390: 1 head = 840 g,13,170390,1 head
-napa_cabbage,vegetables,Col napa,Napa cabbage,Col china;Repollo chino;Col;Repollo,Chinese cabbage;Wombok;Cabbage,produce,,,,,,,
+napa_cabbage,vegetables,Col napa,Napa cabbage,Col china;Repollo chino,Chinese cabbage;Wombok,produce,,,,,,,
 brussels_sprout,vegetables,Col de Bruselas,Brussels sprouts,Coles de Bruselas,Brussel sprouts,produce,88,FDC 170383: 1 cup = 88 g,19,FDC 170383: 1 sprout = 19 g,43,170383,1 sprout
 kohlrabi,vegetables,Colinabo,Kohlrabi,Col rábano,,produce,135,FDC 168424: 1 cup = 135 g,,,27,168424,
 kale,vegetables,Kale,Kale,Col rizada;Col crespa,Curly kale,produce,21,FDC 168421: 1 cup = 21 g,,,35,168421,
 spinach,vegetables,Espinaca,Spinach,Espinacas,Baby spinach,produce,30,FDC 168462: 1 cup = 30 g,,,23,168462,
 chard,vegetables,Acelga,Swiss chard,Acelgas,Chard,produce,36,FDC 169991: 1 cup = 36 g,48,FDC 169991: 1 leaf = 48 g,19,169991,1 leaf
 collards,vegetables,Berza,Collard greens,Col berza,Collards,produce,36,"FDC 170406: 1 cup, chopped = 36 g",,,32,170406,
-mustard_greens,vegetables,Hojas de mostaza,Mustard greens,Mostaza,Mustard,produce,56,"FDC 169256: 1 cup, chopped = 56 g",,,27,169256,
+mustard_greens,vegetables,Hojas de mostaza,Mustard greens,,,produce,56,"FDC 169256: 1 cup, chopped = 56 g",,,27,169256,
 arugula,vegetables,Arúgula,Arugula,Rúcula,Rocket,produce,20,FDC 169387: 0.5 cup = 10 g,,,25,169387,
-iceberg_lettuce,vegetables,Lechuga iceberg,Iceberg lettuce,Lechuga bola;Lechuga,Lettuce,produce,72,FDC 169248: 1 cup shredded = 72 g,539,"FDC 169248: 1 head, medium (6"" dia) = 539 g",14,169248,1 medium head
-romaine,vegetables,Lechuga romana,Romaine lettuce,Lechuga orejona;Lechuga,Cos lettuce;Romaine;Lettuce,produce,47,FDC 169247: 1 cup shredded = 47 g,626,FDC 169247: 1 head = 626 g,17,169247,1 head
-butter_lettuce,vegetables,Lechuga mantequilla,Butter lettuce,Lechuga francesa;Lechuga,Boston lettuce;Bibb lettuce;Lettuce,produce,55,"FDC 168429: 1 cup, shredded or chopped = 55 g",163,"FDC 168429: 1 head (5"" dia) = 163 g",13,168429,1 head
-leaf_lettuce,vegetables,Lechuga sangría,Leaf lettuce,Lechuga de hoja;Lechuga,Green leaf lettuce;Lettuce,produce,36,FDC 169249: 1 cup shredded = 36 g,360,FDC 169249: 1 head = 360 g,15,169249,1 head
+iceberg_lettuce,vegetables,Lechuga iceberg,Iceberg lettuce,Lechuga bola,,produce,72,FDC 169248: 1 cup shredded = 72 g,539,"FDC 169248: 1 head, medium (6"" dia) = 539 g",14,169248,1 medium head
+romaine,vegetables,Lechuga romana,Romaine lettuce,Lechuga orejona,Cos lettuce;Romaine,produce,47,FDC 169247: 1 cup shredded = 47 g,626,FDC 169247: 1 head = 626 g,17,169247,1 head
+butter_lettuce,vegetables,Lechuga mantequilla,Butter lettuce,Lechuga francesa,Boston lettuce;Bibb lettuce,produce,55,"FDC 168429: 1 cup, shredded or chopped = 55 g",163,"FDC 168429: 1 head (5"" dia) = 163 g",13,168429,1 head
+leaf_lettuce,vegetables,Lechuga sangría,Leaf lettuce,Lechuga de hoja,Green leaf lettuce,produce,36,FDC 169249: 1 cup shredded = 36 g,360,FDC 169249: 1 head = 360 g,15,169249,1 head
 endive,vegetables,Endibia,Endive,Escarola,Escarole,produce,50,"FDC 168412: 0.5 cup, chopped = 25 g",513,FDC 168412: 1 head = 513 g,17,168412,"1 head of curly endive, not Belgian endive"
 radicchio,vegetables,Radicchio,Radicchio,Achicoria roja,,produce,40,"FDC 168564: 1 cup, shredded = 40 g",,,23,168564,
 watercress,vegetables,Berro,Watercress,Berros,,produce,34,"FDC 170068: 1 cup, chopped = 34 g",,,11,170068,
@@ -82,19 +84,19 @@ purslane,vegetables,Verdolaga,Purslane,Verdolagas,,produce,43,FDC 169274: 1 cup 
 asparagus,vegetables,Espárrago,Asparagus,Espárragos,,produce,134,FDC 168389: 1 cup = 134 g,16,"FDC 168389: 1 spear, medium (5-1/4"" to 7"" long) = 16 g",20,168389,1 medium spear
 artichoke,vegetables,Alcachofa,Artichoke,Alcachofas,Artichokes,produce,,,128,"FDC 169205: 1 artichoke, medium = 128 g",47,169205,1 medium artichoke
 green_bean,vegetables,Ejote,Green bean,Ejotes;Judías verdes;Habichuelas verdes,Green beans;String beans;French beans,produce,100,"FDC 169961: 1 cup 1/2"" pieces = 100 g",,,31,169961,
-snow_pea,vegetables,Chícharo chino,Snow pea,Tirabeque;Vaina de chícharo;Chícharo;Chícharos,Snow peas;Sugar snap peas;Mangetout;Peas,produce,63,"FDC 170010: 1 cup, whole = 63 g",,,42,170010,
+snow_pea,vegetables,Chícharo chino,Snow pea,Tirabeque;Vaina de chícharo;Chícharos chinos,Snow peas;Sugar snap peas;Mangetout,produce,63,"FDC 170010: 1 cup, whole = 63 g",,,42,170010,
 green_pea,vegetables,Chícharo,Green peas,Chícharos;Guisantes;Arvejas,Peas,produce,145,FDC 170419: 1 cup = 145 g,,,81,170419,
-frozen_peas,vegetables,Chícharo congelado,Frozen peas,Chícharos congelados;Chícharo;Chícharos,Peas,frozen,134,FDC 170016: 1 cup = 134 g,,,77,170016,
+frozen_peas,vegetables,Chícharo congelado,Frozen peas,Chícharos congelados,,frozen,134,FDC 170016: 1 cup = 134 g,,,77,170016,
 corn_ear,vegetables,Elote,Corn on the cob,Elotes;Mazorca;Choclo;Maíz;Granos de elote;Elote en grano;Elote desgranado,Ear of corn;Sweet corn;Corn;Sweetcorn;Corn kernels,produce,145,FDC 169998: 1 cup = 145 g,102,"FDC 169998: 1 ear, medium (6-3/4"" to 7-1/2"" long) yields = 102 g",86,169998,Kernels from 1 medium ear; cup is raw kernels
-canned_corn,vegetables,Granos de elote en lata,Canned corn,Elote enlatado;Maíz dulce en lata;Elote;Maíz;Granos de elote;Elote en grano;Elote desgranado,Canned sweet corn;Corn;Sweetcorn;Corn kernels,pantry,164,FDC 169214: 1 cup = 164 g,,,67,169214,
-frozen_corn,vegetables,Granos de elote congelados,Frozen corn,Elote congelado;Elote;Maíz;Granos de elote;Elote en grano;Elote desgranado,Frozen sweet corn;Corn;Sweetcorn;Corn kernels,frozen,136,FDC 168398: 1 cup = 136 g,,,88,168398,
-mushroom,vegetables,Champiñón,Mushroom,Champiñones;Hongos;Hongo;Seta;Setas,Mushrooms;Button mushroom,produce,70,"FDC 169251: 1 cup, pieces or slices = 70 g",18,FDC 169251: 1 medium = 18 g,22,169251,1 medium mushroom
-cremini,vegetables,Champiñón café,Cremini mushroom,Cremini;Hongo;Hongos;Champiñón;Champiñones,Baby bella;Brown mushroom;Mushroom,produce,72,FDC 168434: 1 cup sliced = 72 g,20,FDC 168434: 1 piece whole = 20 g,22,168434,1 mushroom
-portobello,vegetables,Portobello,Portobello mushroom,Champiñón portobello;Portobellos;Hongo;Hongos;Champiñón;Champiñones,Portabella;Mushroom,produce,86,FDC 169255: 1 cup diced = 86 g,84,FDC 169255: 1 piece whole = 84 g,22,169255,1 cap
-shiitake,vegetables,Shiitake fresco,Fresh shiitake,Hongo shiitake;Shiitake;Hongo;Hongos;Champiñón;Champiñones,Mushroom,produce,,,19,FDC 169242: 1 piece whole = 19 g,34,169242,1 mushroom
-dried_shiitake,vegetables,Shiitake seco,Dried shiitake,Hongo chino seco;Hongo;Hongos;Champiñón;Champiñones,Dried Chinese mushroom;Mushroom,pantry,,,3.6,FDC 168436: 1 mushroom = 3.6 g,296,168436,1 dried mushroom
-oyster_mushroom,vegetables,Seta,Oyster mushroom,Setas;Hongo;Hongos;Champiñón;Champiñones,Oyster mushrooms;Mushroom,produce,86,FDC 168580: 1 cup sliced = 86 g,,,33,168580,
-enoki,vegetables,Enoki,Enoki mushroom,Hongo;Hongos;Champiñón;Champiñones,Enokitake;Mushroom,produce,65,FDC 169382: 1 cup sliced = 65 g,,,37,169382,
+canned_corn,vegetables,Granos de elote en lata,Canned corn,Elote enlatado;Maíz dulce en lata,Canned sweet corn;Canned sweetcorn;Canned corn kernels,pantry,164,FDC 169214: 1 cup = 164 g,,,67,169214,
+frozen_corn,vegetables,Granos de elote congelados,Frozen corn,Elote congelado,Frozen sweet corn;Frozen sweetcorn;Frozen corn kernels,frozen,136,FDC 168398: 1 cup = 136 g,,,88,168398,
+mushroom,vegetables,Champiñón,Mushroom,Champiñones;Hongos;Hongo,Mushrooms;Button mushroom,produce,70,"FDC 169251: 1 cup, pieces or slices = 70 g",18,FDC 169251: 1 medium = 18 g,22,169251,1 medium mushroom
+cremini,vegetables,Champiñón café,Cremini mushroom,Cremini;Champiñones café,Baby bella;Brown mushroom,produce,72,FDC 168434: 1 cup sliced = 72 g,20,FDC 168434: 1 piece whole = 20 g,22,168434,1 mushroom
+portobello,vegetables,Portobello,Portobello mushroom,Champiñón portobello;Portobellos;Hongo portobello,Portabella,produce,86,FDC 169255: 1 cup diced = 86 g,84,FDC 169255: 1 piece whole = 84 g,22,169255,1 cap
+shiitake,vegetables,Shiitake fresco,Fresh shiitake,Hongo shiitake;Shiitake;Hongos shiitake,Shiitake mushroom,produce,,,19,FDC 169242: 1 piece whole = 19 g,34,169242,1 mushroom
+dried_shiitake,vegetables,Shiitake seco,Dried shiitake,Hongo chino seco;Hongos shiitake secos,Dried Chinese mushroom,pantry,,,3.6,FDC 168436: 1 mushroom = 3.6 g,296,168436,1 dried mushroom
+oyster_mushroom,vegetables,Seta,Oyster mushroom,Setas,Oyster mushrooms,produce,86,FDC 168580: 1 cup sliced = 86 g,,,33,168580,
+enoki,vegetables,Enoki,Enoki mushroom,Hongo enoki,Enokitake,produce,65,FDC 169382: 1 cup sliced = 65 g,,,37,169382,
 huitlacoche,vegetables,Huitlacoche,Huitlacoche,Cuitlacoche,Corn smut,produce,,,,,,,
 squash_blossom,vegetables,Flor de calabaza,Squash blossom,Flores de calabaza,Zucchini flowers,produce,,,,,15,169270,
 okra,vegetables,Okra,Okra,Quimbombó;Angú,Lady's finger;Bhindi,produce,100,FDC 169260: 1 cup = 100 g,,,33,169260,
@@ -108,34 +110,34 @@ lotus_root,vegetables,Raíz de loto,Lotus root,,Renkon,produce,,,115,"FDC 169250
 nori,vegetables,Alga nori,Nori,,Laver;Seaweed sheets,pantry,,,,,,,
 wakame,vegetables,Alga wakame,Wakame,,,pantry,,,,,,,
 kombu,vegetables,Alga kombu,Kombu,,Kelp,pantry,,,,,,,
-grape_leaf,vegetables,Hoja de parra,Grape leaf,Hojas de parra;Hoja;Hojas,Vine leaves,produce,14,FDC 168575: 1 cup = 14 g,3,FDC 168575: 1 leaf = 3 g,93,168575,1 fresh leaf
-jarred_grape_leaf,vegetables,Hoja de parra en conserva,Jarred grape leaf,Hojas de parra en frasco;Hoja;Hojas,Brined vine leaves,pantry,,,4,FDC 169393: 1 leaf = 4 g,69,169393,1 leaf
-banana_leaf,vegetables,Hoja de plátano,Banana leaf,Hojas de plátano;Hoja;Hojas,Banana leaves,produce,,,,,,,
-corn_husk,vegetables,Hoja de maíz para tamal,Corn husk,Totomoxtle;Hojas para tamal;Hoja;Hojas,Corn husks,pantry,,,,,,,
-hoja_santa,vegetables,Hoja santa,Hoja santa,Acuyo;Momo;Hoja;Hojas,Mexican pepperleaf,produce,,,,,,,
-bell_pepper,vegetables,Pimiento morrón,Bell pepper,Pimiento;Morrón;Chile morrón,Capsicum;Sweet pepper;Pepper,produce,149,"FDC 170427: 1 cup, chopped = 149 g",119,"FDC 170427: 1 medium (approx 2-3/4"" long, 2-1/2"" dia) = 119 g",20,170427,Any color; USDA gives red and green the same weights. Calories are green
+grape_leaf,vegetables,Hoja de parra,Grape leaf,Hojas de parra,Vine leaves,produce,14,FDC 168575: 1 cup = 14 g,3,FDC 168575: 1 leaf = 3 g,93,168575,1 fresh leaf
+jarred_grape_leaf,vegetables,Hoja de parra en conserva,Jarred grape leaf,Hojas de parra en frasco,Brined vine leaves,pantry,,,4,FDC 169393: 1 leaf = 4 g,69,169393,1 leaf
+banana_leaf,vegetables,Hoja de plátano,Banana leaf,Hojas de plátano,Banana leaves,produce,,,,,,,
+corn_husk,vegetables,Hoja de maíz para tamal,Corn husk,Totomoxtle;Hojas para tamal,Corn husks,pantry,,,,,,,
+hoja_santa,vegetables,Hoja santa,Hoja santa,Acuyo;Momo,Mexican pepperleaf,produce,,,,,,,
+bell_pepper,vegetables,Pimiento morrón,Bell pepper,Pimiento;Morrón;Chile morrón,Capsicum;Sweet pepper,produce,149,"FDC 170427: 1 cup, chopped = 149 g",119,"FDC 170427: 1 medium (approx 2-3/4"" long, 2-1/2"" dia) = 119 g",20,170427,Any color; USDA gives red and green the same weights. Calories are green
 lettuce,vegetables,Lechuga,Lettuce,,,produce,35,FDC 2709789: 1 cup = 35 g,,,20,2709789,"Any lettuce, USDA generic record. No piece: heads differ too much"
-chile_colorado,vegetables,Chile colorado seco,Dried red chile,Chile colorado;Chile seco rojo;Chile rojo seco;Chile;Chiles;Chile seco,Dried chile;Chili,pantry,,,,,324,168570,"Calories from the sun-dried hot chile record. Its weights are for a much smaller chile, so none"
-chipotle_dried,vegetables,Chile chipotle seco,Dried chipotle,Chipotle;Chipotle seco;Chile meco;Chile;Chiles;Chile seco,Chili,pantry,,,,,,,No USDA record
+chile_colorado,vegetables,Chile colorado seco,Dried red chile,Chile colorado;Chile seco rojo;Chile rojo seco,Dried chile;Dried red chili pepper,pantry,,,,,324,168570,"Calories from the sun-dried hot chile record. Its weights are for a much smaller chile, so none"
+chipotle_dried,vegetables,Chile chipotle seco,Dried chipotle,Chipotle seco;Chile meco,Chipotle chili,pantry,,,,,,,No USDA record
 apple,fruit,Manzana,Apple,Manzanas,Apples,produce,125,"FDC 171688: 1 cup, quartered or chopped = 125 g",182,"FDC 171688: 1 medium (3"" dia) = 182 g",52,171688,1 medium apple
 pear,fruit,Pera,Pear,Peras,Pears,produce,161,"FDC 169118: 1 cup, cubes = 161 g",178,FDC 169118: 1 medium = 178 g,57,169118,1 medium pear
-asian_pear,fruit,Pera asiática,Asian pear,Pera japonesa;Pera;Peras,Nashi;Pear,produce,,,122,"FDC 168177: 1 fruit 2-1/4"" high x 2-1/2"" dia = 122 g",42,168177,1 small fruit
+asian_pear,fruit,Pera asiática,Asian pear,Pera japonesa,Nashi,produce,,,122,"FDC 168177: 1 fruit 2-1/4"" high x 2-1/2"" dia = 122 g",42,168177,1 small fruit
 banana,fruit,Plátano,Banana,Plátanos;Banano;Plátano tabasco,Bananas,produce,150,"FDC 173944: 1 cup, sliced = 150 g",118,"FDC 173944: 1 medium (7"" to 7-7/8"" long) = 118 g",89,173944,1 medium banana
 orange,fruit,Naranja,Orange,Naranjas,Oranges,produce,180,"FDC 169097: 1 cup, sections = 180 g",131,"FDC 169097: 1 fruit (2-5/8"" dia) = 131 g",47,169097,1 medium orange
 tangerine,fruit,Mandarina,Mandarin,Mandarinas,Tangerine;Tangerines;Mandarin orange,produce,195,"FDC 169105: 1 cup, sections = 195 g",88,"FDC 169105: 1 medium (2-1/2"" dia) = 88 g",53,169105,1 medium mandarin
 grapefruit,fruit,Toronja,Grapefruit,Toronjas;Pomelo rosado,Grapefruits,produce,230,"FDC 174675: 1 cup sections, with juice = 230 g",246,"FDC 174675: 0.5 fruit (3-3/4"" dia) = 123 g",30,174675,1 whole fruit; USDA gives half a fruit
-lemon,fruit,Limón amarillo,Lemon,Limón eureka;Limones amarillos;Limón,Lemons;Lime,produce,212,"FDC 167746: 1 cup, sections = 212 g",58,"FDC 167746: 1 fruit (2-1/8"" dia) = 58 g",29,167746,1 lemon without peel
+lemon,fruit,Limón amarillo,Lemon,Limón eureka;Limones amarillos,Lemons,produce,212,"FDC 167746: 1 cup, sections = 212 g",58,"FDC 167746: 1 fruit (2-1/8"" dia) = 58 g",29,167746,1 lemon without peel
 lime,fruit,Limón,Lime,Limones;Limón verde;Limón sin semilla;Limón mexicano;Lima ácida;Limón agrio,Limes,produce,,,67,"FDC 168155: 1 fruit (2"" dia) = 67 g",30,168155,1 lime 2 in across (Persian size; Mexican limes are smaller)
-lemon_juice,fruit,Jugo de limón amarillo,Lemon juice,Zumo de limón amarillo;Jugo de limón;Jugo,Juice,pantry,244,FDC 167747: 1 cup = 244 g,,,22,167747,
-lime_juice,fruit,Jugo de limón,Lime juice,Zumo de limón;Jugo de lima;Jugo,Juice,pantry,242,FDC 168156: 1 cup = 242 g,,,25,168156,
+lemon_juice,fruit,Jugo de limón amarillo,Lemon juice,Zumo de limón amarillo,,pantry,244,FDC 167747: 1 cup = 244 g,,,22,167747,
+lime_juice,fruit,Jugo de limón,Lime juice,Zumo de limón;Jugo de lima,,pantry,242,FDC 168156: 1 cup = 242 g,,,25,168156,
 orange_juice,fruit,Jugo de naranja,Orange juice,Zumo de naranja;Jugo,Juice,dairy_eggs,248,FDC 169098: 1 cup = 248 g,,,45,169098,
 lemon_zest,fruit,Ralladura de limón amarillo,Lemon zest,Cáscara de limón amarillo;Ralladura de limón,Lemon peel,produce,96,FDC 167749: 1 tbsp = 6 g,,,47,167749,
 orange_zest,fruit,Ralladura de naranja,Orange zest,Cáscara de naranja,Orange peel,produce,96,FDC 169103: 1 tbsp = 6 g,,,97,169103,
 strawberry,fruit,Fresa,Strawberry,Fresas;Frutillas,Strawberries;Berries,produce,152,"FDC 167762: 1 cup, halves = 152 g",12,"FDC 167762: 1 medium (1-1/4"" dia) = 12 g",32,167762,1 medium strawberry
-blueberry,fruit,Mora azul,Blueberry,Arándano azul;Moras azules;Arándanos azules;Arándano;Arándanos;Mora;Moras,Blueberries;Berries,produce,148,FDC 171711: 1 cup = 148 g,,,57,171711,
+blueberry,fruit,Mora azul,Blueberry,Arándano azul;Moras azules;Arándanos azules,Blueberries;Berries,produce,148,FDC 171711: 1 cup = 148 g,,,57,171711,
 raspberry,fruit,Frambuesa,Raspberry,Frambuesas,Raspberries;Berries,produce,123,FDC 167755: 1 cup = 123 g,,,52,167755,
 blackberry,fruit,Zarzamora,Blackberry,Zarzamoras;Mora;Moras,Blackberries;Berries,produce,144,FDC 173946: 1 cup = 144 g,,,43,173946,
-cranberry,fruit,Arándano rojo,Cranberry,Arándanos rojos;Arándano;Arándanos,Cranberries;Berries,produce,100,"FDC 171722: 1 cup, whole = 100 g",,,46,171722,
+cranberry,fruit,Arándano rojo,Cranberry,Arándanos rojos,Cranberries;Berries,produce,100,"FDC 171722: 1 cup, whole = 100 g",,,46,171722,
 cherry,fruit,Cereza,Cherry,Cerezas,Cherries,produce,154,"FDC 171719: 1 cup, without pits = 154 g",8.2,FDC 171719: 1 cherry = 8.2 g,63,171719,1 cherry
 grape,fruit,Uva,Grape,Uvas,Grapes,produce,151,FDC 174683: 1 cup = 151 g,,,69,174683,
 peach,fruit,Durazno,Peach,Duraznos;Melocotón,Peaches,produce,154,FDC 169928: 1 cup slices = 154 g,150,"FDC 169928: 1 medium (2-2/3"" dia) = 150 g",39,169928,1 medium peach
@@ -146,7 +148,7 @@ mango,fruit,Mango,Mango,Mangos,Mangoes,produce,165,FDC 169910: 1 cup pieces = 16
 pineapple,fruit,Piña,Pineapple,Ananá;Piñas,Pineapples,produce,165,"FDC 169124: 1 cup, chunks = 165 g",905,FDC 169124: 1 fruit = 905 g,50,169124,"1 whole pineapple, edible part"
 papaya,fruit,Papaya,Papaya,Papayas,Pawpaw,produce,145,"FDC 169926: 1 cup 1"" pieces = 145 g",157,"FDC 169926: 1 fruit, small = 157 g",43,169926,1 SMALL papaya; no medium given
 cantaloupe,fruit,Melón,Cantaloupe,Melón chino;Melones,Rockmelon;Muskmelon,produce,160,"FDC 169092: 1 cup, cubes = 160 g",552,"FDC 169092: 1 melon, medium (about 5"" dia) = 552 g",34,169092,"1 medium melon, edible part"
-honeydew,fruit,Melón verde,Honeydew melon,Melón gota de miel;Melón valenciano;Melón;Melones,Honeydew,produce,170,"FDC 169911: 1 cup, diced (approx 20 pieces per cup) = 170 g",1000,"FDC 169911: 1 melon (5-1/4"" dia) = 1000 g",36,169911,1 melon
+honeydew,fruit,Melón verde,Honeydew melon,Melón gota de miel;Melón valenciano,Honeydew,produce,170,"FDC 169911: 1 cup, diced (approx 20 pieces per cup) = 170 g",1000,"FDC 169911: 1 melon (5-1/4"" dia) = 1000 g",36,169911,1 melon
 watermelon,fruit,Sandía,Watermelon,Sandías,,produce,152,"FDC 167765: 1 cup, diced = 152 g",4518,"FDC 167765: 1 melon (15"" long x 7-1/2"" dia) = 4518 g",30,167765,"1 large melon, edible part"
 kiwi,fruit,Kiwi,Kiwi,Kiwis,Kiwifruit,produce,180,"FDC 168153: 1 cup, sliced = 180 g",69,"FDC 168153: 1 fruit (2"" dia) = 69 g",61,168153,1 kiwi
 pomegranate,fruit,Granada roja,Pomegranate,Granadas,Pomegranates,produce,174,FDC 169134: 0.5 cup arils (seed/juice sacs) = 87 g,282,"FDC 169134: 1 pomegranate (4"" dia) = 282 g",83,169134,1 fruit
@@ -154,7 +156,7 @@ fig,fruit,Higo,Fig,Higos,Figs,produce,,,50,"FDC 173021: 1 medium (2-1/4"" dia) =
 persimmon,fruit,Caqui,Persimmon,Persimón,Persimmons,produce,,,168,"FDC 169941: 1 fruit (2-1/2"" dia) = 168 g",70,169941,1 fruit
 guava,fruit,Guayaba,Guava,Guayabas,Guavas,produce,165,FDC 173044: 1 cup = 165 g,55,"FDC 173044: 1 fruit, without refuse = 55 g",68,173044,1 guava
 passion_fruit,fruit,Maracuyá,Passion fruit,Fruta de la pasión,Passionfruit,produce,,,,,97,169108,
-passion_fruit_juice,fruit,Jugo de maracuyá,Passion fruit juice,Pulpa de maracuyá;Jugo,Juice,pantry,247,FDC 169110: 1 cup = 247 g,,,60,169110,
+passion_fruit_juice,fruit,Jugo de maracuyá,Passion fruit juice,Pulpa de maracuyá,,pantry,247,FDC 169110: 1 cup = 247 g,,,60,169110,
 dragon_fruit,fruit,Pitahaya,Dragon fruit,Pitaya,Pitaya fruit,produce,,,,,,,
 prickly_pear,fruit,Tuna,Prickly pear,Tunas;Higo chumbo,Cactus pear,produce,149,FDC 167750: 1 cup = 149 g,103,FDC 167750: 1 fruit without refuse = 103 g,41,167750,1 cactus fruit. In Spanish Tuna is not the fish
 tamarind,fruit,Tamarindo,Tamarind,Vaina de tamarindo,Tamarind pod,produce,120,"FDC 167763: 1 cup, pulp = 120 g",2,"FDC 167763: 1 fruit (3"" x 1"") = 2 g",239,167763,"1 pod, edible part"
@@ -164,64 +166,64 @@ soursop,fruit,Guanábana,Soursop,Graviola,,produce,225,"FDC 167761: 1 cup, pulp 
 mamey,fruit,Mamey,Mamey sapote,Zapote mamey,,produce,175,"FDC 167760: 1 cup 1"" pieces = 175 g",558,FDC 167760: 1 fruit without refuse = 558 g,124,167760,1 fruit
 quince,fruit,Membrillo,Quince,Membrillos,Quinces,produce,,,92,FDC 168163: 1 fruit without refuse = 92 g,57,168163,1 quince
 coconut,fruit,Coco,Fresh coconut,Coco fresco;Carne de coco,Coconut,produce,80,"FDC 170169: 1 cup, shredded = 80 g",397,FDC 170169: 1 medium = 397 g,354,170169,Meat of 1 medium coconut
-shredded_coconut,fruit,Coco rallado endulzado,Sweetened shredded coconut,Coco rallado;Coco,Sweetened coconut flakes;Coconut,pantry,93,"FDC 168586: 1 cup, shredded = 93 g",,,501,168586,
-dry_coconut,fruit,Coco rallado sin azúcar,Unsweetened dried coconut,Coco deshidratado;Coco;Coco rallado,Desiccated coconut;Unsweetened coconut;Coconut,pantry,,,,,660,170170,
+shredded_coconut,fruit,Coco rallado endulzado,Sweetened shredded coconut,Coco rallado,Sweetened coconut flakes,pantry,93,"FDC 168586: 1 cup, shredded = 93 g",,,501,168586,
+dry_coconut,fruit,Coco rallado sin azúcar,Unsweetened dried coconut,Coco deshidratado,Desiccated coconut;Unsweetened coconut,pantry,,,,,660,170170,
 avocado,fruit,Aguacate,Avocado,Aguacates;Palta;Aguacate Hass,Avocados;Hass avocado,produce,150,"FDC 171705: 1 cup, cubes = 150 g",136,"FDC 171706: 1 fruit, without skin and seed = 136 g",167,171706,1 Hass avocado (California record); cup is from all varieties
 raisin,fruit,Pasas,Raisins,Uva pasa;Pasitas,Raisin,pantry,145,FDC 168165: 1 cup (not packed) = 145 g,,,299,168165,
-golden_raisin,fruit,Pasas güeras,Golden raisins,Pasas rubias;Uva pasa;Pasas,Sultanas,pantry,145,FDC 168164: 1 cup (not packed) = 145 g,,,301,168164,
-dried_cranberry,fruit,Arándanos secos,Dried cranberries,Arándano deshidratado;Arándano;Arándanos,Craisins;Cranberry,pantry,160,FDC 171723: 0.25 cup = 40 g,,,308,171723,
-dried_apricot,fruit,Orejones de chabacano,Dried apricots,Chabacanos secos;Orejones;Chabacano,Dried apricot,pantry,130,"FDC 173941: 1 cup, halves = 130 g",3.5,FDC 173941: 1 half = 3.5 g,241,173941,1 half
-prune,fruit,Ciruela pasa,Prune,Ciruelas pasas;Ciruela;Ciruelas,Prunes;Dried plums;Plum,pantry,174,"FDC 168162: 1 cup, pitted = 174 g",9.5,"FDC 168162: 1 prune, pitted = 9.5 g",240,168162,1 pitted prune
-dried_fig,fruit,Higo seco,Dried fig,Higos secos;Higo;Higos,Dried figs;Fig,pantry,149,FDC 174665: 1 cup = 149 g,8.4,FDC 174665: 1 fig = 8.4 g,249,174665,1 dried fig
-medjool_date,fruit,Dátil medjool,Medjool date,Dátiles medjool;Dátil;Dátiles,Medjool dates;Dates,pantry,,,24,"FDC 168191: 1 date, pitted = 24 g",277,168191,1 pitted date
+golden_raisin,fruit,Pasas güeras,Golden raisins,Pasas rubias,Sultanas,pantry,145,FDC 168164: 1 cup (not packed) = 145 g,,,301,168164,
+dried_cranberry,fruit,Arándanos secos,Dried cranberries,Arándano deshidratado;Arándano;Arándanos,Craisins;Dried cranberry,pantry,160,FDC 171723: 0.25 cup = 40 g,,,308,171723,
+dried_apricot,fruit,Orejones de chabacano,Dried apricots,Chabacanos secos;Orejones,Dried apricot,pantry,130,"FDC 173941: 1 cup, halves = 130 g",3.5,FDC 173941: 1 half = 3.5 g,241,173941,1 half
+prune,fruit,Ciruela pasa,Prune,Ciruelas pasas,Prunes;Dried plums,pantry,174,"FDC 168162: 1 cup, pitted = 174 g",9.5,"FDC 168162: 1 prune, pitted = 9.5 g",240,168162,1 pitted prune
+dried_fig,fruit,Higo seco,Dried fig,Higos secos,Dried figs,pantry,149,FDC 174665: 1 cup = 149 g,8.4,FDC 174665: 1 fig = 8.4 g,249,174665,1 dried fig
+medjool_date,fruit,Dátil medjool,Medjool date,Dátiles medjool,Medjool dates,pantry,,,24,"FDC 168191: 1 date, pitted = 24 g",277,168191,1 pitted date
 date,fruit,Dátil,Date,Dátiles,Dates;Deglet noor,pantry,147,"FDC 171726: 1 cup, chopped = 147 g",7.1,"FDC 171726: 1 date, pitted = 7.1 g",282,171726,1 pitted Deglet Noor date
-dried_mango,fruit,Mango deshidratado,Sweetened dried mango,Mango seco;Mango,Dried mango,pantry,,,,,319,169091,
+dried_mango,fruit,Mango deshidratado,Sweetened dried mango,Mango seco,Dried mango,pantry,,,,,319,169091,
 dried_hibiscus,fruit,Flor de jamaica seca,Dried hibiscus,Jamaica;Flor de jamaica,Hibiscus flowers,pantry,,,,,,,
-canned_pineapple,fruit,Piña en su jugo,Canned pineapple in juice,Piña en lata;Piña,,pantry,181,"FDC 167767: 1 cup, chunks = 181 g",,,60,167767,"Juice pack, drained"
-canned_peach,fruit,Durazno en almíbar,Canned peaches in syrup,Duraznos en lata;Durazno;Duraznos,,pantry,262,FDC 169112: 1 cup = 262 g,98,"FDC 169112: 1 half, with liquid = 98 g",74,169112,1 half; heavy syrup with liquid
+canned_pineapple,fruit,Piña en su jugo,Canned pineapple in juice,Piña en lata,,pantry,181,"FDC 167767: 1 cup, chunks = 181 g",,,60,167767,"Juice pack, drained"
+canned_peach,fruit,Durazno en almíbar,Canned peaches in syrup,Duraznos en lata,,pantry,262,FDC 169112: 1 cup = 262 g,98,"FDC 169112: 1 half, with liquid = 98 g",74,169112,1 half; heavy syrup with liquid
 applesauce,fruit,Puré de manzana sin azúcar,Unsweetened applesauce,Puré de manzana;Compota de manzana,Applesauce;Apple sauce,pantry,244,FDC 171695: 1 cup = 244 g,,,42,171695,
-black_olive,fruit,Aceituna negra,Black olive,Aceitunas negras;Oliva negra;Aceituna;Aceitunas,Black olives;Ripe olives;Olives,pantry,,,4.4,FDC 169094: 1 large = 4.4 g,116,169094,1 large olive
+black_olive,fruit,Aceituna negra,Black olive,Aceitunas negras;Oliva negra,Black olives;Ripe olives,pantry,,,4.4,FDC 169094: 1 large = 4.4 g,116,169094,1 large olive
 green_olive,fruit,Aceituna verde,Green olive,Aceitunas;Aceitunas verdes;Aceituna,Olives;Green olives,pantry,,,2.7,FDC 169096: 1 olive = 2.7 g,145,169096,1 olive
 capers,fruit,Alcaparras,Capers,Alcaparra,Caper,pantry,137.6,"FDC 172238: 1 tbsp, drained = 8.6 g",,,23,172238,
 dill_pickle,fruit,Pepinillo,Dill pickle,Pepinillos;Pepino encurtido,Pickles;Gherkin,pantry,143,"FDC 168558: 1 cup, chopped or diced = 143 g",135,"FDC 168558: 1 large (4"" long) = 135 g",12,168558,1 large pickle
-pickled_jalapeno,fruit,Jalapeños en escabeche,Pickled jalapeños,Chiles en escabeche;Rajas en escabeche;Chile;Chiles,Canned jalapenos;Chili,pantry,104,"FDC 170080: 1 cup, sliced = 104 g",22,FDC 170080: 1 pepper = 22 g,27,170080,1 chile
+pickled_jalapeno,fruit,Jalapeños en escabeche,Pickled jalapeños,Chiles en escabeche;Rajas en escabeche,Canned jalapenos,pantry,104,"FDC 170080: 1 cup, sliced = 104 g",22,FDC 170080: 1 pepper = 22 g,27,170080,1 chile
 sauerkraut,fruit,Chucrut,Sauerkraut,Col agria,,pantry,142,FDC 169279: 1 cup = 142 g,,,19,169279,
 kimchi,fruit,Kimchi,Kimchi,Kimchee,,produce,150,FDC 170392: 1 cup = 150 g,,,15,170392,
-roasted_red_pepper,fruit,Pimiento asado en frasco,Jarred roasted pepper,Pimiento morrón en lata;Pimientos del piquillo;Morrón;Pimiento,Roasted red peppers;Pepper,pantry,192,FDC 168559: 1 cup = 192 g,66,"FDC 168559: 1 pimiento, whole = 66 g",23,168559,1 whole pimiento; canned pimento record
+roasted_red_pepper,fruit,Pimiento asado en frasco,Jarred roasted pepper,Pimiento morrón en lata;Pimientos del piquillo,Roasted red peppers,pantry,192,FDC 168559: 1 cup = 192 g,66,"FDC 168559: 1 pimiento, whole = 66 g",23,168559,1 whole pimiento; canned pimento record
 basil,herbs,Albahaca,Fresh basil,Albahaca fresca,Basil,produce,24,"FDC 172232: 0.25 cup leaves, whole = 6 g",,,23,172232,
 parsley,herbs,Perejil,Fresh parsley,Perejil fresco;Perejil liso;Perejil chino,Parsley,produce,60,FDC 170416: 1 cup chopped = 60 g,,,36,170416,
 cilantro,herbs,Cilantro,Cilantro,Culantro de castilla;Cilantro fresco,Fresh coriander;Coriander leaves;Coriander,produce,16,FDC 169997: 0.25 cup = 4 g,,,23,169997,
-spearmint,herbs,Hierbabuena,Spearmint,Yerbabuena;Menta,Mint,produce,,,,,44,173475,No cup: USDA's tablespoon figure is 3.5x peppermint's and conflicts with its other portions
-peppermint,herbs,Menta,Peppermint,Menta fresca,Mint,produce,25.6,FDC 173474: 2 tbsp = 3.2 g,,,70,173474,
+spearmint,herbs,Hierbabuena,Spearmint,Yerbabuena;Menta verde,Mint,produce,,,,,44,173475,No cup: USDA's tablespoon figure is 3.5x peppermint's and conflicts with its other portions
+peppermint,herbs,Menta,Peppermint,Menta fresca,,produce,25.6,FDC 173474: 2 tbsp = 3.2 g,,,70,173474,
 dill,herbs,Eneldo fresco,Fresh dill,Eneldo,Dill,produce,8.9,FDC 172233: 1 cup sprigs = 8.9 g,,,43,172233,
-rosemary,herbs,Romero fresco,Fresh rosemary,Romero,Rosemary,produce,27.2,FDC 173473: 1 tbsp = 1.7 g,,,131,173473,
-thyme,herbs,Tomillo fresco,Fresh thyme,Tomillo,Thyme,produce,38.4,FDC 173470: 1 tsp = 0.8 g,,,101,173470,
-oregano_fresh,herbs,Orégano fresco,Fresh oregano,Orégano,,produce,,,,,,,
-sage_fresh,herbs,Salvia fresca,Fresh sage,Salvia,Sage,produce,,,,,,,
-tarragon_fresh,herbs,Estragón fresco,Fresh tarragon,Estragón,Tarragon,produce,,,,,,,
+rosemary,herbs,Romero fresco,Fresh rosemary,,,produce,27.2,FDC 173473: 1 tbsp = 1.7 g,,,131,173473,
+thyme,herbs,Tomillo fresco,Fresh thyme,,,produce,38.4,FDC 173470: 1 tsp = 0.8 g,,,101,173470,
+oregano_fresh,herbs,Orégano fresco,Fresh oregano,,,produce,,,,,,,
+sage_fresh,herbs,Salvia fresca,Fresh sage,,,produce,,,,,,,
+tarragon_fresh,herbs,Estragón fresco,Fresh tarragon,,,produce,,,,,,,
 chive,herbs,Cebollín,Chives,Ciboulette;Cebollino,Chive,produce,48,FDC 169994: 1 tbsp chopped = 3 g,,,30,169994,
 epazote,herbs,Epazote,Epazote,,,produce,12.8,FDC 169398: 1 tbsp = 0.8 g,,,32,169398,
 lemongrass,herbs,Té limón,Lemongrass,Zacate limón;Hierba limón,Lemon grass,produce,67,FDC 168573: 1 cup = 67 g,,,99,168573,
-curry_leaf,herbs,Hoja de curry,Curry leaves,Hojas de curry;Hoja;Hojas;Curry,Curry leaf,produce,,,,,,,
-kaffir_lime_leaf,herbs,Hoja de lima kaffir,Makrut lime leaf,Hojas de kaffir;Hoja;Hojas,Kaffir lime leaves,produce,,,,,,,
-thai_basil,herbs,Albahaca tailandesa,Thai basil,Albahaca,Basil,produce,,,,,,,
+curry_leaf,herbs,Hoja de curry,Curry leaves,Hojas de curry,Curry leaf,produce,,,,,,,
+kaffir_lime_leaf,herbs,Hoja de lima kaffir,Makrut lime leaf,Hojas de kaffir,Kaffir lime leaves,produce,,,,,,,
+thai_basil,herbs,Albahaca tailandesa,Thai basil,,,produce,,,,,,,
 horseradish,herbs,Rábano picante,Prepared horseradish,Raíz fuerte,Horseradish,pantry,240,FDC 173472: 1 tbsp = 15 g,,,48,173472,
 white_rice,grains,Arroz,Rice,Arroz blanco;Arroz de grano largo,White rice;Long grain rice,pantry,185,FDC 168877: 1 cup = 185 g,,,365,168877,Raw
-medium_rice,grains,Arroz de grano medio,Medium-grain rice,Arroz para paella;Arroz bomba;Arroz arborio;Arroz,Arborio rice;Risotto rice;Paella rice;Rice,pantry,195,FDC 168879: 1 cup = 195 g,,,360,168879,Raw; arborio and bomba use the medium-grain record
-sushi_rice,grains,Arroz para sushi,Short-grain rice,Arroz de grano corto;Arroz,Sushi rice;Rice,pantry,200,FDC 168931: 1 cup = 200 g,,,358,168931,Raw
-basmati_rice,grains,Arroz basmati,Basmati rice,Arroz,Rice,pantry,185,FDC 168877: 1 cup = 185 g,,,365,168877,"Raw; long-grain white record, physically equivalent"
-jasmine_rice,grains,Arroz jazmín,Jasmine rice,Arroz,Rice,pantry,185,FDC 168877: 1 cup = 185 g,,,365,168877,"Raw; long-grain white record, physically equivalent"
-glutinous_rice,grains,Arroz glutinoso,Glutinous rice,Arroz pegajoso;Arroz,Sticky rice;Rice,pantry,,,,,,,
-brown_rice,grains,Arroz integral,Brown rice,Arroz,Rice,pantry,185,FDC 169703: 1 cup = 185 g,,,367,169703,Raw
-wild_rice,grains,Arroz salvaje,Wild rice,Arroz,Rice,pantry,160,FDC 169726: 1 cup = 160 g,,,357,169726,Raw
-cooked_rice,grains,Arroz cocido,Cooked rice,Arroz blanco cocido;Arroz,Cooked white rice;Steamed rice;Rice,pantry,158,FDC 168878: 1 cup = 158 g,,,130,168878,Cooked
-cooked_brown_rice,grains,Arroz integral cocido,Cooked brown rice,Arroz,Rice,pantry,202,FDC 169704: 1 cup = 202 g,,,123,169704,Cooked
+medium_rice,grains,Arroz de grano medio,Medium-grain rice,Arroz para paella;Arroz bomba;Arroz arborio,Arborio rice;Risotto rice;Paella rice,pantry,195,FDC 168879: 1 cup = 195 g,,,360,168879,Raw; arborio and bomba use the medium-grain record
+sushi_rice,grains,Arroz para sushi,Short-grain rice,Arroz de grano corto,Sushi rice,pantry,200,FDC 168931: 1 cup = 200 g,,,358,168931,Raw
+basmati_rice,grains,Arroz basmati,Basmati rice,,,pantry,185,FDC 168877: 1 cup = 185 g,,,365,168877,"Raw; long-grain white record, physically equivalent"
+jasmine_rice,grains,Arroz jazmín,Jasmine rice,,,pantry,185,FDC 168877: 1 cup = 185 g,,,365,168877,"Raw; long-grain white record, physically equivalent"
+glutinous_rice,grains,Arroz glutinoso,Glutinous rice,Arroz pegajoso,Sticky rice,pantry,,,,,,,
+brown_rice,grains,Arroz integral,Brown rice,,,pantry,185,FDC 169703: 1 cup = 185 g,,,367,169703,Raw
+wild_rice,grains,Arroz salvaje,Wild rice,,,pantry,160,FDC 169726: 1 cup = 160 g,,,357,169726,Raw
+cooked_rice,grains,Arroz cocido,Cooked rice,Arroz blanco cocido,Cooked white rice;Steamed rice,pantry,158,FDC 168878: 1 cup = 158 g,,,130,168878,Cooked
+cooked_brown_rice,grains,Arroz integral cocido,Cooked brown rice,,,pantry,202,FDC 169704: 1 cup = 202 g,,,123,169704,Cooked
 oats,grains,Avena,Rolled oats,Hojuelas de avena;Avena en hojuelas,Oats;Oatmeal;Porridge oats,pantry,81,FDC 173904: 1 cup = 81 g,,,379,173904,Dry rolled oats
-oat_groats,grains,Avena en grano,Oat groats,Grano de avena;Avena,Whole oats,pantry,156,FDC 169705: 1 cup = 156 g,,,389,169705,
-oat_bran,grains,Salvado de avena,Oat bran,Avena;Salvado,,pantry,94,FDC 168872: 1 cup = 94 g,,,246,168872,
+oat_groats,grains,Avena en grano,Oat groats,Grano de avena,Whole oats,pantry,156,FDC 169705: 1 cup = 156 g,,,389,169705,
+oat_bran,grains,Salvado de avena,Oat bran,,,pantry,94,FDC 168872: 1 cup = 94 g,,,246,168872,
 quinoa,grains,Quinoa,Quinoa,Quinua,,pantry,170,FDC 168874: 1 cup = 170 g,,,368,168874,Raw
-couscous,grains,Cuscús,Couscous,Cous cous;Sémola de cuscús;Sémola,,pantry,173,FDC 169699: 1 cup = 173 g,,,376,169699,Dry
-bulgur,grains,Trigo bulgur,Bulgur,Trigo quebrado;Trigo,Bulgur wheat;Cracked wheat,pantry,140,FDC 170688: 1 cup = 140 g,,,342,170688,Dry
+couscous,grains,Cuscús,Couscous,Cous cous;Sémola de cuscús,,pantry,173,FDC 169699: 1 cup = 173 g,,,376,169699,Dry
+bulgur,grains,Trigo bulgur,Bulgur,Trigo quebrado,Bulgur wheat;Cracked wheat,pantry,140,FDC 170688: 1 cup = 140 g,,,342,170688,Dry
 pearl_barley,grains,Cebada perlada,Pearl barley,Cebada,Barley,pantry,200,FDC 170284: 1 cup = 200 g,,,352,170284,Raw
 farro,grains,Farro,Farro,,Emmer,pantry,,,,,,,
 spelt,grains,Espelta,Spelt,,,pantry,174,FDC 169745: 1 cup = 174 g,,,338,169745,Raw
@@ -233,291 +235,291 @@ kasha,grains,Kasha,Kasha,Trigo sarraceno tostado,Roasted buckwheat groats,pantry
 teff,grains,Teff,Teff,,,pantry,193,FDC 169747: 1 cup = 193 g,,,367,169747,Raw
 sorghum,grains,Sorgo,Sorghum,,,pantry,192,FDC 169716: 1 cup = 192 g,,,329,169716,
 rye_berry,grains,Centeno en grano,Rye berries,Grano de centeno,Rye grain,pantry,169,FDC 168884: 1 cup = 169 g,,,338,168884,
-wheat_germ,grains,Germen de trigo,Wheat germ,Trigo,,pantry,115,FDC 168892: 1 cup = 115 g,,,360,168892,Raw
-wheat_bran,grains,Salvado de trigo,Wheat bran,Salvado;Trigo,,pantry,58,FDC 169722: 1 cup = 58 g,,,216,169722,
-dried_hominy_corn,grains,Maíz pozolero seco,Dried white corn,Maíz blanco seco;Maíz cacahuazintle;Maíz;Pozole,Dried hominy corn,pantry,166,FDC 168920: 1 cup = 166 g,,,365,168920,"Dry kernels, generic white corn"
-canned_hominy,grains,Maíz pozolero cocido,Canned hominy,Maíz para pozole;Maíz pozolero;Maíz;Pozole,Hominy,pantry,165,FDC 169701: 1 cup = 165 g,,,72,169701,
-popcorn_kernels,grains,Maíz palomero,Popcorn kernels,Granos para palomitas;Maíz,Popping corn,pantry,,,,,,,
+wheat_germ,grains,Germen de trigo,Wheat germ,,,pantry,115,FDC 168892: 1 cup = 115 g,,,360,168892,Raw
+wheat_bran,grains,Salvado de trigo,Wheat bran,Salvado,,pantry,58,FDC 169722: 1 cup = 58 g,,,216,169722,
+dried_hominy_corn,grains,Maíz pozolero seco,Dried white corn,Maíz blanco seco;Maíz cacahuazintle,Dried hominy corn,pantry,166,FDC 168920: 1 cup = 166 g,,,365,168920,"Dry kernels, generic white corn"
+canned_hominy,grains,Maíz pozolero cocido,Canned hominy,Maíz para pozole;Maíz pozolero;Pozole,Hominy,pantry,165,FDC 169701: 1 cup = 165 g,,,72,169701,
+popcorn_kernels,grains,Maíz palomero,Popcorn kernels,Granos para palomitas,Popping corn,pantry,,,,,,,
 popcorn,grains,Palomitas de maíz,Popcorn,Palomitas;Cotufas,,pantry,8,FDC 167959: 1 cup = 8 g,,,387,167959,Popped
-grits,grains,Sémola de maíz para grits,Grits,Sémola,,pantry,156,FDC 171654: 1 cup = 156 g,,,370,171654,Dry
+grits,grains,Sémola de maíz para grits,Grits,,,pantry,156,FDC 171654: 1 cup = 156 g,,,370,171654,Dry
 polenta,grains,Polenta,Polenta,Harina para polenta,Coarse cornmeal,pantry,157,FDC 168867: 1 cup = 157 g,,,370,168867,"Degermed cornmeal record, physically equivalent"
-cornmeal,grains,Harina de maíz amarillo,Cornmeal,Sémola de maíz;Harina;Sémola,Yellow cornmeal,pantry,122,FDC 169697: 1 cup = 122 g,,,362,169697,Whole-grain
+cornmeal,grains,Harina de maíz amarillo,Cornmeal,Sémola de maíz,Yellow cornmeal,pantry,122,FDC 169697: 1 cup = 122 g,,,362,169697,Whole-grain
 semolina,grains,Sémola de trigo,Semolina,Sémola,Suji;Rava,pantry,167,FDC 169715: 1 cup = 167 g,,,360,169715,
 granola,grains,Granola,Granola,,,pantry,122,FDC 171646: 1 cup = 122 g,,,489,171646,
 corn_flakes,grains,Hojuelas de maíz,Corn flakes,,Cornflakes,pantry,28,FDC 174648: 1 cup (1 NLEA serving) = 28 g,,,384,174648,Branded record
 flour,flours,Harina de trigo,All-purpose flour,Harina;Harina blanca;Harina todo uso,Flour;Plain flour;Wheat flour;AP flour;Unbleached flour,pantry,125,FDC 168936: 1 cup = 125 g,,,364,168936,
-bread_flour,flours,Harina de fuerza,Bread flour,Harina para pan;Harina,Strong flour;Flour,pantry,137,FDC 168896: 1 cup = 137 g,,,361,168896,
-whole_wheat_flour,flours,Harina integral,Whole wheat flour,Harina de trigo integral;Harina,Wholemeal flour;Flour,pantry,120,FDC 168893: 1 cup = 120 g,,,340,168893,
-cake_flour,flours,Harina para pastel,Cake flour,Harina de repostería;Harina,Flour,pantry,137,"FDC 169723: 1 cup unsifted, dipped = 137 g",,,362,169723,
-self_rising_flour,flours,Harina preparada,Self-rising flour,Harina leudante;Harina con polvo para hornear;Harina,Self-raising flour;Flour,pantry,125,FDC 168895: 1 cup = 125 g,,,354,168895,
-masa_harina,flours,Harina de maíz nixtamalizado,Masa harina,Maseca;Harina para tortillas;Harina de maíz;Harina,Corn masa flour;Flour,pantry,114,FDC 169694: 1 cup = 114 g,,,363,169694,
+bread_flour,flours,Harina de fuerza,Bread flour,Harina para pan,Strong flour,pantry,137,FDC 168896: 1 cup = 137 g,,,361,168896,
+whole_wheat_flour,flours,Harina integral,Whole wheat flour,Harina de trigo integral,Wholemeal flour,pantry,120,FDC 168893: 1 cup = 120 g,,,340,168893,
+cake_flour,flours,Harina para pastel,Cake flour,Harina de repostería,,pantry,137,"FDC 169723: 1 cup unsifted, dipped = 137 g",,,362,169723,
+self_rising_flour,flours,Harina preparada,Self-rising flour,Harina leudante;Harina con polvo para hornear,Self-raising flour,pantry,125,FDC 168895: 1 cup = 125 g,,,354,168895,
+masa_harina,flours,Harina de maíz nixtamalizado,Masa harina,Maseca;Harina para tortillas;Harina de maíz,Corn masa flour,pantry,114,FDC 169694: 1 cup = 114 g,,,363,169694,
 fresh_masa,flours,Masa de maíz,Fresh masa,Masa;Masa para tortillas,Corn dough,bakery_tortillas,,,,,,,
-corn_flour,flours,Harina de maíz integral,Whole-grain corn flour,Harina,Flour,pantry,117,FDC 170290: 1 cup = 117 g,,,361,170290,
-rice_flour,flours,Harina de arroz,Rice flour,Harina,Flour,pantry,158,FDC 169714: 1 cup = 158 g,,,366,169714,
-brown_rice_flour,flours,Harina de arroz integral,Brown rice flour,Harina,Flour,pantry,158,FDC 168898: 1 cup = 158 g,,,363,168898,
-glutinous_rice_flour,flours,Harina de arroz glutinoso,Glutinous rice flour,Mochiko;Harina,Sweet rice flour;Flour,pantry,,,,,,,
-oat_flour,flours,Harina de avena,Oat flour,Harina,Flour,pantry,104,FDC 169741: 1 cup = 104 g,,,404,169741,
-rye_flour,flours,Harina de centeno,Rye flour,Harina,Flour,pantry,102,FDC 168886: 1 cup = 102 g,,,349,168886,Medium rye
-buckwheat_flour,flours,Harina de trigo sarraceno,Buckwheat flour,Harina,Flour,pantry,120,FDC 170687: 1 cup = 120 g,,,335,170687,
-chickpea_flour,flours,Harina de garbanzo,Chickpea flour,Besan;Harina,Gram flour;Flour,pantry,92,FDC 174288: 1 cup = 92 g,,,387,174288,
-soy_flour,flours,Harina de soya,Soy flour,Harina,Flour,pantry,84,"FDC 174273: 1 cup, stirred = 84 g",,,434,174273,
-almond_flour,flours,Harina de almendra,Almond flour,Almendra molida;Harina,Ground almonds;Almond meal;Flour,pantry,95,"FDC 170567: 1 cup, ground = 95 g",,,579,170567,USDA publishes it as ground almonds
-coconut_flour,flours,Harina de coco,Coconut flour,Harina,Flour,pantry,,,,,,,
-potato_flour,flours,Harina de papa,Potato flour,Harina,Flour,pantry,160,FDC 168446: 1 cup = 160 g,,,357,168446,
-potato_starch,flours,Fécula de papa,Potato starch,Almidón de papa;Fécula,Starch,pantry,,,,,,,No USDA record
+corn_flour,flours,Harina de maíz integral,Whole-grain corn flour,,,pantry,117,FDC 170290: 1 cup = 117 g,,,361,170290,
+rice_flour,flours,Harina de arroz,Rice flour,,,pantry,158,FDC 169714: 1 cup = 158 g,,,366,169714,
+brown_rice_flour,flours,Harina de arroz integral,Brown rice flour,,,pantry,158,FDC 168898: 1 cup = 158 g,,,363,168898,
+glutinous_rice_flour,flours,Harina de arroz glutinoso,Glutinous rice flour,Mochiko,Sweet rice flour,pantry,,,,,,,
+oat_flour,flours,Harina de avena,Oat flour,,,pantry,104,FDC 169741: 1 cup = 104 g,,,404,169741,
+rye_flour,flours,Harina de centeno,Rye flour,,,pantry,102,FDC 168886: 1 cup = 102 g,,,349,168886,Medium rye
+buckwheat_flour,flours,Harina de trigo sarraceno,Buckwheat flour,,,pantry,120,FDC 170687: 1 cup = 120 g,,,335,170687,
+chickpea_flour,flours,Harina de garbanzo,Chickpea flour,Besan,Gram flour,pantry,92,FDC 174288: 1 cup = 92 g,,,387,174288,
+soy_flour,flours,Harina de soya,Soy flour,,,pantry,84,"FDC 174273: 1 cup, stirred = 84 g",,,434,174273,
+almond_flour,flours,Harina de almendra,Almond flour,Almendra molida,Ground almonds;Almond meal,pantry,95,"FDC 170567: 1 cup, ground = 95 g",,,579,170567,USDA publishes it as ground almonds
+coconut_flour,flours,Harina de coco,Coconut flour,,,pantry,,,,,,,
+potato_flour,flours,Harina de papa,Potato flour,,,pantry,160,FDC 168446: 1 cup = 160 g,,,357,168446,
+potato_starch,flours,Fécula de papa,Potato starch,Almidón de papa,,pantry,,,,,,,No USDA record
 cornstarch,flours,Fécula de maíz,Cornstarch,Maicena;Almidón de maíz;Fécula;Maizena,Corn starch;Cornflour;Starch,pantry,128,FDC 169698: 1 cup = 128 g,,,381,169698,
-tapioca_starch,flours,Fécula de tapioca,Tapioca starch,Almidón de yuca;Polvillo;Fécula,Tapioca flour;Starch,pantry,,,,,,,
+tapioca_starch,flours,Fécula de tapioca,Tapioca starch,Almidón de yuca;Polvillo,Tapioca flour,pantry,,,,,,,
 tapioca_pearls,flours,Perlas de tapioca,Tapioca pearls,Tapioca,Sago pearls,pantry,152,FDC 169717: 1 cup = 152 g,,,358,169717,Dry
 arrowroot,flours,Arrurruz,Arrowroot flour,Sagú,Arrowroot,pantry,128,FDC 170684: 1 cup = 128 g,,,357,170684,
-sorghum_flour,flours,Harina de sorgo,Sorghum flour,Harina,Flour,pantry,121,FDC 168943: 1 cup = 121 g,,,359,168943,Whole-grain
-barley_flour,flours,Harina de cebada,Barley flour,Harina,Flour,pantry,148,FDC 169739: 1 cup = 148 g,,,345,169739,
-spaghetti,pasta,Espagueti,Spaghetti,Espaguetis;Pasta,Spaghettini,pantry,91,FDC 169736: 1 cup spaghetti = 91 g,,,371,169736,Dry
-elbow_macaroni,pasta,Codito,Elbow macaroni,Coditos;Pasta de codo;Pasta;Sopa de codito,Macaroni,pantry,122,FDC 169736: 1 cup elbows = 122 g,,,371,169736,Dry
-penne,pasta,Penne,Penne,Pluma;Plumas;Pasta,,pantry,95,FDC 169736: 1 cup penne = 95 g,,,371,169736,Dry
-farfalle,pasta,Moño de pasta,Farfalle,Moñitos;Corbatitas;Pasta,Bow tie pasta,pantry,81,FDC 169736: 1 cup farfalle = 81 g,,,371,169736,Dry
-fusilli,pasta,Tornillo de pasta,Rotini,Tornillos;Fusilli;Pasta,,pantry,96,FDC 169736: 1 cup rotini = 96 g,,,371,169736,Dry
-shells,pasta,Conchitas,Pasta shells,Conchas de pasta;Pasta,Shell pasta,pantry,64,FDC 169736: 1 cup shells = 64 g,,,371,169736,Dry
-lasagna_sheets,pasta,Láminas de lasaña,Lasagna noodles,Pasta para lasaña;Lasaña;Pasta,Lasagne sheets,pantry,90,FDC 169736: 1 cup lasagna = 90 g,,,371,169736,"Dry, broken; a sheet has no USDA weight"
-fettuccine,pasta,Fettuccine,Fettuccine,Fetuchini;Tallarín;Pasta;Tallarines,Fettucine;Tagliatelle,pantry,,,,,371,169736,
-linguine,pasta,Linguine,Linguine,Pasta;Tallarines,,pantry,,,,,371,169736,
-angel_hair,pasta,Cabello de ángel,Angel hair pasta,Capellini;Pasta,,pantry,,,,,371,169736,
-fideo,pasta,Fideo,Fideo noodles,Fideos;Sopa de fideo;Pasta,Vermicelli;Noodles,pantry,,,,,371,169736,
-orzo,pasta,Orzo,Orzo,Melón de pasta;Pasta,Risoni,pantry,,,,,371,169736,
-alphabet_pasta,pasta,Letras de pasta,Soup pasta,Sopa de letras;Estrellitas;Pasta,Alphabet pasta,pantry,,,,,371,169736,
-whole_wheat_pasta,pasta,Pasta integral,Whole wheat pasta,Pasta,,pantry,,,,,352,169738,
-egg_noodles,pasta,Tallarín de huevo,Egg noodles,Fideos de huevo;Pasta;Fideos;Tallarines,Egg noodle;Noodles,pantry,38,FDC 169731: 1 cup = 38 g,,,384,169731,Dry
-soba,pasta,Fideos soba,Soba noodles,Soba;Pasta;Fideos,Buckwheat noodles;Noodles,pantry,,,,,336,168906,
-somen,pasta,Fideos somen,Somen noodles,Somen;Pasta;Fideos,Noodles,pantry,,,,,356,168908,
-udon,pasta,Fideos udon,Udon noodles,Udon;Pasta;Fideos,Noodles,pantry,,,,,,,
-ramen,pasta,Fideos ramen,Ramen noodles,Ramen;Pasta;Fideos,Instant noodles;Noodles,pantry,,,,,440,171177,
-rice_noodles,pasta,Fideos de arroz,Rice noodles,Tallarines de arroz;Pasta;Fideos;Tallarines,Rice vermicelli;Pad thai noodles;Noodles,pantry,,,,,364,169742,
-glass_noodles,pasta,Fideos de frijol mungo,Glass noodles,Fideos transparentes;Pasta;Fideos,Cellophane noodles;Bean thread;Noodles,pantry,140,FDC 174258: 1 cup = 140 g,,,351,174258,Dry
-chow_mein_noodles,pasta,Fideos chow mein,Chow mein noodles,Pasta,Noodles,pantry,56,FDC 168905: 0.5 cup dry = 28 g,,,471,168905,
-gnocchi,pasta,Ñoqui,Gnocchi,Ñoquis;Gnoqui;Pasta,,pantry,,,,,,,
-ravioli,pasta,Ravioles,Ravioli,Raviolis;Pasta,,dairy_eggs,,,,,,,USDA has no plain uncooked ravioli record
-tortellini,pasta,Tortellini,Tortellini,Tortelini;Pasta,,dairy_eggs,108,FDC 172094: 0.75 cup = 81 g,,,307,172094,"Fresh, cheese"
-wonton_wrapper,pasta,Pasta wonton,Wonton wrapper,Láminas para wonton;Pasta,Wonton wrappers,produce,,,8,"FDC 172802: 1 wrapper, wonton (3-1/2"" square) = 8 g",291,172802,1 small square
-eggroll_wrapper,pasta,Pasta para rollos primavera,Egg roll wrapper,Masa para rollo de huevo;Pasta,Spring roll wrapper,produce,,,32,"FDC 172802: 1 wrapper, eggroll (7"" square) = 32 g",291,172802,1 large square
-rice_paper,pasta,Papel de arroz,Rice paper,Obleas de arroz;Pasta,Spring roll rice paper,pantry,,,,,,,
-gyoza_wrapper,pasta,Pasta para gyoza,Dumpling wrapper,Obleas para gyoza;Pasta,Gyoza wrappers;Potsticker wrappers,produce,,,,,,,
-phyllo,pasta,Pasta filo,Phyllo dough,Masa filo;Masa phyllo;Pasta;Masa,Filo pastry,frozen,,,19,FDC 172791: 1 sheet dough = 19 g,299,172791,1 sheet
-puff_pastry,pasta,Pasta hojaldre,Puff pastry,Masa de hojaldre;Hojaldre;Pasta;Masa,Puff pastry sheet,frozen,,,,,551,172790,"USDA gives a sheet weight only for baked pastry, so none"
-pie_crust,pasta,Masa para pay,Pie crust,Masa para tarta;Masa quebrada;Pasta;Masa,Pie dough,frozen,,,229,FDC 167932: 1 pie crust (average weight) = 229 g,445,167932,1 raw crust
+sorghum_flour,flours,Harina de sorgo,Sorghum flour,,,pantry,121,FDC 168943: 1 cup = 121 g,,,359,168943,Whole-grain
+barley_flour,flours,Harina de cebada,Barley flour,,,pantry,148,FDC 169739: 1 cup = 148 g,,,345,169739,
+spaghetti,pasta,Espagueti,Spaghetti,Espaguetis;Pasta espagueti,Spaghettini,pantry,91,FDC 169736: 1 cup spaghetti = 91 g,,,371,169736,Dry
+elbow_macaroni,pasta,Codito,Elbow macaroni,Coditos;Pasta de codo;Sopa de codito,Macaroni,pantry,122,FDC 169736: 1 cup elbows = 122 g,,,371,169736,Dry
+penne,pasta,Penne,Penne,Pluma;Plumas;Pasta penne,,pantry,95,FDC 169736: 1 cup penne = 95 g,,,371,169736,Dry
+farfalle,pasta,Moño de pasta,Farfalle,Moñitos;Corbatitas,Bow tie pasta,pantry,81,FDC 169736: 1 cup farfalle = 81 g,,,371,169736,Dry
+fusilli,pasta,Tornillo de pasta,Rotini,Tornillos;Fusilli,,pantry,96,FDC 169736: 1 cup rotini = 96 g,,,371,169736,Dry
+shells,pasta,Conchitas,Pasta shells,Conchas de pasta,Shell pasta,pantry,64,FDC 169736: 1 cup shells = 64 g,,,371,169736,Dry
+lasagna_sheets,pasta,Láminas de lasaña,Lasagna noodles,Pasta para lasaña;Lasaña,Lasagne sheets,pantry,90,FDC 169736: 1 cup lasagna = 90 g,,,371,169736,"Dry, broken; a sheet has no USDA weight"
+fettuccine,pasta,Fettuccine,Fettuccine,Fetuchini;Tallarín;Tallarines;Pasta fettuccine,Fettucine;Tagliatelle,pantry,,,,,371,169736,
+linguine,pasta,Linguine,Linguine,Pasta linguine,,pantry,,,,,371,169736,
+angel_hair,pasta,Cabello de ángel,Angel hair pasta,Capellini;Pasta cabello de ángel,,pantry,,,,,371,169736,
+fideo,pasta,Fideo,Fideo noodles,Fideos;Sopa de fideo;Pasta fideo,Vermicelli;Noodles,pantry,,,,,371,169736,
+orzo,pasta,Orzo,Orzo,Melón de pasta,Risoni,pantry,,,,,371,169736,
+alphabet_pasta,pasta,Letras de pasta,Soup pasta,Sopa de letras;Estrellitas,Alphabet pasta,pantry,,,,,371,169736,
+whole_wheat_pasta,pasta,Pasta integral,Whole wheat pasta,,,pantry,,,,,352,169738,
+egg_noodles,pasta,Tallarín de huevo,Egg noodles,Fideos de huevo;Tallarines de huevo,Egg noodle,pantry,38,FDC 169731: 1 cup = 38 g,,,384,169731,Dry
+soba,pasta,Fideos soba,Soba noodles,Soba,Buckwheat noodles,pantry,,,,,336,168906,
+somen,pasta,Fideos somen,Somen noodles,Somen,,pantry,,,,,356,168908,
+udon,pasta,Fideos udon,Udon noodles,Udon,,pantry,,,,,,,
+ramen,pasta,Fideos ramen,Ramen noodles,Ramen,Instant noodles,pantry,,,,,440,171177,
+rice_noodles,pasta,Fideos de arroz,Rice noodles,Tallarines de arroz,Rice vermicelli;Pad thai noodles,pantry,,,,,364,169742,
+glass_noodles,pasta,Fideos de frijol mungo,Glass noodles,Fideos transparentes,Cellophane noodles;Bean thread,pantry,140,FDC 174258: 1 cup = 140 g,,,351,174258,Dry
+chow_mein_noodles,pasta,Fideos chow mein,Chow mein noodles,,,pantry,56,FDC 168905: 0.5 cup dry = 28 g,,,471,168905,
+gnocchi,pasta,Ñoqui,Gnocchi,Ñoquis;Gnoqui,,pantry,,,,,,,
+ravioli,pasta,Ravioles,Ravioli,Raviolis,,dairy_eggs,,,,,,,USDA has no plain uncooked ravioli record
+tortellini,pasta,Tortellini,Tortellini,Tortelini,,dairy_eggs,108,FDC 172094: 0.75 cup = 81 g,,,307,172094,"Fresh, cheese"
+wonton_wrapper,pasta,Pasta wonton,Wonton wrapper,Láminas para wonton,Wonton wrappers,produce,,,8,"FDC 172802: 1 wrapper, wonton (3-1/2"" square) = 8 g",291,172802,1 small square
+eggroll_wrapper,pasta,Pasta para rollos primavera,Egg roll wrapper,Masa para rollo de huevo,Spring roll wrapper,produce,,,32,"FDC 172802: 1 wrapper, eggroll (7"" square) = 32 g",291,172802,1 large square
+rice_paper,pasta,Papel de arroz,Rice paper,Obleas de arroz,Spring roll rice paper,pantry,,,,,,,
+gyoza_wrapper,pasta,Pasta para gyoza,Dumpling wrapper,Obleas para gyoza,Gyoza wrappers;Potsticker wrappers,produce,,,,,,,
+phyllo,pasta,Pasta filo,Phyllo dough,Masa filo;Masa phyllo,Filo pastry,frozen,,,19,FDC 172791: 1 sheet dough = 19 g,299,172791,1 sheet
+puff_pastry,pasta,Pasta hojaldre,Puff pastry,Masa de hojaldre;Hojaldre,Puff pastry sheet,frozen,,,,,551,172790,"USDA gives a sheet weight only for baked pastry, so none"
+pie_crust,pasta,Masa para pay,Pie crust,Masa para tarta;Masa quebrada,Pie dough,frozen,,,229,FDC 167932: 1 pie crust (average weight) = 229 g,445,167932,1 raw crust
 pasta,pasta,Pasta,Pasta,Pasta seca;Sopa de pasta,Dry pasta,pantry,,,,,371,169736,No weights: a cup varies from 64 to 122 g by shape
-white_bread,bread,Pan de caja,White bread,Pan blanco;Pan de molde;Rebanada de pan;Pan;Pan tostado;Pan rebanado;Pan de sándwich,Sandwich bread;Bread slice;Bread,bakery_tortillas,35,"FDC 174924: 1 cup, cubes = 35 g",28,FDC 2707598: 1 medium or regular slice = 28 g,266,174924,"1 slice (28 g), survey record; cup is bread cubes. Calories from FDC 174924: better match for the food as named than weight record 2707598"
-whole_wheat_bread,bread,Pan integral,Whole wheat bread,Pan de caja integral;Pan,Wholemeal bread;Bread,bakery_tortillas,,,32,FDC 172688: 1 slice = 32 g,252,172688,1 slice
-rye_bread,bread,Pan de centeno,Rye bread,Pan,Bread,bakery_tortillas,,,32,"FDC 172684: 1 slice, regular = 32 g",259,172684,1 slice
-multigrain_bread,bread,Pan multigrano,Multigrain bread,Pan,Bread,bakery_tortillas,,,26,FDC 168013: 1 slice regular = 26 g,265,168013,1 slice
-baguette,bread,Baguette,French bread,Pan francés;Baguet;Pan,Vienna bread;Bread,bakery_tortillas,,,324,"FDC 2707610: 1 baguette (about 22"" long) = 324 g",272,2707610,"1 whole baguette 22 in long (324 g), survey record"
-italian_bread,bread,Pan italiano,Italian bread,Pan,Bread,bakery_tortillas,,,29,FDC 174913: 1 slice = 29 g,259,174913,1 slice
-focaccia,bread,Focaccia,Focaccia,Pan,Bread,bakery_tortillas,,,57,FDC 167945: 1 piece = 57 g,249,167945,1 piece
-bolillo,bread,Bolillo,Bolillo,Bolillos;Telera;Pan para torta;Pan,Mexican roll;Bread,bakery_tortillas,,,117,FDC 2707664: 1 medium/regular/sandwich size roll = 117 g,318,2707664,1 medium roll
-pita,bread,Pan pita,Pita bread,Pan árabe;Pan,Pita;Bread,bakery_tortillas,,,60,"FDC 174915: 1 pita, large (6-1/2"" dia) = 60 g",275,174915,1 large pita
-whole_pita,bread,Pan pita integral,Whole wheat pita,Pan,Bread,bakery_tortillas,,,64,"FDC 174916: 1 pita, large (6-1/2"" dia) = 64 g",262,174916,1 large pita
-naan,bread,Pan naan,Naan,Pan,Nan bread;Bread,bakery_tortillas,,,90,FDC 171845: 1 piece = 90 g,291,171845,1 naan
+white_bread,bread,Pan de caja,White bread,Pan blanco;Pan de molde;Rebanada de pan;Pan tostado;Pan rebanado;Pan de sándwich,Sandwich bread;Bread slice,bakery_tortillas,35,"FDC 174924: 1 cup, cubes = 35 g",28,FDC 2707598: 1 medium or regular slice = 28 g,266,174924,"1 slice (28 g), survey record; cup is bread cubes. Calories from FDC 174924: better match for the food as named than weight record 2707598"
+whole_wheat_bread,bread,Pan integral,Whole wheat bread,Pan de caja integral,Wholemeal bread,bakery_tortillas,,,32,FDC 172688: 1 slice = 32 g,252,172688,1 slice
+rye_bread,bread,Pan de centeno,Rye bread,,,bakery_tortillas,,,32,"FDC 172684: 1 slice, regular = 32 g",259,172684,1 slice
+multigrain_bread,bread,Pan multigrano,Multigrain bread,,,bakery_tortillas,,,26,FDC 168013: 1 slice regular = 26 g,265,168013,1 slice
+baguette,bread,Baguette,French bread,Pan francés;Baguet,Vienna bread,bakery_tortillas,,,324,"FDC 2707610: 1 baguette (about 22"" long) = 324 g",272,2707610,"1 whole baguette 22 in long (324 g), survey record"
+italian_bread,bread,Pan italiano,Italian bread,,,bakery_tortillas,,,29,FDC 174913: 1 slice = 29 g,259,174913,1 slice
+focaccia,bread,Focaccia,Focaccia,Pan focaccia,Focaccia bread,bakery_tortillas,,,57,FDC 167945: 1 piece = 57 g,249,167945,1 piece
+bolillo,bread,Bolillo,Bolillo,Bolillos;Telera;Pan para torta,Mexican roll;Bolillo bread,bakery_tortillas,,,117,FDC 2707664: 1 medium/regular/sandwich size roll = 117 g,318,2707664,1 medium roll
+pita,bread,Pan pita,Pita bread,Pan árabe,Pita,bakery_tortillas,,,60,"FDC 174915: 1 pita, large (6-1/2"" dia) = 60 g",275,174915,1 large pita
+whole_pita,bread,Pan pita integral,Whole wheat pita,,Whole wheat pita bread,bakery_tortillas,,,64,"FDC 174916: 1 pita, large (6-1/2"" dia) = 64 g",262,174916,1 large pita
+naan,bread,Pan naan,Naan,,Nan bread,bakery_tortillas,,,90,FDC 171845: 1 piece = 90 g,291,171845,1 naan
 chapati,bread,Chapati,Chapati,Roti,,bakery_tortillas,,,68,FDC 171844: 1 piece = 68 g,297,171844,1 chapati
 paratha,bread,Paratha,Paratha,Parata,,bakery_tortillas,,,79,FDC 174076: 1 piece = 79 g,326,174076,1 frozen whole wheat paratha
 bagel,bread,Bagel,Bagel,Bagels,,bakery_tortillas,,,105,"FDC 174899: 1 medium bagel (3-1/2"" to 4"" dia) = 105 g",264,174899,1 medium bagel
 english_muffin,bread,Muffin inglés,English muffin,,,bakery_tortillas,,,57,FDC 174994: 1 muffin = 57 g,227,174994,1 muffin
-burger_bun,bread,Pan para hamburguesa,Hamburger bun,Bollo para hamburguesa;Pan,Burger buns;Bread,bakery_tortillas,,,44,FDC 172796: 1 roll 1 serving = 44 g,279,172796,1 bun
-hotdog_bun,bread,Pan para hot dog,Hot dog bun,Medias noches;Pan,Hotdog buns;Bread,bakery_tortillas,,,44,FDC 172796: 1 roll 1 serving = 44 g,279,172796,1 bun; same record as hamburger bun
-dinner_roll,bread,Bollo de pan,Dinner roll,Panecillo;Pan,Rolls;Bread,bakery_tortillas,,,28,FDC 172793: 1 roll (1 oz) = 28 g,310,172793,1 small roll
-kaiser_roll,bread,Pan kaiser,Kaiser roll,Pan,Bread,bakery_tortillas,,,57,"FDC 175031: 1 roll (3-1/2"" dia) = 57 g",293,175031,1 roll
+burger_bun,bread,Pan para hamburguesa,Hamburger bun,Bollo para hamburguesa,Burger buns,bakery_tortillas,,,44,FDC 172796: 1 roll 1 serving = 44 g,279,172796,1 bun
+hotdog_bun,bread,Pan para hot dog,Hot dog bun,Medias noches,Hotdog buns,bakery_tortillas,,,44,FDC 172796: 1 roll 1 serving = 44 g,279,172796,1 bun; same record as hamburger bun
+dinner_roll,bread,Bollo de pan,Dinner roll,Panecillo,Rolls,bakery_tortillas,,,28,FDC 172793: 1 roll (1 oz) = 28 g,310,172793,1 small roll
+kaiser_roll,bread,Pan kaiser,Kaiser roll,,,bakery_tortillas,,,57,"FDC 175031: 1 roll (3-1/2"" dia) = 57 g",293,175031,1 roll
 croissant,bread,Cuerno,Croissant,Cruasán;Cuernito,Croissants,bakery_tortillas,,,57,"FDC 174987: 1 croissant, medium = 57 g",406,174987,1 medium croissant
-corn_tortilla,bread,Tortilla de maíz,Corn tortilla,Tortillas de maíz;Tortillas;Tortilla,Corn tortillas,bakery_tortillas,,,24,FDC 175036: 1 tortilla = 24 g,218,175036,1 tortilla (24 g)
-flour_tortilla,bread,Tortilla de harina,Flour tortilla,Tortillas de harina;Tortilla,Flour tortillas,bakery_tortillas,,,49,"FDC 175037: 1 tortilla (approx 7-8"" dia) = 49 g",306,175037,1 tortilla 7-8 in
+corn_tortilla,bread,Tortilla de maíz,Corn tortilla,Tortillas de maíz,Corn tortillas,bakery_tortillas,,,24,FDC 175036: 1 tortilla = 24 g,218,175036,1 tortilla (24 g)
+flour_tortilla,bread,Tortilla de harina,Flour tortilla,Tortillas de harina,Flour tortillas,bakery_tortillas,,,49,"FDC 175037: 1 tortilla (approx 7-8"" dia) = 49 g",306,175037,1 tortilla 7-8 in
 tostada,bread,Tostada,Tostada shell,Tostadas,,bakery_tortillas,,,12.3,FDC 167525: 1 piece = 12.3 g,474,167525,1 tostada
 taco_shell,bread,Tortilla para taco dorada,Taco shell,Conchas para taco,Hard taco shells,bakery_tortillas,,,13.3,"FDC 172800: 1 medium (approx 5"" dia) = 13.3 g",476,172800,1 medium shell
 tortilla_chips,bread,Totopos,Tortilla chips,Chips de maíz,Corn chips,bakery_tortillas,,,,,472,167558,
-bread_crumbs,bread,Pan molido,Bread crumbs,Pan rallado;Pan,Breadcrumbs;Bread,bakery_tortillas,108,FDC 174928: 1 cup = 108 g,,,395,174928,Dry plain
+bread_crumbs,bread,Pan molido,Bread crumbs,Pan rallado,Breadcrumbs,bakery_tortillas,108,FDC 174928: 1 cup = 108 g,,,395,174928,Dry plain
 panko,bread,Panko,Panko,Pan molido japonés,Japanese breadcrumbs,bakery_tortillas,,,,,,,
-saltine,bread,Galleta salada,Saltine cracker,Galletas saladas;Saladitas;Galleta;Galletas,Saltines;Soda crackers;Cracker,bakery_tortillas,70,"FDC 172746: 1 cup, crushed = 70 g",3,FDC 172746: 1 cracker square = 3 g,418,172746,1 cracker
+saltine,bread,Galleta salada,Saltine cracker,Galletas saladas;Saladitas,Saltines;Soda crackers,bakery_tortillas,70,"FDC 172746: 1 cup, crushed = 70 g",3,FDC 172746: 1 cracker square = 3 g,418,172746,1 cracker
 graham_cracker,bread,Galleta graham,Graham cracker,Galletas graham;Galletas María;Galleta;Galletas,Graham crackers;Cracker,bakery_tortillas,,,,,430,174957,
 ladyfinger,bread,Soletilla,Ladyfinger,Soletas,Savoiardi;Ladyfingers,bakery_tortillas,,,11,FDC 172821: 1 ladyfinger = 11 g,363,172821,1 ladyfinger
-vanilla_wafer,bread,Galleta de vainilla,Vanilla wafer,Galletas de vainilla;Galleta;Galletas,Vanilla wafers;Cookie,bakery_tortillas,80,"FDC 174973: 1 cup, crumbs = 80 g",4,FDC 174973: 1 medium = 4 g,441,174973,1 medium wafer
+vanilla_wafer,bread,Galleta de vainilla,Vanilla wafer,Galletas de vainilla,Vanilla wafers;Cookie,bakery_tortillas,80,"FDC 174973: 1 cup, crumbs = 80 g",4,FDC 174973: 1 medium = 4 g,441,174973,1 medium wafer
 bread,bread,Pan,Bread,,,bakery_tortillas,,,,,,,No weights: a slice or roll differs by bread
 tortilla,bread,Tortilla,Tortilla,Tortillas,,bakery_tortillas,,,,,,,No weights: corn and flour differ by 2x
-pizza_dough,bread,Masa para pizza,Pizza dough,Masa de pizza;Base para pizza;Masa,Pizza base;Pizza crust,bakery_tortillas,,,,,,,No USDA record for raw dough
-black_bean,legumes,Frijol negro,Black beans,Frijoles negros;Frijol;Frijoles,Black bean;Beans,pantry,194,FDC 173734: 1 cup = 194 g,,,341,173734,Dry
-pinto_bean,legumes,Frijol pinto,Pinto beans,Frijol bayo;Frijol flor de mayo;Frijol;Frijoles,Pinto bean;Beans,pantry,193,FDC 175199: 1 cup = 193 g,,,347,175199,Dry
-peruano_bean,legumes,Frijol peruano,Peruano beans,Frijol mayocoba;Frijol canario;Frijol;Frijoles,Mayocoba beans;Canary beans;Beans,pantry,,,,,,,No USDA record for this bean
-cranberry_bean,legumes,Frijol cacahuate,Cranberry beans,Frijol cargamanto;Frijol;Frijoles,Borlotti beans;Roman beans;Beans,pantry,195,FDC 175189: 1 cup = 195 g,,,335,175189,Dry
-kidney_bean,legumes,Frijol rojo,Kidney beans,Alubia roja;Judía roja;Frijol;Frijoles,Red kidney beans;Beans,pantry,184,FDC 173744: 1 cup = 184 g,,,337,173744,Dry
-white_bean,legumes,Alubia,White beans,Frijol blanco;Alubias;Judías blancas;Frijol;Frijoles,Cannellini;White kidney beans;Beans,pantry,202,FDC 175202: 1 cup = 202 g,,,333,175202,Dry
-navy_bean,legumes,Alubia chica,Navy beans,Frijol blanco chico;Frijol;Frijoles;Alubia;Alubias,Haricot beans;Beans,pantry,208,FDC 173745: 1 cup = 208 g,,,337,173745,Dry
-lima_bean,legumes,Haba lima,Lima beans,Judía de Lima;Frijol lima;Frijol;Frijoles,Butter beans;Beans,pantry,178,FDC 174252: 1 cup = 178 g,,,338,174252,Dry
+pizza_dough,bread,Masa para pizza,Pizza dough,Masa de pizza;Base para pizza,Pizza base;Pizza crust,bakery_tortillas,,,,,,,No USDA record for raw dough
+black_bean,legumes,Frijol negro,Black beans,Frijoles negros,Black bean,pantry,194,FDC 173734: 1 cup = 194 g,,,341,173734,Dry
+pinto_bean,legumes,Frijol pinto,Pinto beans,Frijol bayo;Frijol flor de mayo;Frijoles pintos,Pinto bean,pantry,193,FDC 175199: 1 cup = 193 g,,,347,175199,Dry
+peruano_bean,legumes,Frijol peruano,Peruano beans,Frijol mayocoba;Frijol canario;Frijoles peruanos,Mayocoba beans;Canary beans,pantry,,,,,,,No USDA record for this bean
+cranberry_bean,legumes,Frijol cacahuate,Cranberry beans,Frijol cargamanto;Frijoles cacahuate,Borlotti beans;Roman beans,pantry,195,FDC 175189: 1 cup = 195 g,,,335,175189,Dry
+kidney_bean,legumes,Frijol rojo,Kidney beans,Alubia roja;Judía roja;Frijoles rojos,Red kidney beans,pantry,184,FDC 173744: 1 cup = 184 g,,,337,173744,Dry
+white_bean,legumes,Alubia,White beans,Frijol blanco;Alubias;Judías blancas;Frijoles blancos,Cannellini;White kidney beans,pantry,202,FDC 175202: 1 cup = 202 g,,,333,175202,Dry
+navy_bean,legumes,Alubia chica,Navy beans,Frijol blanco chico;Alubias chicas,Haricot beans,pantry,208,FDC 173745: 1 cup = 208 g,,,337,173745,Dry
+lima_bean,legumes,Haba lima,Lima beans,Judía de Lima;Frijol lima;Frijoles lima,Butter beans,pantry,178,FDC 174252: 1 cup = 178 g,,,338,174252,Dry
 dried_fava,legumes,Haba seca,Dried fava beans,Habas secas;Haba;Habas,Broad beans,pantry,150,FDC 175205: 1 cup = 150 g,,,341,175205,Dry
-fresh_fava,legumes,Haba verde,Fresh fava beans,Habas;Habas frescas;Haba,Fava beans,produce,109,FDC 170377: 1 cup = 109 g,,,72,170377,"Raw, green"
+fresh_fava,legumes,Haba verde,Fresh fava beans,Habas frescas,Fava beans,produce,109,FDC 170377: 1 cup = 109 g,,,72,170377,"Raw, green"
 chickpea,legumes,Garbanzo,Chickpeas,Garbanzos,Garbanzo beans,pantry,200,FDC 173756: 1 cup = 200 g,,,378,173756,Dry
 lentil,legumes,Lenteja,Lentils,Lentejas,Green lentils;Brown lentils,pantry,192,FDC 172420: 1 cup = 192 g,,,352,172420,Dry
-red_lentil,legumes,Lenteja roja,Red lentils,Lentejas rojas;Lenteja turca;Lenteja;Lentejas,Pink lentils;Masoor dal;Lentils,pantry,192,FDC 174284: 1 cup = 192 g,,,358,174284,Dry
-split_pea,legumes,Chícharo seco partido,Split peas,Arvejas partidas;Guisantes secos;Chícharo;Chícharos,Split green peas;Peas,pantry,196,FDC 172428: 1 cup = 196 g,,,364,172428,Dry
-black_eyed_pea,legumes,Frijol carita,Black-eyed peas,Frijol de ojo negro;Frijol;Frijoles,Cowpeas;Beans,pantry,167,FDC 173758: 1 cup = 167 g,,,336,173758,Dry
+red_lentil,legumes,Lenteja roja,Red lentils,Lentejas rojas;Lenteja turca,Pink lentils;Masoor dal,pantry,192,FDC 174284: 1 cup = 192 g,,,358,174284,Dry
+split_pea,legumes,Chícharo seco partido,Split peas,Arvejas partidas;Guisantes secos;Chícharos secos partidos,Split green peas,pantry,196,FDC 172428: 1 cup = 196 g,,,364,172428,Dry
+black_eyed_pea,legumes,Frijol carita,Black-eyed peas,Frijol de ojo negro;Frijoles carita,Cowpeas;Black-eyed beans,pantry,167,FDC 173758: 1 cup = 167 g,,,336,173758,Dry
 pigeon_pea,legumes,Gandul,Pigeon peas,Gandules;Guandú,Toor dal,pantry,205,FDC 172436: 1 cup = 205 g,,,343,172436,"Dry, whole"
-mung_bean,legumes,Frijol mungo,Mung beans,Judía mungo;Frijol;Frijoles,Moong beans;Green gram;Beans,pantry,207,FDC 174256: 1 cup = 207 g,,,347,174256,Dry
-urad_bean,legumes,Frijol urad,Urad beans,Lenteja negra;Frijol;Frijoles,Black gram;Urad dal;Beans,pantry,207,FDC 174259: 1 cup = 207 g,,,341,174259,Dry
-adzuki_bean,legumes,Frijol adzuki,Adzuki beans,Judía azuki;Frijol;Frijoles,Azuki beans;Beans,pantry,197,FDC 173727: 1 cup = 197 g,,,329,173727,Dry
-soybean,legumes,Soya en grano,Soybeans,Frijol de soya;Soja;Frijol;Frijoles,Soya beans;Beans,pantry,186,FDC 174270: 1 cup = 186 g,,,446,174270,Dry
+mung_bean,legumes,Frijol mungo,Mung beans,Judía mungo,Moong beans;Green gram,pantry,207,FDC 174256: 1 cup = 207 g,,,347,174256,Dry
+urad_bean,legumes,Frijol urad,Urad beans,Lenteja negra,Black gram;Urad dal,pantry,207,FDC 174259: 1 cup = 207 g,,,341,174259,Dry
+adzuki_bean,legumes,Frijol adzuki,Adzuki beans,Judía azuki,Azuki beans,pantry,197,FDC 173727: 1 cup = 197 g,,,329,173727,Dry
+soybean,legumes,Soya en grano,Soybeans,Frijol de soya;Soja;Frijoles de soya,Soya beans,pantry,186,FDC 174270: 1 cup = 186 g,,,446,174270,Dry
 edamame,legumes,Edamame,Edamame,Soya verde,,frozen,118,FDC 168410: 1 cup = 118 g,,,109,168410,"Frozen, shelled"
-canned_black_bean,legumes,Frijol negro en lata,Canned black beans,Frijoles negros de lata;Frijol;Frijoles,Beans,pantry,240,FDC 175238: 1 cup = 240 g,,,91,175238,With liquid
-canned_pinto_bean,legumes,Frijol pinto en lata,Canned pinto beans,Frijoles bayos de lata;Frijol;Frijoles,Beans,pantry,240,FDC 175201: 1 cup = 240 g,,,82,175201,With liquid
-canned_kidney_bean,legumes,Frijol rojo en lata,Canned kidney beans,Frijol;Frijoles,Beans,pantry,256,FDC 175195: 1 cup = 256 g,,,81,175195,With liquid
-canned_white_bean,legumes,Alubia en lata,Canned white beans,Frijol;Frijoles;Alubia;Alubias,Canned cannellini;Beans,pantry,262,FDC 175204: 1 cup = 262 g,,,114,175204,
-canned_chickpea,legumes,Garbanzo en lata,Canned chickpeas,Garbanzos de lata;Garbanzo;Garbanzos,Canned garbanzos;Chickpeas,pantry,240,FDC 175206: 1 cup = 240 g,,,88,175206,With liquid
-baked_beans,legumes,Frijoles horneados,Baked beans,Frijol;Frijoles,Pork and beans;Beans,pantry,254,FDC 175182: 1 cup = 254 g,,,94,175182,
-refried_beans,legumes,Frijoles refritos,Refried beans,Frijoles refritos en lata;Frijol;Frijoles,Beans,pantry,238,FDC 172438: 1 cup = 238 g,,,90,172438,
-cooked_black_bean,legumes,Frijol negro cocido,Cooked black beans,Frijoles de olla;Frijoles cocidos;Frijol;Frijoles;Frijoles de la olla,Cooked beans;Beans,pantry,172,FDC 173735: 1 cup = 172 g,,,132,173735,"Cooked, drained"
-cooked_pinto_bean,legumes,Frijol pinto cocido,Cooked pinto beans,Frijol bayo cocido;Frijol;Frijoles;Frijoles de la olla,Beans,pantry,171,FDC 175200: 1 cup = 171 g,,,143,175200,"Cooked, drained"
-cooked_chickpea,legumes,Garbanzo cocido,Cooked chickpeas,Garbanzo;Garbanzos,Chickpeas,pantry,164,FDC 173757: 1 cup = 164 g,,,164,173757,"Cooked, drained"
-cooked_lentil,legumes,Lenteja cocida,Cooked lentils,Lenteja;Lentejas,Lentils,pantry,198,FDC 172421: 1 cup = 198 g,,,116,172421,"Cooked, drained"
+canned_black_bean,legumes,Frijol negro en lata,Canned black beans,Frijoles negros de lata,,pantry,240,FDC 175238: 1 cup = 240 g,,,91,175238,With liquid
+canned_pinto_bean,legumes,Frijol pinto en lata,Canned pinto beans,Frijoles bayos de lata,,pantry,240,FDC 175201: 1 cup = 240 g,,,82,175201,With liquid
+canned_kidney_bean,legumes,Frijol rojo en lata,Canned kidney beans,Frijoles rojos en lata,,pantry,256,FDC 175195: 1 cup = 256 g,,,81,175195,With liquid
+canned_white_bean,legumes,Alubia en lata,Canned white beans,Frijol blanco en lata;Alubias en lata,Canned cannellini,pantry,262,FDC 175204: 1 cup = 262 g,,,114,175204,
+canned_chickpea,legumes,Garbanzo en lata,Canned chickpeas,Garbanzos de lata,Canned garbanzos,pantry,240,FDC 175206: 1 cup = 240 g,,,88,175206,With liquid
+baked_beans,legumes,Frijoles horneados,Baked beans,,Pork and beans,pantry,254,FDC 175182: 1 cup = 254 g,,,94,175182,
+refried_beans,legumes,Frijoles refritos,Refried beans,Frijoles refritos en lata,,pantry,238,FDC 172438: 1 cup = 238 g,,,90,172438,
+cooked_black_bean,legumes,Frijol negro cocido,Cooked black beans,Frijoles de olla;Frijoles cocidos;Frijoles de la olla,Cooked beans,pantry,172,FDC 173735: 1 cup = 172 g,,,132,173735,"Cooked, drained"
+cooked_pinto_bean,legumes,Frijol pinto cocido,Cooked pinto beans,Frijol bayo cocido;Frijoles pintos de la olla,,pantry,171,FDC 175200: 1 cup = 171 g,,,143,175200,"Cooked, drained"
+cooked_chickpea,legumes,Garbanzo cocido,Cooked chickpeas,Garbanzos cocidos,,pantry,164,FDC 173757: 1 cup = 164 g,,,164,173757,"Cooked, drained"
+cooked_lentil,legumes,Lenteja cocida,Cooked lentils,Lentejas cocidas,,pantry,198,FDC 172421: 1 cup = 198 g,,,116,172421,"Cooked, drained"
 hummus,legumes,Hummus,Hummus,Humus,Houmous,deli,246,FDC 174289: 1 cup = 246 g,,,237,174289,
 falafel,legumes,Falafel,Falafel,Croquetas de garbanzo,,deli,,,17,"FDC 172455: 1 patty (approx 2-1/4"" dia) = 17 g",333,172455,"1 patty, home prepared"
 beans,legumes,Frijoles,Beans,Frijol,Dry beans,pantry,,,,,,,"No weights or calories: recipes mean dry, cooked, or canned"
 firm_tofu,tofu,Tofu firme,Firm tofu,Queso de soya;Tofu,Bean curd,produce,252,FDC 172475: 0.5 cup = 126 g,,,144,172475,
-soft_tofu,tofu,Tofu suave,Soft tofu,Tofu blando;Tofu,Silken tofu,produce,248,"FDC 172449: 1 cup (1/2"" cubes) = 248 g",,,61,172449,
-fried_tofu,tofu,Tofu frito,Fried tofu,Tofu,Tofu puffs,produce,,,13,FDC 172451: 1 piece = 13 g,270,172451,1 piece
+soft_tofu,tofu,Tofu suave,Soft tofu,Tofu blando,Silken tofu,produce,248,"FDC 172449: 1 cup (1/2"" cubes) = 248 g",,,61,172449,
+fried_tofu,tofu,Tofu frito,Fried tofu,,Tofu puffs,produce,,,13,FDC 172451: 1 piece = 13 g,270,172451,1 piece
 tempeh,tofu,Tempeh,Tempeh,Tempe,,produce,166,FDC 174272: 1 cup = 166 g,,,192,174272,
 natto,tofu,Natto,Natto,,,frozen,175,FDC 172443: 1 cup = 175 g,,,211,172443,
 seitan,tofu,Seitán,Seitan,Carne de gluten,Wheat meat,produce,,,,,,,
 vital_gluten,tofu,Gluten de trigo,Vital wheat gluten,Gluten,Gluten flour,pantry,,,,,370,168147,
 textured_soy,tofu,Soya texturizada,Textured soy protein,Carne de soya,TVP;Soy chunks,pantry,,,,,,,
 whole_milk,dairy,Leche,Milk,Leche entera;Leche de vaca,Whole milk,dairy_eggs,244,FDC 171265: 1 cup = 244 g,,,61,171265,
-reduced_fat_milk,dairy,Leche semidescremada,Reduced-fat milk,Leche 2%;Leche light;Leche,2% milk;Semi-skimmed milk;Milk,dairy_eggs,244,FDC 171267: 1 cup = 244 g,,,50,171267,2% fat
-skim_milk,dairy,Leche descremada,Skim milk,Leche descremada deslactosada;Leche,Skimmed milk;Nonfat milk;Milk,dairy_eggs,245,FDC 171269: 1 cup = 245 g,,,34,171269,
-buttermilk,dairy,Suero de leche,Buttermilk,Jocoque líquido;Leche;Jocoque,Milk,dairy_eggs,245,FDC 170874: 1 cup = 245 g,,,40,170874,
-goat_milk,dairy,Leche de cabra,Goat milk,Leche,Milk,dairy_eggs,244,FDC 171278: 1 cup = 244 g,,,69,171278,
-condensed_milk,dairy,Leche condensada,Sweetened condensed milk,La Lechera;Leche,Condensed milk;Milk,pantry,306,FDC 171275: 1 cup = 306 g,,,321,171275,
-evaporated_milk,dairy,Leche evaporada,Evaporated milk,Leche Carnation;Leche,Milk,pantry,252,FDC 171276: 1 cup = 252 g,,,134,171276,
-powdered_milk,dairy,Leche en polvo,Powdered milk,Leche en polvo entera;Leche,Dry milk;Milk powder;Milk,pantry,128,FDC 170876: 1 cup = 128 g,,,496,170876,Whole
-nonfat_milk_powder,dairy,Leche en polvo descremada,Nonfat dry milk,Leche,Skim milk powder;Milk,pantry,120,FDC 172195: 1 cup = 120 g,,,362,172195,
-coconut_milk,dairy,Leche de coco,Coconut milk,Leche de coco en lata;Leche,Canned coconut milk;Milk,pantry,226,FDC 170173: 1 cup = 226 g,,,197,170173,Canned
-coconut_cream,dairy,Crema de coco endulzada,Cream of coconut,Crema de coco;Crema,Sweetened coconut cream;Cream,pantry,296,FDC 170171: 1 cup = 296 g,,,357,170171,"Canned, sweetened"
+reduced_fat_milk,dairy,Leche semidescremada,Reduced-fat milk,Leche 2%;Leche light,2% milk;Semi-skimmed milk,dairy_eggs,244,FDC 171267: 1 cup = 244 g,,,50,171267,2% fat
+skim_milk,dairy,Leche descremada,Skim milk,Leche descremada deslactosada,Skimmed milk;Nonfat milk,dairy_eggs,245,FDC 171269: 1 cup = 245 g,,,34,171269,
+buttermilk,dairy,Suero de leche,Buttermilk,Jocoque líquido,,dairy_eggs,245,FDC 170874: 1 cup = 245 g,,,40,170874,
+goat_milk,dairy,Leche de cabra,Goat milk,,,dairy_eggs,244,FDC 171278: 1 cup = 244 g,,,69,171278,
+condensed_milk,dairy,Leche condensada,Sweetened condensed milk,La Lechera,Condensed milk,pantry,306,FDC 171275: 1 cup = 306 g,,,321,171275,
+evaporated_milk,dairy,Leche evaporada,Evaporated milk,Leche Carnation,,pantry,252,FDC 171276: 1 cup = 252 g,,,134,171276,
+powdered_milk,dairy,Leche en polvo,Powdered milk,Leche en polvo entera,Dry milk;Milk powder,pantry,128,FDC 170876: 1 cup = 128 g,,,496,170876,Whole
+nonfat_milk_powder,dairy,Leche en polvo descremada,Nonfat dry milk,,Skim milk powder,pantry,120,FDC 172195: 1 cup = 120 g,,,362,172195,
+coconut_milk,dairy,Leche de coco,Coconut milk,Leche de coco en lata,Canned coconut milk,pantry,226,FDC 170173: 1 cup = 226 g,,,197,170173,Canned
+coconut_cream,dairy,Crema de coco endulzada,Cream of coconut,Crema de coco,Sweetened coconut cream,pantry,296,FDC 170171: 1 cup = 296 g,,,357,170171,"Canned, sweetened"
 coconut_water,dairy,Agua de coco,Coconut water,,,pantry,240,FDC 170174: 1 cup = 240 g,,,19,170174,
-almond_milk,dairy,Leche de almendra,Almond milk,Leche,Unsweetened almond milk;Milk,dairy_eggs,262,FDC 174832: 1 cup = 262 g,,,15,174832,Unsweetened
-soy_milk,dairy,Leche de soya,Soy milk,Leche de soja;Leche,Soya milk;Milk,dairy_eggs,243,FDC 172446: 1 cup = 243 g,,,54,172446,"Original, unfortified"
-rice_milk,dairy,Leche de arroz,Rice milk,Bebida de arroz;Leche,Milk,dairy_eggs,244,FDC 2705411: 1 cup = 244 g,,,47,2705411,Survey record
-oat_milk,dairy,Leche de avena,Oat milk,Bebida de avena;Leche,Milk,dairy_eggs,244,FDC 2705412: 1 cup = 244 g,,,45,2705412,Survey record
-heavy_cream,dairy,Crema para batir,Heavy cream,Nata para montar;Crema de leche;Crema,Whipping cream;Double cream;Cream;Heavy whipping cream,dairy_eggs,238,"FDC 170859: 1 cup, fluid (yields 2 cups whipped) = 238 g",,,340,170859,Unwhipped
-light_cream,dairy,Media crema,Light cream,Crema ligera;Nata ligera;Crema,Single cream;Table cream;Cream,dairy_eggs,240,FDC 170857: 1 cup = 240 g,,,195,170857,US light cream; Mexican media crema assumed equivalent
-half_and_half,dairy,Mitad leche mitad crema,Half and half,Crema;Crema para café,Cream,dairy_eggs,242,FDC 171255: 1 cup = 242 g,,,131,171255,
+almond_milk,dairy,Leche de almendra,Almond milk,,Unsweetened almond milk,dairy_eggs,262,FDC 174832: 1 cup = 262 g,,,15,174832,Unsweetened
+soy_milk,dairy,Leche de soya,Soy milk,Leche de soja,Soya milk,dairy_eggs,243,FDC 172446: 1 cup = 243 g,,,54,172446,"Original, unfortified"
+rice_milk,dairy,Leche de arroz,Rice milk,Bebida de arroz,,dairy_eggs,244,FDC 2705411: 1 cup = 244 g,,,47,2705411,Survey record
+oat_milk,dairy,Leche de avena,Oat milk,Bebida de avena,,dairy_eggs,244,FDC 2705412: 1 cup = 244 g,,,45,2705412,Survey record
+heavy_cream,dairy,Crema para batir,Heavy cream,Nata para montar;Crema de leche,Whipping cream;Double cream;Heavy whipping cream,dairy_eggs,238,"FDC 170859: 1 cup, fluid (yields 2 cups whipped) = 238 g",,,340,170859,Unwhipped
+light_cream,dairy,Media crema,Light cream,Crema ligera;Nata ligera,Single cream;Table cream,dairy_eggs,240,FDC 170857: 1 cup = 240 g,,,195,170857,US light cream; Mexican media crema assumed equivalent
+half_and_half,dairy,Mitad leche mitad crema,Half and half,Crema para café,Half and half cream,dairy_eggs,242,FDC 171255: 1 cup = 242 g,,,131,171255,
 sour_cream,dairy,Crema ácida,Sour cream,Crema;Crema mexicana;Nata agria;Crema agria,Soured cream;Cream,dairy_eggs,230,FDC 171257: 1 cup = 230 g,,,198,171257,Cultured sour cream; Mexican crema assumed equivalent
-creme_fraiche,dairy,Crème fraîche,Crème fraîche,Nata fresca;Crema,Cream,dairy_eggs,,,,,,,
-whipped_cream,dairy,Crema batida en aerosol,Whipped cream,Chantilly;Crema,Aerosol cream;Cream,dairy_eggs,60,FDC 170860: 1 cup = 60 g,,,257,170860,
+creme_fraiche,dairy,Crème fraîche,Crème fraîche,Nata fresca,,dairy_eggs,,,,,,,
+whipped_cream,dairy,Crema batida en aerosol,Whipped cream,Chantilly,Aerosol cream,dairy_eggs,60,FDC 170860: 1 cup = 60 g,,,257,170860,
 yogurt,dairy,Yogur natural,Plain yogurt,Yogurt;Yoghurt;Yogur,,dairy_eggs,245,FDC 171284: 1 cup (8 fl oz) = 245 g,,,61,171284,Whole milk
-greek_yogurt,dairy,Yogur griego,Greek yogurt,Yogurt griego;Yogur;Yogurt,,dairy_eggs,245,FDC 2705422: 1 cup = 245 g,,,94,2705422,"Whole-milk plain, survey record"
+greek_yogurt,dairy,Yogur griego,Greek yogurt,Yogurt griego,,dairy_eggs,245,FDC 2705422: 1 cup = 245 g,,,94,2705422,"Whole-milk plain, survey record"
 jocoque,dairy,Jocoque seco,Labneh,Jocoque,Strained yogurt;Labne,dairy_eggs,,,,,,,
 kefir,dairy,Kéfir,Kefir,Búlgaros,,dairy_eggs,243,FDC 170904: 1 cup = 243 g,,,43,170904,"Low-fat plain, branded record"
 butter,dairy,Mantequilla,Butter,Manteca de leche;Mantequilla con sal,Salted butter,dairy_eggs,227,FDC 173410: 1 cup = 227 g,,,717,173410,
-unsalted_butter,dairy,Mantequilla sin sal,Unsalted butter,Mantequilla,Butter,dairy_eggs,227,FDC 173430: 1 cup = 227 g,,,717,173430,
+unsalted_butter,dairy,Mantequilla sin sal,Unsalted butter,,,dairy_eggs,227,FDC 173430: 1 cup = 227 g,,,717,173430,
 ghee,dairy,Ghee,Ghee,Mantequilla clarificada,Clarified butter,pantry,205,FDC 173412: 1 cup = 205 g,,,876,173412,"Anhydrous butter oil record, physically equivalent"
 margarine,dairy,Margarina,Margarine,,,dairy_eggs,227,FDC 172346: 1 cup = 227 g,,,717,172346,
 egg,dairy,Huevo,Egg,Huevos;Blanquillo;Huevo de gallina,Eggs,dairy_eggs,243,FDC 171287: 1 cup (4.86 large eggs) = 243 g,50,FDC 171287: 1 large = 50 g,143,171287,"1 large egg, the common grade"
-egg_white,dairy,Clara de huevo,Egg white,Claras;Huevo,Egg whites;Egg,dairy_eggs,243,FDC 172183: 1 cup = 243 g,33,FDC 172183: 1 large = 33 g,52,172183,White of 1 large egg
-egg_yolk,dairy,Yema de huevo,Egg yolk,Yemas;Huevo,Egg yolks;Egg,dairy_eggs,243,FDC 172184: 1 cup = 243 g,17,FDC 172184: 1 large = 17 g,322,172184,Yolk of 1 large egg
-quail_egg,dairy,Huevo de codorniz,Quail egg,Huevos de codorniz;Huevo,Quail eggs;Egg,dairy_eggs,,,9,FDC 172191: 1 egg = 9 g,158,172191,1 egg
-duck_egg,dairy,Huevo de pato,Duck egg,Huevo,Duck eggs;Egg,dairy_eggs,,,70,FDC 172189: 1 egg = 70 g,185,172189,1 egg
-cheddar,cheese,Queso cheddar,Cheddar cheese,Cheddar;Queso,Cheese,dairy_eggs,113,"FDC 173414: 1 cup, shredded = 113 g",21,FDC 170899: 1 slice (3/4 oz) = 21 g,403,173414,1 slice of 21 g; cup is shredded. Calories from FDC 173414: better match for the food as named than weight record 170899
-monterey_jack,cheese,Queso Monterey Jack,Monterey Jack,Monterey;Queso,Jack cheese;Cheese,dairy_eggs,113,"FDC 170844: 1 cup, shredded = 113 g",28,FDC 170844: 1 slice (1 oz) = 28 g,373,170844,1 slice of 28 g; cup is shredded
-colby,cheese,Queso colby,Colby cheese,Queso,Cheese,dairy_eggs,113,"FDC 173416: 1 cup, shredded = 113 g",,,394,173416,Shredded
-manchego,cheese,Queso manchego,Manchego cheese,Manchego;Queso,Cheese,dairy_eggs,,,,,,,
-mozzarella,cheese,Queso mozzarella,Mozzarella,Mozarela;Queso,Mozzarella cheese;Cheese,dairy_eggs,112,"FDC 170845: 1 cup, shredded = 112 g",,,299,170845,"Shredded, whole milk"
-parmesan,cheese,Queso parmesano,Parmesan,Parmesano;Queso parmesano rallado;Queso,Parmigiano;Grated parmesan;Cheese,dairy_eggs,100,FDC 171247: 1 cup = 100 g,,,420,171247,Grated
-romano,cheese,Queso romano,Romano cheese,Pecorino;Queso,Pecorino romano;Cheese,dairy_eggs,,,,,387,171249,
-feta,cheese,Queso feta,Feta,Queso,Feta cheese;Cheese,dairy_eggs,150,"FDC 173420: 1 cup, crumbled = 150 g",,,265,173420,Crumbled
-goat_cheese,cheese,Queso de cabra,Goat cheese,Chèvre;Queso,Cheese,dairy_eggs,140,"FDC 2705716: 1 cup, crumbled = 140 g",,,364,2705716,"Crumbled, survey record"
-ricotta,cheese,Queso ricotta,Ricotta,Requesón;Queso,Ricotta cheese;Cheese,dairy_eggs,246,FDC 170851: 1 cup = 246 g,,,150,170851,Whole milk
-cottage_cheese,cheese,Queso cottage,Cottage cheese,Queso,Cheese,dairy_eggs,225,"FDC 172179: 1 cup, small curd (not packed) = 225 g",,,98,172179,Small curd
-cream_cheese,cheese,Queso crema,Cream cheese,Queso Philadelphia;Queso untable;Queso,Philadelphia;Cheese,dairy_eggs,232,FDC 173418: 1 cup = 232 g,,,350,173418,
-mascarpone,cheese,Mascarpone,Mascarpone,Queso mascarpone;Queso,Cheese,dairy_eggs,,,,,,,
-swiss,cheese,Queso suizo,Swiss cheese,Emmental;Queso,Cheese,dairy_eggs,108,"FDC 171251: 1 cup, shredded = 108 g",28,FDC 171251: 1 slice (1 oz) = 28 g,393,171251,1 slice of 28 g
-gruyere,cheese,Queso gruyère,Gruyère,Queso,Gruyere cheese;Cheese,dairy_eggs,108,"FDC 171242: 1 cup, shredded = 108 g",28,FDC 171242: 1 slice (1 oz) = 28 g,413,171242,1 slice of 28 g
-gouda,cheese,Queso gouda,Gouda,Queso,Cheese,dairy_eggs,132,"FDC 2705717: 1 cup, diced = 132 g",,,356,2705717,Diced; survey record for gouda or edam
-provolone,cheese,Queso provolone,Provolone,Queso,Cheese,dairy_eggs,132,"FDC 170850: 1 cup, diced = 132 g",28,FDC 170850: 1 slice (1 oz) = 28 g,351,170850,1 slice of 28 g
-brie,cheese,Queso brie,Brie,Queso,Cheese,dairy_eggs,144,"FDC 172177: 1 cup, sliced = 144 g",,,334,172177,Sliced
-camembert,cheese,Queso camembert,Camembert,Queso,Cheese,dairy_eggs,,,,,300,172178,"USDA's cup (246 g) is implausible for sliced or cubed camembert, so left empty"
-blue_cheese,cheese,Queso azul,Blue cheese,Roquefort;Cabrales;Queso,Gorgonzola;Stilton;Cheese,dairy_eggs,135,"FDC 172175: 1 cup, crumbled, not packed = 135 g",,,353,172175,Crumbled
-muenster,cheese,Queso muenster,Muenster,Queso,Cheese,dairy_eggs,113,"FDC 171245: 1 cup, shredded = 113 g",28,FDC 171245: 1 slice (1 oz) = 28 g,368,171245,1 slice of 28 g
-havarti,cheese,Queso havarti,Havarti,Queso,Cheese,dairy_eggs,,,,,,,
-fontina,cheese,Queso fontina,Fontina,Queso,Cheese,dairy_eggs,108,"FDC 170843: 1 cup, shredded = 108 g",,,389,170843,Shredded
-american_cheese,cheese,Queso amarillo,American cheese,Queso americano;Queso tipo americano;Queso,Processed cheese;Cheese,dairy_eggs,113,"FDC 170853: 1 cup, shredded = 113 g",21,FDC 170853: 1 slice (3/4 oz) = 21 g,366,170853,1 slice of 21 g
-paneer,cheese,Paneer,Paneer,Queso paneer;Queso,Cheese,dairy_eggs,,,,,299,2705740,No cup: the survey's 246 g is twice any comparable cheese
-halloumi,cheese,Queso halloumi,Halloumi,Haloumi;Queso,Cheese,dairy_eggs,,,,,,,
-queso_fresco,cheese,Queso fresco,Fresh Mexican cheese,Queso de rancho;Queso,Cheese,dairy_eggs,122,"FDC 172223: 1 cup, crumbled = 122 g",,,299,172223,Crumbled
-panela,cheese,Queso panela,Panela cheese,Queso canasta;Queso;Panela,Cheese,dairy_eggs,,,,,,,
-oaxaca,cheese,Queso Oaxaca,Oaxaca cheese,Quesillo;Queso de hebra;Queso,Mexican string cheese;Cheese,dairy_eggs,,,,,,,
-asadero,cheese,Queso asadero,Asadero cheese,Queso,Cheese,dairy_eggs,113,"FDC 173437: 1 cup, shredded = 113 g",28,FDC 173437: 1 slice (1 oz) = 28 g,356,173437,1 slice of 28 g
-chihuahua,cheese,Queso Chihuahua,Chihuahua cheese,Queso menonita;Queso,Menonita cheese;Cheese,dairy_eggs,113,"FDC 173438: 1 cup, shredded = 113 g",,,374,173438,Shredded
-cotija,cheese,Queso cotija,Cotija,Queso,Cotija cheese;Cheese,dairy_eggs,100,FDC 2705746: 1 cup = 100 g,,,351,2705746,Survey record
-anejo,cheese,Queso añejo,Añejo cheese,Queso enchilado;Queso,Cheese,dairy_eggs,132,"FDC 172201: 1 cup, crumbled = 132 g",,,373,172201,Crumbled
+egg_white,dairy,Clara de huevo,Egg white,Claras,Egg whites,dairy_eggs,243,FDC 172183: 1 cup = 243 g,33,FDC 172183: 1 large = 33 g,52,172183,White of 1 large egg
+egg_yolk,dairy,Yema de huevo,Egg yolk,Yemas,Egg yolks,dairy_eggs,243,FDC 172184: 1 cup = 243 g,17,FDC 172184: 1 large = 17 g,322,172184,Yolk of 1 large egg
+quail_egg,dairy,Huevo de codorniz,Quail egg,Huevos de codorniz,Quail eggs,dairy_eggs,,,9,FDC 172191: 1 egg = 9 g,158,172191,1 egg
+duck_egg,dairy,Huevo de pato,Duck egg,,Duck eggs,dairy_eggs,,,70,FDC 172189: 1 egg = 70 g,185,172189,1 egg
+cheddar,cheese,Queso cheddar,Cheddar cheese,Cheddar,,dairy_eggs,113,"FDC 173414: 1 cup, shredded = 113 g",21,FDC 170899: 1 slice (3/4 oz) = 21 g,403,173414,1 slice of 21 g; cup is shredded. Calories from FDC 173414: better match for the food as named than weight record 170899
+monterey_jack,cheese,Queso Monterey Jack,Monterey Jack,Monterey,Jack cheese,dairy_eggs,113,"FDC 170844: 1 cup, shredded = 113 g",28,FDC 170844: 1 slice (1 oz) = 28 g,373,170844,1 slice of 28 g; cup is shredded
+colby,cheese,Queso colby,Colby cheese,,,dairy_eggs,113,"FDC 173416: 1 cup, shredded = 113 g",,,394,173416,Shredded
+manchego,cheese,Queso manchego,Manchego cheese,Manchego,,dairy_eggs,,,,,,,
+mozzarella,cheese,Queso mozzarella,Mozzarella,Mozarela,Mozzarella cheese,dairy_eggs,112,"FDC 170845: 1 cup, shredded = 112 g",,,299,170845,"Shredded, whole milk"
+parmesan,cheese,Queso parmesano,Parmesan,Parmesano;Queso parmesano rallado,Parmigiano;Grated parmesan;Parmesan cheese,dairy_eggs,100,FDC 171247: 1 cup = 100 g,,,420,171247,Grated
+romano,cheese,Queso romano,Romano cheese,Pecorino,Pecorino romano,dairy_eggs,,,,,387,171249,
+feta,cheese,Queso feta,Feta,,Feta cheese,dairy_eggs,150,"FDC 173420: 1 cup, crumbled = 150 g",,,265,173420,Crumbled
+goat_cheese,cheese,Queso de cabra,Goat cheese,Chèvre,,dairy_eggs,140,"FDC 2705716: 1 cup, crumbled = 140 g",,,364,2705716,"Crumbled, survey record"
+ricotta,cheese,Queso ricotta,Ricotta,Requesón,Ricotta cheese,dairy_eggs,246,FDC 170851: 1 cup = 246 g,,,150,170851,Whole milk
+cottage_cheese,cheese,Queso cottage,Cottage cheese,,,dairy_eggs,225,"FDC 172179: 1 cup, small curd (not packed) = 225 g",,,98,172179,Small curd
+cream_cheese,cheese,Queso crema,Cream cheese,Queso Philadelphia;Queso untable,Philadelphia,dairy_eggs,232,FDC 173418: 1 cup = 232 g,,,350,173418,
+mascarpone,cheese,Mascarpone,Mascarpone,Queso mascarpone,Mascarpone cheese,dairy_eggs,,,,,,,
+swiss,cheese,Queso suizo,Swiss cheese,Emmental,,dairy_eggs,108,"FDC 171251: 1 cup, shredded = 108 g",28,FDC 171251: 1 slice (1 oz) = 28 g,393,171251,1 slice of 28 g
+gruyere,cheese,Queso gruyère,Gruyère,,Gruyere cheese,dairy_eggs,108,"FDC 171242: 1 cup, shredded = 108 g",28,FDC 171242: 1 slice (1 oz) = 28 g,413,171242,1 slice of 28 g
+gouda,cheese,Queso gouda,Gouda,,Gouda cheese,dairy_eggs,132,"FDC 2705717: 1 cup, diced = 132 g",,,356,2705717,Diced; survey record for gouda or edam
+provolone,cheese,Queso provolone,Provolone,,Provolone cheese,dairy_eggs,132,"FDC 170850: 1 cup, diced = 132 g",28,FDC 170850: 1 slice (1 oz) = 28 g,351,170850,1 slice of 28 g
+brie,cheese,Queso brie,Brie,,Brie cheese,dairy_eggs,144,"FDC 172177: 1 cup, sliced = 144 g",,,334,172177,Sliced
+camembert,cheese,Queso camembert,Camembert,,Camembert cheese,dairy_eggs,,,,,300,172178,"USDA's cup (246 g) is implausible for sliced or cubed camembert, so left empty"
+blue_cheese,cheese,Queso azul,Blue cheese,Roquefort;Cabrales,Gorgonzola;Stilton,dairy_eggs,135,"FDC 172175: 1 cup, crumbled, not packed = 135 g",,,353,172175,Crumbled
+muenster,cheese,Queso muenster,Muenster,,Muenster cheese,dairy_eggs,113,"FDC 171245: 1 cup, shredded = 113 g",28,FDC 171245: 1 slice (1 oz) = 28 g,368,171245,1 slice of 28 g
+havarti,cheese,Queso havarti,Havarti,,Havarti cheese,dairy_eggs,,,,,,,
+fontina,cheese,Queso fontina,Fontina,,Fontina cheese,dairy_eggs,108,"FDC 170843: 1 cup, shredded = 108 g",,,389,170843,Shredded
+american_cheese,cheese,Queso amarillo,American cheese,Queso americano;Queso tipo americano,Processed cheese,dairy_eggs,113,"FDC 170853: 1 cup, shredded = 113 g",21,FDC 170853: 1 slice (3/4 oz) = 21 g,366,170853,1 slice of 21 g
+paneer,cheese,Paneer,Paneer,Queso paneer,Paneer cheese,dairy_eggs,,,,,299,2705740,No cup: the survey's 246 g is twice any comparable cheese
+halloumi,cheese,Queso halloumi,Halloumi,Haloumi,Halloumi cheese,dairy_eggs,,,,,,,
+queso_fresco,cheese,Queso fresco,Fresh Mexican cheese,Queso de rancho,,dairy_eggs,122,"FDC 172223: 1 cup, crumbled = 122 g",,,299,172223,Crumbled
+panela,cheese,Queso panela,Panela cheese,Queso canasta;Panela,,dairy_eggs,,,,,,,
+oaxaca,cheese,Queso Oaxaca,Oaxaca cheese,Quesillo;Queso de hebra,Mexican string cheese,dairy_eggs,,,,,,,
+asadero,cheese,Queso asadero,Asadero cheese,,,dairy_eggs,113,"FDC 173437: 1 cup, shredded = 113 g",28,FDC 173437: 1 slice (1 oz) = 28 g,356,173437,1 slice of 28 g
+chihuahua,cheese,Queso Chihuahua,Chihuahua cheese,Queso menonita,Menonita cheese,dairy_eggs,113,"FDC 173438: 1 cup, shredded = 113 g",,,374,173438,Shredded
+cotija,cheese,Queso cotija,Cotija,,Cotija cheese,dairy_eggs,100,FDC 2705746: 1 cup = 100 g,,,351,2705746,Survey record
+anejo,cheese,Queso añejo,Añejo cheese,Queso enchilado,,dairy_eggs,132,"FDC 172201: 1 cup, crumbled = 132 g",,,373,172201,Crumbled
 cheese,cheese,Queso,Cheese,Queso rallado,Shredded cheese,dairy_eggs,113,FDC 2705704: 1 cup = 113 g,,,381,2705704,USDA generic cheese record; cup is shredded
 ground_beef,meat,Carne molida de res,Ground beef,Carne molida;Res molida;Molida de res;Molida,Minced beef;Beef mince;Ground meat;Hamburger meat,meat,,,,,215,171796,85% lean assumed
-beef_steak,meat,Bistec de res,Beef steak,Bistec;Bisteces;Sirloin;Carne;Res,Sirloin steak;Beef,meat,,,,,201,168726,
-ribeye,meat,Rib eye,Ribeye steak,Carne;Res,Beef,meat,,,,,,,
-beef_tenderloin,meat,Filete de res,Beef tenderloin,Filete;Lomo fino;Carne;Res;Lomo,Filet mignon;Beef,meat,,,,,247,169542,
-flank_steak,meat,Arrachera,Flank steak,Falda de res;Vacío;Carne;Res,Skirt steak;Flank;Beef,meat,,,,,155,169563,Arrachera is a skirt or flank cut; flank record
-beef_chuck,meat,Diezmillo,Beef chuck,Espaldilla de res;Carne;Res,Chuck roast;Stewing beef;Beef,meat,,,,,244,169491,
-beef_brisket,meat,Pecho de res,Brisket,Suadero;Carne;Res,Beef brisket;Beef,meat,,,,,253,168664,
-beef_shank,meat,Chambarete,Beef shank,Chamorro de res;Ossobuco;Carne;Res,Osso buco;Beef,meat,,,,,128,169441,
-beef_short_ribs,meat,Costilla de res,Beef short ribs,Agujas;Costillas de res;Costilla;Costillas,Short ribs;Ribs,meat,,,,,235,170826,Boneless record
-beef_round,meat,Cuete de res,Beef round,Pulpa de res;Carne para deshebrar;Falda para deshebrar;Carne;Res,Top round;Beef,meat,,,,,166,169529,Top round record
+beef_steak,meat,Bistec de res,Beef steak,Bistec;Bisteces;Sirloin;Carne para bistec,Sirloin steak,meat,,,,,201,168726,
+ribeye,meat,Rib eye,Ribeye steak,Rib eye de res,Beef ribeye,meat,,,,,,,
+beef_tenderloin,meat,Filete de res,Beef tenderloin,Filete;Lomo fino,Filet mignon,meat,,,,,247,169542,
+flank_steak,meat,Arrachera,Flank steak,Falda de res;Vacío,Skirt steak;Flank;Beef flank steak,meat,,,,,155,169563,Arrachera is a skirt or flank cut; flank record
+beef_chuck,meat,Diezmillo,Beef chuck,Espaldilla de res,Chuck roast;Stewing beef,meat,,,,,244,169491,
+beef_brisket,meat,Pecho de res,Brisket,Suadero,Beef brisket,meat,,,,,253,168664,
+beef_shank,meat,Chambarete,Beef shank,Chamorro de res;Ossobuco,Osso buco,meat,,,,,128,169441,
+beef_short_ribs,meat,Costilla de res,Beef short ribs,Agujas;Costillas de res,Short ribs,meat,,,,,235,170826,Boneless record
+beef_round,meat,Cuete de res,Beef round,Pulpa de res;Carne para deshebrar;Falda para deshebrar,Top round,meat,,,,,166,169529,Top round record
 beef_liver,meat,Hígado de res,Beef liver,Hígado,Liver,meat,,,,,135,169451,
 beef_tongue,meat,Lengua de res,Beef tongue,Lengua,,meat,,,,,224,170196,
 beef_tripe,meat,Panza de res,Beef tripe,Mondongo;Callos,Tripe,meat,,,,,85,170599,
 oxtail,meat,Cola de res,Oxtail,Rabo de toro,,meat,,,,,,,
-ground_pork,meat,Carne molida de cerdo,Ground pork,Cerdo molido;Carne molida;Cerdo;Puerco,Pork mince;Ground meat,meat,,,,,263,167902,
-pork_loin,meat,Lomo de cerdo,Pork loin,Caña de cerdo;Cerdo;Puerco;Lomo,Pork,meat,,,,,198,167818,
-pork_tenderloin,meat,Filete de cerdo,Pork tenderloin,Solomillo de cerdo;Cerdo;Puerco;Filete,Pork,meat,,,,,120,168312,
-pork_shoulder,meat,Espaldilla de cerdo,Pork shoulder,Maciza de cerdo;Cerdo;Puerco,Pork butt;Pork,meat,,,,,236,167843,
-pork_leg,meat,Pierna de cerdo,Pork leg,Cerdo;Puerco;Pierna,Fresh ham;Pork;Leg,meat,,,,,245,168222,
-pork_belly,meat,Panceta de cerdo,Pork belly,Panceta fresca;Pecho de cerdo;Cerdo;Puerco,Pork,meat,,,,,518,167812,
-pork_ribs,meat,Costilla de cerdo,Pork ribs,Costillas de cerdo;Costillitas;Cerdo;Puerco;Costilla;Costillas,Spare ribs;Pork;Ribs,meat,,,,,277,167853,
-pork_chop,meat,Chuleta de cerdo,Pork chop,Chuletas;Cerdo;Puerco;Chuleta,Pork chops;Pork;Chop,meat,,,185,FDC 168251: 1 chop = 185 g,155,167839,1 boneless top loin chop (185 g). Calories from FDC 167839: better match for the food as named than weight record 168251
-salt_pork,meat,Tocino salado,Salt pork,Lardón;Tocino,Bacon,deli,,,,,748,168287,
+ground_pork,meat,Carne molida de cerdo,Ground pork,Cerdo molido;Carne molida de puerco,Pork mince,meat,,,,,263,167902,
+pork_loin,meat,Lomo de cerdo,Pork loin,Caña de cerdo;Lomo;Lomo de puerco,,meat,,,,,198,167818,
+pork_tenderloin,meat,Filete de cerdo,Pork tenderloin,Solomillo de cerdo;Filete de puerco,,meat,,,,,120,168312,
+pork_shoulder,meat,Espaldilla de cerdo,Pork shoulder,Maciza de cerdo;Espaldilla de puerco,Pork butt,meat,,,,,236,167843,
+pork_leg,meat,Pierna de cerdo,Pork leg,Pierna;Pierna de puerco,Fresh ham;Leg,meat,,,,,245,168222,
+pork_belly,meat,Panceta de cerdo,Pork belly,Panceta fresca;Pecho de cerdo;Panceta de puerco,,meat,,,,,518,167812,
+pork_ribs,meat,Costilla de cerdo,Pork ribs,Costillas de cerdo;Costillitas;Costilla;Costillas;Costilla de puerco,Spare ribs;Ribs,meat,,,,,277,167853,
+pork_chop,meat,Chuleta de cerdo,Pork chop,Chuletas;Chuleta;Chuleta de puerco,Pork chops;Chop,meat,,,185,FDC 168251: 1 chop = 185 g,155,167839,1 boneless top loin chop (185 g). Calories from FDC 167839: better match for the food as named than weight record 168251
+salt_pork,meat,Tocino salado,Salt pork,Lardón,,deli,,,,,748,168287,
 bacon,meat,Tocino,Bacon,Tocineta;Beicon,Bacon slices,deli,,,28,FDC 168277: 1 slice raw = 28 g,393,168277,1 raw slice
 pancetta,meat,Pancetta,Pancetta,Panceta curada,,deli,,,,,,,
 cooked_ham,meat,Jamón,Ham,Jamón cocido;Jamón de pierna,Sliced ham,deli,140,FDC 168284: 1 cup = 140 g,28,FDC 173864: 1 slice = 28 g,164,173864,1 slice of 28 g; cup is diced cured ham. Calories from FDC 173864: better match for the food as named than weight record 168284
-prosciutto,meat,Jamón serrano,Prosciutto,Jamón ibérico;Jamón,Serrano ham;Ham,deli,,,,,,,
-mexican_chorizo,meat,Chorizo,Fresh chorizo,Chorizo mexicano;Longaniza,Mexican chorizo;Sausage,meat,,,60,"FDC 173859: 1 link (4"" long) = 60 g",296,173859,1 link
-spanish_chorizo,meat,Chorizo español,Spanish chorizo,Chorizo curado;Chorizo,Cured chorizo,deli,,,,,,,
-italian_sausage,meat,Salchicha italiana,Italian sausage,Salchicha cruda italiana;Salchicha,Sausage,meat,,,101,FDC 171631: 1 link = 101 g,290,171631,1 raw link
-breakfast_sausage,meat,Salchicha fresca de cerdo,Fresh pork sausage,Salchicha para asar;Salchicha,Breakfast sausage;Sausage,meat,,,,,288,172934,
+prosciutto,meat,Jamón serrano,Prosciutto,Jamón ibérico,Serrano ham,deli,,,,,,,
+mexican_chorizo,meat,Chorizo,Fresh chorizo,Chorizo mexicano;Longaniza,Mexican chorizo;Chorizo sausage,meat,,,60,"FDC 173859: 1 link (4"" long) = 60 g",296,173859,1 link
+spanish_chorizo,meat,Chorizo español,Spanish chorizo,Chorizo curado,Cured chorizo,deli,,,,,,,
+italian_sausage,meat,Salchicha italiana,Italian sausage,Salchicha cruda italiana,,meat,,,101,FDC 171631: 1 link = 101 g,290,171631,1 raw link
+breakfast_sausage,meat,Salchicha fresca de cerdo,Fresh pork sausage,Salchicha para asar,Breakfast sausage,meat,,,,,288,172934,
 hot_dog,meat,Salchicha,Hot dog sausage,Salchichas;Salchicha para hot dog,Frankfurter;Wiener;Sausage,deli,,,49,FDC 173862: 1 hot dog = 49 g,315,173862,1 beef frank
 salami,meat,Salami,Salami,Salame,,deli,,,,,425,174603,
 pepperoni,meat,Pepperoni,Pepperoni,Peperoni,,deli,,,2,FDC 174575: 1 piece = 2 g,504,174575,1 slice
 bologna,meat,Mortadela,Bologna,,Mortadella,deli,,,30,FDC 172012: 1 slice = 30 g,299,172012,1 slice of beef bologna
-lamb_ground,meat,Carne molida de cordero,Ground lamb,Cordero molido;Carne molida,Lamb mince;Ground meat,meat,,,,,282,174370,
-lamb_leg,meat,Pierna de cordero,Leg of lamb,Pierna,Lamb leg;Leg,meat,,,,,230,174311,
+lamb_ground,meat,Carne molida de cordero,Ground lamb,Cordero molido,Lamb mince,meat,,,,,282,174370,
+lamb_leg,meat,Pierna de cordero,Leg of lamb,,Lamb leg,meat,,,,,230,174311,
 lamb_shoulder,meat,Espaldilla de cordero,Lamb shoulder,Paletilla de cordero,,meat,,,,,264,172496,
-lamb_chop,meat,Chuleta de cordero,Lamb chop,Costillitas de cordero;Chuleta;Chuletas,Lamb chops;Chop,meat,,,,,279,172551,Loin record
+lamb_chop,meat,Chuleta de cordero,Lamb chop,Costillitas de cordero;Chuletas de cordero,Lamb chops,meat,,,,,279,172551,Loin record
 goat_meat,meat,Carne de chivo,Goat meat,Cabrito;Chivo,Goat,meat,,,,,109,175303,
 veal,meat,Carne de ternera,Veal,Ternera,,meat,,,,,144,173815,
 rabbit,meat,Conejo,Rabbit,,,meat,,,,,136,172521,
 beef,meat,Carne de res,Beef,Res;Carne,Meat,meat,,,,,,,No weights or calories: cuts differ
-pork,meat,Carne de cerdo,Pork,Cerdo;Puerco;Carne de puerco;Carne,Meat,meat,,,,,,,No weights or calories: cuts differ
-shredded_beef,meat,Carne deshebrada,Shredded beef,Carne de res deshebrada;Deshebrada;Machaca fresca,Pulled beef;Beef,meat,,,,,251,2705848,"Cooked. Calories from the pot roast record. USDA has no shredded beef cup, so none"
-chicken_whole,poultry,Pollo entero,Whole chicken,Pollo,Chicken,meat,,,,,215,171447,Edible meat and skin
-chicken_breast,poultry,Pechuga de pollo,Chicken breast,Pechuga;Pechugas;Pechuga de pollo sin hueso;Pollo,Chicken breasts;Breast;Boneless skinless chicken breast;Chicken,meat,,,118,FDC 171509: 0.5 breast = 118 g,120,171077,"1 half breast, boneless. Calories from FDC 171077: better match for the food as named than weight record 171509"
-chicken_thigh,poultry,Muslo de pollo sin hueso,Boneless chicken thigh,Muslos deshuesados;Pollo,Chicken thigh fillet;Chicken,meat,,,149,FDC 173627: 1 thigh without skin = 149 g,121,173627,1 thigh without bone or skin
-chicken_drumstick,poultry,Pierna de pollo,Chicken drumstick,Piernas de pollo;Pierna;Pollo,Drumsticks;Leg;Chicken,meat,,,133,FDC 172373: 1 drumstick with skin = 133 g,161,172373,1 drumstick; weight excludes bone
-chicken_leg_quarter,poultry,Pierna con muslo de pollo,Chicken leg quarter,Cuarto de pollo;Muslo con pierna;Pierna;Pollo,Chicken legs;Leg;Chicken,meat,,,344,"FDC 172378: 1 leg, with skin (Sum of drumstick+thigh+back) = 344 g",214,172378,1 leg quarter; weight excludes bone
-chicken_wing,poultry,Alita de pollo,Chicken wing,Alitas;Alas de pollo;Pollo,Chicken wings;Chicken,meat,,,,,191,172390,"USDA's raw wing piece (107 g) is about three times its other wing weights, so left empty"
-ground_chicken,poultry,Carne molida de pollo,Ground chicken,Pollo molido;Carne molida;Pollo,Chicken mince;Chicken,meat,,,,,143,171116,
+pork,meat,Carne de cerdo,Pork,Cerdo;Puerco;Carne de puerco,,meat,,,,,,,No weights or calories: cuts differ
+shredded_beef,meat,Carne deshebrada,Shredded beef,Carne de res deshebrada;Deshebrada;Machaca fresca,Pulled beef,meat,,,,,251,2705848,"Cooked. Calories from the pot roast record. USDA has no shredded beef cup, so none"
+chicken_whole,poultry,Pollo entero,Whole chicken,,,meat,,,,,215,171447,Edible meat and skin
+chicken_breast,poultry,Pechuga de pollo,Chicken breast,Pechuga;Pechugas;Pechuga de pollo sin hueso,Chicken breasts;Breast;Boneless skinless chicken breast,meat,,,118,FDC 171509: 0.5 breast = 118 g,120,171077,"1 half breast, boneless. Calories from FDC 171077: better match for the food as named than weight record 171509"
+chicken_thigh,poultry,Muslo de pollo sin hueso,Boneless chicken thigh,Muslos deshuesados,Chicken thigh fillet,meat,,,149,FDC 173627: 1 thigh without skin = 149 g,121,173627,1 thigh without bone or skin
+chicken_drumstick,poultry,Pierna de pollo,Chicken drumstick,Piernas de pollo,Drumsticks,meat,,,133,FDC 172373: 1 drumstick with skin = 133 g,161,172373,1 drumstick; weight excludes bone
+chicken_leg_quarter,poultry,Pierna con muslo de pollo,Chicken leg quarter,Cuarto de pollo;Muslo con pierna,Chicken legs,meat,,,344,"FDC 172378: 1 leg, with skin (Sum of drumstick+thigh+back) = 344 g",214,172378,1 leg quarter; weight excludes bone
+chicken_wing,poultry,Alita de pollo,Chicken wing,Alitas;Alas de pollo,Chicken wings,meat,,,,,191,172390,"USDA's raw wing piece (107 g) is about three times its other wing weights, so left empty"
+ground_chicken,poultry,Carne molida de pollo,Ground chicken,Pollo molido,Chicken mince,meat,,,,,143,171116,
 turkey_whole,poultry,Pavo entero,Whole turkey,Pavo;Guajolote,Turkey,meat,,,,,144,171081,
-ground_turkey,poultry,Carne molida de pavo,Ground turkey,Pavo molido;Carne molida;Pavo,Turkey mince;Turkey,meat,,,,,148,171505,
-turkey_breast,poultry,Pechuga de pavo,Turkey breast,Pechuga;Pavo,Breast;Turkey,meat,,,,,114,171098,
-deli_turkey,poultry,Jamón de pavo,Sliced turkey breast,Pechuga de pavo rebanada;Pavo;Jamón,Deli turkey;Turkey;Ham,deli,,,16,FDC 172941: 1 slice = 16 g,106,172941,1 slice
+ground_turkey,poultry,Carne molida de pavo,Ground turkey,Pavo molido,Turkey mince,meat,,,,,148,171505,
+turkey_breast,poultry,Pechuga de pavo,Turkey breast,,,meat,,,,,114,171098,
+deli_turkey,poultry,Jamón de pavo,Sliced turkey breast,Pechuga de pavo rebanada,Deli turkey,deli,,,16,FDC 172941: 1 slice = 16 g,106,172941,1 slice
 duck,poultry,Pato,Duck,,,meat,,,,,404,172408,
 chicken,poultry,Pollo,Chicken,,,meat,,,,,,,No weights or calories: parts differ
 salmon,seafood,Salmón,Salmon,Filete de salmón,Salmon fillet,meat,,,198,FDC 175167: 0.5 fillet = 198 g,208,175167,Farmed Atlantic. USDA half fillet (198 g)
-smoked_salmon,seafood,Salmón ahumado,Smoked salmon,Salmón,Lox,deli,,,,,117,173687,
-tuna_fresh,seafood,Atún fresco,Fresh tuna,Filete de atún;Atún,Tuna steak;Tuna,meat,,,,,109,175159,Yellowfin
+smoked_salmon,seafood,Salmón ahumado,Smoked salmon,,Lox,deli,,,,,117,173687,
+tuna_fresh,seafood,Atún fresco,Fresh tuna,Filete de atún,Tuna steak,meat,,,,,109,175159,Yellowfin
 canned_tuna,seafood,Atún en lata,Canned tuna in water,Atún;Atún en agua,Tuna,pantry,154,"FDC 173709: 1 cup, solid or chunks = 154 g",,,86,173709,
-canned_tuna_oil,seafood,Atún en aceite,Canned tuna in oil,Atún;Atún en lata,Tuna,pantry,146,"FDC 173708: 1 cup, solid or chunks = 146 g",,,198,173708,
+canned_tuna_oil,seafood,Atún en aceite,Canned tuna in oil,,,pantry,146,"FDC 173708: 1 cup, solid or chunks = 146 g",,,198,173708,
 canned_sardine,seafood,Sardina en lata,Canned sardines,Sardinas,Sardines,pantry,149,"FDC 175139: 1 cup, drained = 149 g",,,208,175139,
 anchovy,seafood,Anchoas,Anchovies,Anchoa;Boquerones,Anchovy,pantry,,,4,FDC 174183: 1 anchovy = 4 g,210,174183,1 fillet in oil
-cod,seafood,Bacalao fresco,Cod,Filete de bacalao;Bacalao,Cod fillet,meat,,,231,FDC 171955: 1 fillet = 231 g,82,171955,1 fillet
-salt_cod,seafood,Bacalao seco salado,Salt cod,Bacalao,Dried salted cod;Cod,pantry,,,80,"FDC 174190: 1 piece (5-1/2"" x 1-1/2"" x 1/2"") = 80 g",290,174190,1 piece
-tilapia,seafood,Tilapia,Tilapia,Mojarra;Filete de pescado,Fish fillet,meat,,,116,FDC 175176: 1 fillet = 116 g,96,175176,1 fillet
+cod,seafood,Bacalao fresco,Cod,Filete de bacalao,Cod fillet,meat,,,231,FDC 171955: 1 fillet = 231 g,82,171955,1 fillet
+salt_cod,seafood,Bacalao seco salado,Salt cod,Bacalao,Dried salted cod,pantry,,,80,"FDC 174190: 1 piece (5-1/2"" x 1-1/2"" x 1/2"") = 80 g",290,174190,1 piece
+tilapia,seafood,Tilapia,Tilapia,Mojarra,,meat,,,116,FDC 175176: 1 fillet = 116 g,96,175176,1 fillet
 trout,seafood,Trucha,Trout,,,meat,,,79,FDC 173717: 1 fillet = 79 g,141,173717,1 farmed fillet
 sea_bass,seafood,Róbalo,Sea bass,Lubina;Corvina,,meat,,,129,FDC 175142: 1 fillet = 129 g,97,175142,1 fillet
 snapper,seafood,Huachinango,Red snapper,Pargo,Snapper,meat,,,218,FDC 173698: 1 fillet = 218 g,100,173698,1 fillet
@@ -528,193 +530,193 @@ catfish,seafood,Bagre,Catfish,Pez gato,,meat,,,159,FDC 175165: 1 fillet = 159 g,
 sole,seafood,Lenguado,Sole,Filete de lenguado,Flounder,meat,,,163,FDC 174196: 1 fillet = 163 g,70,174196,1 fillet
 swordfish,seafood,Pez espada,Swordfish,Emperador,,meat,,,,,,,
 shrimp,seafood,Camarón,Shrimp,Camarones;Gambas;Langostinos,Prawns;Shrimps,meat,,,6,FDC 174210: 1 medium = 6 g,85,175179,1 medium shrimp. Calories from FDC 175179: better match for the food as named than weight record 174210
-dried_shrimp,seafood,Camarón seco,Dried shrimp,Camarones secos;Camarón;Camarones,Shrimp,pantry,,,,,,,
+dried_shrimp,seafood,Camarón seco,Dried shrimp,Camarones secos,,pantry,,,,,,,
 crab,seafood,Carne de cangrejo en lata,Canned crab meat,Jaiba;Cangrejo,Crab,pantry,135,FDC 171966: 1 cup = 135 g,,,83,171966,
-surimi,seafood,Surimi,Surimi,Palitos de cangrejo;Cangrejo,Imitation crab;Crab,deli,,,,,99,173702,
+surimi,seafood,Surimi,Surimi,Palitos de cangrejo,Imitation crab,deli,,,,,99,173702,
 lobster,seafood,Langosta,Lobster,,,meat,,,150,FDC 174208: 1 lobster = 150 g,77,174208,Meat of 1 lobster
 crayfish,seafood,Langostino de río,Crayfish,Acocil,Crawfish,meat,,,,,77,174206,
 mussel,seafood,Mejillón,Mussel,Mejillones;Choros,Mussels,meat,150,FDC 174216: 1 cup = 150 g,16,FDC 174216: 1 medium = 16 g,86,174216,Meat of 1 medium mussel
 clam,seafood,Almeja,Clam,Almejas,Clams,meat,227,FDC 174214: 1 cup (with liquid and clams) = 227 g,14.5,FDC 174214: 1 medium = 14.5 g,86,174214,Meat of 1 medium clam
 oyster,seafood,Ostión,Oyster,Ostiones;Ostras,Oysters,meat,248,FDC 171978: 1 cup = 248 g,14,FDC 171978: 6 medium = 84 g,51,171978,1 medium oyster (USDA gives 6)
-scallop,seafood,Callo de hacha,Scallop,Vieiras;Ostiones de abanico;Ostiones,Scallops,meat,,,,,69,174220,USDA gives no single-scallop weight
+scallop,seafood,Callo de hacha,Scallop,Vieiras;Ostiones de abanico,Scallops,meat,,,,,69,174220,USDA gives no single-scallop weight
 squid,seafood,Calamar,Squid,Calamares,Calamari,meat,,,,,92,174223,
 octopus,seafood,Pulpo,Octopus,,,meat,,,,,82,174218,
 fish,seafood,Pescado,Fish,Filete de pescado,Fish fillet,meat,,,,,,,No weights or calories: species differ
-olive_oil,oils,Aceite de oliva,Olive oil,Aceite de oliva extra virgen;Aceite,Extra virgin olive oil;Oil,pantry,216,FDC 171413: 1 cup = 216 g,,,884,171413,
+olive_oil,oils,Aceite de oliva,Olive oil,Aceite de oliva extra virgen,Extra virgin olive oil,pantry,216,FDC 171413: 1 cup = 216 g,,,884,171413,
 vegetable_oil,oils,Aceite vegetal,Vegetable oil,Aceite;Aceite de cocina;Aceite de soya,Cooking oil;Soybean oil;Oil,pantry,218,FDC 171411: 1 cup = 218 g,,,884,171411,Soybean
-corn_oil,oils,Aceite de maíz,Corn oil,Aceite,Oil,pantry,218,FDC 171029: 1 cup = 218 g,,,900,171029,
-canola_oil,oils,Aceite de canola,Canola oil,Aceite de colza;Aceite,Rapeseed oil;Oil,pantry,218,FDC 172336: 1 cup = 218 g,,,884,172336,
-sunflower_oil,oils,Aceite de girasol,Sunflower oil,Aceite,Oil,pantry,218,FDC 171025: 1 cup = 218 g,,,884,171025,
-safflower_oil,oils,Aceite de cártamo,Safflower oil,Aceite,Oil,pantry,218,FDC 171026: 1 cup = 218 g,,,884,171026,
-peanut_oil,oils,Aceite de cacahuate,Peanut oil,Aceite de maní;Aceite,Groundnut oil;Oil,pantry,216,FDC 171410: 1 cup = 216 g,,,884,171410,
-sesame_oil,oils,Aceite de ajonjolí,Sesame oil,Aceite de sésamo;Aceite,Toasted sesame oil;Oil,pantry,218,FDC 171016: 1 cup = 218 g,,,884,171016,
-coconut_oil,oils,Aceite de coco,Coconut oil,Aceite,Oil,pantry,218,FDC 171412: 1 cup = 218 g,,,892,171412,
-grapeseed_oil,oils,Aceite de uva,Grapeseed oil,Aceite,Oil,pantry,218,FDC 171028: 1 cup = 218 g,,,884,171028,
-avocado_oil,oils,Aceite de aguacate,Avocado oil,Aceite,Oil,pantry,218,FDC 173573: 1 cup = 218 g,,,884,173573,
-flaxseed_oil,oils,Aceite de linaza,Flaxseed oil,Aceite,Oil,pantry,218,FDC 167702: 1 cup = 218 g,,,884,167702,
-walnut_oil,oils,Aceite de nuez,Walnut oil,Aceite,Oil,pantry,218,FDC 171030: 1 cup = 218 g,,,884,171030,
-cooking_spray,oils,Aceite en aerosol,Cooking spray,Spray antiadherente;Aceite,Oil spray;Oil,pantry,,,,,792,171430,Branded record
+corn_oil,oils,Aceite de maíz,Corn oil,,,pantry,218,FDC 171029: 1 cup = 218 g,,,900,171029,
+canola_oil,oils,Aceite de canola,Canola oil,Aceite de colza,Rapeseed oil,pantry,218,FDC 172336: 1 cup = 218 g,,,884,172336,
+sunflower_oil,oils,Aceite de girasol,Sunflower oil,,,pantry,218,FDC 171025: 1 cup = 218 g,,,884,171025,
+safflower_oil,oils,Aceite de cártamo,Safflower oil,,,pantry,218,FDC 171026: 1 cup = 218 g,,,884,171026,
+peanut_oil,oils,Aceite de cacahuate,Peanut oil,Aceite de maní,Groundnut oil,pantry,216,FDC 171410: 1 cup = 216 g,,,884,171410,
+sesame_oil,oils,Aceite de ajonjolí,Sesame oil,Aceite de sésamo,Toasted sesame oil,pantry,218,FDC 171016: 1 cup = 218 g,,,884,171016,
+coconut_oil,oils,Aceite de coco,Coconut oil,,,pantry,218,FDC 171412: 1 cup = 218 g,,,892,171412,
+grapeseed_oil,oils,Aceite de uva,Grapeseed oil,,,pantry,218,FDC 171028: 1 cup = 218 g,,,884,171028,
+avocado_oil,oils,Aceite de aguacate,Avocado oil,,,pantry,218,FDC 173573: 1 cup = 218 g,,,884,173573,
+flaxseed_oil,oils,Aceite de linaza,Flaxseed oil,,,pantry,218,FDC 167702: 1 cup = 218 g,,,884,167702,
+walnut_oil,oils,Aceite de nuez,Walnut oil,,,pantry,218,FDC 171030: 1 cup = 218 g,,,884,171030,
+cooking_spray,oils,Aceite en aerosol,Cooking spray,Spray antiadherente,Oil spray,pantry,,,,,792,171430,Branded record
 lard,oils,Manteca de cerdo,Lard,Manteca,Fat,pantry,205,FDC 171401: 1 cup = 205 g,,,902,171401,
-shortening,oils,Manteca vegetal,Shortening,Grasa vegetal;Manteca,Fat,pantry,205,FDC 171011: 1 cup = 205 g,,,884,171011,
-soy_sauce,sauces,Salsa de soya,Soy sauce,Salsa de soja;Salsa,Shoyu;Sauce,pantry,255,FDC 174277: 1 cup = 255 g,,,53,174277,
-tamari,sauces,Salsa tamari,Tamari,Salsa,Sauce,pantry,288,FDC 174278: 1 tbsp = 18 g,,,60,174278,
-fish_sauce,sauces,Salsa de pescado,Fish sauce,Nam pla;Salsa,Sauce,pantry,288,FDC 174531: 1 tbsp = 18 g,,,35,174531,
-oyster_sauce,sauces,Salsa de ostión,Oyster sauce,Salsa de ostras;Salsa,Sauce,pantry,288,FDC 174529: 1 tbsp = 18 g,,,51,174529,
-hoisin,sauces,Salsa hoisin,Hoisin sauce,Salsa,Sauce,pantry,256,FDC 172886: 1 tbsp = 16 g,,,220,172886,
-teriyaki,sauces,Salsa teriyaki,Teriyaki sauce,Salsa,Sauce,pantry,288,FDC 171167: 1 cup = 288 g,,,89,171167,
-black_bean_sauce,sauces,Salsa de frijol negro,Black bean sauce,Salsa,Sauce,pantry,256,FDC 2707404: 1 tablespoon = 16 g,,,168,2707404,Survey record
-sriracha,sauces,Salsa sriracha,Sriracha,Salsa,Sauce,pantry,312,FDC 171186: 1 tsp = 6.5 g,,,93,171186,
-hot_sauce,sauces,Salsa picante,Hot sauce,Salsa Valentina;Salsa de chile de botella;Salsa,Chili sauce;Sauce,pantry,245,FDC 171604: 1 cup = 245 g,,,21,171604,Canned red chili sauce record
+shortening,oils,Manteca vegetal,Shortening,Grasa vegetal,Vegetable fat,pantry,205,FDC 171011: 1 cup = 205 g,,,884,171011,
+soy_sauce,sauces,Salsa de soya,Soy sauce,Salsa de soja,Shoyu,pantry,255,FDC 174277: 1 cup = 255 g,,,53,174277,
+tamari,sauces,Salsa tamari,Tamari,,Tamari sauce,pantry,288,FDC 174278: 1 tbsp = 18 g,,,60,174278,
+fish_sauce,sauces,Salsa de pescado,Fish sauce,Nam pla,,pantry,288,FDC 174531: 1 tbsp = 18 g,,,35,174531,
+oyster_sauce,sauces,Salsa de ostión,Oyster sauce,Salsa de ostras,,pantry,288,FDC 174529: 1 tbsp = 18 g,,,51,174529,
+hoisin,sauces,Salsa hoisin,Hoisin sauce,,,pantry,256,FDC 172886: 1 tbsp = 16 g,,,220,172886,
+teriyaki,sauces,Salsa teriyaki,Teriyaki sauce,,,pantry,288,FDC 171167: 1 cup = 288 g,,,89,171167,
+black_bean_sauce,sauces,Salsa de frijol negro,Black bean sauce,,,pantry,256,FDC 2707404: 1 tablespoon = 16 g,,,168,2707404,Survey record
+sriracha,sauces,Salsa sriracha,Sriracha,,Sriracha sauce,pantry,312,FDC 171186: 1 tsp = 6.5 g,,,93,171186,
+hot_sauce,sauces,Salsa picante,Hot sauce,Salsa Valentina;Salsa de chile de botella,Chili sauce,pantry,245,FDC 171604: 1 cup = 245 g,,,21,171604,Canned red chili sauce record
 chili_garlic,sauces,Pasta de chile,Chili paste,Sambal;Salsa sambal,Sambal oelek;Chili garlic sauce,pantry,,,,,,,
 gochujang,sauces,Gochujang,Gochujang,Pasta de chile coreana,Korean chili paste,pantry,,,,,,,
 doenjang,sauces,Doenjang,Doenjang,Pasta de soya coreana,,pantry,,,,,,,
 miso,sauces,Miso,Miso,Pasta de miso,,pantry,275,FDC 172442: 1 cup = 275 g,,,198,172442,
-curry_paste,sauces,Pasta de curry,Curry paste,Curry rojo en pasta;Curry verde en pasta;Curry,Thai curry paste,pantry,,,,,,,
+curry_paste,sauces,Pasta de curry,Curry paste,Curry rojo en pasta;Curry verde en pasta,Thai curry paste,pantry,,,,,,,
 harissa,sauces,Harissa,Harissa,,,pantry,,,,,,,
-worcestershire,sauces,Salsa inglesa,Worcestershire sauce,Salsa Worcestershire;Salsa,Sauce,pantry,275,FDC 171610: 1 cup = 275 g,,,77,171610,
-maggi,sauces,Jugo sazonador,Seasoning sauce,Jugo Maggi;Salsa,Maggi sauce;Sauce,pantry,,,,,,,
-bbq_sauce,sauces,Salsa BBQ,Barbecue sauce,Salsa barbecue;Salsa,BBQ sauce;Sauce,pantry,279,FDC 174523: 1 cup = 279 g,,,172,174523,
+worcestershire,sauces,Salsa inglesa,Worcestershire sauce,Salsa Worcestershire,,pantry,275,FDC 171610: 1 cup = 275 g,,,77,171610,
+maggi,sauces,Jugo sazonador,Seasoning sauce,Jugo Maggi;Salsa Maggi,Maggi sauce,pantry,,,,,,,
+bbq_sauce,sauces,Salsa BBQ,Barbecue sauce,Salsa barbecue,BBQ sauce,pantry,279,FDC 174523: 1 cup = 279 g,,,172,174523,
 salsa,sauces,Salsa mexicana roja,Salsa,Salsa de mesa,Red salsa;Sauce,pantry,259,FDC 174524: 1 cup = 259 g,,,29,174524,
-salsa_verde,sauces,Salsa verde,Green salsa,Salsa,Sauce,pantry,246,FDC 2709743: 1 cup = 246 g,,,38,2709743,Survey record
-enchilada_sauce,sauces,Salsa para enchiladas,Enchilada sauce,Salsa,Sauce,pantry,224,FDC 174074: 1 cup = 224 g,,,30,174074,
+salsa_verde,sauces,Salsa verde,Green salsa,,,pantry,246,FDC 2709743: 1 cup = 246 g,,,38,2709743,Survey record
+enchilada_sauce,sauces,Salsa para enchiladas,Enchilada sauce,,,pantry,224,FDC 174074: 1 cup = 224 g,,,30,174074,
 mole_paste,sauces,Mole en pasta,Mole paste,Mole;Pasta de mole,,pantry,,,,,,,
-marinara,sauces,Salsa para pasta,Marinara sauce,Salsa marinara;Salsa de espagueti;Salsa,Pasta sauce;Sauce,pantry,257,FDC 171597: 1 cup = 257 g,,,51,171597,Low sodium record
-pesto,sauces,Salsa pesto,Pesto,Salsa,Basil pesto;Sauce,pantry,252,FDC 171579: 0.25 cup = 63 g,,,418,171579,
-plum_sauce,sauces,Salsa de ciruela,Plum sauce,Salsa,Sauce,pantry,305,FDC 172879: 1 cup = 305 g,,,184,172879,
-sweet_sour,sauces,Salsa agridulce,Sweet and sour sauce,Salsa,Sauce,pantry,256,FDC 2710296: 1 tablespoon = 16 g,,,154,2710296,Survey record
-sweet_chili,sauces,Salsa de chile dulce,Sweet chili sauce,Salsa,Sauce,pantry,,,,,,,
+marinara,sauces,Salsa para pasta,Marinara sauce,Salsa marinara;Salsa de espagueti,Pasta sauce,pantry,257,FDC 171597: 1 cup = 257 g,,,51,171597,Low sodium record
+pesto,sauces,Salsa pesto,Pesto,,Basil pesto;Pesto sauce,pantry,252,FDC 171579: 0.25 cup = 63 g,,,418,171579,
+plum_sauce,sauces,Salsa de ciruela,Plum sauce,,,pantry,305,FDC 172879: 1 cup = 305 g,,,184,172879,
+sweet_sour,sauces,Salsa agridulce,Sweet and sour sauce,,,pantry,256,FDC 2710296: 1 tablespoon = 16 g,,,154,2710296,Survey record
+sweet_chili,sauces,Salsa de chile dulce,Sweet chili sauce,,,pantry,,,,,,,
 ketchup,sauces,Catsup,Ketchup,,,pantry,240,FDC 168556: 1 cup = 240 g,,,101,168556,
 mustard,sauces,Mostaza,Yellow mustard,Mostaza amarilla,Mustard,pantry,249,FDC 172234: 1 cup = 249 g,,,60,172234,
-dijon,sauces,Mostaza Dijon,Dijon mustard,Mostaza de Dijon;Mostaza,Dijon;Mustard,pantry,,,,,,,
+dijon,sauces,Mostaza Dijon,Dijon mustard,Mostaza de Dijon,Dijon,pantry,,,,,,,
 mayonnaise,sauces,Mayonesa,Mayonnaise,Mahonesa,Mayo,pantry,220,FDC 171009: 1 cup = 220 g,,,680,171009,
-italian_dressing,sauces,Aderezo italiano,Italian dressing,Vinagreta italiana;Aderezo,Dressing,pantry,235,FDC 171019: 1 cup = 235 g,,,240,171019,
+italian_dressing,sauces,Aderezo italiano,Italian dressing,Vinagreta italiana,,pantry,235,FDC 171019: 1 cup = 235 g,,,240,171019,
 ranch_dressing,sauces,Aderezo ranch,Ranch dressing,Aderezo,Dressing,pantry,240,FDC 173592: 1 tablespoon = 15 g,,,430,173592,
 guacamole,sauces,Guacamole,Guacamole,,,deli,240,FDC 2709307: 1 tablespoon = 15 g,,,155,2709307,Survey record
 tahini,sauces,Tahini,Tahini,Pasta de ajonjolí;Tahina,Sesame paste,pantry,240,FDC 170189: 1 tbsp = 15 g,,,595,170189,
 vinegar,sauces,Vinagre blanco,White vinegar,Vinagre;Vinagre de caña,Distilled vinegar;Vinegar,pantry,238,FDC 172237: 1 cup = 238 g,,,18,172237,
-cider_vinegar,sauces,Vinagre de manzana,Apple cider vinegar,Vinagre,Cider vinegar;Vinegar,pantry,239,FDC 173469: 1 cup = 239 g,,,21,173469,
-red_wine_vinegar,sauces,Vinagre de vino tinto,Red wine vinegar,Vinagre,Vinegar,pantry,239,FDC 172240: 1 cup = 239 g,,,19,172240,
-white_wine_vinegar,sauces,Vinagre de vino blanco,White wine vinegar,Vinagre,Vinegar,pantry,239,FDC 172240: 1 cup = 239 g,,,19,172240,"Red wine vinegar record, physically equivalent"
-rice_vinegar,sauces,Vinagre de arroz,Rice vinegar,Vinagre,Vinegar,pantry,238,FDC 172237: 1 cup = 238 g,,,18,172237,"Distilled vinegar record, physically equivalent; unseasoned"
-balsamic,sauces,Vinagre balsámico,Balsamic vinegar,Aceto balsámico;Vinagre,Vinegar,pantry,255,FDC 172241: 1 cup = 255 g,,,88,172241,
-chicken_broth,sauces,Caldo de pollo,Chicken broth,Fondo de pollo;Caldo;Consomé;Consomé de pollo,Chicken stock;Broth;Stock,pantry,249,FDC 174536: 1 cup = 249 g,,,6,174536,
-beef_broth,sauces,Caldo de res,Beef broth,Fondo de res;Caldo,Beef stock;Broth;Stock,pantry,240,FDC 171538: 1 cup = 240 g,,,7,171538,
-vegetable_broth,sauces,Caldo de verduras,Vegetable broth,Caldo de vegetales;Caldo,Vegetable stock;Broth;Stock,pantry,221,FDC 171583: 1 cup = 221 g,,,5,171583,
-fish_stock,sauces,Fumet de pescado,Fish stock,Caldo de pescado;Caldo,Broth,pantry,233,FDC 172885: 1 cup = 233 g,,,16,172885,
-chicken_bouillon,sauces,Consomé de pollo en polvo,Chicken bouillon powder,Consomé en polvo;Caldo de pollo en polvo;Knorr Suiza;Caldo;Consomé;Consomé de pollo,Stock powder;Broth;Chicken bouillon,pantry,96,FDC 171562: 1 teaspoon = 2 g,,,267,171562,"US powder, 2 g per teaspoon"
-bouillon_cube,sauces,Cubo de consomé,Bouillon cube,Cubo de caldo;Cubitos Maggi;Consomé;Consomé de pollo;Consomé en cubo,Stock cube;Chicken bouillon,pantry,,,4.8,FDC 171563: 1 cube = 4.8 g,198,171563,1 cube of 4.8 g
-dashi,sauces,Caldo dashi,Dashi,Caldo,Broth,pantry,,,,,,,
+cider_vinegar,sauces,Vinagre de manzana,Apple cider vinegar,,Cider vinegar,pantry,239,FDC 173469: 1 cup = 239 g,,,21,173469,
+red_wine_vinegar,sauces,Vinagre de vino tinto,Red wine vinegar,,,pantry,239,FDC 172240: 1 cup = 239 g,,,19,172240,
+white_wine_vinegar,sauces,Vinagre de vino blanco,White wine vinegar,,,pantry,239,FDC 172240: 1 cup = 239 g,,,19,172240,"Red wine vinegar record, physically equivalent"
+rice_vinegar,sauces,Vinagre de arroz,Rice vinegar,,,pantry,238,FDC 172237: 1 cup = 238 g,,,18,172237,"Distilled vinegar record, physically equivalent; unseasoned"
+balsamic,sauces,Vinagre balsámico,Balsamic vinegar,Aceto balsámico,,pantry,255,FDC 172241: 1 cup = 255 g,,,88,172241,
+chicken_broth,sauces,Caldo de pollo,Chicken broth,Fondo de pollo;Caldo,Chicken stock;Broth;Stock,pantry,249,FDC 174536: 1 cup = 249 g,,,6,174536,
+beef_broth,sauces,Caldo de res,Beef broth,Fondo de res,Beef stock,pantry,240,FDC 171538: 1 cup = 240 g,,,7,171538,
+vegetable_broth,sauces,Caldo de verduras,Vegetable broth,Caldo de vegetales,Vegetable stock,pantry,221,FDC 171583: 1 cup = 221 g,,,5,171583,
+fish_stock,sauces,Fumet de pescado,Fish stock,Caldo de pescado,Fish broth,pantry,233,FDC 172885: 1 cup = 233 g,,,16,172885,
+chicken_bouillon,sauces,Consomé de pollo en polvo,Chicken bouillon powder,Consomé en polvo;Caldo de pollo en polvo;Knorr Suiza;Consomé;Consomé de pollo,Stock powder;Chicken bouillon;Chicken broth powder,pantry,96,FDC 171562: 1 teaspoon = 2 g,,,267,171562,"US powder, 2 g per teaspoon"
+bouillon_cube,sauces,Cubo de consomé,Bouillon cube,Cubo de caldo;Cubitos Maggi;Consomé en cubo;Consomé de pollo en cubo,Stock cube;Chicken bouillon cube,pantry,,,4.8,FDC 171563: 1 cube = 4.8 g,198,171563,1 cube of 4.8 g
+dashi,sauces,Caldo dashi,Dashi,,Dashi broth,pantry,,,,,,,
 white_wine,sauces,Vino blanco,White wine,Vino,Wine,pantry,235.2,FDC 174837: 1 fl oz = 29.4 g,,,82,174837,
-red_wine,sauces,Vino tinto,Red wine,Vino,Wine,pantry,235.2,FDC 173190: 1 fl oz = 29.4 g,,,85,173190,
-cooking_wine,sauces,Vino para cocinar,Cooking wine,Vino de cocina;Vino,Wine,pantry,232,FDC 169070: 1 fl oz = 29 g,,,50,169070,
-sherry,sauces,Jerez,Sherry,Vino de Jerez;Vino,Wine,pantry,,,,,,,
+red_wine,sauces,Vino tinto,Red wine,,,pantry,235.2,FDC 173190: 1 fl oz = 29.4 g,,,85,173190,
+cooking_wine,sauces,Vino para cocinar,Cooking wine,Vino de cocina,,pantry,232,FDC 169070: 1 fl oz = 29 g,,,50,169070,
+sherry,sauces,Jerez,Sherry,Vino de Jerez,Sherry wine,pantry,,,,,,,
 sake,sauces,Sake,Sake,,,pantry,232.8,FDC 167723: 1 fl oz = 29.1 g,,,134,167723,
-mirin,sauces,Mirin,Mirin,Vino de arroz dulce;Vino,Wine,pantry,,,,,,,
-shaoxing,sauces,Vino de arroz chino,Shaoxing wine,Shaoxing;Vino,Chinese cooking wine;Wine,pantry,,,,,,,
+mirin,sauces,Mirin,Mirin,Vino de arroz dulce,Mirin rice wine,pantry,,,,,,,
+shaoxing,sauces,Vino de arroz chino,Shaoxing wine,Shaoxing,Chinese cooking wine,pantry,,,,,,,
 beer,sauces,Cerveza,Beer,,,pantry,237.6,FDC 168746: 1 fl oz = 29.7 g,,,43,168746,
 rum,sauces,Ron,Rum,,,pantry,,,,,231,174815,80 proof spirits record
 tequila,sauces,Tequila,Tequila,,,pantry,,,,,231,174815,80 proof spirits record
 brandy,sauces,Brandy,Brandy,Coñac,Cognac,pantry,,,,,231,174815,80 proof spirits record
-pico_de_gallo,sauces,Pico de gallo,Pico de gallo,Salsa pico de gallo;Salsa bandera;Salsa mexicana fresca;Salsa,Fresh salsa;Sauce,produce,240,FDC 2709737: 1 cup = 240 g,,,17,2709737,Survey record
-mole_sauce,sauces,Mole preparado,Mole sauce,Mole;Salsa de mole;Salsa,Sauce,pantry,256,FDC 2707151: 1 tablespoon = 16 g,,,75,2707151,"Ready sauce, survey record"
+pico_de_gallo,sauces,Pico de gallo,Pico de gallo,Salsa pico de gallo;Salsa bandera;Salsa mexicana fresca,Fresh salsa,produce,240,FDC 2709737: 1 cup = 240 g,,,17,2709737,Survey record
+mole_sauce,sauces,Mole preparado,Mole sauce,Salsa de mole,,pantry,256,FDC 2707151: 1 tablespoon = 16 g,,,75,2707151,"Ready sauce, survey record"
 tomato_paste,canned,Pasta de tomate,Tomato paste,Concentrado de tomate,,pantry,262,FDC 170459: 1 cup = 262 g,,,82,170459,
 tomato_puree,canned,Puré de tomate,Tomato puree,Tomate triturado colado,Passata,pantry,250,FDC 170460: 1 cup = 250 g,,,38,170460,
-tomato_sauce,canned,Salsa de tomate,Tomato sauce,Salsa,Sauce,pantry,245,FDC 170054: 1 cup = 245 g,,,24,170054,Canned
-crushed_tomatoes,canned,Tomate triturado,Crushed tomatoes,Tomate machacado en lata;Tomate,Tomato,pantry,242,FDC 170501: 0.5 cup = 121 g,,,32,170501,Canned
-canned_tomatoes,canned,Tomate en lata,Canned tomatoes,Tomates pelados;Tomate entero en lata;Tomate,Diced tomatoes;Whole peeled tomatoes;Tomato,pantry,240,FDC 170051: 1 cup = 240 g,,,16,170051,In juice
-canned_hot_peppers,canned,Chiles en lata,Canned hot peppers,Chiles enlatados;Chile;Chiles,Canned chiles;Chili,pantry,136,"FDC 170426: 0.5 cup, chopped or diced = 68 g",,,21,170426,"Green, with liquid"
-canned_green_chile,canned,Chile verde en lata,Canned green chiles,Chile;Chiles,Chili,pantry,,,,,21,168577,
+tomato_sauce,canned,Salsa de tomate,Tomato sauce,,,pantry,245,FDC 170054: 1 cup = 245 g,,,24,170054,Canned
+crushed_tomatoes,canned,Tomate triturado,Crushed tomatoes,Tomate machacado en lata,,pantry,242,FDC 170501: 0.5 cup = 121 g,,,32,170501,Canned
+canned_tomatoes,canned,Tomate en lata,Canned tomatoes,Tomates pelados;Tomate entero en lata,Diced tomatoes;Whole peeled tomatoes,pantry,240,FDC 170051: 1 cup = 240 g,,,16,170051,In juice
+canned_hot_peppers,canned,Chiles en lata,Canned hot peppers,Chiles enlatados,Canned chiles;Canned chili peppers,pantry,136,"FDC 170426: 0.5 cup, chopped or diced = 68 g",,,21,170426,"Green, with liquid"
+canned_green_chile,canned,Chile verde en lata,Canned green chiles,,,pantry,,,,,21,168577,
 tamarind_paste,canned,Pulpa de tamarindo,Tamarind paste,Concentrado de tamarindo,Tamarind concentrate,pantry,,,,,,,
-canned_mushroom,canned,Champiñones en lata,Canned mushrooms,Hongo;Hongos;Champiñón;Champiñones,Mushroom,pantry,,,,,25,169254,Drained
+canned_mushroom,canned,Champiñones en lata,Canned mushrooms,,,pantry,,,,,25,169254,Drained
 canned_beets,canned,Betabel en lata,Canned beets,,,pantry,,,,,31,169966,Drained
 sugar,sweeteners,Azúcar,Sugar,Azúcar blanca;Azúcar estándar,Granulated sugar;White sugar;Caster sugar,pantry,200,FDC 169655: 1 cup = 200 g,,,387,169655,
-brown_sugar,sweeteners,Azúcar morena,Brown sugar,Azúcar moscabado;Azúcar mascabado;Azúcar,Muscovado;Sugar,pantry,220,FDC 168833: 1 cup packed = 220 g,,,380,168833,Packed
-powdered_sugar,sweeteners,Azúcar glass,Powdered sugar,Azúcar glas;Azúcar impalpable;Azúcar,Icing sugar;Confectioners sugar;Sugar,pantry,120,FDC 169656: 1 cup unsifted = 120 g,,,389,169656,Unsifted
-piloncillo,sweeteners,Piloncillo,Piloncillo,Panela;Chancaca,Jaggery,pantry,,,,,,,
-palm_sugar,sweeteners,Azúcar de palma,Palm sugar,Azúcar,Gula jawa;Sugar,pantry,,,,,,,
-maple_sugar,sweeteners,Azúcar de maple,Maple sugar,Azúcar,Sugar,pantry,144,FDC 169658: 1 tsp = 3 g,,,354,169658,
+brown_sugar,sweeteners,Azúcar morena,Brown sugar,Azúcar moscabado;Azúcar mascabado,Muscovado,pantry,220,FDC 168833: 1 cup packed = 220 g,,,380,168833,Packed
+powdered_sugar,sweeteners,Azúcar glass,Powdered sugar,Azúcar glas;Azúcar impalpable,Icing sugar;Confectioners sugar,pantry,120,FDC 169656: 1 cup unsifted = 120 g,,,389,169656,Unsifted
+piloncillo,sweeteners,Piloncillo,Piloncillo,Chancaca;Panela de caña,Jaggery,pantry,,,,,,,
+palm_sugar,sweeteners,Azúcar de palma,Palm sugar,,Gula jawa,pantry,,,,,,,
+maple_sugar,sweeteners,Azúcar de maple,Maple sugar,,,pantry,144,FDC 169658: 1 tsp = 3 g,,,354,169658,
 sweetener,sweeteners,Sustituto de azúcar,Sugar substitute,Endulzante;Stevia,Sweetener,pantry,,,,,,,
-honey,sweeteners,Miel de abeja,Honey,Miel,Syrup,pantry,339,FDC 169640: 1 cup = 339 g,,,304,169640,
-agave,sweeteners,Miel de agave,Agave syrup,Jarabe de agave;Miel;Jarabe,Agave nectar;Syrup,pantry,331.2,FDC 170277: 1 tsp = 6.9 g,,,310,170277,
-maple_syrup,sweeteners,Miel de maple,Maple syrup,Jarabe de arce;Jarabe de maple;Miel;Jarabe,Maple;Syrup,pantry,315,FDC 169661: 1 cup = 315 g,,,260,169661,
-corn_syrup,sweeteners,Jarabe de maíz,Corn syrup,Miel de maíz;Miel Karo;Miel;Jarabe,Light corn syrup;Syrup,pantry,341,FDC 168837: 1 cup = 341 g,,,283,168837,Light
-molasses,sweeteners,Melaza,Molasses,Miel de caña;Miel,Treacle;Syrup,pantry,337,FDC 168820: 1 cup = 337 g,,,290,168820,
-chocolate_syrup,sweeteners,Jarabe de chocolate,Chocolate syrup,Jarabe,Syrup,pantry,304,FDC 168835: 1 cup = 304 g,,,350,168835,
+honey,sweeteners,Miel de abeja,Honey,Miel,,pantry,339,FDC 169640: 1 cup = 339 g,,,304,169640,
+agave,sweeteners,Miel de agave,Agave syrup,Jarabe de agave,Agave nectar,pantry,331.2,FDC 170277: 1 tsp = 6.9 g,,,310,170277,
+maple_syrup,sweeteners,Miel de maple,Maple syrup,Jarabe de arce;Jarabe de maple,Maple,pantry,315,FDC 169661: 1 cup = 315 g,,,260,169661,
+corn_syrup,sweeteners,Jarabe de maíz,Corn syrup,Miel de maíz;Miel Karo;Jarabe,Light corn syrup;Syrup,pantry,341,FDC 168837: 1 cup = 341 g,,,283,168837,Light
+molasses,sweeteners,Melaza,Molasses,Miel de caña,Treacle,pantry,337,FDC 168820: 1 cup = 337 g,,,290,168820,
+chocolate_syrup,sweeteners,Jarabe de chocolate,Chocolate syrup,,,pantry,304,FDC 168835: 1 cup = 304 g,,,350,168835,
 cajeta,sweeteners,Cajeta,Dulce de leche,Arequipe;Manjar,Caramel spread,pantry,300,FDC 2705699: 1 cup = 300 g,,,315,2705699,Survey record
 jam,sweeteners,Mermelada,Jam,Confitura;Mermelada de fresa,Preserves,pantry,320,FDC 169641: 1 tbsp = 20 g,,,278,169641,
 jelly,sweeteners,Jalea,Jelly,,,pantry,,,,,266,169642,USDA gives only a serving
-marmalade,sweeteners,Mermelada de naranja,Orange marmalade,Mermelada,Jam,pantry,320,FDC 168819: 1 cup = 320 g,,,246,168819,
-chocolate_hazelnut,sweeteners,Crema de avellana,Chocolate hazelnut spread,Nutella;Crema,,pantry,320,FDC 2710289: 1 tablespoon = 20 g,,,539,2710289,Survey record
-peanut_butter,sweeteners,Crema de cacahuate,Peanut butter,Mantequilla de maní;Mantequilla de cacahuate;Crema,Butter,pantry,258,FDC 172470: 1 cup = 258 g,,,598,172470,Smooth
-almond_butter,sweeteners,Crema de almendra,Almond butter,Mantequilla de almendra;Crema,Butter,pantry,250,FDC 168588: 1 cup = 250 g,,,614,168588,
-cashew_butter,sweeteners,Crema de nuez de la India,Cashew butter,Crema,Butter,pantry,256,FDC 170163: 1 tbsp = 16 g,,,587,170163,
-sunflower_butter,sweeteners,Crema de girasol,Sunflower seed butter,Crema,Butter,pantry,256,FDC 170155: 1 tbsp = 16 g,,,617,170155,
+marmalade,sweeteners,Mermelada de naranja,Orange marmalade,,Orange jam,pantry,320,FDC 168819: 1 cup = 320 g,,,246,168819,
+chocolate_hazelnut,sweeteners,Crema de avellana,Chocolate hazelnut spread,Nutella,,pantry,320,FDC 2710289: 1 tablespoon = 20 g,,,539,2710289,Survey record
+peanut_butter,sweeteners,Crema de cacahuate,Peanut butter,Mantequilla de maní;Mantequilla de cacahuate,,pantry,258,FDC 172470: 1 cup = 258 g,,,598,172470,Smooth
+almond_butter,sweeteners,Crema de almendra,Almond butter,Mantequilla de almendra,,pantry,250,FDC 168588: 1 cup = 250 g,,,614,168588,
+cashew_butter,sweeteners,Crema de nuez de la India,Cashew butter,,,pantry,256,FDC 170163: 1 tbsp = 16 g,,,587,170163,
+sunflower_butter,sweeteners,Crema de girasol,Sunflower seed butter,,,pantry,256,FDC 170155: 1 tbsp = 16 g,,,617,170155,
 cocoa,baking,Cocoa en polvo,Cocoa powder,Cacao en polvo;Cocoa,Unsweetened cocoa,pantry,86,FDC 169593: 1 cup = 86 g,,,228,169593,Unsweetened
 cacao_nibs,baking,Nibs de cacao,Cacao nibs,,,pantry,,,,,,,
-unsweetened_chocolate,baking,Chocolate sin azúcar,Unsweetened chocolate,Chocolate para repostería;Chocolate,Baking chocolate,pantry,132,"FDC 167568: 1 cup, grated = 132 g",,,642,167568,Grated
+unsweetened_chocolate,baking,Chocolate sin azúcar,Unsweetened chocolate,Chocolate para repostería,Baking chocolate,pantry,132,"FDC 167568: 1 cup, grated = 132 g",,,642,167568,Grated
 table_chocolate,baking,Chocolate de mesa,Mexican chocolate,Chocolate Abuelita;Chocolate Ibarra;Chocolate,,pantry,,,,,426,167999,No piece: USDA's 20 g tablet is far smaller than the common Mexican one
-dark_chocolate,baking,Chocolate oscuro,Dark chocolate,Chocolate amargo;Chocolate semiamargo;Chocolate,Bittersweet chocolate,pantry,,,,,598,170273,
-chocolate_chips,baking,Chispas de chocolate,Chocolate chips,Chips de chocolate;Chocolate,Semisweet chips,pantry,168,FDC 167976: 1 cup chips (6 oz package) = 168 g,,,480,167976,Semisweet
-white_chocolate,baking,Chocolate blanco,White chocolate,Chocolate,,pantry,170,FDC 167571: 1 cup chips = 170 g,,,539,167571,
-milk_chocolate,baking,Chocolate con leche,Milk chocolate,Chocolate,,pantry,168,FDC 167587: 1 cup chips = 168 g,,,535,167587,
-chocolate_drink_mix,baking,Chocolate en polvo,Chocolate drink mix,Choco Milk;Cal-C-Tose;Chocolate,Hot chocolate mix,pantry,160,FDC 2705588: 1 tablespoon = 10 g,,,400,2705588,Survey record
+dark_chocolate,baking,Chocolate oscuro,Dark chocolate,Chocolate amargo;Chocolate semiamargo,Bittersweet chocolate,pantry,,,,,598,170273,
+chocolate_chips,baking,Chispas de chocolate,Chocolate chips,Chips de chocolate,Semisweet chips,pantry,168,FDC 167976: 1 cup chips (6 oz package) = 168 g,,,480,167976,Semisweet
+white_chocolate,baking,Chocolate blanco,White chocolate,,,pantry,170,FDC 167571: 1 cup chips = 170 g,,,539,167571,
+milk_chocolate,baking,Chocolate con leche,Milk chocolate,,,pantry,168,FDC 167587: 1 cup chips = 168 g,,,535,167587,
+chocolate_drink_mix,baking,Chocolate en polvo,Chocolate drink mix,Choco Milk;Cal-C-Tose,Hot chocolate mix,pantry,160,FDC 2705588: 1 tablespoon = 10 g,,,400,2705588,Survey record
 marshmallow,baking,Bombón,Marshmallow,Bombones;Malvaviscos;Malvavisco,Marshmallows,pantry,50,FDC 167995: 1 cup of miniature = 50 g,7.2,FDC 167995: 1 regular = 7.2 g,318,167995,1 regular marshmallow
 baking_powder,baking,Polvo para hornear,Baking powder,Royal;Levadura química;Polvo de hornear,,pantry,220.8,FDC 172804: 1 tsp = 4.6 g,,,51,172804,
 baking_soda,baking,Bicarbonato de sodio,Baking soda,Bicarbonato,Bicarbonate of soda,pantry,220.8,FDC 175040: 1 tsp = 4.6 g,,,0,175040,
 dry_yeast,baking,Levadura seca,Dry yeast,Levadura;Levadura instantánea,Instant yeast;Active dry yeast;Yeast,pantry,192,FDC 175043: 1 tbsp = 12 g,,,325,175043,
-fresh_yeast,baking,Levadura fresca,Fresh yeast,Levadura de panadero en pasta;Levadura,Compressed yeast;Cake yeast;Yeast,pantry,,,,,105,175042,
+fresh_yeast,baking,Levadura fresca,Fresh yeast,Levadura de panadero en pasta,Compressed yeast;Cake yeast,pantry,,,,,105,175042,
 cream_of_tartar,baking,Crémor tártaro,Cream of tartar,,,pantry,144,FDC 175041: 1 tsp = 3 g,,,258,175041,
-gelatin,baking,Grenetina,Unflavored gelatin,Gelatina sin sabor;Gelatina,Gelatine,pantry,,,,,335,169599,
+gelatin,baking,Grenetina,Unflavored gelatin,Gelatina sin sabor,Gelatine,pantry,,,,,335,169599,
 flavored_gelatin,baking,Gelatina de sabor,Flavored gelatin,Gelatina en polvo;Gelatina,Jello,pantry,,,,,381,168775,Dry mix
 agar,baking,Agar agar,Agar,,,pantry,,,,,306,170090,Dried
 vanilla_extract,baking,Extracto de vainilla,Vanilla extract,Vainilla;Vainilla líquida,Vanilla essence,pantry,208,FDC 173471: 1 cup = 208 g,,,288,173471,
 almond_extract,baking,Extracto de almendra,Almond extract,,,pantry,,,,,,,
 food_coloring,baking,Colorante comestible,Food coloring,Color vegetal,Food colouring,pantry,,,,,,,
 vanilla_bean,baking,Vaina de vainilla,Vanilla bean,Vainas de vainilla,Vanilla pod,pantry,,,,,,,
-almond,nuts,Almendra,Almonds,Almendras,Almond;Nuts,pantry,143,"FDC 170567: 1 cup, whole = 143 g",,,579,170567,Whole
-sliced_almond,nuts,Almendra fileteada,Sliced almonds,Almendra rebanada;Láminas de almendra;Almendra;Almendras,Flaked almonds;Almonds,pantry,92,"FDC 170567: 1 cup, sliced = 92 g",,,579,170567,
-walnut,nuts,Nuez de Castilla,Walnuts,Nueces de Castilla;Nuez;Nueces,Walnut;Nuts,pantry,117,"FDC 170187: 1 cup, chopped = 117 g",,,654,170187,"Chopped, shelled"
+almond,nuts,Almendra,Almonds,Almendras,Almond,pantry,143,"FDC 170567: 1 cup, whole = 143 g",,,579,170567,Whole
+sliced_almond,nuts,Almendra fileteada,Sliced almonds,Almendra rebanada;Láminas de almendra;Almendras fileteadas,Flaked almonds,pantry,92,"FDC 170567: 1 cup, sliced = 92 g",,,579,170567,
+walnut,nuts,Nuez de Castilla,Walnuts,Nueces de Castilla,Walnut,pantry,117,"FDC 170187: 1 cup, chopped = 117 g",,,654,170187,"Chopped, shelled"
 pecan,nuts,Nuez,Pecans,Nueces;Nuez pecana;Nuez encarcelada,Pecan;Nuts,pantry,109,"FDC 170182: 1 cup, chopped = 109 g",,,691,170182,"Chopped, shelled"
-cashew,nuts,Nuez de la India,Cashews,Anacardo;Castaña de cajú;Nuez;Nueces,Cashew nuts;Nuts,pantry,137,"FDC 170571: 1 cup, halves and whole = 137 g",,,574,170571,Roasted
-peanut,nuts,Cacahuate,Peanuts,Cacahuates;Maní;Cacahuete,Peanut;Nuts,pantry,146,FDC 173806: 1 cup = 146 g,,,587,173806,"Roasted, shelled"
-raw_peanut,nuts,Cacahuate crudo,Raw peanuts,Cacahuate;Cacahuates,Peanuts,pantry,146,FDC 172430: 1 cup = 146 g,,,567,172430,
-pistachio,nuts,Pistache,Pistachios,Pistaches;Pistacho,Pistachio;Nuts,pantry,123,FDC 170184: 1 cup = 123 g,,,560,170184,Shelled
-hazelnut,nuts,Avellana,Hazelnuts,Avellanas,Filberts;Nuts,pantry,135,"FDC 170581: 1 cup, whole = 135 g",,,628,170581,
-pine_nut,nuts,Piñón,Pine nuts,Piñones,Pine nut;Nuts,pantry,135,FDC 170591: 1 cup = 135 g,,,673,170591,
-macadamia,nuts,Nuez de macadamia,Macadamia nuts,Macadamia;Nuez;Nueces,Nuts,pantry,134,"FDC 170178: 1 cup, whole or halves = 134 g",,,718,170178,
-brazil_nut,nuts,Nuez de Brasil,Brazil nuts,Castaña de Pará;Nuez;Nueces,Brazil nut;Nuts,pantry,133,"FDC 170569: 1 cup, whole = 133 g",,,659,170569,
-chestnut,nuts,Castaña,Chestnuts,Castañas,Chestnut;Nuts,pantry,145,FDC 170574: 1 cup = 145 g,,,213,170574,"Raw, unpeeled"
-sesame_seed,nuts,Ajonjolí,Sesame seeds,Sésamo;Semilla;Semillas,Sesame;Seeds,pantry,144,FDC 170150: 1 cup = 144 g,,,573,170150,"Whole, dried"
+cashew,nuts,Nuez de la India,Cashews,Anacardo;Castaña de cajú;Nueces de la India,Cashew nuts,pantry,137,"FDC 170571: 1 cup, halves and whole = 137 g",,,574,170571,Roasted
+peanut,nuts,Cacahuate,Peanuts,Cacahuates;Maní;Cacahuete,Peanut;Groundnuts,pantry,146,FDC 173806: 1 cup = 146 g,,,587,173806,"Roasted, shelled"
+raw_peanut,nuts,Cacahuate crudo,Raw peanuts,Cacahuates crudos,,pantry,146,FDC 172430: 1 cup = 146 g,,,567,172430,
+pistachio,nuts,Pistache,Pistachios,Pistaches;Pistacho,Pistachio;Pistachio nuts,pantry,123,FDC 170184: 1 cup = 123 g,,,560,170184,Shelled
+hazelnut,nuts,Avellana,Hazelnuts,Avellanas,Filberts,pantry,135,"FDC 170581: 1 cup, whole = 135 g",,,628,170581,
+pine_nut,nuts,Piñón,Pine nuts,Piñones,Pine nut,pantry,135,FDC 170591: 1 cup = 135 g,,,673,170591,
+macadamia,nuts,Nuez de macadamia,Macadamia nuts,Macadamia;Nueces de macadamia,,pantry,134,"FDC 170178: 1 cup, whole or halves = 134 g",,,718,170178,
+brazil_nut,nuts,Nuez de Brasil,Brazil nuts,Castaña de Pará;Nueces de Brasil,Brazil nut,pantry,133,"FDC 170569: 1 cup, whole = 133 g",,,659,170569,
+chestnut,nuts,Castaña,Chestnuts,Castañas,Chestnut,pantry,145,FDC 170574: 1 cup = 145 g,,,213,170574,"Raw, unpeeled"
+sesame_seed,nuts,Ajonjolí,Sesame seeds,Sésamo;Semillas de ajonjolí,Sesame,pantry,144,FDC 170150: 1 cup = 144 g,,,573,170150,"Whole, dried"
 pumpkin_seed,nuts,Pepita de calabaza,Pumpkin seeds,Pepitas;Semillas de calabaza;Semilla;Semillas;Pepita,Seeds,pantry,129,FDC 170556: 1 cup = 129 g,,,559,170556,Hulled
-sunflower_seed,nuts,Semilla de girasol,Sunflower seeds,Semillas de girasol;Pipas;Semilla;Semillas,Seeds,pantry,140,FDC 170562: 1 cup = 140 g,,,584,170562,Hulled
-flaxseed,nuts,Linaza,Flaxseed,Semilla de lino;Semilla;Semillas,Linseed;Seeds,pantry,168,"FDC 169414: 1 cup, whole = 168 g",,,534,169414,Whole
-ground_flaxseed,nuts,Linaza molida,Ground flaxseed,Harina de linaza;Semilla;Semillas;Linaza,Flax meal;Seeds;Flaxseed,pantry,112,"FDC 169414: 1 tbsp, ground = 7 g",,,534,169414,
-chia,nuts,Chía,Chia seeds,Semillas de chía;Semilla;Semillas,Seeds,pantry,168,FDC 2707590: 1 cup = 168 g,,,486,2707590,Survey record
-hemp_seed,nuts,Semilla de cáñamo,Hemp seeds,Hemp;Semilla;Semillas,Hemp hearts;Seeds,pantry,160,FDC 170148: 3 tbsp = 30 g,,,553,170148,Hulled
-poppy_seed,nuts,Semilla de amapola,Poppy seeds,Amapola;Semilla;Semillas,Seeds,pantry,140.8,FDC 171330: 1 tbsp = 8.8 g,,,525,171330,
+sunflower_seed,nuts,Semilla de girasol,Sunflower seeds,Semillas de girasol;Pipas,,pantry,140,FDC 170562: 1 cup = 140 g,,,584,170562,Hulled
+flaxseed,nuts,Linaza,Flaxseed,Semilla de lino;Semillas de linaza,Linseed;Flax seeds,pantry,168,"FDC 169414: 1 cup, whole = 168 g",,,534,169414,Whole
+ground_flaxseed,nuts,Linaza molida,Ground flaxseed,Harina de linaza,Flax meal;Ground flax seeds,pantry,112,"FDC 169414: 1 tbsp, ground = 7 g",,,534,169414,
+chia,nuts,Chía,Chia seeds,Semillas de chía,,pantry,168,FDC 2707590: 1 cup = 168 g,,,486,2707590,Survey record
+hemp_seed,nuts,Semilla de cáñamo,Hemp seeds,Hemp;Semillas de cáñamo,Hemp hearts,pantry,160,FDC 170148: 3 tbsp = 30 g,,,553,170148,Hulled
+poppy_seed,nuts,Semilla de amapola,Poppy seeds,Amapola;Semillas de amapola,,pantry,140.8,FDC 171330: 1 tbsp = 8.8 g,,,525,171330,
 salt,spices,Sal,Salt,Sal de mesa;Sal fina,Table salt,pantry,292,FDC 173468: 1 cup = 292 g,,,0,173468,
-coarse_salt,spices,Sal de grano,Coarse salt,Sal gruesa;Sal de mar en grano;Sal kosher;Sal,Kosher salt;Sea salt;Salt,pantry,,,,,0,173468,
+coarse_salt,spices,Sal de grano,Coarse salt,Sal gruesa;Sal de mar en grano;Sal kosher,Kosher salt;Sea salt,pantry,,,,,0,173468,
 black_pepper,spices,Pimienta negra,Black pepper,Pimienta;Pimienta molida,Pepper;Ground pepper,pantry,110.4,"FDC 170931: 1 tbsp, ground = 6.9 g",,,251,170931,Ground
-peppercorn,spices,Pimienta negra entera,Black peppercorns,Pimienta en grano;Pimienta,Peppercorns;Pepper,pantry,139.2,"FDC 170931: 1 tsp, whole = 2.9 g",,,251,170931,Whole
-white_pepper,spices,Pimienta blanca,White pepper,Pimienta,Pepper,pantry,113.6,"FDC 170933: 1 tbsp, ground = 7.1 g",,,296,170933,Ground
-cayenne,spices,Pimienta de cayena,Cayenne pepper,Cayena;Chile de cayena en polvo;Pimienta;Chile;Chiles,Cayenne;Chili,pantry,84.8,FDC 170932: 1 tbsp = 5.3 g,,,318,170932,
-chili_flakes,spices,Hojuelas de chile,Red pepper flakes,Chile quebrado;Chile seco en hojuelas;Chile;Chiles,Chili flakes;Chili,pantry,,,,,,,
-ground_chile,spices,Chile en polvo,Ground chile,Chile molido;Chile piquín en polvo;Chile;Chiles,Chile powder;Chili,pantry,108.8,FDC 171329: 1 tbsp = 6.8 g,,,,,"Paprika's weight, also ground dried capsicum"
-chili_powder,spices,Sazonador de chili,Chili powder blend,Chile en polvo sazonado;Chile;Chiles,Chili powder;Chili,pantry,128,FDC 171319: 1 tbsp = 8 g,,,282,171319,US spice blend
-tajin,spices,Chile con limón en polvo,Chile-lime seasoning,Tajín;Chile;Chiles,Chili,pantry,,,,,,,
-gochugaru,spices,Gochugaru,Gochugaru,Chile coreano en hojuelas;Chile;Chiles,Korean chili flakes;Chili,pantry,,,,,,,
+peppercorn,spices,Pimienta negra entera,Black peppercorns,Pimienta en grano,Peppercorns,pantry,139.2,"FDC 170931: 1 tsp, whole = 2.9 g",,,251,170931,Whole
+white_pepper,spices,Pimienta blanca,White pepper,,,pantry,113.6,"FDC 170933: 1 tbsp, ground = 7.1 g",,,296,170933,Ground
+cayenne,spices,Pimienta de cayena,Cayenne pepper,Cayena;Chile de cayena en polvo,Cayenne;Cayenne chili,pantry,84.8,FDC 170932: 1 tbsp = 5.3 g,,,318,170932,
+chili_flakes,spices,Hojuelas de chile,Red pepper flakes,Chile quebrado;Chile seco en hojuelas,Chili flakes,pantry,,,,,,,
+ground_chile,spices,Chile en polvo,Ground chile,Chile molido;Chile piquín en polvo,Chile powder;Ground chili,pantry,108.8,FDC 171329: 1 tbsp = 6.8 g,,,,,"Paprika's weight, also ground dried capsicum"
+chili_powder,spices,Sazonador de chili,Chili powder blend,Chile en polvo sazonado,Chili powder,pantry,128,FDC 171319: 1 tbsp = 8 g,,,282,171319,US spice blend
+tajin,spices,Chile con limón en polvo,Chile-lime seasoning,Tajín,Chili-lime seasoning,pantry,,,,,,,
+gochugaru,spices,Gochugaru,Gochugaru,Chile coreano en hojuelas,Korean chili flakes,pantry,,,,,,,
 paprika,spices,Paprika,Paprika,Pimentón;Pimentón dulce,Sweet paprika,pantry,108.8,FDC 171329: 1 tbsp = 6.8 g,,,282,171329,
-smoked_paprika,spices,Paprika ahumada,Smoked paprika,Pimentón ahumado;Pimentón de la Vera;Pimentón;Paprika,,pantry,108.8,FDC 171329: 1 tbsp = 6.8 g,,,282,171329,"Paprika record, physically equivalent"
+smoked_paprika,spices,Paprika ahumada,Smoked paprika,Pimentón ahumado;Pimentón de la Vera,,pantry,108.8,FDC 171329: 1 tbsp = 6.8 g,,,282,171329,"Paprika record, physically equivalent"
 cumin,spices,Comino,Cumin seed,Comino entero,Cumin,pantry,96,"FDC 170923: 1 tbsp, whole = 6 g",,,375,170923,Whole
-ground_cumin,spices,Comino molido,Ground cumin,Comino,Cumin,pantry,96,"FDC 170923: 1 tbsp, whole = 6 g",,,375,170923,"Cumin seed's tablespoon weight, the same spice ground"
-coriander_seed,spices,Semilla de cilantro,Coriander seed,Coriandro,Coriander,pantry,80,FDC 170922: 1 tbsp = 5 g,,,298,170922,
-cinnamon,spices,Canela molida,Ground cinnamon,Canela en polvo;Canela,Cinnamon,pantry,124.8,FDC 171320: 1 tbsp = 7.8 g,,,247,171320,
+ground_cumin,spices,Comino molido,Ground cumin,,,pantry,96,"FDC 170923: 1 tbsp, whole = 6 g",,,375,170923,"Cumin seed's tablespoon weight, the same spice ground"
+coriander_seed,spices,Semilla de cilantro,Coriander seed,Coriandro,,pantry,80,FDC 170922: 1 tbsp = 5 g,,,298,170922,
+cinnamon,spices,Canela molida,Ground cinnamon,Canela en polvo,,pantry,124.8,FDC 171320: 1 tbsp = 7.8 g,,,247,171320,
 cinnamon_stick,spices,Canela en raja,Cinnamon stick,Canela;Raja de canela;Canela en rama,Cinnamon sticks;Cinnamon,pantry,,,,,247,171320,"Ground cinnamon nutrition, same spice whole"
 clove,spices,Clavo de olor,Cloves,Clavo;Clavos,Ground cloves,pantry,104,FDC 171321: 1 tbsp = 6.5 g,,,274,171321,Ground
 nutmeg,spices,Nuez moscada,Nutmeg,,Ground nutmeg,pantry,112,FDC 171326: 1 tbsp = 7 g,,,525,171326,Ground
 mace,spices,Macis,Mace,,,pantry,84.8,FDC 170927: 1 tbsp = 5.3 g,,,475,170927,
-allspice,spices,Pimienta gorda,Allspice,Pimienta de Jamaica;Pimienta dulce;Pimienta,Pimento berry,pantry,96,FDC 171315: 1 tbsp = 6 g,,,263,171315,Ground
-ground_ginger,spices,Jengibre en polvo,Ground ginger,Jengibre molido;Jengibre,Ginger,pantry,83.2,FDC 170926: 1 tbsp = 5.2 g,,,335,170926,
+allspice,spices,Pimienta gorda,Allspice,Pimienta de Jamaica;Pimienta dulce,Pimento berry,pantry,96,FDC 171315: 1 tbsp = 6 g,,,263,171315,Ground
+ground_ginger,spices,Jengibre en polvo,Ground ginger,Jengibre molido,,pantry,83.2,FDC 170926: 1 tbsp = 5.2 g,,,335,170926,
 turmeric,spices,Cúrcuma,Ground turmeric,Azafrán de raíz,Turmeric,pantry,150.4,FDC 172231: 1 tbsp = 9.4 g,,,312,172231,
 curry_powder,spices,Curry en polvo,Curry powder,Curry,,pantry,100.8,FDC 170924: 1 tbsp = 6.3 g,,,325,170924,
 garam_masala,spices,Garam masala,Garam masala,,,pantry,,,,,,,
@@ -730,44 +732,44 @@ adobo_paste,spices,Achiote en pasta,Achiote paste,Achiote;Recado rojo,Annatto pa
 sazon,spices,Sazonador sazón,Sazon seasoning,Sazón Goya,Sazon,pantry,,,,,,,
 cardamom,spices,Cardamomo,Cardamom,,,pantry,92.8,"FDC 170919: 1 tbsp, ground = 5.8 g",,,311,170919,Ground
 saffron,spices,Azafrán,Saffron,Hebras de azafrán,,pantry,33.6,FDC 170934: 1 tbsp = 2.1 g,,,310,170934,
-star_anise,spices,Anís estrella,Star anise,Anís estrellado;Anís,Anise,pantry,,,,,,,
+star_anise,spices,Anís estrella,Star anise,Anís estrellado,,pantry,,,,,,,
 anise_seed,spices,Anís,Anise seed,Semilla de anís,Aniseed;Anise,pantry,107.2,"FDC 171316: 1 tbsp, whole = 6.7 g",,,337,171316,
 fennel_seed,spices,Semilla de hinojo,Fennel seed,,,pantry,92.8,"FDC 171323: 1 tbsp, whole = 5.8 g",,,345,171323,
 fenugreek,spices,Fenogreco,Fenugreek,Alholva,,pantry,177.6,FDC 171324: 1 tbsp = 11.1 g,,,323,171324,
-mustard_seed,spices,Semilla de mostaza,Mustard seed,Mostaza,Mustard seeds;Mustard,pantry,,,,,508,170929,"Ground mustard seed nutrition, same seed"
-mustard_powder,spices,Mostaza en polvo,Dry mustard,Mostaza molida;Mostaza,Mustard powder;Mustard,pantry,100.8,FDC 170929: 1 tbsp = 6.3 g,,,508,170929,Ground mustard seed
+mustard_seed,spices,Semilla de mostaza,Mustard seed,,Mustard seeds,pantry,,,,,508,170929,"Ground mustard seed nutrition, same seed"
+mustard_powder,spices,Mostaza en polvo,Dry mustard,Mostaza molida,Mustard powder,pantry,100.8,FDC 170929: 1 tbsp = 6.3 g,,,508,170929,Ground mustard seed
 caraway,spices,Alcaravea,Caraway seed,Comino de prado,Caraway,pantry,107.2,FDC 170918: 1 tbsp = 6.7 g,,,333,170918,
 celery_seed,spices,Semilla de apio,Celery seed,,,pantry,104,FDC 170920: 1 tbsp = 6.5 g,,,392,170920,
 dill_seed,spices,Semilla de eneldo,Dill seed,,,pantry,105.6,FDC 170925: 1 tbsp = 6.6 g,,,305,170925,
 dried_oregano,spices,Orégano,Dried oregano,Orégano seco,,pantry,48,"FDC 171328: 1 tsp, leaves = 1 g",,,265,171328,Leaves
 dried_thyme,spices,Tomillo,Dried thyme,Tomillo seco,Thyme,pantry,43.2,"FDC 170938: 1 tbsp, leaves = 2.7 g",,,276,170938,Leaves
-dried_basil,spices,Albahaca seca,Dried basil,Albahaca,Basil,pantry,33.6,"FDC 171317: 1 tbsp, leaves = 2.1 g",,,233,171317,Leaves
+dried_basil,spices,Albahaca seca,Dried basil,,,pantry,33.6,"FDC 171317: 1 tbsp, leaves = 2.1 g",,,233,171317,Leaves
 dried_rosemary,spices,Romero,Dried rosemary,Romero seco,Rosemary,pantry,52.8,FDC 171333: 1 tbsp = 3.3 g,,,331,171333,
 dried_sage,spices,Salvia,Dried sage,Salvia seca,Sage,pantry,32,FDC 170935: 1 tbsp = 2 g,,,315,170935,Ground
 dried_marjoram,spices,Mejorana,Marjoram,Mejorana seca,,pantry,27.2,FDC 170928: 1 tbsp = 1.7 g,,,271,170928,
 dried_tarragon,spices,Estragón,Dried tarragon,Estragón seco,Tarragon,pantry,28.8,"FDC 170937: 1 tbsp, leaves = 1.8 g",,,295,170937,Leaves
-dried_parsley,spices,Perejil seco,Dried parsley,Perejil,Parsley,pantry,25.6,FDC 170930: 1 tbsp = 1.6 g,,,292,170930,
-dried_dill,spices,Eneldo seco,Dried dill,Eneldo,Dried dill weed;Dill,pantry,49.6,FDC 171322: 1 tbsp = 3.1 g,,,253,171322,
-dried_cilantro,spices,Cilantro seco,Dried cilantro,Cilantro,Coriander leaf dried;Coriander,pantry,28.8,FDC 170921: 1 tbsp = 1.8 g,,,279,170921,
+dried_parsley,spices,Perejil seco,Dried parsley,,,pantry,25.6,FDC 170930: 1 tbsp = 1.6 g,,,292,170930,
+dried_dill,spices,Eneldo seco,Dried dill,,Dried dill weed,pantry,49.6,FDC 171322: 1 tbsp = 3.1 g,,,253,171322,
+dried_cilantro,spices,Cilantro seco,Dried cilantro,,Coriander leaf dried,pantry,28.8,FDC 170921: 1 tbsp = 1.8 g,,,279,170921,
 bay_leaf,spices,Hoja de laurel,Bay leaf,Laurel;Hojas de laurel;Hoja;Hojas,Bay leaves,pantry,28.8,"FDC 170917: 1 tbsp, crumbled = 1.8 g",,,313,170917,Crumbled
-dried_avocado_leaf,spices,Hoja de aguacate,Avocado leaf,Hojas de aguacate;Hoja;Hojas,Avocado leaves,pantry,,,,,,,
-garlic_powder,spices,Ajo en polvo,Garlic powder,Ajo molido;Ajo,Granulated garlic;Garlic,pantry,155.2,FDC 171325: 1 tbsp = 9.7 g,,,331,171325,
+dried_avocado_leaf,spices,Hoja de aguacate,Avocado leaf,Hojas de aguacate,Avocado leaves,pantry,,,,,,,
+garlic_powder,spices,Ajo en polvo,Garlic powder,Ajo molido,Granulated garlic,pantry,155.2,FDC 171325: 1 tbsp = 9.7 g,,,331,171325,
 onion_powder,spices,Cebolla en polvo,Onion powder,Cebolla molida,,pantry,110.4,FDC 171327: 1 tbsp = 6.9 g,,,341,171327,
-garlic_salt,spices,Sal de ajo,Garlic salt,Sal con ajo;Sal;Ajo,Salt;Garlic,pantry,,,,,,,
-onion_salt,spices,Sal de cebolla,Onion salt,Sal,Salt,pantry,,,,,,,
+garlic_salt,spices,Sal de ajo,Garlic salt,Sal con ajo,,pantry,,,,,,,
+onion_salt,spices,Sal de cebolla,Onion salt,,,pantry,,,,,,,
 poultry_seasoning,spices,Sazonador para aves,Poultry seasoning,,,pantry,70.4,FDC 171331: 1 tbsp = 4.4 g,,,307,171331,
 pumpkin_spice,spices,Especias para pay de calabaza,Pumpkin pie spice,,,pantry,89.6,FDC 171332: 1 tbsp = 5.6 g,,,342,171332,
 msg,spices,Glutamato monosódico,MSG,Ajinomoto,Monosodium glutamate,pantry,,,,,,,
 liquid_smoke,spices,Humo líquido,Liquid smoke,,,pantry,,,,,,,
-nutritional_yeast,spices,Levadura nutricional,Nutritional yeast,Levadura,Yeast,pantry,,,,,,,
-ground_coriander,spices,Cilantro molido,Ground coriander,Coriandro molido;Semilla de cilantro molida;Coriandro;Semilla de cilantro,Coriander powder;Coriander,pantry,80,FDC 170922: 1 tbsp = 5 g,,,298,170922,"Coriander seed's tablespoon weight, the same spice ground"
-apple_juice,drinks,Jugo de manzana,Apple juice,Jugo,Juice,pantry,248,FDC 173933: 1 cup = 248 g,,,46,173933,Unsweetened
-pineapple_juice,drinks,Jugo de piña,Pineapple juice,Jugo,Juice,pantry,250,FDC 169947: 1 cup = 250 g,,,53,169947,Unsweetened
-tomato_juice,drinks,Jugo de tomate,Tomato juice,Jugo,Juice,pantry,243,FDC 170545: 1 cup = 243 g,,,17,170545,Without salt
-cranberry_juice,drinks,Jugo de arándano,Cranberry juice cocktail,Jugo,Juice,pantry,253,FDC 171903: 1 cup (8 fl oz) = 253 g,,,54,171903,Sweetened cocktail
-grape_juice,drinks,Jugo de uva,Grape juice,Jugo,Juice,pantry,253,FDC 173041: 1 cup = 253 g,,,60,173041,Unsweetened
+nutritional_yeast,spices,Levadura nutricional,Nutritional yeast,,,pantry,,,,,,,
+ground_coriander,spices,Cilantro molido,Ground coriander,Coriandro molido;Semilla de cilantro molida,Coriander powder,pantry,80,FDC 170922: 1 tbsp = 5 g,,,298,170922,"Coriander seed's tablespoon weight, the same spice ground"
+apple_juice,drinks,Jugo de manzana,Apple juice,,,pantry,248,FDC 173933: 1 cup = 248 g,,,46,173933,Unsweetened
+pineapple_juice,drinks,Jugo de piña,Pineapple juice,,,pantry,250,FDC 169947: 1 cup = 250 g,,,53,169947,Unsweetened
+tomato_juice,drinks,Jugo de tomate,Tomato juice,,,pantry,243,FDC 170545: 1 cup = 243 g,,,17,170545,Without salt
+cranberry_juice,drinks,Jugo de arándano,Cranberry juice cocktail,,,pantry,253,FDC 171903: 1 cup (8 fl oz) = 253 g,,,54,171903,Sweetened cocktail
+grape_juice,drinks,Jugo de uva,Grape juice,,,pantry,253,FDC 173041: 1 cup = 253 g,,,60,173041,Unsweetened
 coffee,drinks,Café preparado,Brewed coffee,Café,Coffee,pantry,237,FDC 171890: 1 cup (8 fl oz) = 237 g,,,1,171890,
-instant_coffee,drinks,Café soluble,Instant coffee,Café instantáneo;Café,Coffee granules;Coffee,pantry,48,FDC 171893: 1 tsp = 1 g,,,353,171893,
-ground_coffee,drinks,Café molido,Ground coffee,Café,Coffee,pantry,,,,,,,
+instant_coffee,drinks,Café soluble,Instant coffee,Café instantáneo,Coffee granules,pantry,48,FDC 171893: 1 tsp = 1 g,,,353,171893,
+ground_coffee,drinks,Café molido,Ground coffee,,,pantry,,,,,,,
 tea,drinks,Té preparado,Brewed tea,Té negro;Té,Tea,pantry,237,FDC 173227: 1 cup (8 fl oz) = 237 g,,,1,173227,
 water,drinks,Agua,Water,,,pantry,237,FDC 174158: 1 cup = 237 g,,,0,174158,

@@ -8,7 +8,6 @@ import {
   fieldErrorCodes,
   fieldErrorMessage,
   fieldErrorMessages,
-  mergeWarningMessage,
   recipeWarningCodes,
   recipeWarningMessage,
 } from "./apiMessages";
@@ -28,7 +27,7 @@ describe("catalogs", () => {
   it("give every English message a Spanish one with the same placeholders", () => {
     const spanish = new Map(leaves(es as Tree));
     const placeholders = (text: string) =>
-      [...text.matchAll(/%\{(\w+)\}/g)].map((m) => m[1]).sort();
+      [...text.matchAll(/%\{(\w+)\}/g)].map((m) => m[1].toLowerCase()).sort();
     for (const [key, text] of leaves(en as Tree)) {
       expect(spanish.has(key), key).toBe(true);
       expect(placeholders(spanish.get(key)!), key).toEqual(placeholders(text));
@@ -51,6 +50,24 @@ describe("catalogs", () => {
       }
     },
   );
+
+  it.each([
+    ["en", en],
+    ["es", es],
+  ] as const)("say it in household words in %s", (_, catalog) => {
+    for (const [key, text] of leaves(catalog as Tree)) {
+      expect(text, key).not.toMatch(
+        /catalog|catálogo|equivalen|buying answer|\blisted\b|jitomate/i,
+      );
+    }
+  });
+
+  it("capitalizes the value of a capitalized placeholder", () => {
+    setLocale("es");
+    expect(t("ingredients.buying.package_summary", { size: "1 kg", package: "bolsa" })).toBe(
+      "Bolsa de 1 kg",
+    );
+  });
 
   it("picks plural forms by language", () => {
     expect(t("shopping_list.people", { count: 1 })).toBe("For 1 person");
@@ -185,21 +202,11 @@ describe("API messages", () => {
 
   it("names the rows a recipe warning points at", () => {
     const rowName = (row: number) => ["Onion", "Rice"][row];
-    const ingredientName = (id: string) => ({ a: "Onions", b: "Red onion" })[id];
-    expect(
-      recipeWarningMessage(
-        { code: "similar_ingredient_created", row: 0, ingredient_ids: ["a", "b"] },
-        rowName,
-        ingredientName,
-      ),
-    ).toBe(
-      "Onion was added as a new ingredient, but it looks like Onions and Red onion. If they are the same, merge them.",
+    expect(recipeWarningMessage({ code: "duplicate_ingredient", rows: [0, 2] }, rowName)).toContain(
+      "Onion",
     );
-    expect(recipeWarningMessage({ code: "unlikely_amount", row: 1 }, rowName, ingredientName)).toBe(
+    expect(recipeWarningMessage({ code: "unlikely_amount", row: 1 }, rowName)).toBe(
       "Check the amount of Rice; it is unusually large or small.",
-    );
-    expect(mergeWarningMessage({ code: "cannot_convert", meal_id: "m", row: 2 }, "Tacos")).toBe(
-      "Tacos, ingredient 3: shopping lists can’t count it in the unit you buy it in yet.",
     );
   });
 });

@@ -2,13 +2,20 @@ import type { ReactNode } from "react";
 import { createContext, useContext } from "react";
 
 type DialogText = string | (() => string);
+/** A component keeps a title current while the dialog stays open. */
+type DialogTitleContent = ReactNode | (() => string);
 
 export type DialogOptions = {
-  title: DialogText;
+  title: DialogTitleContent;
   description?: DialogText;
   hideTitle?: boolean;
   eyebrow?: DialogText;
   onDismiss?: () => void;
+  /**
+   * Asked instead of closing when the user dismisses the dialog, which then stays
+   * open until its owner closes it.
+   */
+  onDismissRequest?: () => void;
   returnFocus?: HTMLElement | null;
   fallbackFocus?: HTMLElement | null;
   restoreScroll?: boolean;

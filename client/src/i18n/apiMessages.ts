@@ -1,6 +1,6 @@
 import type { FieldError } from "../api";
 import { AccessTokenError, ApiError, NetworkError } from "../api";
-import type { MergeWarning, RecipeWarning } from "../types";
+import type { RecipeWarning } from "../types";
 import { formatList, t, type TranslationKey } from ".";
 import { mealTypeLabel } from "./labels";
 
@@ -19,8 +19,7 @@ export const errorCodes = [
   "meal_not_found",
   "ingredient_not_found",
   "ingredient_in_use",
-  "same_ingredient",
-  "package_size_required",
+  "used_in_packages",
   "menu_not_found",
   "menu_exists",
   "menu_in_past",
@@ -108,18 +107,12 @@ export const recipeWarningCodes = [
   "no_ingredients",
   "duplicate_ingredient",
   "unlikely_amount",
-  "similar_ingredient_created",
-  "cannot_convert",
 ] as const;
 
-/**
- * The message for a recipe save warning. `rowName` names a row of the saved meal;
- * `ingredientName` names a catalog ingredient by ID.
- */
+/** The message for a recipe save warning. `rowName` names a row of the saved meal. */
 export function recipeWarningMessage(
   warning: RecipeWarning,
   rowName: (row: number) => string,
-  ingredientName: (id: string) => string | undefined,
 ): string {
   switch (warning.code) {
     case "no_ingredients":
@@ -128,22 +121,7 @@ export function recipeWarningMessage(
       return t("warnings.duplicate_ingredient", { name: rowName(warning.rows[0] ?? 0) });
     case "unlikely_amount":
       return t("warnings.unlikely_amount", { name: rowName(warning.row) });
-    case "similar_ingredient_created": {
-      const similar = warning.ingredient_ids.flatMap((id) => ingredientName(id) ?? []);
-      return similar.length
-        ? t("warnings.similar_ingredient_created", {
-            name: rowName(warning.row),
-            similar: formatList(similar),
-          })
-        : t("warnings.similar_ingredient_unknown", { name: rowName(warning.row) });
-    }
-    case "cannot_convert":
-      return t("warnings.cannot_convert", { name: rowName(warning.row) });
     default:
       return t("warnings.unknown");
   }
-}
-
-export function mergeWarningMessage(warning: MergeWarning, mealName: string): string {
-  return t("warnings.merge_cannot_convert", { meal: mealName, row: warning.row + 1 });
 }

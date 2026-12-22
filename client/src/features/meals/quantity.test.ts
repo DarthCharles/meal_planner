@@ -80,15 +80,44 @@ describe("recipe quantities", () => {
 });
 
 describe("formatAmount", () => {
-  it("rounds shopping amounts to three decimals", () => {
-    expect(formatAmount("5.04", "l")).toBe("5.04 l");
-    expect(formatAmount("0.3333", "kg")).toBe("0.333 kg");
-    expect(formatAmount("11", "package", "can")).toBe("11 cans");
+  it.each([
+    ["g", undefined, "1 g", "2 g", "1 g", "2 g"],
+    ["kg", undefined, "1 kg", "2 kg", "1 kg", "2 kg"],
+    ["ml", undefined, "1 ml", "2 ml", "1 ml", "2 ml"],
+    ["l", undefined, "1 l", "2 l", "1 l", "2 l"],
+    ["teaspoon", undefined, "1 teaspoon", "2 teaspoons", "1 cucharadita", "2 cucharaditas"],
+    ["tablespoon", undefined, "1 tablespoon", "2 tablespoons", "1 cucharada", "2 cucharadas"],
+    ["cup", undefined, "1 cup", "2 cups", "1 taza", "2 tazas"],
+    ["piece", undefined, "1 piece", "2 pieces", "1 pieza", "2 piezas"],
+    ["package", null, "1 package", "2 packages", "1 envase", "2 envases"],
+    ["package", "jar", "1 jar", "2 jars", "1 frasco", "2 frascos"],
+    ["package", "can", "1 can", "2 cans", "1 lata", "2 latas"],
+    ["package", "bag", "1 bag", "2 bags", "1 bolsa", "2 bolsas"],
+    ["package", "bottle", "1 bottle", "2 bottles", "1 botella", "2 botellas"],
+    ["package", "box", "1 box", "2 boxes", "1 caja", "2 cajas"],
+    ["package", "package", "1 package", "2 packages", "1 paquete", "2 paquetes"],
+  ])("names one and two of %s %s in both languages", (unit, name, one, two, uno, dos) => {
+    expect([formatAmount("1", unit, name), formatAmount("2", unit, name)]).toEqual([one, two]);
+    setLocale("es");
+    expect([formatAmount("1", unit, name), formatAmount("2", unit, name)]).toEqual([uno, dos]);
   });
 
-  it("uses the decimal separator of the language", () => {
+  it("writes kitchen measures with fractions, singular up to one", () => {
+    expect(formatAmount("0.5", "cup")).toBe("½ cup");
+    expect(formatAmount("0.333", "cup")).toBe("⅓ cup");
+    expect(formatAmount("0.667", "tablespoon")).toBe("⅔ tablespoon");
+    expect(formatAmount("1.5", "cup")).toBe("1½ cups");
+    expect(formatAmount("0.3", "teaspoon")).toBe("0.3 teaspoon");
     setLocale("es");
-    expect(formatAmount("1.5", "piece")).toBe("1.5 piezas");
+    expect(formatAmount("0.25", "cup")).toBe("¼ taza");
+    expect(formatAmount("2.5", "piece")).toBe("2½ piezas");
+  });
+
+  it("keeps metric amounts decimal, to three places", () => {
+    expect(formatAmount("0.5", "kg")).toBe("0.5 kg");
+    expect(formatAmount("5.04", "l")).toBe("5.04 l");
+    expect(formatAmount("0.3333", "kg")).toBe("0.333 kg");
+    expect(formatAmount("1500", "ml")).toBe("1,500 ml");
   });
 });
 

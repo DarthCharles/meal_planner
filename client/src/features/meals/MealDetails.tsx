@@ -6,12 +6,13 @@ import type { Meal } from "@api/types";
 
 import { SkeletonText } from "../../components/SkeletonText";
 import { formatLocale, unitLabel, useI18n } from "../../i18n";
+import { ingredientName } from "../../ingredientNames";
 import { mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 import { preferredDaysLabel } from "./preferredDays";
 import { formatRecipeQuantity, parseQuantity } from "./quantity";
 
 export function MealDetails({ meal }: { meal: Meal }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <MealDetailsLayout>
       <MealSummary servings={meal.servings} count={meal.ingredients.length} />
@@ -26,7 +27,8 @@ export function MealDetails({ meal }: { meal: Meal }) {
       <section aria-label={t("common.ingredients")}>
         {meal.ingredients.length ? (
           <MealIngredientGrid>
-            {meal.ingredients.map(({ id, name, note, quantity, unit, package_name }) => {
+            {meal.ingredients.map((row) => {
+              const { id, note, quantity, unit, package_name } = row;
               const amount = parseQuantity(quantity);
               const count = amount > 0 && amount <= 1 ? 1 : amount;
               return (
@@ -43,7 +45,9 @@ export function MealDetails({ meal }: { meal: Meal }) {
                     </>
                   }
                 >
-                  <p className="text-body leading-tight font-semibold">{name}</p>
+                  <p className="text-body leading-tight font-semibold">
+                    {ingredientName(row, locale)}
+                  </p>
                   {note && <p className="text-caption text-muted-foreground">{note}</p>}
                 </MealIngredientTile>
               );

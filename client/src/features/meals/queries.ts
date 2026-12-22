@@ -4,7 +4,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 
 import type { Home, Meal, Menu } from "@api/types";
 
-import { catalogsApi, ingredientsApi, mealsApi } from "../../api";
+import { catalogsApi, ingredientsApi, isApiError, mealsApi } from "../../api";
 import { queryKeys } from "../../queryKeys";
 import type { MealPayload } from "../../types";
 import { updateCachedMenus } from "../menu/queries";
@@ -102,6 +102,8 @@ export function useIngredients({ enabled = true } = {}) {
     queryFn: ({ signal }) => ingredientsApi.getIngredients(signal),
     enabled,
     staleTime: 5 * 60_000,
+    // How an ingredient is bought may have been answered in another tab meanwhile.
+    refetchOnWindowFocus: "always",
   });
 }
 
@@ -149,10 +151,20 @@ function useSyncSavedMeal() {
 }
 
 export function useSaveMeal() {
+  const client = useQueryClient();
   const syncSavedMeal = useSyncSavedMeal();
   return useMutation({
     mutationFn: ({ id, meal }: { id?: string; meal: MealPayload }) =>
       id ? mealsApi.updateMeal(id, meal) : mealsApi.createMeal(meal),
     onSuccess: ({ data }) => syncSavedMeal(data),
+    onError: (error) => {
+      // The cached ingredients offer `package` for one the household no longer buys that way.
+      const stale =
+        isApiError(error, "validation_failed") &&
+        Object.values(error.fields)
+          .flat()
+          .some(({ code }) => code === "package_size_unknown");
+      if (stale) return client.invalidateQueries({ queryKey: queryKeys.ingredients });
+    },
   });
 }
