@@ -16,3 +16,7 @@ Each record explains one choice about how Meal Planner is built and why.
 | [0008](0008-generated-response-types.md) | Client response types are generated with Typelizer | Accepted |
 | [0009](0009-postgresql-in-every-environment.md) | Every environment uses PostgreSQL | Accepted |
 | [0010](0010-share-local-postgresql-server.md) | Local apps share a PostgreSQL server | Accepted |
+| [0011](0011-home-shows-the-week-only.md) | Home shows the week and does not plan or edit it | Accepted |
+| [0012](0012-one-tap-meal-picker-dialog.md) | The meal picker is a dialog and saves in one tap | Accepted |
+| [0013](0013-no-undo-for-a-recipe-already-scheduled.md) | Undo is not offered when the previous recipe is still in the week | Accepted |
+| [0014](0014-archived-recipes-are-not-restored.md) | Archived recipes cannot be restored | Accepted |

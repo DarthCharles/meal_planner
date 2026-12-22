@@ -17,6 +17,7 @@ import { safeReturnTo } from "./auth/returnTo";
 import { SignInPage } from "./auth/SignInPage";
 import { SignOutProvider } from "./auth/SignOutProvider";
 import { DialogProvider } from "./components/dialog/DialogProvider";
+import { fontsReady } from "./fontsReady";
 import { queryClient } from "./queryClient";
 
 const router = createBrowserRouter([
@@ -40,27 +41,29 @@ function restoreReturnTo(appState?: AppState) {
   void router.navigate(safeReturnTo(appState?.returnTo, window.location.origin), { replace: true });
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    {window.isSecureContext ? (
-      <Auth0Provider
-        {...auth0Config}
-        onRedirectCallback={restoreReturnTo}
-        skipRedirectCallback={window.location.pathname !== authCallbackPath}
-      >
-        <SignOutProvider>
-          <ApiAuthBridge>
-            <QueryClientProvider client={queryClient}>
-              <RouterProvider router={router} />
-            </QueryClientProvider>
-          </ApiAuthBridge>
-        </SignOutProvider>
-      </Auth0Provider>
-    ) : (
-      <SignInPage state="insecure" />
-    )}
-  </React.StrictMode>,
-);
+void fontsReady().then(() => {
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      {window.isSecureContext ? (
+        <Auth0Provider
+          {...auth0Config}
+          onRedirectCallback={restoreReturnTo}
+          skipRedirectCallback={window.location.pathname !== authCallbackPath}
+        >
+          <SignOutProvider>
+            <ApiAuthBridge>
+              <QueryClientProvider client={queryClient}>
+                <RouterProvider router={router} />
+              </QueryClientProvider>
+            </ApiAuthBridge>
+          </SignOutProvider>
+        </Auth0Provider>
+      ) : (
+        <SignInPage state="insecure" />
+      )}
+    </React.StrictMode>,
+  );
+});
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));

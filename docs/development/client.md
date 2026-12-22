@@ -303,9 +303,10 @@ Components come from the Greda design system (`@darthcharles/greda`) with its
 Comal theme, styled with Tailwind CSS v4 utilities and Greda's semantic tokens.
 Comal supplies the font families and shared corner radii. `src/main.tsx` loads the
 self-hosted fonts from the `@fontsource-variable` packages, and `index.html`
-preloads their Latin files. The app stylesheet defines the responsive breakpoints.
-The client's breakpoints are `tablet` (641 px), `desktop` (760 px), and `wide`
-(901 px). [DESIGN.md](../../DESIGN.md) records the visual design, and
+preloads their Latin files. The first render waits for them, up to one second
+(`src/fontsReady.ts`), so text doesn't flash a fallback font.
+The app stylesheet defines the responsive breakpoints: `tablet` (641 px),
+`desktop` (760 px), and `wide` (901 px). [DESIGN.md](../../DESIGN.md) records the visual design, and
 [client/AGENTS.md](../../client/AGENTS.md) the implementation rules.
 
 ### PWA and hosting
