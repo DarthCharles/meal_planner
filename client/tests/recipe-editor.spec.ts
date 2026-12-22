@@ -610,12 +610,26 @@ test(
           : Math.abs(bounds.x + bounds.width - width);
       })
       .toBeLessThanOrEqual(2);
-    await sheet.getByRole("button", { name: "Done", exact: true }).scrollIntoViewIfNeeded();
-    await expect(sheet.getByRole("button", { name: "Done", exact: true })).toBeInViewport({
-      ratio: 1,
+    const actions = sheet.locator("footer");
+    const more = actions.getByRole("button", { name: "More actions", exact: true });
+    const done = actions.getByRole("button", { name: "Done", exact: true });
+    await done.scrollIntoViewIfNeeded();
+    await expect(done).toBeInViewport({ ratio: 1 });
+    await expect(more).toBeInViewport({ ratio: 1 });
+    const footer = (await actions.boundingBox())!;
+    const moreButton = (await more.boundingBox())!;
+    const doneButton = (await done.boundingBox())!;
+    expect(moreButton.x).toBeCloseTo(footer.x, 0);
+    expect(doneButton.x + doneButton.width).toBeCloseTo(footer.x + footer.width, 0);
+    expect(doneButton.x).toBeGreaterThanOrEqual(moreButton.x + moreButton.width);
+    expect(doneButton.width).toBeLessThan(footer.width / 2);
+    const bottomInset = await sheet.evaluate((drawer) => {
+      const style = getComputedStyle(drawer);
+      return Number.parseFloat(style.paddingBottom) + Number.parseFloat(style.borderBottomWidth);
     });
+    const drawer = (await sheet.boundingBox())!;
+    expect(footer.y + footer.height).toBeCloseTo(drawer.y + drawer.height - bottomInset, 0);
     if (width >= 901) {
-      const drawer = (await sheet.boundingBox())!;
       expect(drawer.width).toBeCloseTo(520, 0);
       await sheet.getByRole("button", { name: "Close", exact: true }).click();
       const mealField = (await editor.getByLabel("Meal name", { exact: true }).boundingBox())!;
