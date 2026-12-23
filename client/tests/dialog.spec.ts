@@ -72,9 +72,13 @@ test(
     const columns = page.viewportSize()!.width < 760 ? 2 : 3;
     await expect(open).toHaveCSS("height", "48px");
     await expect(edit).toHaveCSS("height", "48px");
-    const footer = (await dialog.locator("footer").boundingBox())!;
-    const openBox = (await open.boundingBox())!;
-    const editBox = (await edit.boundingBox())!;
+    // Read the boxes in one frame: the dialog may still be zooming in.
+    const [footer, openBox, editBox] = await dialog.evaluate((element) =>
+      ["footer", "footer a", "footer button"].map((selector) => {
+        const { x, y, width } = element.querySelector(selector)!.getBoundingClientRect();
+        return { x, y, width };
+      }),
+    );
     expect(openBox.y).toBeCloseTo(editBox.y, 0);
     expect(editBox.x + editBox.width).toBeCloseTo(footer.x + footer.width, 0);
     if (columns === 2) {
