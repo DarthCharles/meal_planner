@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 
-import { Input, Label } from "@darthcharles/greda";
+import { Button, Input, Label } from "@darthcharles/greda";
 import { useForm } from "react-hook-form";
 
 import type { HouseholdMember } from "@api/types";
@@ -8,10 +8,10 @@ import type { HouseholdMember } from "@api/types";
 import { isApiError } from "../../api";
 import { closeEverySession, signOut } from "../../auth/signOut";
 import type { DialogOptions } from "../../components/dialog/useDialog";
+import { PreviewActions } from "../../components/PreviewActions";
 import { useI18n } from "../../i18n";
 import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
 import type { HouseholdNamePayload } from "../../types";
-import { DialogActions, DialogError, SheetButton } from "./DialogActions";
 import type { LeaveConsequence } from "./household";
 import { PasswordLinkContent } from "./PasswordLinkContent";
 import {
@@ -20,6 +20,7 @@ import {
   useRenameHousehold,
   useRenewMemberLink,
 } from "./queries";
+import { DialogError, SheetFormActions } from "./SheetParts";
 
 type Controls = Parameters<DialogOptions["content"]>[0];
 
@@ -38,7 +39,7 @@ export function RenameHousehold({ name, close, blockDismissal }: Controls & { na
 
   return (
     <form
-      className="grid gap-sm"
+      className="flex min-h-0 flex-1 flex-col"
       noValidate
       onSubmit={handleSubmit(async (values) => {
         if (isPending) return;
@@ -53,7 +54,7 @@ export function RenameHousehold({ name, close, blockDismissal }: Controls & { na
         }
       })}
     >
-      <div className="grid gap-xs">
+      <div className="-mx-2xs grid min-h-0 flex-1 gap-xs overflow-y-auto px-2xs py-2xs">
         <Label htmlFor={id}>{t("settings.name")}</Label>
         <Input
           id={id}
@@ -70,9 +71,9 @@ export function RenameHousehold({ name, close, blockDismissal }: Controls & { na
             {fieldError}
           </p>
         )}
+        {error && !fieldError && <DialogError message={errorMessage(error)} />}
       </div>
-      {error && !fieldError && <DialogError message={errorMessage(error)} />}
-      <DialogActions close={close} pending={isPending} action={t("settings.save")} />
+      <SheetFormActions close={close} action={t("settings.save")} pending={isPending} />
     </form>
   );
 }
@@ -103,7 +104,7 @@ export function RenewMemberLink({
       close={close}
       blockDismissal={blockDismissal}
       description={t("settings.renew_description")}
-      action={t("settings.make_new_link")}
+      action={t("settings.make_link")}
       pending={isPending}
       error={error}
       unavailable={isApiError(error, "member_joined", "member_not_found")}
@@ -116,10 +117,9 @@ export function RenewMemberLink({
 
 export function RemoveMember({
   member,
-  name,
   close,
   blockDismissal,
-}: Controls & { member: HouseholdMember; name: string }) {
+}: Controls & { member: HouseholdMember }) {
   const { t } = useI18n();
   const { mutateAsync: remove, isPending, error } = useRemoveHouseholdMember();
   return (
@@ -127,7 +127,7 @@ export function RemoveMember({
       close={close}
       blockDismissal={blockDismissal}
       description={t("settings.remove_description")}
-      action={t("settings.remove_member_named", { name })}
+      action={t("settings.remove")}
       destructive
       pending={isPending}
       error={error}
@@ -154,7 +154,7 @@ export function AccountDeletion({
       close={close}
       blockDismissal={blockDismissal}
       description={t(`settings.leave_confirmation.${kind}`, { name })}
-      action={t("settings.leave")}
+      action={t("settings.delete_account")}
       destructive
       pending={isPending}
       error={error}
@@ -194,7 +194,7 @@ function Confirmation({
   const { t } = useI18n();
   return (
     <form
-      className="grid gap-sm"
+      className="flex min-h-0 flex-1 flex-col"
       onSubmit={async (event) => {
         event.preventDefault();
         if (pending || unavailable) return;
@@ -208,17 +208,26 @@ function Confirmation({
         }
       }}
     >
-      {error ? (
-        <DialogError message={errorText ?? errorMessage(error)} />
-      ) : (
-        <p className="m-0 text-body wrap-anywhere">{description}</p>
-      )}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {error ? (
+          <DialogError message={errorText ?? errorMessage(error)} />
+        ) : (
+          <p className="m-0 text-body wrap-anywhere">{description}</p>
+        )}
+      </div>
       {unavailable ? (
-        <SheetButton type="button" onClick={close}>
-          {t("common.close")}
-        </SheetButton>
+        <PreviewActions>
+          <Button type="button" size="lg" onClick={close}>
+            {t("common.close")}
+          </Button>
+        </PreviewActions>
       ) : (
-        <DialogActions close={close} action={action} destructive={destructive} pending={pending} />
+        <SheetFormActions
+          close={close}
+          action={action}
+          destructive={destructive}
+          pending={pending}
+        />
       )}
     </form>
   );

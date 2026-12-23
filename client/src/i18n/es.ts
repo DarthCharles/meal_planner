@@ -189,8 +189,6 @@ export const es: typeof en = {
     email: "Correo electrónico",
     invalid_email: "Ingresa una dirección de correo con un dominio completo.",
     add_member_action: "Añadir miembro",
-    add_named_email: "Añadir a %{name} · %{email}",
-    add_email: "Añadir %{email}",
     send_link_to: "Enviar el enlace a %{name}",
     send_link: "Enviar el enlace",
     link_warning: "Se muestra una sola vez. Cualquiera con el enlace puede crear la contraseña.",
@@ -206,7 +204,7 @@ export const es: typeof en = {
     new_link: "Nuevo enlace",
     new_link_for: "Nuevo enlace para %{name}",
     new_link_title: "¿Nuevo enlace para %{name}?",
-    make_new_link: "Crear enlace nuevo",
+    make_link: "Crear enlace",
     renew_description: "El enlace anterior dejará de funcionar.",
     remove: "Eliminar",
     remove_title: "¿Eliminar a %{name}?",
@@ -214,6 +212,7 @@ export const es: typeof en = {
     remove_description: "Se eliminará su cuenta de acceso a Comal.",
     your_account: "Tu cuenta",
     leave: "Salir y eliminar mi cuenta",
+    delete_account: "Eliminar cuenta",
     leave_caption: {
       handoff: "%{name} quedará a cargo del hogar.",
       only_member:
@@ -375,6 +374,11 @@ export const es: typeof en = {
     },
   },
   meals: {
+    first_recipe: {
+      title: "Todo empieza con una receta",
+      text: "Agrega una que ya sepas cocinar.",
+      add: "Agregar receta",
+    },
     details: {
       servings_label: { one: "porción", other: "porciones" },
       ingredient_count: { one: "%{count} ingrediente", other: "%{count} ingredientes" },
@@ -464,9 +468,7 @@ export const es: typeof en = {
       archived_title: "Recetas archivadas",
       archived_count: "Archivadas · %{count}",
       active_recipes: "Volver a las recetas",
-      empty_library: "Aún no hay recetas",
       empty_archived: "No hay recetas archivadas",
-      first_recipe: "Agrega una receta que te guste cocinar para empezar tu colección.",
       no_recipes: "No hay recetas que coincidan",
       loading_meals_label: "Cargando comidas",
     },
@@ -569,9 +571,6 @@ export const es: typeof en = {
       replace: "Reemplazar menú",
     },
     screen: {
-      add_first_recipe: "Agrega tu primera receta",
-      recipe_help:
-        "Guarda las comidas que te gusta preparar. Comal usa tus recetas para crear menús semanales y listas de compras.",
       finding_menu: "Buscando tu menú…",
       load_error: "No pudimos cargar tu menú. Inténtalo de nuevo.",
       refresh_error: "No pudimos actualizar tu menú. Tu último plan cargado sigue aquí.",

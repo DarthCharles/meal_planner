@@ -236,8 +236,8 @@ When that row reflects an ownership change, the screen uses the new role
 immediately and refreshes the account query.
 
 Owners rename the household, invite members, renew a pending member's link,
-and remove members through dialogs. The invitation button includes the email
-for the owner to check. When an invitation or renewal succeeds, the dialog
+and remove members through dialogs. Their forms and confirmations share one
+bottom bar, `SheetFormActions`. When an invitation or renewal succeeds, the dialog
 switches to the link handoff. Its ticket lives in dialog state, and only
 membership data enters the query cache. Account deletion closes the session in
 every tab and then signs out. See the

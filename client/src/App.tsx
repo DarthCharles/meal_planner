@@ -40,14 +40,17 @@ function App() {
       previousEditor.current = undefined;
       window.scrollTo(0, location.key === originKey ? scrollY : 0);
       if (location.key === originKey && opener?.isConnected) opener.focus({ preventScroll: true });
+      // Saving the first recipe removes the button that opened the editor.
+      else if (location.pathname === "/meals")
+        document.getElementById("meals-title")?.focus({ preventScroll: true });
     }
   }, [background, location]);
   return (
-    <div className="page-shell min-h-screen pb-2xl has-[[data-page-footer]:not([hidden]_*)]:pb-0">
+    <div className="page-shell flex min-h-dvh flex-col pb-2xl has-[[data-page-footer]:not([hidden]_*)]:pb-0">
       <AppHeader />
 
-      <main className="pt-sm">
-        <div hidden={!!background}>
+      <main className="flex grow flex-col pt-sm">
+        <div className="flex grow flex-col" hidden={!!background}>
           <Routes location={background ?? location}>
             <Route path="/" element={<MenuScreen />} />
             <Route path="/meals" element={<MealsScreen />} />

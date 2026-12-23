@@ -28,9 +28,8 @@ before you use it, ask the owner for a new link.
 ### Send a password link
 
 In **Household**, choose **Add a member**, enter their name and email, then
-check the address on the **Add** button before pressing it. Use
-**Share link** or **Copy link** to send them a message with the link and
-the three sign-in steps. Closing the sheet discards the link.
+press **Add member**. Use **Share link** or **Copy link** to send them a
+message with the link and the three sign-in steps. Closing the sheet discards the link.
 Choose **New link** on a pending invitation to send a replacement.
 
 ## Sign in

@@ -1,7 +1,14 @@
 import type { Page } from "@playwright/test";
 import { addWeeks, formatISO, parseISO } from "date-fns";
 
-import { editorScreen, expect, navigateTo, test } from "./fixtures/app";
+import {
+  cancelEditor,
+  editorScreen,
+  expect,
+  navigateTo,
+  saveNewRecipe,
+  test,
+} from "./fixtures/app";
 import { mealNamed, menuForWeek, menuId, today } from "./fixtures/data";
 
 const nextStart = "2026-12-14";
@@ -77,11 +84,28 @@ test("offers a first recipe when the Spanish list has no recipes or menus", asyn
   await page.goto("/saved-menus");
   await expect(page.getByRole("heading", { name: "Menús guardados" })).toBeVisible();
   await expect(page.getByText("0 semanas", { exact: true })).toBeVisible();
-  const create = page.getByRole("button", { name: "Agrega tu primera receta" });
-  await expect(create).toBeVisible();
+  const card = page.getByRole("region", { name: "Próxima semana", exact: true });
+  await expect(card.getByText("Agrega una que ya sepas cocinar.", { exact: true })).toBeVisible();
+  const create = card.getByRole("button", { name: "Agregar receta", exact: true });
   await expect(page.getByRole("button", { name: "Planear próxima semana" })).toHaveCount(0);
-  await create.click();
+  await create.press("Enter");
   await expect(editorScreen(page)).toBeVisible();
+  await cancelEditor(page);
+  await expect(page).toHaveURL("/saved-menus");
+  await expect(create).toBeFocused();
+});
+
+test("opens My meals after the first recipe saved from the Next week card", async ({
+  page,
+  api,
+}) => {
+  api.menus.length = 0;
+  api.meals.length = 0;
+  await page.goto("/saved-menus");
+  await nextCard(page).getByRole("button", { name: "Add recipe", exact: true }).click();
+  await saveNewRecipe(page, "Chilaquiles");
+  await expect(page).toHaveURL("/meals");
+  await expect(page.getByRole("link", { name: "Chilaquiles", exact: true })).toBeVisible();
 });
 
 test("explains insufficient recipes inside the card and links to Meals", async ({ page, api }) => {

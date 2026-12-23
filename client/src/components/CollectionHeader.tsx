@@ -23,7 +23,7 @@ export function CollectionHeader({
   return (
     <header className="flex min-w-0 items-start justify-between gap-sm pb-sm tablet:gap-lg">
       <div className="min-w-0">
-        <h2 id={titleId} className="m-0 text-title wrap-anywhere">
+        <h2 id={titleId} tabIndex={-1} className="m-0 text-title wrap-anywhere outline-none">
           {title}
         </h2>
         {pending && (

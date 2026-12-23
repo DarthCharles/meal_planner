@@ -146,10 +146,10 @@ function IngredientFormContent({
   const usedBy = ingredient?.meals.filter(({ id }) => !refused.length || refused.includes(id));
 
   return (
-    <div className="grid min-w-0 gap-lg">
+    <div className={`min-w-0 ${ingredient ? "grid gap-lg" : "flex grow flex-col"}`}>
       <form
         noValidate
-        className="min-w-0 space-y-md"
+        className={`min-w-0 space-y-md ${ingredient ? "" : "flex grow flex-col"}`}
         onSubmit={handleSubmit(submit, () => {
           resetSave();
           resetDelete();

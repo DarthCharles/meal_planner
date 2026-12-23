@@ -1,4 +1,11 @@
-import { editorScreen, expect, navigateTo, test } from "./fixtures/app";
+import {
+  cancelEditor,
+  editorScreen,
+  expect,
+  navigateTo,
+  saveNewRecipe,
+  test,
+} from "./fixtures/app";
 import { mealNamed } from "./fixtures/data";
 
 test("Meals files accented recipes by letter, combines filters, and keeps them on Back", async ({
@@ -172,7 +179,7 @@ test("a direct recipe preview loads tiles, retries a failure, and handles no ing
   await expect(preview.getByRole("button", { name: "Edit meal", exact: true })).toBeVisible();
 });
 
-test("Meals shows loading, retries a failure, and offers a first recipe for an empty library", async ({
+test("Meals shows loading, retries a failure, and invites to the first recipe", async ({
   page,
   api,
 }) => {
@@ -183,19 +190,65 @@ test("Meals shows loading, retries a failure, and offers a first recipe for an e
       ? { status: 200, body: { data: [] } }
       : { status: 503, body: { error: { code: "database_busy" } } },
   );
+  const invitation = page.getByRole("heading", { level: 3, name: "It all starts with a recipe" });
 
   await page.goto("/meals");
   await request.reached;
   await expect(page.getByRole("status", { name: "Loading meals" })).toBeVisible();
   await expect(page.getByRole("searchbox", { name: "Search recipes" })).toBeEditable();
+  await expect(invitation).toHaveCount(0);
   request.release();
   await expect(page.getByText(/The server is busy/)).toBeVisible();
+  await expect(invitation).toHaveCount(0);
   failure.stop();
   await page.getByRole("button", { name: "Try again", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "No recipes yet" })).toBeVisible();
+  await expect(invitation).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Meals", exact: true })).toBeAttached();
   await expect(page.getByRole("searchbox")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add", exact: true }).first()).toBeVisible();
+  await expect(page.getByText("0 recipes", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("button")).toHaveText(["Add recipe"]);
+
+  const create = page.getByRole("button", { name: "Add recipe", exact: true });
+  await create.press("Enter");
+  await cancelEditor(page);
+  await expect(create).toBeFocused();
+  await create.press("Enter");
+  await saveNewRecipe(page, "Chilaquiles");
+  await expect(page).toHaveURL("/meals");
+  await expect(page.getByRole("link", { name: "Chilaquiles", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Meals", exact: true })).toBeFocused();
+
+  // A later recipe keeps returning to the button that opened the editor.
+  const add = page.getByRole("button", { name: "Add", exact: true });
+  await add.press("Enter");
+  await saveNewRecipe(page, "Enfrijoladas");
+  await expect(add).toBeFocused();
 });
+
+test(
+  "Meals keeps the archive within reach when every recipe is archived",
+  { tag: "@responsive" },
+  async ({ page, api }) => {
+    for (const meal of api.meals) meal.archived_at = "2026-12-01T00:00:00Z";
+    await page.goto("/meals");
+    const invitation = page.getByRole("heading", { name: "It all starts with a recipe" });
+    await expect(invitation).toBeVisible();
+    const archive = page.getByRole("button", { name: /^Archived · / });
+    const create = page.getByRole("button", { name: "Add recipe", exact: true });
+    await expect(create).toBeInViewport({ ratio: 1 });
+    const link = (await archive.boundingBox())!;
+    const button = (await create.boundingBox())!;
+    expect(link.y + link.height).toBeLessThanOrEqual(button.y);
+    await archive.press("Enter");
+    await expect(page.getByRole("heading", { name: "Archived recipes" })).toBeVisible();
+    await expect(invitation).toHaveCount(0);
+    const back = page.getByRole("button", { name: "Back to recipes" });
+    await expect(back).toBeFocused();
+    await back.press("Enter");
+    await expect(invitation).toBeVisible();
+    await expect(archive).toBeFocused();
+  },
+);
 
 test("Ingredients gives a Spanish first-ingredient invitation when the catalog is empty", async ({
   page,

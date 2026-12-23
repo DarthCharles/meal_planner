@@ -17,7 +17,7 @@ import { useIngredients, useMealForEditing } from "../meals/queries";
 import { RecipeWarnings } from "../meals/RecipeWarnings";
 import { EditorDraftContext } from "./EditorDraftContext";
 import { useDiscardGuard } from "./useDiscardGuard";
-import { routeId, useWorkspaceNavigation } from "./useWorkspaceNavigation";
+import { editorBackground, routeId, useWorkspaceNavigation } from "./useWorkspaceNavigation";
 
 /** What a recipe save leaves for the editor to show after it reopens on the saved recipe. */
 type SaveNotice = { warnings: RecipeWarning[]; key: number };
@@ -52,14 +52,23 @@ export function EditorScreen({
     finishEditor();
   };
   const notice = location.state?.saveNotice as SaveNotice | undefined;
-  /** Reopens the editor on a saved recipe, showing what its save reported. */
-  const savedMeal = (savedRecord: Meal, warnings: RecipeWarning[]) => {
-    if (!warnings.length) return saved();
+  /** Leaves the editor, or reopens it on the saved recipe to show what its save reported. */
+  const savedMeal = async (savedRecord: Meal, warnings: RecipeWarning[]) => {
     drafts.current.clear();
-    navigate(`/meals/${savedRecord.id}/edit`, {
-      replace: true,
-      state: { ...location.state, saveNotice: { warnings, key: Date.now() } },
-    });
+    // Only the first-recipe invitation adds from outside My meals, and it leads there.
+    const background = editorBackground(location);
+    const toMyMeals = create && !!background && background.pathname !== "/meals";
+    if (toMyMeals) await navigate("/meals", { replace: true });
+    if (warnings.length) {
+      // Over My meals, so that every way out of the editor ends there.
+      navigate(`/meals/${savedRecord.id}/edit`, {
+        replace: !toMyMeals,
+        state: {
+          ...(toMyMeals ? { editorOrigin: { pathname: "/meals" } } : location.state),
+          saveNotice: { warnings, key: Date.now() },
+        },
+      });
+    } else if (!toMyMeals) finishEditor();
   };
   const recordId = routeId(id) ?? "";
   const valid = create || !!recordId;
@@ -98,9 +107,9 @@ export function EditorScreen({
     <section
       role="region"
       aria-labelledby="editor-title"
-      className="pb-xl has-[[data-page-footer]]:pb-0"
+      className="flex grow flex-col pb-xl has-[[data-page-footer]]:pb-0"
     >
-      <Button variant="link" className="mb-sm" onClick={finishEditor}>
+      <Button variant="link" className="mb-sm self-start" onClick={finishEditor}>
         <ArrowLeft aria-hidden="true" className="mr-xs size-4" />
         {t("editor.back")}
       </Button>
@@ -164,7 +173,7 @@ export function EditorScreen({
         ) : null}
       </EditorDraftContext.Provider>
       {kind === "ingredient" && (loading || blockingError || missing) && (
-        <Button variant="ghost" className="mt-md" onClick={finishEditor}>
+        <Button variant="ghost" className="mt-md self-start" onClick={finishEditor}>
           {t("common.cancel")}
         </Button>
       )}

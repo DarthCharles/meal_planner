@@ -26,7 +26,7 @@ for Remove and the danger area: Your account keeps its layout and changes only
 color: a destructive border and faint destructive tint (user's call, 2026-12-17). No new colors, fonts, or textures.
 
 STORY: Everyone sees the household, its people, and their own way out. The
-owner adds a member by name and email, confirms the email, and gets a
+owner adds a member by name and email and gets a
 one-time link to share or copy with three steps to pass along; the invited row
 then appears. New link, remove, and leave each confirm in words that name the
 person or the consequence.
@@ -62,8 +62,13 @@ seed:c0515b9931956fe1. Sketch: `.impeccable/mocks/decision/dialogs-sheets.html`.
 Every Household dialog is a short sheet: a title that names the
 action, one line at most, and full-width stacked buttons (primary or
 destructive first, a ghost Cancel or Done last). Add a member asks for name
-and email, and its button reads "Add Diego · diego@example.test", so the
-address is confirmed on the button. The link sheet shows no URL: Share link,
+and email. The link sheet shows no URL: Share link,
 Copy link, and one caption (shown once; anyone with it can set the
 password). The three handoff steps travel inside the shared or copied
 message. Remove and Leave: one sentence and a destructive full-width button.
+
+Superseding the stacked buttons (user's call, 2026-12-22): every form and
+confirmation sheet puts **Cancel** and a short action side by side in the
+sheet's bottom bar, as in the ingredient sheet: **Save**, **Add member**,
+**Make link**, **Remove**, or **Delete account**. The title names the person.
+The link sheet keeps its stacked buttons.

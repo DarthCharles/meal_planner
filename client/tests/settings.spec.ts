@@ -23,6 +23,7 @@ const later: HouseholdMember = {
 };
 const invited = invitation().member;
 const leaveLabel = "Leave and delete account";
+const deleteLabel = "Delete account";
 
 const account = (page: Page) => page.getByRole("region", { name: "Your account" });
 const memberList = (page: Page) => page.getByRole("list", { name: "Members" });
@@ -46,7 +47,8 @@ async function fillInvite(page: Page, name: string, email: string) {
   await dialog(page).getByLabel("Email", { exact: true }).fill(email);
 }
 
-const addInvitation = (page: Page) => dialog(page).getByRole("button", { name: /^Add / });
+const addInvitation = (page: Page) =>
+  dialog(page).getByRole("button", { name: "Add member", exact: true });
 const invitationMessage = (url: string) =>
   `Open this link, choose a password, then go back to Comal and sign in: ${url}`;
 
@@ -69,7 +71,7 @@ async function cachedData(page: Page) {
 
 async function confirmSignOut(page: Page, api: MockApi, count = 1) {
   const ending = api.hold("DELETE", "/auth/session");
-  await dialog(page).getByRole("button", { name: leaveLabel, exact: true }).click();
+  await dialog(page).getByRole("button", { name: deleteLabel, exact: true }).click();
   await ending.reached;
   expect(await cachedData(page)).toEqual({ queries: [], mutations: [] });
   const logout = page.waitForRequest((request) => request.url().includes("/v2/logout"));
@@ -111,6 +113,54 @@ test("shows the owner’s controls, reflects server order, and renames the house
   await expect(page.getByRole("region", { name: "Details" })).toContainText("Test kitchen");
   expect(bodies(api, "PATCH", "/household")).toEqual([contracts.household.rename.request.body]);
 });
+
+test(
+  "puts the rename actions side by side in the sheet's bottom bar",
+  { tag: "@responsive" },
+  async ({ page }) => {
+    await page.goto("/settings");
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const buttons = dialog(page).locator("footer").getByRole("button");
+    await expect(buttons).toHaveText(["Cancel", "Save"]);
+    // Read both in one pass: the sheet may still be sliding in.
+    const [cancel, save] = await buttons.evaluateAll((elements) =>
+      elements.map((element) => element.getBoundingClientRect().toJSON() as DOMRect),
+    );
+    expect(cancel.y).toBe(save.y);
+    expect(cancel.right).toBeLessThanOrEqual(save.left);
+  },
+);
+
+test(
+  "keeps the Spanish sheet buttons inside the sheet at 320px",
+  { tag: "@responsive" },
+  async ({ page }) => {
+    test.skip(page.viewportSize()?.width !== 320, "Checks the narrowest supported width");
+    await page.addInitScript(() => localStorage.setItem("comal.locale", "es"));
+    await page.goto("/settings");
+    for (const [open, action] of [
+      ["Añadir a un miembro", "Añadir miembro"],
+      ["Salir y eliminar mi cuenta", "Eliminar cuenta"],
+    ]) {
+      await page.getByRole("button", { name: open, exact: true }).click();
+      const footer = dialog(page).locator("footer");
+      await expect(footer.getByRole("button")).toHaveText(["Cancelar", action]);
+      // Positions within the bar, which hold while the sheet slides in.
+      const overflow = await footer.evaluate((bar) => {
+        const edge = bar.getBoundingClientRect().right;
+        return [...bar.querySelectorAll("button")].map((button) =>
+          Math.max(
+            button.getBoundingClientRect().right - edge,
+            button.scrollWidth - button.clientWidth,
+          ),
+        );
+      });
+      expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
+      await page.keyboard.press("Escape");
+      await expect(dialog(page)).toHaveCount(0);
+    }
+  },
+);
 
 test("shows members no owner controls and lets them change the default count and leave", async ({
   page,
@@ -182,10 +232,8 @@ test("adds once on a double activation and shares the invitation message", async
   const hold = api.hold("POST", invitePath);
   await page.goto("/settings");
   await fillInvite(page, "", invited.email!);
-  await expect(addInvitation(page)).toHaveText(`Add ${invited.email}`);
   await dialog(page).getByLabel("Name", { exact: true }).fill(invited.name!);
   const add = addInvitation(page);
-  await expect(add).toHaveText(`Add ${invited.name} · ${invited.email}`);
   expect(api.calls("POST", invitePath)).toHaveLength(0);
 
   await add.click({ clickCount: 2 });
@@ -258,7 +306,7 @@ test("copies the initial and renewed links when Share is unavailable", async ({ 
     .click();
   await expect(dialog(page)).toHaveAccessibleName(`New link for ${invited.name}?`);
   await expect(dialog(page)).toContainText("The old link stops working.");
-  await dialog(page).getByRole("button", { name: "Make new link", exact: true }).click();
+  await dialog(page).getByRole("button", { name: "Make link", exact: true }).click();
   await copyLink(passwordLink().set_password_url);
   expect(bodies(api, "POST", path)).toEqual([{}]);
   expect(api.calls("GET", "/household").length).toBeGreaterThan(reads);
@@ -306,7 +354,7 @@ test("explains that an invited member joined and refreshes the row", async ({ pa
   api.household.members[1].joined_at = "2026-12-07T12:00:00Z";
   await expect(dialog(page)).toHaveAccessibleName(`New link for ${invited.name}?`);
   await expect(dialog(page)).toContainText("The old link stops working.");
-  await dialog(page).getByRole("button", { name: "Make new link", exact: true }).click();
+  await dialog(page).getByRole("button", { name: "Make link", exact: true }).click();
   await expect(dialog(page).getByRole("alert")).toHaveText("This person has already signed in.");
   await expect(dialog(page).getByRole("button", { name: "Cancel" })).toHaveCount(0);
   await dialog(page).getByRole("button", { name: "Close", exact: true }).last().click();
@@ -377,15 +425,11 @@ test("confirms removal by email when there is no name, allows retry, and restore
   await expect(dialog(page)).toContainText("This deletes their Comal login.");
   expect(bodies(api, "DELETE", path)).toEqual([]);
 
-  await dialog(page)
-    .getByRole("button", { name: `Remove ${active.email}`, exact: true })
-    .click();
+  await dialog(page).getByRole("button", { name: "Remove", exact: true }).click();
   await expect(dialog(page).getByRole("alert")).toContainText(
     "The account service is unavailable.",
   );
-  await dialog(page)
-    .getByRole("button", { name: `Remove ${active.email}`, exact: true })
-    .press("Enter");
+  await dialog(page).getByRole("button", { name: "Remove", exact: true }).press("Enter");
   await expect(dialog(page)).toHaveCount(0);
   await expect(row(page, active.email!)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add a member" })).toBeFocused();
@@ -397,9 +441,7 @@ test("refreshes the household when a removal target is already gone", async ({ p
   await page.goto("/settings");
   await page.getByRole("button", { name: `Remove ${active.name}`, exact: true }).click();
   api.household.members.pop();
-  await dialog(page)
-    .getByRole("button", { name: `Remove ${active.name}`, exact: true })
-    .click();
+  await dialog(page).getByRole("button", { name: "Remove", exact: true }).click();
   await expect(dialog(page).getByRole("alert")).toHaveText(
     "This person is no longer in the household.",
   );
@@ -448,7 +490,7 @@ test("explains only-active-member deletion, including invitees, and a safe retry
   await expect(dialog(page)).toContainText(
     "The operator can restore your household before it’s deleted in 30 days, and any invitees will be removed.",
   );
-  await dialog(page).getByRole("button", { name: leaveLabel }).click();
+  await dialog(page).getByRole("button", { name: deleteLabel }).click();
   await expect(dialog(page).getByRole("alert")).toContainText("It’s safe to try again.");
   await confirmSignOut(page, api, 2);
   expect(api.household.members).toEqual([]);
@@ -466,7 +508,7 @@ test("account deletion still ends at sign-in when signing out fails", async ({
   await expect(other.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
 
   await account(page).getByRole("button", { name: leaveLabel }).click();
-  await dialog(page).getByRole("button", { name: leaveLabel, exact: true }).click();
+  await dialog(page).getByRole("button", { name: deleteLabel, exact: true }).click();
 
   for (const tab of [page, other]) {
     await expect(tab.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
@@ -561,7 +603,7 @@ async function box(locator: Locator) {
 }
 
 test(
-  "wraps the Add email at 320px and ignores a second tap while adding",
+  "ignores a second tap while adding and stacks the link actions at 320px",
   { tag: "@responsive" },
   async ({ page, api, hasTouch }, testInfo) => {
     test.skip(!hasTouch || page.viewportSize()?.width !== 320, "Checks the 320px touch drawer");
@@ -574,19 +616,6 @@ test(
     await page.goto("/settings");
     await fillInvite(page, name, email);
     const add = addInvitation(page);
-    await expect(add).toHaveText(`Add ${name} · ${email}`);
-    const textFits = await add.evaluate((element) => {
-      const text = document.createRange();
-      text.selectNodeContents(element);
-      const lines = [...text.getClientRects()];
-      const button = element.getBoundingClientRect();
-      return (
-        lines.length > 1 &&
-        lines.every(({ left, right }) => left >= button.left && right <= button.right)
-      );
-    });
-    expect(textFits).toBe(true);
-
     await add.tap({ trial: true });
     const { x, y, width, height } = await box(add);
     await page.touchscreen.tap(x + width / 2, y + height / 2);

@@ -185,8 +185,6 @@ export const en = {
     email: "Email",
     invalid_email: "Enter an email address with a complete domain.",
     add_member_action: "Add member",
-    add_named_email: "Add %{name} · %{email}",
-    add_email: "Add %{email}",
     send_link_to: "Send %{name} the link",
     send_link: "Send the link",
     link_warning: "Shown once. Anyone with this link can set the password.",
@@ -201,7 +199,7 @@ export const en = {
     new_link: "New link",
     new_link_for: "New link for %{name}",
     new_link_title: "New link for %{name}?",
-    make_new_link: "Make new link",
+    make_link: "Make link",
     renew_description: "The old link stops working.",
     remove: "Remove",
     remove_title: "Remove %{name}?",
@@ -209,6 +207,7 @@ export const en = {
     remove_description: "This deletes their Comal login.",
     your_account: "Your account",
     leave: "Leave and delete account",
+    delete_account: "Delete account",
     leave_caption: {
       handoff: "%{name} becomes owner.",
       only_member:
@@ -369,6 +368,11 @@ export const en = {
     },
   },
   meals: {
+    first_recipe: {
+      title: "It all starts with a recipe",
+      text: "Add one you already know how to cook.",
+      add: "Add recipe",
+    },
     details: {
       servings_label: { one: "serving", other: "servings" },
       ingredient_count: { one: "%{count} ingredient", other: "%{count} ingredients" },
@@ -458,9 +462,7 @@ export const en = {
       archived_title: "Archived recipes",
       archived_count: "Archived · %{count}",
       active_recipes: "Back to recipes",
-      empty_library: "No recipes yet",
       empty_archived: "No archived recipes",
-      first_recipe: "Add a recipe you like to cook to start your library.",
       no_recipes: "No matching recipes",
       loading_meals_label: "Loading meals",
     },
@@ -561,9 +563,6 @@ export const en = {
       replace: "Replace menu",
     },
     screen: {
-      add_first_recipe: "Add your first recipe",
-      recipe_help:
-        "Save the meals you love to cook. Comal uses your recipes to build weekly menus and shopping lists.",
       finding_menu: "Finding your menu…",
       load_error: "We couldn’t load your menu. Please try again.",
       refresh_error: "We couldn’t refresh your menu. Your last loaded plan is still here.",

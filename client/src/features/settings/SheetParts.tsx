@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 
 import { Button } from "@darthcharles/greda";
 
+import { PreviewActions } from "../../components/PreviewActions";
 import { useI18n } from "../../i18n";
 
 export function DialogError({ message }: { message: string }) {
@@ -16,7 +17,8 @@ export function SheetButton(props: Omit<ComponentProps<typeof Button>, "classNam
   return <Button className="h-auto w-full whitespace-normal wrap-anywhere" {...props} />;
 }
 
-export function DialogActions({
+/** A sheet form's bottom bar: Cancel beside the button that submits the form. */
+export function SheetFormActions({
   close,
   action,
   pending,
@@ -29,17 +31,18 @@ export function DialogActions({
 }) {
   const { t } = useI18n();
   return (
-    <div className="grid gap-xs">
-      <SheetButton type="button" variant="ghost" onClick={close} disabled={pending}>
+    <PreviewActions>
+      <Button type="button" variant="ghost" size="lg" onClick={close} disabled={pending}>
         {t("common.cancel")}
-      </SheetButton>
-      <SheetButton
+      </Button>
+      <Button
         type="submit"
+        size="lg"
         variant={destructive ? "destructive" : "default"}
-        disabled={pending}
+        loading={pending}
       >
         {pending ? t("common.saving") : action}
-      </SheetButton>
-    </div>
+      </Button>
+    </PreviewActions>
   );
 }

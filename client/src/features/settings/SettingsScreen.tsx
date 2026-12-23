@@ -70,6 +70,7 @@ export function SettingsScreen() {
                   onClick={() =>
                     openDialog({
                       title: t("settings.edit_name"),
+                      scrollBody: true,
                       content: (controls) => (
                         <RenameHousehold name={household.name} {...controls} />
                       ),
@@ -103,6 +104,7 @@ export function SettingsScreen() {
                     onClick={() =>
                       openDialog({
                         title: t("settings.add_member"),
+                        scrollBody: true,
                         content: (controls) => <InviteMember {...controls} />,
                       })
                     }
@@ -241,6 +243,7 @@ function MemberRow({
               onClick={() =>
                 openDialog({
                   title: t("settings.new_link_title", { name }),
+                  scrollBody: true,
                   fallbackFocus: addMember.current,
                   content: (controls) => <RenewMemberLink member={member} {...controls} />,
                 })
@@ -256,8 +259,9 @@ function MemberRow({
             onClick={() =>
               openDialog({
                 title: t("settings.remove_title", { name }),
+                scrollBody: true,
                 fallbackFocus: addMember.current,
-                content: (controls) => <RemoveMember member={member} name={name} {...controls} />,
+                content: (controls) => <RemoveMember member={member} {...controls} />,
               })
             }
           >
@@ -284,6 +288,7 @@ function AccountRow({ consequence }: { consequence: ReturnType<typeof leaveConse
         onClick={() =>
           openDialog({
             title: t("settings.leave_title"),
+            scrollBody: true,
             content: (controls) => (
               <AccountDeletion kind={consequence.kind} name={name} {...controls} />
             ),

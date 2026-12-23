@@ -957,3 +957,21 @@ test(
     await expect(more).toBeFocused();
   },
 );
+
+test(
+  "keeps the action bar at the bottom of a short new-record page",
+  { tag: "@responsive" },
+  async ({ page }) => {
+    for (const path of ["/meals/new", "/ingredients/new"]) {
+      await page.goto(path);
+      const bar = editorScreen(page).locator('[data-slot="action-bar"]');
+      await expect(bar).toBeVisible();
+      await expect
+        .poll(async () => {
+          const box = (await bar.boundingBox())!;
+          return Math.round(box.y + box.height) - page.viewportSize()!.height;
+        })
+        .toBe(0);
+    }
+  },
+);

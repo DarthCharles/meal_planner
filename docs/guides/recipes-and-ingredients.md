@@ -36,6 +36,17 @@ household's own:
 The name and section of a listed food cannot be changed. How it is bought is
 your household's own answer.
 
+## Add your first recipe
+
+While your household has no active recipes, **My Meals** shows **It all starts
+with a recipe** and **Add recipe**, and Home does the same when this week has no
+menu. Saving that recipe opens **My Meals**, wherever you started. If the save
+reports [warnings](#recipe-warnings), the editor stays open on them and leaving
+it opens **My Meals**. Leaving without saving returns you to where you were.
+
+If every recipe is archived, **My Meals** shows the invitation along with the
+link to the archived recipes.
+
 ## Browse recipes
 
 **My Meals** groups active recipes by their first letter and shows their meal

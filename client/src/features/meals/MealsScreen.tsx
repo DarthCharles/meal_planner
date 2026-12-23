@@ -1,4 +1,4 @@
-import { type MouseEvent, useState } from "react";
+import { type MouseEvent, useLayoutEffect, useRef, useState } from "react";
 
 import { Badge, Button, Skeleton, ToggleGroup, ToggleGroupItem } from "@darthcharles/greda";
 
@@ -15,6 +15,7 @@ import { searchableName } from "../../components/collectionSearch";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
+import { FirstRecipeInvitation } from "./FirstRecipeInvitation";
 import { LetterRail, recipeGroupId } from "./LetterRail";
 import { mealTypeCodes, mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
 import { useArchivedMeals, useMeals } from "./queries";
@@ -55,6 +56,16 @@ export function MealsScreen() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
 
+  // Switching to or from the invitation replaces the pressed button, so focus follows it.
+  const archiveButton = useRef<HTMLButtonElement>(null);
+  const switched = useRef(false);
+  useLayoutEffect(() => {
+    if (!switched.current) return;
+    switched.current = false;
+    const next = archiveButton.current ?? document.getElementById("meals-title");
+    next?.focus({ preventScroll: true });
+  }, [archived]);
+
   const meals = archived ? archivedMeals : activeMeals;
   const loading = archived ? archivedLoading : activeLoading;
   const error = archived ? archiveError : activeError;
@@ -76,6 +87,36 @@ export function MealsScreen() {
     setSearch("");
     setFilter("all");
   };
+  const archiveToggle = (archived || !!archivedMeals?.length || archiveError) && (
+    <div className="flex justify-end">
+      <Button
+        ref={archiveButton}
+        type="button"
+        variant="link"
+        onClick={() => {
+          switched.current = true;
+          setArchived(!archived);
+        }}
+      >
+        {archived
+          ? t("meals.screen.active_recipes")
+          : archivedMeals?.length
+            ? t("meals.screen.archived_count", { count: archivedMeals.length })
+            : t("meals.screen.archived_title")}
+      </Button>
+    </div>
+  );
+
+  if (!archived && !activeError && activeMeals && !activeMeals.length) {
+    return (
+      <section aria-labelledby="meals-title" className="flex grow flex-col">
+        <h2 id="meals-title" tabIndex={-1} className="sr-only">
+          {t("meals.screen.title")}
+        </h2>
+        <FirstRecipeInvitation titleAs="h3">{archiveToggle}</FirstRecipeInvitation>
+      </section>
+    );
+  }
 
   return (
     <CollectionScreen
@@ -124,17 +165,7 @@ export function MealsScreen() {
           : undefined
       }
     >
-      {(archived || !!archivedMeals?.length || archiveError) && (
-        <div className="flex justify-end">
-          <Button type="button" variant="link" onClick={() => setArchived(!archived)}>
-            {archived
-              ? t("meals.screen.active_recipes")
-              : archivedMeals?.length
-                ? t("meals.screen.archived_count", { count: archivedMeals.length })
-                : t("meals.screen.archived_title")}
-          </Button>
-        </div>
-      )}
+      {archiveToggle}
       {error && (
         <CollectionError
           message={errorMessage(error)}
@@ -143,12 +174,8 @@ export function MealsScreen() {
           onRetry={() => void refetch()}
         />
       )}
-      {meals && !meals.length && (
-        <CollectionEmpty
-          title={t(archived ? "meals.screen.empty_archived" : "meals.screen.empty_library")}
-          description={archived ? undefined : t("meals.screen.first_recipe")}
-          action={archived ? undefined : { label: t("meals.screen.add_recipe"), run: addRecipe }}
-        />
+      {archived && meals && !meals.length && (
+        <CollectionEmpty title={t("meals.screen.empty_archived")} />
       )}
       {!!meals?.length && !letters.length && (
         <CollectionEmpty

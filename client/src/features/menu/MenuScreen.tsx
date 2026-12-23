@@ -5,7 +5,7 @@ import { Notice } from "../../components/Notice";
 import { SkeletonText } from "../../components/SkeletonText";
 import { formatLocale, useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
-import { FirstRecipePrompt } from "./FirstRecipePrompt";
+import { FirstRecipeInvitation } from "../meals/FirstRecipeInvitation";
 import { HomeWeek } from "./HomeWeek";
 import { calendarWeekDates, formatCompactMenuDateRange } from "./menuDates";
 import { MenuShoppingAction } from "./MenuShoppingAction";
@@ -18,22 +18,9 @@ export function MenuScreen() {
   const { data: home, isPending, isError, error, isFetching, refetch } = useHome(today);
   const menu = home?.current_menu;
   const pendingDates = isPending ? calendarWeekDates(today) : undefined;
-  const browseSaved = (home?.has_menus || home?.has_meals) && (
-    <Button
-      asChild
-      variant="outline"
-      size="lg"
-      className={home.has_meals ? undefined : "min-w-0 flex-1 whitespace-normal"}
-    >
-      <Link to="/saved-menus">
-        {home.has_meals ? (
-          t("menu.screen.browse_saved")
-        ) : (
-          <span className="min-w-24">{t("menu.screen.browse_saved")}</span>
-        )}
-      </Link>
-    </Button>
-  );
+  if (home && !home.has_meals && !menu && !isError) {
+    return <FirstRecipeInvitation titleAs="h2" />;
+  }
 
   return (
     <div className="space-y-md pb-lg tablet:space-y-lg tablet:pb-xl">
@@ -88,15 +75,15 @@ export function MenuScreen() {
           locale={formatLocale()}
         />
       )}
-      {home && !menu && (
+      {home?.has_meals && !menu && (
         <section aria-labelledby="no-current-menu" className="space-y-xs">
           <h3 id="no-current-menu" className="m-0 text-title">
             {t("menu.screen.no_current_week")}
           </h3>
-          {(home.has_menus || home.has_meals) && (
-            <p className="m-0 text-body text-muted">{t("menu.home.plan_help")}</p>
-          )}
-          {home.has_meals ? browseSaved : <FirstRecipePrompt secondaryAction={browseSaved} />}
+          <p className="m-0 text-body text-muted">{t("menu.home.plan_help")}</p>
+          <Button asChild variant="outline" size="lg">
+            <Link to="/saved-menus">{t("menu.screen.browse_saved")}</Link>
+          </Button>
         </section>
       )}
     </div>

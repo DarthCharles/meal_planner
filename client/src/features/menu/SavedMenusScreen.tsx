@@ -85,7 +85,7 @@ export function SavedMenusScreen() {
               week={home.next_week}
               menuId={home.next_week_menu_id ?? next?.id}
               disabled={hasUnconfirmedData}
-              needsFirstRecipe={!hasMenus && !home.has_meals}
+              needsFirstRecipe={!planFailed && !hasMenus && !home.has_meals}
               savedMenusKey={savedMenusKey}
             />
           )}

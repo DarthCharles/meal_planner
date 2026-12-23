@@ -20,7 +20,8 @@ Menus are shared within your household.
 Open **Saved Menus** and find the **Next week** card.
 
 - **Plan next week** creates the menu in place. If you have no recipes or
-  menus yet, the card offers **Add your first recipe**.
+  menus yet, the card invites you to add one you already know how to cook, with
+  **Add recipe**.
 - Once the week is planned, **Open** takes you to its menu and **Shopping
   list** opens its shopping list directly.
 - To replace the meals on a current or upcoming menu, open the week, open
@@ -52,8 +53,9 @@ Home opens on **This week**, with today's meals in the selected day card.
 - **Shopping list** opens the week's [shopping list](shopping-lists.md).
 
 When the current week has no menu, **Browse saved menus** takes you to planning
-or another saved week. If you have no active recipes, Home offers **Add your
-first recipe**.
+or another saved week. If you also have no active recipes, Home shows only the
+[first recipe invitation](recipes-and-ingredients.md#add-your-first-recipe);
+past menus stay in **Saved Menus**.
 
 ## Browse saved menus
 

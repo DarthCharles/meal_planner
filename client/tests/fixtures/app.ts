@@ -1485,3 +1485,16 @@ export async function cancelEditor(page: Page) {
     page.off("dialog", accept);
   }
 }
+
+/** Fills in the least an English new-recipe editor needs, then saves. */
+export async function saveNewRecipe(page: Page, name: string) {
+  const editor = editorScreen(page);
+  await editor.getByLabel("Meal name", { exact: true }).fill(name);
+  await editor.getByRole("button", { name: "Edit plan", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Edit plan", exact: true });
+  await sheet.getByLabel("Servings", { exact: true }).fill("2");
+  await sheet.getByRole("button", { name: "Lunch", exact: true }).click();
+  await sheet.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  await editor.getByRole("button", { name: "Save meal", exact: true }).click();
+}

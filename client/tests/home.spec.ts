@@ -1,4 +1,11 @@
-import { editorScreen, expect, navigateTo, test } from "./fixtures/app";
+import {
+  cancelEditor,
+  editorScreen,
+  expect,
+  navigateTo,
+  saveNewRecipe,
+  test,
+} from "./fixtures/app";
 import { menu, today } from "./fixtures/data";
 
 for (const locale of ["en", "es"] as const) {
@@ -24,7 +31,11 @@ for (const locale of ["en", "es"] as const) {
       : "Plan next week or open another week in Saved Menus.",
     savedMenus: spanish ? "Ver menús guardados" : "Browse saved menus",
     plan: spanish ? "Planear próxima semana" : "Plan next week",
-    firstRecipe: spanish ? "Agrega tu primera receta" : "Add your first recipe",
+    firstTitle: spanish ? "Todo empieza con una receta" : "It all starts with a recipe",
+    firstText: spanish
+      ? "Agrega una que ya sepas cocinar."
+      : "Add one you already know how to cook.",
+    firstRecipe: spanish ? "Agregar receta" : "Add recipe",
     loading: spanish ? "Buscando tu menú…" : "Finding your menu…",
     loadError: spanish
       ? "No pudimos cargar tu menú. Inténtalo de nuevo."
@@ -119,25 +130,47 @@ for (const locale of ["en", "es"] as const) {
       await expect(page.getByRole("button", { name: labels.plan })).toBeVisible();
     });
 
-    test("starts the first recipe when the recipe library is empty", async ({ page, api }) => {
+    test("shows only the first-recipe invitation when the library is empty", async ({
+      page,
+      api,
+    }) => {
       api.menus.length = 0;
       api.meals.length = 0;
       await page.goto("/");
-      await expect(page.getByRole("heading", { level: 3, name: labels.noMenu })).toBeVisible();
-      await expect(page.getByRole("radiogroup", { name: labels.ribbon })).toHaveCount(0);
-      await page.getByRole("button", { name: labels.firstRecipe }).click();
+      const invitation = page.getByRole("heading", { level: 2, name: labels.firstTitle });
+      await expect(invitation).toBeVisible();
+      await expect(page.getByText(labels.firstText, { exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: labels.week })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: labels.noMenu })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: labels.savedMenus })).toHaveCount(0);
+
+      const create = page.getByRole("button", { name: labels.firstRecipe, exact: true });
+      await create.press("Enter");
       await expect(editorScreen(page)).toBeVisible();
+      await cancelEditor(page);
+      await expect(page).toHaveURL("/");
+      await expect(create).toBeFocused();
     });
 
-    test("puts the first recipe action after browsing older menus", async ({ page, api }) => {
+    test("keeps the invitation out of loading and a failed read", async ({ page, api }) => {
+      api.menus.length = 0;
       api.meals.length = 0;
-      await page.clock.setFixedTime(new Date("2026-12-16T12:00:00"));
+      const failure = api.override("GET", "/home", "abort");
+      const request = api.hold("GET", "/home");
+      const invitation = page.getByRole("heading", { name: labels.firstTitle });
       await page.goto("/");
-      const saved = page.getByRole("link", { name: labels.savedMenus });
-      const create = page.getByRole("button", { name: labels.firstRecipe });
-      await saved.focus();
-      await page.keyboard.press("Tab");
-      await expect(create).toBeFocused();
+      try {
+        await request.reached;
+        await expect(page.getByRole("status").filter({ hasText: labels.loading })).toBeAttached();
+        await expect(invitation).toHaveCount(0);
+      } finally {
+        request.release();
+      }
+      await expect(page.getByText(labels.loadError)).toBeVisible();
+      await expect(invitation).toHaveCount(0);
+      failure.stop();
+      await page.getByRole("button", { name: labels.retry, exact: true }).click();
+      await expect(invitation).toBeVisible();
     });
 
     test("shows loading and retries a failed first read", async ({ page, api }) => {
@@ -218,17 +251,101 @@ test("keeps the cached plan visible through a failed refresh", async ({ page, ap
   await expect(selected).toBeVisible();
 });
 
-test("offers saved weeks and a recipe action with an archived-only library", async ({
+test("invites to a first recipe over past menus, but keeps this week's menu", async ({
   page,
   api,
 }) => {
   for (const meal of api.meals) meal.archived_at = "2026-12-13T12:00:00Z";
-  await page.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));
   await page.goto("/");
-  const empty = page.getByRole("region", { name: "Nothing planned for this week." });
-  await expect(empty.getByRole("link", { name: "Browse saved menus" })).toBeVisible();
-  await expect(empty.getByRole("button", { name: "Add your first recipe" })).toBeVisible();
+  const invitation = page.getByRole("heading", { name: "It all starts with a recipe" });
+  await expect(page.getByRole("region", { name: "Today", exact: true })).toBeVisible();
+  await expect(invitation).toHaveCount(0);
+  await page.clock.setFixedTime(new Date("2026-12-14T12:00:00Z"));
+  await page.reload();
+  await expect(invitation).toBeVisible();
 });
+
+test("opens My meals after saving the first recipe, without returning to the editor", async ({
+  page,
+  api,
+}) => {
+  api.menus.length = 0;
+  api.meals.length = 0;
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add recipe", exact: true }).click();
+  await saveNewRecipe(page, "Chilaquiles");
+  await expect(page).toHaveURL("/meals");
+  await expect(page.getByRole("link", { name: "Chilaquiles", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Meals", exact: true })).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(editorScreen(page)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Nothing planned for this week." })).toBeVisible();
+});
+
+for (const leave of ["Done", "Back", "Cancel", "browser Back"]) {
+  test(`leaves the first recipe's warnings for My meals with ${leave}`, async ({ page, api }) => {
+    api.menus.length = 0;
+    api.meals.length = 0;
+    api.mealWarnings = [{ code: "no_ingredients" }];
+    await page.goto("/");
+    await page.getByRole("button", { name: "Add recipe", exact: true }).click();
+    await saveNewRecipe(page, "Chilaquiles");
+    const warnings = page.getByRole("region", { name: "Recipe saved. A few things to check:" });
+    await expect(warnings).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Edit meal" })).toBeFocused();
+
+    if (leave === "browser Back") await page.goBack();
+    else if (leave === "Done") await warnings.getByRole("button", { name: leave }).click();
+    else await editorScreen(page).getByRole("button", { name: leave, exact: true }).first().click();
+    await expect(page).toHaveURL("/meals");
+    await expect(editorScreen(page)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Chilaquiles", exact: true })).toBeVisible();
+  });
+}
+
+test(
+  "puts the first-recipe button in thumb reach on a phone and under the text when wider",
+  { tag: "@responsive" },
+  async ({ page, api }) => {
+    api.menus.length = 0;
+    api.meals.length = 0;
+    await page.addInitScript(() => localStorage.setItem("comal.locale", "es"));
+    await page.goto("/");
+    const create = page.getByRole("button", { name: "Agregar receta", exact: true });
+    await expect(create).toBeInViewport({ ratio: 1 });
+    // The petals take the button's color: cream ones vanish on the page.
+    const terracotta = await create.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    );
+    await expect(page.getByRole("main").locator("svg circle").first()).toHaveCSS(
+      "fill",
+      terracotta,
+    );
+    const button = (await create.boundingBox())!;
+    const main = (await page.getByRole("main").boundingBox())!;
+    const text = (await page.getByText("Agrega una que ya sepas cocinar.").boundingBox())!;
+    expect(button.x + button.width / 2).toBeCloseTo(main.x + main.width / 2, 0);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      )
+      .toBe(0);
+    if (page.viewportSize()!.width >= 641) {
+      expect(button.width).toBeLessThan(main.width / 2);
+      expect(button.y - (text.y + text.height)).toBeLessThan(button.height);
+      return;
+    }
+    expect(button.width).toBeCloseTo(main.width, 0);
+    await page.goto("/meals/new");
+    const save = page.getByRole("button", { name: "Guardar comida", exact: true });
+    await expect(save).toBeVisible();
+    const lowest = (await save.boundingBox())!;
+    expect(button.y + button.height).toBeCloseTo(lowest.y + lowest.height, 0);
+  },
+);
 
 test("keeps the current week during a same-week date change and loads a new week", async ({
   page,

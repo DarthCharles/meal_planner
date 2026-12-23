@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 
 import { Input, Label } from "@darthcharles/greda";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 
 import type { HouseholdMember } from "@api/types";
 
@@ -10,9 +10,9 @@ import type { DialogOptions } from "../../components/dialog/useDialog";
 import { useI18n } from "../../i18n";
 import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
 import type { InviteMemberPayload } from "../../types";
-import { DialogActions, DialogError } from "./DialogActions";
 import { PasswordLinkContent } from "./PasswordLinkContent";
 import { useInviteMember } from "./queries";
+import { DialogError, SheetFormActions } from "./SheetParts";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -31,20 +31,11 @@ export function InviteMember({
     isPending,
   } = useInviteMember((url, member) => setLink({ url, member }));
   const {
-    control,
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<InviteMemberPayload>({ defaultValues: { name: "", email: "" } });
-  const [nameInput, emailInput] = useWatch({ control, name: ["name", "email"] });
-  const name = nameInput.trim();
-  const email = emailInput.trim();
-  const action = !emailPattern.test(email)
-    ? t("settings.add_member_action")
-    : name
-      ? t("settings.add_named_email", { name, email })
-      : t("settings.add_email", { email });
   const pending = isPending || isSubmitting;
   const serverFields = fieldErrorMessages(error);
   const fieldFailure = isApiError(error, "email_taken") || serverFields.name || serverFields.email;
@@ -64,7 +55,7 @@ export function InviteMember({
   return (
     <form
       noValidate
-      className="grid min-w-0 gap-sm"
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
       onSubmit={handleSubmit(async (values) => {
         if (submitting.current) return;
         submitting.current = true;
@@ -86,49 +77,51 @@ export function InviteMember({
         }
       })}
     >
-      <div className="grid gap-xs">
-        <Label htmlFor={`${id}-name`}>{t("settings.name")}</Label>
-        <Input
-          id={`${id}-name`}
-          readOnly={pending}
-          aria-invalid={!!errors.name}
-          aria-describedby={errors.name ? `${id}-name-error` : undefined}
-          {...register("name", {
-            validate: (value) => !!value.trim() || t("field_errors.blank"),
-          })}
-        />
-        {errors.name && (
-          <p id={`${id}-name-error`} role="alert" className="m-0 text-caption text-destructive">
-            {errors.name.message}
-          </p>
-        )}
+      <div className="-mx-2xs min-h-0 flex-1 space-y-sm overflow-y-auto px-2xs py-2xs">
+        <div className="grid gap-xs">
+          <Label htmlFor={`${id}-name`}>{t("settings.name")}</Label>
+          <Input
+            id={`${id}-name`}
+            readOnly={pending}
+            aria-invalid={!!errors.name}
+            aria-describedby={errors.name ? `${id}-name-error` : undefined}
+            {...register("name", {
+              validate: (value) => !!value.trim() || t("field_errors.blank"),
+            })}
+          />
+          {errors.name && (
+            <p id={`${id}-name-error`} role="alert" className="m-0 text-caption text-destructive">
+              {errors.name.message}
+            </p>
+          )}
+        </div>
+        <div className="grid gap-xs">
+          <Label htmlFor={`${id}-email`}>{t("settings.email")}</Label>
+          <Input
+            id={`${id}-email`}
+            type="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            readOnly={pending}
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? `${id}-email-error` : undefined}
+            {...register("email", {
+              validate: (value) => {
+                const address = value.trim();
+                if (!address) return t("field_errors.blank");
+                return emailPattern.test(address) || t("settings.invalid_email");
+              },
+            })}
+          />
+          {errors.email && (
+            <p id={`${id}-email-error`} role="alert" className="m-0 text-caption text-destructive">
+              {errors.email.message}
+            </p>
+          )}
+        </div>
+        {error && !fieldFailure && <DialogError message={errorMessage(error)} />}
       </div>
-      <div className="grid gap-xs">
-        <Label htmlFor={`${id}-email`}>{t("settings.email")}</Label>
-        <Input
-          id={`${id}-email`}
-          type="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          readOnly={pending}
-          aria-invalid={!!errors.email}
-          aria-describedby={errors.email ? `${id}-email-error` : undefined}
-          {...register("email", {
-            validate: (value) => {
-              const address = value.trim();
-              if (!address) return t("field_errors.blank");
-              return emailPattern.test(address) || t("settings.invalid_email");
-            },
-          })}
-        />
-        {errors.email && (
-          <p id={`${id}-email-error`} role="alert" className="m-0 text-caption text-destructive">
-            {errors.email.message}
-          </p>
-        )}
-      </div>
-      {error && !fieldFailure && <DialogError message={errorMessage(error)} />}
-      <DialogActions close={close} action={action} pending={pending} />
+      <SheetFormActions close={close} action={t("settings.add_member_action")} pending={pending} />
     </form>
   );
 }

@@ -4,7 +4,7 @@ import { Textarea } from "@darthcharles/greda";
 import { Copy, Share } from "@darthcharles/greda/icons";
 
 import { useI18n } from "../../i18n";
-import { DialogError, SheetButton } from "./DialogActions";
+import { DialogError, SheetButton } from "./SheetParts";
 
 export function PasswordLinkContent({
   link,
@@ -49,7 +49,7 @@ export function PasswordLinkContent({
   }
 
   return (
-    <div className="grid min-w-0 gap-sm">
+    <div className="-mx-2xs grid min-h-0 min-w-0 flex-1 content-start gap-sm overflow-y-auto px-2xs py-2xs">
       {email && <p className="m-0 text-body wrap-anywhere">{email}</p>}
       <div className="grid gap-xs">
         <SheetButton
