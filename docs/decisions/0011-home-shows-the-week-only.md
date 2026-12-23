@@ -12,9 +12,9 @@ week and changes meals mixes that quick look with tasks done once a week.
 
 ## Decision
 
-Home shows the current week and links to its shopping list. Planning next week
+Home shows the current week and links to its shopping list. Planning a week
 lives in **Saved Menus**, and editing starts from a week page there. See
-[Plan next week](../guides/menus.md#plan-next-week),
+[Plan a week](../guides/menus.md#plan-a-week),
 [See today and this week](../guides/menus.md#see-today-and-this-week), and
 [Edit a menu](../guides/menus.md#edit-a-menu).
 

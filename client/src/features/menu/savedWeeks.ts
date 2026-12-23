@@ -1,6 +1,6 @@
 import type { MenuSummary, Week } from "@api/types";
 
-import { isCurrentWeek } from "./menuDates";
+import { isCurrentWeek, isWeekendDate } from "./menuDates";
 
 type SavedMonth = { key: string; weeks: MenuSummary[] };
 export type SavedYear = { key: string; months: SavedMonth[]; count: number };
@@ -41,4 +41,39 @@ export function groupSavedWeeks(menus: readonly MenuSummary[], today: string, ne
   }
 
   return { current, next, later, years: [...years.values()], newestMonth };
+}
+
+export type WeekPlacement = { which: "current" | "next"; layout: "card" | "row" };
+
+/**
+ * Which of this week and next week Saved Menus shows, top to bottom. An unplanned
+ * week is planned in turn, except on a weekend, when this week is nearly over and
+ * next week leads. A saved menu is never hidden.
+ */
+export function placeWeeks({
+  today,
+  currentPlanned,
+  nextPlanned,
+  needsFirstRecipe,
+}: {
+  today: string;
+  currentPlanned: boolean;
+  nextPlanned: boolean;
+  needsFirstRecipe: boolean;
+}): WeekPlacement[] {
+  if (currentPlanned) {
+    return [
+      { which: "next", layout: "card" },
+      { which: "current", layout: "row" },
+    ];
+  }
+  if (nextPlanned) {
+    return [
+      { which: "current", layout: "card" },
+      { which: "next", layout: "row" },
+    ];
+  }
+  if (!isWeekendDate(today)) return [{ which: "current", layout: "card" }];
+  const next: WeekPlacement = { which: "next", layout: "card" };
+  return needsFirstRecipe ? [next] : [next, { which: "current", layout: "row" }];
 }

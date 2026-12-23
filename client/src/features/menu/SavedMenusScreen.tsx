@@ -1,16 +1,15 @@
-import { Badge, Card, Skeleton } from "@darthcharles/greda";
 import { useLocation } from "react-router";
 
 import type { Week } from "@api/types";
 
 import { SkeletonText } from "../../components/SkeletonText";
 import { useI18n } from "../../i18n";
-import { calendarWeekDates, formatCompactMenuDateRange } from "./menuDates";
-import { NextWeekCard, NextWeekCardLoading } from "./NextWeekCard";
+import { calendarWeekDates } from "./menuDates";
 import { useHome, useMenuSummaries } from "./queries";
 import { SavedLoadError } from "./SavedLoadError";
-import { PastWeeks, PastWeeksLoading, WeekLinks, WeekRow } from "./SavedWeekGroups";
-import { groupSavedWeeks } from "./savedWeeks";
+import { SavedWeek, SavedWeekLoading } from "./SavedWeek";
+import { PastWeeks, PastWeeksLoading, WeekLinks } from "./SavedWeekGroups";
+import { groupSavedWeeks, placeWeeks, type WeekPlacement } from "./savedWeeks";
 import { useLocalDate } from "./useLocalDate";
 import { useSavedMenusScroll } from "./useSavedMenusScroll";
 
@@ -34,12 +33,32 @@ export function SavedMenusScreen() {
     home?.next_week,
   );
   const savedMenusKey = useSavedMenusScroll(location, !isPending && !loadingPlan);
-  const currentWeek = home?.current_week ?? current;
   const hasMenus = home?.has_menus || !!menus?.length;
   const showArchiveColumn = !!(error || isPending || newestMonth);
-  const currentDates = loadingPlan ? calendarWeekDates(today) : undefined;
-  const nextDates = loadingPlan ? calendarWeekDates(today, 7) : undefined;
-  const pendingNext = nextDates && { week_start: nextDates[0], week_end: nextDates[6] };
+  const currentId = home?.current_menu?.id ?? current?.id;
+  const nextId = home?.next_week_menu_id ?? next?.id;
+  const needsFirstRecipe = !!home && !planFailed && !hasMenus && !home.has_meals;
+  const weeks = home
+    ? { current: home.current_week, next: home.next_week }
+    : loadingPlan
+      ? { current: weekFrom(today), next: weekFrom(today, 7) }
+      : undefined;
+  // Until the saved weeks load, assume this week is planned, the usual case.
+  const planned = {
+    current: !!currentId || (!home && isPending),
+    next: !!nextId || later.some(({ week_start }) => week_start === weeks?.next.week_start),
+  };
+  // Without Home, only a saved current week is known.
+  const shownWeeks: (WeekPlacement & { week: Week })[] = weeks
+    ? placeWeeks({
+        today,
+        currentPlanned: planned.current,
+        nextPlanned: planned.next,
+        needsFirstRecipe,
+      }).map((placement) => ({ ...placement, week: weeks[placement.which] }))
+    : current
+      ? [{ which: "current", layout: "row", week: current }]
+      : [];
 
   return (
     <section aria-labelledby="saved-menus-title" className="space-y-md pb-lg tablet:pb-xl">
@@ -48,7 +67,7 @@ export function SavedMenusScreen() {
           {t("menu.saved.title")}
         </h2>
         <p role="status" className="sr-only">
-          {loadingPlan ? t("menu.next_week.loading") : ""}
+          {loadingPlan ? t("menu.week_plan.loading") : ""}
         </p>
         <p role="status" className="sr-only">
           {isPending ? t("menu.saved.loading_saved") : ""}
@@ -68,40 +87,33 @@ export function SavedMenusScreen() {
           {planFailed && (
             <SavedLoadError
               error={planError}
-              message={home ? "menu.next_week.refresh_error" : "menu.next_week.load_error"}
+              message={home ? "menu.week_plan.refresh_error" : "menu.week_plan.load_error"}
               fetching={fetchingPlan}
               retry={() => void refetchPlan()}
             />
           )}
-          {pendingNext && (
-            <NextWeekCardLoading
-              week={pendingNext}
-              planned={later.some(({ week_start }) => week_start === pendingNext.week_start)}
-            />
-          )}
-          {home && (
-            <NextWeekCard
-              key={home.next_week.week_start}
-              week={home.next_week}
-              menuId={home.next_week_menu_id ?? next?.id}
-              disabled={hasUnconfirmedData}
-              needsFirstRecipe={!planFailed && !hasMenus && !home.has_meals}
-              savedMenusKey={savedMenusKey}
-            />
-          )}
-          {currentWeek && hasMenus && (
-            <CurrentWeek
-              week={currentWeek}
-              menuId={home?.current_menu?.id ?? current?.id}
-              savedMenusKey={savedMenusKey}
-            />
-          )}
-          {currentDates && isPending && !currentWeek && (
-            <CurrentWeek
-              pending
-              week={{ week_start: currentDates[0], week_end: currentDates[6] }}
-              savedMenusKey={savedMenusKey}
-            />
+          {shownWeeks.map(({ which, layout, week }) =>
+            // A saved current week can be opened before Home loads.
+            loadingPlan && !(which === "current" && currentId) ? (
+              <SavedWeekLoading
+                key={week.week_start}
+                which={which}
+                layout={layout}
+                week={week}
+                planned={planned[which]}
+              />
+            ) : (
+              <SavedWeek
+                key={week.week_start}
+                which={which}
+                layout={layout}
+                week={week}
+                menuId={which === "current" ? currentId : nextId}
+                disabled={hasUnconfirmedData}
+                needsFirstRecipe={needsFirstRecipe}
+                savedMenusKey={savedMenusKey}
+              />
+            ),
           )}
           {!loadingPlan && later.length > 0 && (
             <section aria-labelledby="later-weeks-title" className="grid gap-xs">
@@ -138,57 +150,7 @@ export function SavedMenusScreen() {
   );
 }
 
-function CurrentWeek({
-  week,
-  menuId,
-  savedMenusKey,
-  pending = false,
-}: {
-  week: Week;
-  menuId?: string;
-  savedMenusKey: string;
-  pending?: boolean;
-}) {
-  const { t } = useI18n();
-  return (
-    <section aria-labelledby="saved-current-week-title" aria-hidden={pending || undefined}>
-      <Card className="border-secondary">
-        <div className="p-xs">
-          <WeekRow
-            dates={
-              pending ? (
-                <SkeletonText className="block text-subtitle">
-                  {formatCompactMenuDateRange(week, false)}
-                </SkeletonText>
-              ) : (
-                <span className="text-subtitle">{formatCompactMenuDateRange(week, false)}</span>
-              )
-            }
-            pending={pending}
-            menuId={menuId}
-            savedMenusKey={savedMenusKey}
-            label={
-              <h3 id="saved-current-week-title" className="m-0 text-label text-secondary">
-                {t("menu.screen.this_week")}
-              </h3>
-            }
-            status={
-              pending ? (
-                <div className="relative flex">
-                  <Badge variant="default" className="invisible">
-                    {t("menu.saved.current")}
-                  </Badge>
-                  <Skeleton className="absolute inset-x-0 inset-y-1/4" />
-                </div>
-              ) : menuId ? (
-                <Badge variant="default">{t("menu.saved.current")}</Badge>
-              ) : (
-                <span className="text-caption text-muted">{t("menu.saved.not_planned")}</span>
-              )
-            }
-          />
-        </div>
-      </Card>
-    </section>
-  );
+function weekFrom(today: string, offset = 0) {
+  const dates = calendarWeekDates(today, offset);
+  return { week_start: dates[0], week_end: dates[6] };
 }

@@ -27,10 +27,10 @@ for (const locale of ["en", "es"] as const) {
     emptyDay: spanish ? "No hay comidas planeadas para este día." : "Nothing planned for this day.",
     noMenu: spanish ? "No hay un plan para esta semana." : "Nothing planned for this week.",
     planHelp: spanish
-      ? "Planea la próxima semana o abre otra en Menús guardados."
-      : "Plan next week or open another week in Saved Menus.",
+      ? "Planea una semana o abre otra en Menús guardados."
+      : "Plan a week or open another one in Saved Menus.",
     savedMenus: spanish ? "Ver menús guardados" : "Browse saved menus",
-    plan: spanish ? "Planear próxima semana" : "Plan next week",
+    plan: spanish ? "Planear esta semana" : "Plan this week",
     firstTitle: spanish ? "Todo empieza con una receta" : "It all starts with a recipe",
     firstText: spanish
       ? "Agrega una que ya sepas cocinar."

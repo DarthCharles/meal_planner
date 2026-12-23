@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, type Ref, useState } from "react";
 
 import {
   Collapsible,
@@ -212,6 +212,7 @@ export function WeekRow({
   label,
   status,
   pending = false,
+  linkRef,
 }: {
   dates: ReactNode;
   menuId?: string;
@@ -219,6 +220,7 @@ export function WeekRow({
   label?: ReactNode;
   status?: ReactNode;
   pending?: boolean;
+  linkRef?: Ref<HTMLAnchorElement>;
 }) {
   const content = (
     <>
@@ -239,7 +241,7 @@ export function WeekRow({
 
   return menuId ? (
     <Item asChild size="sm">
-      <Link to={`/menus/${menuId}`} state={{ savedMenusKey }}>
+      <Link ref={linkRef} to={`/menus/${menuId}`} state={{ savedMenusKey }}>
         {content}
       </Link>
     </Item>

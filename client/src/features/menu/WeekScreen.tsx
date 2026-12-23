@@ -142,7 +142,7 @@ function WeekContent({
   const weekLabel = current
     ? t("menu.screen.this_week")
     : home?.next_week.week_start === menu.week_start
-      ? t("menu.next_week.title")
+      ? t("menu.week_plan.next_week")
       : formatMenuMonth(menu.week_start, false);
   const canEdit = !isRegenerating && !error && fetchStatus === "idle";
 

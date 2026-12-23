@@ -11,10 +11,14 @@ import {
 } from "./fixtures/app";
 import { mealNamed, menuForWeek, menuId, today } from "./fixtures/data";
 
+const currentStart = "2026-12-07";
 const nextStart = "2026-12-14";
 const nextCard = (page: Page) => page.getByRole("region", { name: "Next week", exact: true });
 const planNext = (page: Page) => nextCard(page).getByRole("button", { name: "Plan next week" });
 const openNext = (page: Page) => nextCard(page).getByRole("link", { name: "Open", exact: true });
+const thisCard = (page: Page) => page.getByRole("region", { name: "This week", exact: true });
+const planThis = (page: Page) => thisCard(page).getByRole("button", { name: "Plan this week" });
+const weekTitles = (page: Page) => page.getByRole("heading", { level: 3 });
 const currentWeek = (page: Page) => page.getByRole("link", { name: /^This week.*Current$/ });
 const pastWeeks = (page: Page) => page.getByRole("region", { name: "Past weeks" });
 const weekPage = (page: Page) => page.getByRole("region", { name: "Week menu" });
@@ -34,24 +38,51 @@ const confirmation = (page: Page) => page.getByRole("dialog", { name: "Replace t
 const replaceMenu = (page: Page) =>
   confirmation(page).getByRole("button", { name: "Replace menu" });
 
-test("plans in place from an empty list, then offers both links for next week", async ({
+test("plans this week in place on a weekday, then offers next week and updates Home", async ({
   page,
   api,
 }) => {
   api.menus.length = 0;
   await page.goto("/saved-menus");
   await expect(page.getByText("0 weeks", { exact: true })).toBeVisible();
-  await expect(nextCard(page).getByText("Not planned yet.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "This week" })).toHaveCount(0);
+  await expect(weekTitles(page)).toHaveText(["This week"]);
+  await expect(thisCard(page).getByText("Not planned yet.", { exact: false })).toBeVisible();
   await expect(pastWeeks(page)).toHaveCount(0);
+  const pending = api.hold("POST", "/menus");
+  await expect(planThis(page)).toBeEnabled();
+  await planThis(page).press("Enter");
+  // Holding the refresh leaves only the cache that planning updated.
+  let refresh: ReturnType<typeof api.hold>;
+  try {
+    await pending.reached;
+    await expect(thisCard(page).getByRole("button", { name: "Planning…" })).toBeDisabled();
+    await expect(page).toHaveURL("/saved-menus");
+    refresh = api.hold("GET", "/home");
+  } finally {
+    pending.release();
+  }
+  try {
+    await expect(currentWeek(page)).toBeFocused();
+    await expect(weekTitles(page)).toHaveText(["Next week", "This week"]);
+    await expect(page.getByText("1 week", { exact: true })).toBeVisible();
+    await navigateTo(page, "My menu");
+    await expect(page.getByRole("region", { name: "Today", exact: true })).toBeVisible();
+  } finally {
+    refresh.release();
+  }
+  expect(api.calls("POST", "/menus").map(({ body }) => body)).toEqual([
+    { week_start: currentStart },
+  ]);
+});
+
+test("plans next week in place, then offers both links for it", async ({ page, api }) => {
+  await page.goto("/saved-menus");
   const pending = api.hold("POST", "/menus");
   await expect(planNext(page)).toBeEnabled();
   await planNext(page).press("Enter");
   try {
     await pending.reached;
-    await expect(nextCard(page)).toBeVisible();
     await expect(nextCard(page).getByRole("button", { name: "Planning…" })).toBeDisabled();
-    await expect(page).toHaveURL("/saved-menus");
   } finally {
     pending.release();
   }
@@ -61,20 +92,115 @@ test("plans in place from an empty list, then offers both links for next week", 
   await expect(plannedActions).toHaveCount(2);
   await expect(plannedActions.nth(0)).toHaveAccessibleName("Shopping list");
   await expect(plannedActions.nth(1)).toHaveAccessibleName("Open");
-  await expect(page.getByText("1 week", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "This week" })).toBeVisible();
-  await expect(page.getByText("Not planned", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: /^This week/ })).toHaveCount(0);
   expect(api.calls("POST", "/menus").map(({ body }) => body)).toEqual([{ week_start: nextStart }]);
 
   await openNext(page).click();
-  await expect(page).toHaveURL(`/menus/${api.menus[0].id}`);
+  await expect(page).toHaveURL(`/menus/${api.menus[1].id}`);
   const heading = weekPage(page).getByRole("heading", { level: 2, name: /Dec 14/ });
   await expect(heading).toBeFocused();
   await expect(weekPage(page).getByText("Upcoming", { exact: true })).toBeVisible();
 });
 
-test("offers a first recipe when the Spanish list has no recipes or menus", async ({
+for (const { day, date } of [
+  { day: "Wednesday", date: "2026-12-09" },
+  { day: "Saturday", date: "2026-12-12" },
+  { day: "Sunday", date: "2026-12-13" },
+]) {
+  test(`keeps a planned next week below an unplanned week on ${day}`, async ({ page, api }) => {
+    const next = menuForWeek(nextStart, 100);
+    api.menus.splice(0, api.menus.length, next);
+    await page.clock.setFixedTime(new Date(`${date}T12:00:00`));
+    await page.goto("/saved-menus");
+    await expect(weekTitles(page)).toHaveText(["This week", "Next week"]);
+    await expect(planThis(page)).toBeEnabled();
+    await expect(
+      nextCard(page).getByRole("link", { name: /^Next week.*Planned$/ }),
+    ).toHaveAttribute("href", `/menus/${next.id}`);
+    await expect(page.getByRole("region", { name: "Upcoming weeks" })).toHaveCount(0);
+  });
+}
+
+for (const { day, date } of [
+  { day: "Saturday", date: "2026-12-12" },
+  { day: "Sunday", date: "2026-12-13" },
+]) {
+  test(`leads with next week on ${day} and plans this week from its row`, async ({ page, api }) => {
+    api.menus.length = 0;
+    await page.clock.setFixedTime(new Date(`${date}T12:00:00`));
+    await page.goto("/saved-menus");
+    await expect(weekTitles(page)).toHaveText(["Next week", "This week"]);
+    await expect(planNext(page)).toBeEnabled();
+    await expect(planThis(page)).toHaveText("Plan");
+    await planThis(page).press("Enter");
+    await expect(currentWeek(page)).toBeFocused();
+    await expect(weekTitles(page)).toHaveText(["Next week", "This week"]);
+    await expect(planNext(page)).toBeEnabled();
+    expect(api.calls("POST", "/menus").map(({ body }) => body)).toEqual([
+      { week_start: currentStart },
+    ]);
+  });
+}
+
+test("moves next week below this week when it is planned first on a weekend", async ({
+  page,
+  api,
+}) => {
+  api.menus.length = 0;
+  await page.clock.setFixedTime(new Date("2026-12-12T12:00:00"));
+  await page.goto("/saved-menus");
+  await planNext(page).press("Enter");
+  await expect(nextCard(page).getByRole("link", { name: /^Next week/ })).toBeFocused();
+  await expect(weekTitles(page)).toHaveText(["This week", "Next week"]);
+  await expect(planThis(page)).toBeEnabled();
+});
+
+test("leaves focus where it moved while this week was being planned", async ({ page, api }) => {
+  api.menus.length = 0;
+  await page.clock.setFixedTime(new Date("2026-12-13T12:00:00"));
+  await page.goto("/saved-menus");
+  const pending = api.hold("POST", "/menus");
+  await planThis(page).press("Enter");
+  try {
+    await pending.reached;
+    await planNext(page).focus();
+  } finally {
+    pending.release();
+  }
+  await expect(currentWeek(page)).toBeVisible();
+  await expect(planNext(page)).toBeFocused();
+});
+
+test(
+  "shows a failed plan on the weekend row in Spanish",
+  { tag: "@responsive" },
+  async ({ page, api }) => {
+    api.menus.length = 0;
+    api.override("POST", "/menus", {
+      status: 422,
+      body: {
+        error: { code: "insufficient_meals", details: { meal_types: ["breakfast"], available: 0 } },
+      },
+    });
+    await page.addInitScript(() => localStorage.setItem("comal.locale", "es"));
+    await page.clock.setFixedTime(new Date("2026-12-12T12:00:00"));
+    await page.goto("/saved-menus");
+    const row = page.getByRole("region", { name: "Esta semana", exact: true });
+    const plan = row.getByRole("button", { name: "Planear esta semana" });
+    await plan.click();
+    const link = row.getByRole("link", { name: "Ir a Mis comidas" });
+    await expect(link).toBeVisible();
+    await expect(row.getByRole("status").filter({ hasText: /desayuno/i })).toBeVisible();
+    await expect(plan).toBeEnabled();
+    const { width } = page.viewportSize()!;
+    const button = (await plan.boundingBox())!;
+    expect(button.x + button.width).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  },
+);
+
+test("offers a first recipe for this week when the Spanish list has no recipes or menus", async ({
   page,
   api,
 }) => {
@@ -84,10 +210,11 @@ test("offers a first recipe when the Spanish list has no recipes or menus", asyn
   await page.goto("/saved-menus");
   await expect(page.getByRole("heading", { name: "Menús guardados" })).toBeVisible();
   await expect(page.getByText("0 semanas", { exact: true })).toBeVisible();
-  const card = page.getByRole("region", { name: "Próxima semana", exact: true });
+  await expect(weekTitles(page)).toHaveText(["Esta semana"]);
+  const card = page.getByRole("region", { name: "Esta semana", exact: true });
   await expect(card.getByText("Agrega una que ya sepas cocinar.", { exact: true })).toBeVisible();
   const create = card.getByRole("button", { name: "Agregar receta", exact: true });
-  await expect(page.getByRole("button", { name: "Planear próxima semana" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Planear esta semana" })).toHaveCount(0);
   await create.press("Enter");
   await expect(editorScreen(page)).toBeVisible();
   await cancelEditor(page);
@@ -95,14 +222,20 @@ test("offers a first recipe when the Spanish list has no recipes or menus", asyn
   await expect(create).toBeFocused();
 });
 
-test("opens My meals after the first recipe saved from the Next week card", async ({
-  page,
-  api,
-}) => {
+test("offers only next week for a first recipe on a weekend", async ({ page, api }) => {
+  api.menus.length = 0;
+  api.meals.length = 0;
+  await page.clock.setFixedTime(new Date("2026-12-13T12:00:00"));
+  await page.goto("/saved-menus");
+  await expect(weekTitles(page)).toHaveText(["Next week"]);
+  await expect(nextCard(page).getByRole("button", { name: "Add recipe" })).toBeVisible();
+});
+
+test("opens My meals after the first recipe saved from a week card", async ({ page, api }) => {
   api.menus.length = 0;
   api.meals.length = 0;
   await page.goto("/saved-menus");
-  await nextCard(page).getByRole("button", { name: "Add recipe", exact: true }).click();
+  await thisCard(page).getByRole("button", { name: "Add recipe", exact: true }).click();
   await saveNewRecipe(page, "Chilaquiles");
   await expect(page).toHaveURL("/meals");
   await expect(page.getByRole("link", { name: "Chilaquiles", exact: true })).toBeVisible();
@@ -193,7 +326,7 @@ test("keeps the planning card during a same-week date change and refresh failure
     refresh.release();
   }
   const notice = page.getByText(
-    "We couldn’t refresh next week’s plan. Your last loaded plan is still here.",
+    "We couldn’t refresh your week’s plan. Your last loaded plan is still here.",
   );
   await expect(notice).toBeVisible();
   await expect(planNext(page)).toBeDisabled();
@@ -229,8 +362,8 @@ test("keeps the cached archive visible through a failed refresh", async ({ page,
 for (const scenario of [
   {
     path: "/home",
-    loading: "Loading next week’s plan…",
-    failed: "We couldn’t load next week’s plan. Please try again.",
+    loading: "Loading your week’s plan…",
+    failed: "We couldn’t load your week’s plan. Please try again.",
     usable: currentWeek,
   },
   {

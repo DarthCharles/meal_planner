@@ -263,10 +263,17 @@ export function usePlanWeek() {
         client.cancelQueries({ queryKey: queryKeys.homeEntries }),
         client.cancelQueries({ queryKey: queryKeys.menuSummaries }),
       ]);
-      client.setQueriesData<Home>({ queryKey: queryKeys.homeEntries }, (home) =>
-        home && home.next_week.week_start === menu.week_start
-          ? { ...home, next_week_menu_id: menu.id, has_menus: true }
-          : home,
+      client.setQueriesData<Home>(
+        { queryKey: queryKeys.homeEntries },
+        (home) =>
+          home && {
+            ...home,
+            current_menu:
+              home.current_week.week_start === menu.week_start ? menu : home.current_menu,
+            next_week_menu_id:
+              home.next_week.week_start === menu.week_start ? menu.id : home.next_week_menu_id,
+            has_menus: true,
+          },
       );
       client.setQueryData<MenuSummary[]>(queryKeys.menuSummaries, (summaries) =>
         addSummary(summaries, menu),

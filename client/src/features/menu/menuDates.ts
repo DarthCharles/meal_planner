@@ -1,4 +1,4 @@
-import { addDays, formatISO, intlFormat, parseISO, startOfWeek } from "date-fns";
+import { addDays, formatISO, intlFormat, isWeekend, parseISO, startOfWeek } from "date-fns";
 
 import type { Week } from "@api/types";
 
@@ -12,6 +12,10 @@ export function localDateKey(now: Date) {
 /** A `YYYY-MM-DD` calendar date as local midnight, for formatting. */
 export function calendarDate(value: string) {
   return parseISO(value);
+}
+
+export function isWeekendDate(date: string) {
+  return isWeekend(calendarDate(date));
 }
 
 /** Calendar dates used for layout while the server's week data is pending. */

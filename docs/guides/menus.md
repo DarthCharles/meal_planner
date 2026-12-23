@@ -15,15 +15,24 @@ Menus are shared within your household.
 | Preferred days | Days a recipe should be planned on. Recipes without preferred days suit any day. |
 | People count | How many people the menu feeds. The shopping list scales recipes to it. A new menu starts with the [household](#set-the-household-size) count. |
 
-## Plan next week
+## Plan a week
 
-Open **Saved Menus** and find the **Next week** card.
+Open **Saved Menus**. What it offers depends on your device's local date and
+on which weeks already have a menu:
 
-- **Plan next week** creates the menu in place. If you have no recipes or
-  menus yet, the card invites you to add one you already know how to cook, with
-  **Add recipe**.
-- Once the week is planned, **Open** takes you to its menu and **Shopping
-  list** opens its shopping list directly.
+| State | Saved Menus shows, top to bottom |
+| --- | --- |
+| This week has a menu | The **Next week** card, then the **This week** row |
+| No menu this week, Monday to Friday | The **This week** card. Next week is not offered yet |
+| No menu this week, Saturday or Sunday | The **Next week** card, then the **This week** row with **Plan** |
+| No menu this week, but next week has one | The **This week** card, then the **Next week** row |
+
+- **Plan this week** or **Plan next week** creates the menu in place.
+- If you have no recipes or menus yet, one card invites you to add a recipe you
+  already know how to cook, with **Add recipe**. It is for this week on
+  weekdays and next week on weekends.
+- Once next week is planned and this week has a menu, **Open** on the card takes
+  you to its menu and **Shopping list** opens its shopping list directly.
 - To replace the meals on a current or upcoming menu, open the week, open
   **More week actions**, and choose **Regenerate menu**. Comal asks you to
   confirm. A shopping list
@@ -36,10 +45,8 @@ days as it can, then repeats recipes as little as it can, then uses as few
 recipes from nearby weeks as it can, and picks at random among equally good
 menus. Archived recipes are left out. Planning fails with a message naming the
 meal times that lack enough recipes when the library cannot fill every slot
-with a different recipe each day. Use **Go to My Meals** in the card to open your
-recipe library.
-
-Saved Menus uses the device's local date to show the upcoming week.
+with a different recipe each day. Use **Go to My Meals** under the message to
+open your recipe library.
 
 ## See today and this week
 
@@ -59,9 +66,9 @@ past menus stay in **Saved Menus**.
 
 ## Browse saved menus
 
-**Saved Menus** shows the saved-week count, the **Next week** card, and the
-**This week** row. A current menu has a **Current** badge. When other weeks
-are saved but this week has no menu, its row reads **Not planned**.
+**Saved Menus** shows the saved-week count, then this week and next week as
+described in [Plan a week](#plan-a-week). A current menu has a **Current**
+badge.
 
 **Past weeks** run newest first. Each week belongs to the month of its Monday.
 The newest month opens automatically, and older years have their own folds.
@@ -76,7 +83,7 @@ heading. Choose a meal to open its recipe.
 **Back to Saved Menus** and browser Back restore the list's scroll position and folds.
 Opening Saved Menus from the header starts at the top. The folds stay as you
 left them until you reload. On wide screens, **Past weeks** appears beside
-the **Next week** card and **This week** row.
+this week and next week.
 
 Menus show recipes as they are now. Editing a recipe changes it in every
 menu, including past weeks.

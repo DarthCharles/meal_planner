@@ -68,7 +68,7 @@ the address Vite proxies to, and `bin/dev --lan` serves Vite over HTTPS for
 | Route | Screen |
 | --- | --- |
 | `/` | Home week view and current week's shopping-list entry |
-| `/saved-menus` | Saved Menus list and next-week planning |
+| `/saved-menus` | Saved Menus list and week planning |
 | `/menus/:menuId` | One week’s menu, with editing and regeneration |
 | `/menus/:menuId/shopping-list` | One menu's shopping list |
 | `/meals` | My Meals |
@@ -260,7 +260,8 @@ is shared across languages. User-entered text is never translated.
 
 The API's dates are calendar dates (`YYYY-MM-DD`), shown as local dates. Home
 and Saved Menus share the date-keyed `GET /home` query for current- and
-next-week metadata. Both screens keep the last loaded response for the same
+next-week metadata. `placeWeeks` decides which of those two weeks Saved Menus
+shows, and as a card or a row. Both screens keep the last loaded response for the same
 week while the new day's request is pending or if it fails. Saved Menus loads
 the `GET /menus` summaries independently and groups past weeks by the month
 of their start date. The week page reads `GET /menus/:id` for the menu and
@@ -375,7 +376,7 @@ session, and sign-out across tabs. The shopping list and auth specs cover ticket
 reconnection, polling, and socket cleanup. `tests/libraries.spec.ts` covers My
 Meals and My Ingredients.
 `tests/home.spec.ts` covers the week ribbon, responsive day grids, meal
-previews, and loading and error states. `tests/saved-menus.spec.ts` covers planning,
+previews, and loading and error states. `tests/saved-menus.spec.ts` covers planning either week,
 archive grouping, navigation, the pinned day ribbon, responsive layout,
 regeneration, and undoing slot changes.
 `tests/smoke.spec.ts` covers browsing saved weeks, the slot picker, Spanish API

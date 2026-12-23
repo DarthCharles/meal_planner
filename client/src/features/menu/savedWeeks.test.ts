@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { MenuSummary } from "@api/types";
 
-import { groupSavedWeeks } from "./savedWeeks";
+import { groupSavedWeeks, placeWeeks } from "./savedWeeks";
 
 function week(week_start: string, week_end: string): MenuSummary {
   return { id: week_start, week_start, week_end, people_count: 2 };
@@ -49,5 +49,56 @@ describe("groupSavedWeeks", () => {
     expect(groups.later).toEqual([latest, later]);
     expect(groups.years[0].months[0].weeks).toEqual([past]);
     expect(groupSavedWeeks(menus, "2026-12-13").later).toEqual([latest, later, nextWeek]);
+  });
+});
+
+describe("placeWeeks", () => {
+  // Wednesday, Friday, Saturday, and Sunday of one week.
+  const wednesday = "2026-12-09";
+  const friday = "2026-12-11";
+  const saturday = "2026-12-12";
+  const sunday = "2026-12-13";
+  const nextCard = { which: "next", layout: "card" };
+  const nextRow = { which: "next", layout: "row" };
+  const currentCard = { which: "current", layout: "card" };
+  const currentRow = { which: "current", layout: "row" };
+
+  function place(today: string, state: Partial<Parameters<typeof placeWeeks>[0]> = {}) {
+    return placeWeeks({
+      today,
+      currentPlanned: false,
+      nextPlanned: false,
+      needsFirstRecipe: false,
+      ...state,
+    });
+  }
+
+  it("leads with next week once this week is planned", () => {
+    for (const today of [wednesday, saturday, sunday]) {
+      for (const nextPlanned of [false, true]) {
+        expect(place(today, { currentPlanned: true, nextPlanned })).toEqual([nextCard, currentRow]);
+      }
+    }
+  });
+
+  it("offers only this week on a weekday without a menu", () => {
+    expect(place(wednesday)).toEqual([currentCard]);
+    expect(place(friday)).toEqual([currentCard]);
+  });
+
+  it("leads with next week on a weekend and still offers this week", () => {
+    expect(place(saturday)).toEqual([nextCard, currentRow]);
+    expect(place(sunday)).toEqual([nextCard, currentRow]);
+  });
+
+  it("never hides a planned next week", () => {
+    for (const today of [wednesday, saturday, sunday]) {
+      expect(place(today, { nextPlanned: true })).toEqual([currentCard, nextRow]);
+    }
+  });
+
+  it("invites the first recipe for one week only", () => {
+    expect(place(wednesday, { needsFirstRecipe: true })).toEqual([currentCard]);
+    expect(place(sunday, { needsFirstRecipe: true })).toEqual([nextCard]);
   });
 });
