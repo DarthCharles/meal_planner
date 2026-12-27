@@ -454,6 +454,34 @@ The first command prepares the application and Cable schemas. The second, run
 after every migration and every change to `db/foods.csv`, adds or updates the
 [listed ingredients](backend.md#food-list).
 
+### Back up the hosted database
+
+Hosted backups are manual. Neon's Free plan schedules none: it keeps six hours
+of change history (up to 1 GB) and one manual snapshot. [Neon backups](https://neon.com/docs/postgres/backup-restore/backups)
+Take a copy before a migration or a bulk edit, and whenever losing the changes
+since the last copy would matter.
+
+Run this block and enter the application database's direct connection URL at
+the prompt. As under [Databases](#databases), the URL lasts only as long as the
+subshell.
+
+```bash
+(
+  printf 'Application database URL: '; read -rs DATABASE_URL; echo
+  export DATABASE_URL RAILS_ENV=production
+  export CABLE_DATABASE_URL=postgresql://placeholder.invalid/placeholder
+  export APP_ORIGIN=https://placeholder.invalid SECRET_KEY_BASE=placeholder
+  export AUTH0_ISSUER=https://placeholder.invalid/
+  export AUTH0_CLIENT_ID=placeholder AUTH0_CLIENT_SECRET=placeholder
+  export AUTH0_MANAGEMENT_CLIENT_ID=placeholder AUTH0_MANAGEMENT_CLIENT_SECRET=placeholder
+  bin/rails db:backup DIR="db/backups/$(date +%Y-%m-%d-%H%M)-production"
+)
+```
+
+The archive holds personal data, such as members' emails. Restore it as in
+[Back up and restore the database](backend.md#back-up-and-restore-the-database).
+The Cable database needs no copy; it holds only messages in transit.
+
 ### Origin and realtime
 
 The browser reaches the client and the API over HTTPS on one origin, and its
