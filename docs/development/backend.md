@@ -34,8 +34,10 @@ Run from the repository root after [setting up the API](setup.md#set-up-the-api)
 | `TYPELIZER=1 bin/rails typelizer:types:refresh` | Regenerate the client's response types |
 | `FIXTURES=write bundle exec rails test test/integration/api_fixtures_test.rb` | Rewrite the recorded API fixtures |
 
-The development database holds a real recipe book. Run `bin/rails db:backup`
-before anything that drops, rebuilds, or bulk-edits it.
+The real recipes are in the hosted database, which has its own
+[backup steps](setup.md#back-up-the-hosted-database). Changes made in development
+never reach it. Run `bin/rails db:backup` before anything that drops, rebuilds,
+or bulk-edits the development database.
 
 ### Back up and restore the database
 

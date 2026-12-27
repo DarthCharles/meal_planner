@@ -116,8 +116,10 @@ reversible, so breaking code while improving it is acceptable.
   would be simpler than what was added, do that instead.
 
 This freedom covers code only. Do not discard uncommitted work you did not
-make. The development database holds real recipes: run `bin/rails db:backup`
-before any reset or bulk edit.
+make. The hosted database holds the real recipes:
+[back it up](docs/development/setup.md#back-up-the-hosted-database) before a
+migration or bulk edit there. Run `bin/rails db:backup` before resetting or
+bulk-editing the development database.
 
 ## Documentation style
 
