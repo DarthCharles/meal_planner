@@ -14,7 +14,7 @@ const owner: HouseholdMember = {
   email: null,
   role: "owner",
   status: "active",
-  joined_at: "2026-12-01T12:00:00Z",
+  joined_at: "2026-12-01T12:00:00.000Z",
 };
 const first: HouseholdMember = {
   ...owner,
@@ -22,14 +22,14 @@ const first: HouseholdMember = {
   name: "Zoe",
   email: "  ZOE@example.test ",
   role: "member",
-  joined_at: "2026-12-04T12:00:00Z",
+  joined_at: "2026-12-04T12:00:00.000Z",
 };
 const second: HouseholdMember = {
   ...first,
   id: "second-membership",
   name: "Ana",
   email: null,
-  joined_at: "2026-12-05T12:00:00Z",
+  joined_at: "2026-12-05T12:00:00.000Z",
 };
 const invited: HouseholdMember = {
   ...second,

@@ -978,7 +978,7 @@ function respondToHousehold(api: State, method: string, path: string, body: Requ
     if (method === "GET") {
       if (caller?.status === "invited") {
         caller.status = "active";
-        caller.joined_at = `${data.today}T12:00:00Z`;
+        caller.joined_at = `${data.today}T12:00:00.000Z`;
       }
       return success(me);
     }

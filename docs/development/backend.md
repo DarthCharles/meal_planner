@@ -161,7 +161,7 @@ together, then load the list.
 | `config/routes.rb` | Every API route |
 | `app/controllers/` | One controller per resource; `concerns/request_params.rb` holds the parameter readers and `concerns/session_cookies.rb` the sign-in cookies |
 | `app/services/` | Services for writes, queries for reads, rule objects, and the menu planner |
-| `app/forms/` | Whole-document input: `MealForm`, `AdditionForm`, and `BuyingForm` |
+| `app/forms/` | Whole-document input: `MealForm`, `AdditionForm`, `BuyingForm`, and `MemberInvitationForm` |
 | `app/models/` | Records such as `Ingredient` and `HouseholdIngredient`, value objects, and catalogs; `concerns/normalized_name.rb` handles unique meal names |
 | `app/serializers/` | One Alba serializer per response shape |
 | `app/errors/` | `ApplicationError` and `DatabaseError`, the shared check for a busy database |

@@ -12,14 +12,14 @@ const active: HouseholdMember = {
   name: "Zoe Cook",
   email: "zoe@example.test",
   status: "active",
-  joined_at: "2026-12-05T12:00:00Z",
+  joined_at: "2026-12-05T12:00:00.000Z",
 };
 const later: HouseholdMember = {
   ...active,
   id: "0193a1f2-0000-7000-8000-000000000088",
   name: "Ana Cook",
   email: "ana@example.test",
-  joined_at: "2026-12-06T12:00:00Z",
+  joined_at: "2026-12-06T12:00:00.000Z",
 };
 const invited = invitation().member;
 const leaveLabel = "Leave and delete account";
@@ -351,7 +351,7 @@ test("explains that an invited member joined and refreshes the row", async ({ pa
     .getByRole("button", { name: /New link/ })
     .click();
   api.household.members[1].status = "active";
-  api.household.members[1].joined_at = "2026-12-07T12:00:00Z";
+  api.household.members[1].joined_at = "2026-12-07T12:00:00.000Z";
   await expect(dialog(page)).toHaveAccessibleName(`New link for ${invited.name}?`);
   await expect(dialog(page)).toContainText("The old link stops working.");
   await dialog(page).getByRole("button", { name: "Make link", exact: true }).click();

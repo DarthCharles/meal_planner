@@ -533,7 +533,7 @@ test("backs off after unauthorized disconnects and retries with fresh tickets", 
     ticketPath,
     () => ({
       ...contracts.realtime.issueTicket.response,
-      body: { data: { ticket: `unissued-${++invalid}`, expires_at: "2026-12-09T12:00:30Z" } },
+      body: { data: { ticket: `unissued-${++invalid}`, expires_at: "2026-12-09T12:00:30.000Z" } },
     }),
     3,
   );

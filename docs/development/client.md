@@ -122,9 +122,9 @@ that request fails.
 
 ### Navigation, previews, and editors
 
-The header's logo links to Home. Its **Menu** button opens navigation, **Add a
-meal**, **Sign out**, and the language choice. The menu appears as a bottom
-drawer below 641 px wide and a popover from 641 px.
+The header's logo links to Home. Its **Menu** button opens navigation, **Sign
+out**, and the language choice. The menu appears as a bottom drawer below 641 px
+wide and a popover from 641 px.
 
 #### Previews
 
@@ -379,5 +379,7 @@ Meals and My Ingredients.
 previews, and loading and error states. `tests/saved-menus.spec.ts` covers planning either week,
 archive grouping, navigation, the pinned day ribbon, responsive layout,
 regeneration, and undoing slot changes.
-`tests/smoke.spec.ts` covers browsing saved weeks, the slot picker, Spanish API
-errors, and an editor URL with an invalid ID.
+`tests/meal-picker.spec.ts` covers the slot picker: search, the random pick,
+loading and failed options, saving, and stale slots.
+`tests/smoke.spec.ts` covers browsing saved weeks, replacing a repeated recipe,
+Spanish API errors, and an editor URL with an invalid ID.

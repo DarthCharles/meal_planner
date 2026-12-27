@@ -279,7 +279,7 @@ sign-in records the join timestamp and the member becomes
         "name": "Test Cook",
         "email": "cook@example.test",
         "status": "active",
-        "joined_at": "2026-12-04T12:00:00Z"
+        "joined_at": "2026-12-04T12:00:00.000Z"
       },
       {
         "id": "0193a1f2-0000-7000-8000-000000000906",
@@ -341,7 +341,7 @@ Returns `201 Created`.
       "joined_at": null
     },
     "set_password_url": "https://tenant.example.test/lo/reset?ticket=example",
-    "expires_at": "2026-12-05T12:00:00Z"
+    "expires_at": "2026-12-05T12:00:00.000Z"
   }
 }
 ```
@@ -370,7 +370,7 @@ Takes no request body. Returns `200 OK`.
 {
   "data": {
     "set_password_url": "https://tenant.example.test/lo/reset?ticket=example",
-    "expires_at": "2026-12-05T12:00:00Z"
+    "expires_at": "2026-12-05T12:00:00.000Z"
   }
 }
 ```

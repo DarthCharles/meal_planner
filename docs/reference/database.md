@@ -347,7 +347,7 @@ menu.
 | `menu_id` | Required and unique |
 | `people_count` | The menu's value when shopping started or the list was last refreshed |
 | `meals_without_ingredients` | JSON array of the IDs of scheduled meals that had no recipe rows. IDs must belong to the menu's household. |
-| `version` | Starts at 1 and increases with each checkmark change and each refresh that changes the list |
+| `version` | Starts at 1 and increases with each checkmark change, each refresh that changes the list, and each rename, category change, or deletion of an ingredient on it |
 | `source_digest` | A digest of the calculated lines and people count the list was saved from; the list reads stale when the menu's differ |
 | `refreshed_at` | When a refresh last changed the list, or `NULL` |
 

@@ -20,7 +20,7 @@
               "name": "Test Cook",
               "email": "cook@example.test",
               "status": "active",
-              "joined_at": "2026-12-04T12:00:00Z"
+              "joined_at": "2026-12-04T12:00:00.000Z"
             }
           ]
         }
@@ -54,7 +54,7 @@
               "name": "Test Cook",
               "email": "cook@example.test",
               "status": "active",
-              "joined_at": "2026-12-04T12:00:00Z"
+              "joined_at": "2026-12-04T12:00:00.000Z"
             }
           ]
         }
@@ -81,7 +81,7 @@
       "body": {
         "data": {
           "set_password_url": "https://tenant.example.test/lo/reset?ticket=example",
-          "expires_at": "2026-12-05T12:00:00Z",
+          "expires_at": "2026-12-05T12:00:00.000Z",
           "member": {
             "id": "0193a1f2-0000-7000-8000-000000000098",
             "role": "member",
@@ -128,7 +128,7 @@
       "body": {
         "data": {
           "set_password_url": "https://tenant.example.test/lo/reset?ticket=example-new",
-          "expires_at": "2026-12-05T12:00:00Z"
+          "expires_at": "2026-12-05T12:00:00.000Z"
         }
       }
     }

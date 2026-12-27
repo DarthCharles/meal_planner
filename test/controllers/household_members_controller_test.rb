@@ -28,7 +28,7 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
       assert_equal({
         "member" => { "id" => membership.id, "name" => "Guest Cook", "email" => EMAIL,
           "role" => "member", "status" => "invited", "joined_at" => nil },
-        "set_password_url" => TICKET_URL, "expires_at" => (Time.current + 24.hours).iso8601
+        "set_password_url" => TICKET_URL, "expires_at" => (Time.current + 24.hours).utc.iso8601(3)
       }, response.parsed_body.fetch("data"))
       assert_equal "no-store", response.headers["Cache-Control"]
     end
@@ -103,11 +103,13 @@ class HouseholdMembersControllerTest < ActionDispatch::IntegrationTest
     guest = member(SUBJECT)
     expect_management_token
     expect_password_link SUBJECT, url: "#{TICKET_URL}-new"
-    post "/api/household/members/#{guest.id}/set_password_link"
+    travel_to Time.utc(2026, 12, 4, 12) do
+      Time.use_zone("America/Hermosillo") { post "/api/household/members/#{guest.id}/set_password_link" }
+    end
 
     assert_response :ok
     assert_equal "#{TICKET_URL}-new", response.parsed_body.dig("data", "set_password_url")
-    assert response.parsed_body.dig("data", "expires_at").present?
+    assert_equal "2026-12-05T12:00:00.000Z", response.parsed_body.dig("data", "expires_at")
     assert_equal "no-store", response.headers["Cache-Control"]
   end
 

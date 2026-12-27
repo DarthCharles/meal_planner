@@ -24,6 +24,16 @@ class HouseholdsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "no-store", response.headers["Cache-Control"]
   end
 
+  test "join timestamps are UTC with milliseconds in any server time zone" do
+    guest = member("guest", joined_at: Time.utc(2026, 12, 4, 12))
+
+    Time.use_zone("America/Hermosillo") { get "/api/household" }
+
+    assert_response :ok
+    entry = response.parsed_body.dig("data", "members").find { |member| member["id"] == guest.id }
+    assert_equal "2026-12-04T12:00:00.000Z", entry.fetch("joined_at")
+  end
+
   test "household query count stays constant as members are added" do
     one = count_selects { get "/api/household" }
     assert_response :ok

@@ -10,5 +10,5 @@ class HouseholdMemberSerializer < ApplicationResource
   typelize status: CodeTypes::MEMBERSHIP_STATUS
   attribute(:status) { |member| member.status }
   typelize :string, nullable: true
-  attribute(:joined_at) { |member| member.joined_at&.iso8601 }
+  attribute(:joined_at) { |member| member.joined_at&.utc }
 end
