@@ -48,8 +48,8 @@ flowchart LR
   and gives the browser an `HttpOnly` cookie that scripts cannot read. Rails
   stores no Auth0 token.
 - **Code:** `SessionsController`; `SignInService`, `AuthenticationService`,
-  and `SessionService` in `app/services/`; `Session` in `app/models/`; and the
-  `SessionCookies` concern.
+  `UserSyncService`, and `SessionService` in `app/services/`; `Session` in
+  `app/models/`; and the `SessionCookies` concern.
 - **More:** [Authentication](../reference/api.md#authentication) and
   [Rails keeps the session](../decisions/0016-rails-keeps-the-session.md).
 
@@ -123,9 +123,10 @@ flowchart LR
 Signing in runs as page navigations:
 
 1. The browser opens `/api/auth/sign_in`, and Rails redirects it to Auth0.
-2. Auth0 returns it to `/api/auth/callback`. Rails verifies the ID token, saves
-   the profile, creates a session, sets the cookie, and redirects to the page
-   the person asked for.
+2. Auth0 returns it to `/api/auth/callback`. Rails verifies the ID token,
+   resolves the person's household account, and provisions a household on
+   first sign-in when needed. It then creates a session, sets the cookie, and
+   redirects to the page the person asked for.
 3. Every later request carries the cookie, and use renews the session.
 
 A typical write, such as swapping two meals:

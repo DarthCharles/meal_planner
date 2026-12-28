@@ -33,7 +33,7 @@ class SignInService
       scope: "openid profile email", state: state, nonce: nonce, ui_locales: UI_LOCALES[locale],
       code_challenge: Base64.urlsafe_encode64(Digest::SHA256.digest(verifier), padding: false), code_challenge_method: "S256")
     Request.new(url: url, pending: { "state" => state, "nonce" => nonce, "verifier" => verifier,
-      "return_to" => return_path(return_to) })
+      "return_to" => return_path(return_to), "locale" => locale == "en" ? "en" : "es" })
   end
 
   # Raises Failed unless the callback answers the sign-in in progress.

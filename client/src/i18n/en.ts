@@ -109,11 +109,13 @@ export const en = {
   },
   auth: {
     checking_account: "Checking your account…",
-    no_account_title: "No seat at this table yet",
-    no_account_message:
-      "Comal is invitation-only. Ask a household owner to add you, then sign in again.",
+    email_in_use_title: "This email is already in use",
+    email_in_use_message:
+      "Another Comal account uses this email. Ask whoever gave you access for help.",
+    no_account_title: "This account is no longer active",
+    no_account_message: "Ask whoever gave you access for help.",
     place_card_you: "You",
-    place_card_status: "Not seated yet",
+    place_card_status: "Not seated",
     returning_line: "Your menu and your list are waiting.",
     menu_deck: {
       day_1: {

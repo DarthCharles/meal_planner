@@ -113,11 +113,12 @@ export const es: typeof en = {
   },
   auth: {
     checking_account: "Comprobando tu cuenta…",
-    no_account_title: "Aún no tienes lugar en esta mesa",
-    no_account_message:
-      "Comal es solo por invitación. Pide a la persona propietaria de un hogar que te agregue y vuelve a iniciar sesión.",
+    email_in_use_title: "Este correo ya está en uso",
+    email_in_use_message: "Otra cuenta de Comal usa este correo. Pide ayuda a quien te dio acceso.",
+    no_account_title: "Esta cuenta ya no está activa",
+    no_account_message: "Pide ayuda a quien te dio acceso.",
     place_card_you: "Tú",
-    place_card_status: "Aún sin lugar",
+    place_card_status: "Sin lugar",
     returning_line: "Tu menú y tu lista te esperan.",
     menu_deck: {
       day_1: {

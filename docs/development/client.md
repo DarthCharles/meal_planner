@@ -95,10 +95,10 @@ always decides. An account opens the app, only a `401` leads to a signed-out
 screen, and any other failure, including being offline, offers a retry. **Sign in** replaces the current page
 with [`/api/auth/sign_in`](../reference/api.md#get-authsign_in), passing the
 current path, query string, and fragment to come back to, and the app language.
-A `sign_in` parameter only chooses the signed-out screen: the failure for
-`failed`, no access for `no_account`, and plain sign-in otherwise. When the app
-opens, the gate removes the parameter from the address without adding a history
-entry.
+The `sign_in` parameter selects the signed-out screen. `failed` shows a retry.
+`email_in_use` and `no_account` share the no-access screen, with a message for
+each result. Other values show the regular sign-in screen. When the app opens,
+the gate removes the parameter from the address without adding a history entry.
 
 A page restored from the browser's back/forward cache with its session closed
 loads again, so it cannot keep a pending button or an outdated signed-out screen.

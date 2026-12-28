@@ -45,7 +45,9 @@ to buy.
   shared account: its recipes, ingredients, menus, settings, and shopping
   lists are visible only to its members. Each household has one owner, who
   adds members by email and manages them; every member can plan and cook.
-  Comal is invitation-only: there is no sign-up.
+  Each person belongs to one household. People whose logins the operator
+  creates get their own household at first sign-in. People whom an owner
+  invites join the owner's household. Public sign-up stays closed during the beta.
 - PWA installation and offline behavior require separate verification; do not
   infer complete offline support from the presence of a service worker.
 

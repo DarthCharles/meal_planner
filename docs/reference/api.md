@@ -143,20 +143,36 @@ minutes, or `302` to `/?sign_in=failed` when Rails has no Auth0 configuration.
 | Query field | Rules |
 | --- | --- |
 | `return_to` | Optional path to open after signing in, such as `/menus`. It becomes `/` when it is not a path on Comal's origin, or is over 1000 bytes as a JSON string (UTF-8, with `<`, `>`, and `&` escaped as six bytes each). |
-| `locale` | Optional language of Auth0's page, `en` or `es` |
+| `locale` | Optional language of Auth0's page and the first household's name, `en` or `es`. Household names default to Spanish when omitted or unsupported. |
 
 ### `GET /auth/callback`
 
-Auth0 returns the browser here with `code` and `state`, or with `error`. Rails
-verifies the identity, updates the user's email and name, and records an
-invited member's `joined_at`. Every sign-in creates a new session. Returns
-`302`:
+Auth0 returns the browser here. Every successful callback creates a new
+session and sets its cookie. The response is a `302` redirect.
+
+| Query field | Rules |
+| --- | --- |
+| `state` | Required. Must match the pending sign-in cookie. |
+| `code` | The authorization code, required on success. |
+| `error` | Auth0's error on a failed authorization. |
+
+After verifying the identity, Rails looks up the login by issuer and subject.
+For an active account, Rails syncs the profile and sets `joined_at` on an
+invited member's first sign-in. For a new login with an unused email, Rails
+creates the user, household, settings, and joined owner membership in one
+transaction before starting the session. This accepts unverified emails.
+Concurrent callbacks for the same new login use the same account.
+
+The initial household name is `Hogar de <name>` in Spanish or
+`<name>'s household` in English. A blank name or a name matching the email
+regardless of case uses `Mi hogar` or `My household`.
 
 | `Location` | When |
 | --- | --- |
-| The `return_to` path, with the session cookie | The login has a Comal account |
-| `/?sign_in=no_account` | The login has no active Comal account. It gets no session. |
-| `/?sign_in=failed` | Anything else, such as a sign-in older than 10 minutes, a reused callback, or an Auth0 error or outage |
+| The `return_to` path, such as `/menus`, with the session cookie | The login has an active account or has just provisioned one. |
+| `/?sign_in=no_account` | A known login has a soft-deleted or missing account record. |
+| `/?sign_in=email_in_use` | The login is new and another user already has this email, including a soft-deleted user. Email comparisons ignore case and surrounding whitespace. |
+| `/?sign_in=failed` | A new login has no email, or sign-in fails for another reason such as an expired or reused callback, an Auth0 error, or database contention. |
 
 ### `DELETE /auth/session`
 
@@ -246,7 +262,8 @@ Deletes the caller's membership, Comal user, and Auth0 login. If the owner
 leaves, ownership passes to the active member who joined earliest. If the
 caller is the last active member, the API removes each invited member, blocks
 the caller's Auth0 login, and soft-deletes the household and the caller's
-account. See [Deleting records](database.md#deleting-records) for retention.
+account. If Auth0 reports that the login is already missing, deletion
+continues. See [Deleting records](database.md#deleting-records) for retention.
 
 Takes no request fields. The response is `204 No Content` with an empty body.
 

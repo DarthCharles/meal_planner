@@ -1,17 +1,67 @@
-# Syncs a signed-in identity's profile with its existing account, and records
-# when an invited member first signs in. Returns nil without an account.
+# Resolves a verified login to its account or creates its first household.
+# A known login with an inactive account cannot provision a new one.
 class UserSyncService
-  def call(identity:)
-    account = User.with_active_account.where(issuer: identity.issuer, subject: identity.subject)
-    user = account.take
+  class EmailInUse < StandardError; end
+  class Failed < StandardError; end
+
+  def call(identity:, locale: nil)
+    login = User.where(issuer: identity.issuer, subject: identity.subject)
+    attributes = { email: identity.email, email_verified: identity.email_verified, name: identity.name }
+    user = login.with_active_account.take
+    return sync_account(user, attributes) if user
+
+    # A login found here may have committed since the active-account lookup.
+    with_known_login(login) { |account| return sync_account(account, attributes) }
+
+    raise Failed, "a new login had no email claim" if identity.email.blank?
+
+    create_account(login, attributes, locale)
+  end
+
+  private
+
+  def create_account(login, attributes, locale)
+    User.transaction(requires_new: true) do
+      user = login.create!(attributes)
+      household = Household.create!(name: household_name(user, locale))
+      household.memberships.create!(user: user, role: "owner", joined_at: Time.current)
+      user
+    end
+  rescue ActiveRecord::RecordNotUnique
+    # Both the login and the normalized email are unique. The same login
+    # takes precedence, including a member whose invitation just committed.
+    with_known_login(login) { |account| return sync_account(account, attributes) }
+
+    raise EmailInUse, cause: nil if User.exists?(email: attributes.fetch(:email))
+
+    raise Failed, "an account provisioning conflict could not be resolved", cause: nil
+  end
+
+  # Yields nil for a known inactive login and does not yield for an unknown one.
+  def with_known_login(login)
+    known_id = login.pick(:id)
+    yield login.with_active_account.find_by(id: known_id) if known_id
+  end
+
+  def household_name(user, locale)
+    name = user.name&.strip
+    name = nil if name.blank? || name.casecmp?(user.email)
+    if locale == "en"
+      name ? "#{name}'s household" : "My household"
+    else
+      name ? "Hogar de #{name}" : "Mi hogar"
+    end
+  end
+
+  def sync_account(user, attributes)
     return unless user
 
-    attributes = { email: identity.email, email_verified: identity.email_verified, name: identity.name }
+    membership = user.membership
     user.assign_attributes(attributes)
-    return user unless user.changed? || user.membership.invited?
+    return user unless user.changed? || membership.invited?
 
-    user.membership.household.with_write_lock do
-      current_user = account.find_by(id: user.id)
+    membership.household.with_write_lock do
+      current_user = User.with_active_account.find_by(id: user.id)
       next unless current_user
 
       current_user.assign_attributes(attributes)
@@ -23,8 +73,6 @@ class UserSyncService
   rescue ActiveRecord::RecordNotFound
     nil
   end
-
-  private
 
   def save_profile(user)
     User.transaction(requires_new: true) { user.save! } if user.changed?

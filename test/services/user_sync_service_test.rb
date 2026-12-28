@@ -39,4 +39,16 @@ class UserSyncServiceTest < ActiveSupport::TestCase
     assert_equal "taken@example.test", other.reload.email
     assert_equal ["Profile email sync skipped for user #{user.id}"] * 2, messages
   end
+
+  test "an unresolved provisioning collision discards the database cause" do
+    identity = AuthenticationService::Identity.new(issuer: AuthenticatedRequests::ISSUER,
+      subject: "auth0|new", email: "private@example.test", name: "Cook", email_verified: true)
+    conflict = ->(**) { raise ActiveRecord::RecordNotUnique, "Key (email)=(private@example.test) already exists" }
+
+    Household.stub(:create!, conflict) do
+      error = assert_raises(UserSyncService::Failed) { UserSyncService.new.call(identity: identity) }
+      assert_nil error.cause
+      assert_equal "an account provisioning conflict could not be resolved", error.message
+    end
+  end
 end

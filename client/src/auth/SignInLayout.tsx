@@ -8,7 +8,7 @@ import { Brand } from "../components/Brand";
 export const signInCardWidth = "w-full max-w-[19rem] wide:max-w-[21.25rem]";
 
 type SignInLayoutProps = PropsWithChildren<{
-  variant: "welcome" | "returning" | "no-account";
+  variant: "welcome" | "returning" | "no-access";
   controls?: ReactNode;
   artifact?: ReactNode;
 }>;
@@ -24,7 +24,7 @@ export function SignInLayout({ variant, controls, artifact, children }: SignInLa
         <header
           className={`flex items-center justify-between gap-sm ${compact ? "" : "max-wide:mb-xl max-wide:px-lg max-wide:pt-[clamp(1.5rem,6svh,3.25rem)]"}`}
         >
-          <Brand nameAs={variant === "no-account" ? "span" : "h1"} />
+          <Brand nameAs={variant === "no-access" ? "span" : "h1"} />
           {controls}
         </header>
         {artifact}

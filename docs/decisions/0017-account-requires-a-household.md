@@ -2,7 +2,7 @@
 
 [Decision records](README.md)
 
-**Status: accepted.**
+**Status: superseded by [0018](0018-every-new-login-gets-its-own-household.md).**
 
 ## Context
 

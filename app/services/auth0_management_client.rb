@@ -35,7 +35,11 @@ class Auth0ManagementClient
 
   def set_blocked(subject:, blocked:)
     response = management_request(Net::HTTP::Patch, user_path(subject), { blocked: blocked })
-    raise LoginNotFound if !blocked && response.code == "404"
+    if response.code == "404"
+      raise LoginNotFound unless blocked
+
+      return
+    end
 
     ensure_success(response)
   end

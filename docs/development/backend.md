@@ -95,9 +95,9 @@ bin/rails households:restore ID=household-id
 
 The task unblocks the remaining Auth0 login, then restores the household,
 membership, and user in one database transaction. If the database write
-fails, run the same command again. If the owner's login was deleted when
-their last eligible successor left concurrently, restore reports that the
-login is gone and leaves the household soft-deleted.
+fails, run the same command again. Account deletion can complete when the
+owner's Auth0 login is already gone. Restore requires that login to exist
+and leaves the household soft-deleted if Auth0 reports it missing.
 
 ```bash
 bin/rails households:purge
@@ -198,9 +198,11 @@ one.
   its cookie's token through `Session.with_active_account`, which loads the
   session, user, membership, and household in one query, and renews it. The
   [API reference](../reference/api.md#authentication) describes the rules.
-- `SessionsController` signs in and out. `SignInService` runs the Auth0 flow,
-  `AuthenticationService` verifies the ID token with `Auth0KeyCache`, and
-  `UserSyncService` saves the profile and an invited member's `joined_at`.
+- `SessionsController` redirects sign-in results and handles sign-out.
+  `SignInService` runs the Auth0 flow and keeps the language in the pending
+  sign-in. `UserSyncService` syncs known accounts or provisions a household
+  for a new login.
+  `AuthenticationService` verifies the ID token with `Auth0KeyCache`.
   `SessionCookies` owns both cookies. Rails stores no Auth0 token.
 - `User.with_active_account` and `Membership.active_account` both use the
   user, membership, and household `active` scopes. Household account
@@ -241,11 +243,23 @@ before expiry. HTTP calls use bounded timeouts. See Auth0's
 
 #### Recover an orphaned login
 
-If adding a member keeps returning `email_taken` and no Comal user has the
-email, check the Auth0 dashboard for an orphaned login. Auth0 may have
-created the login before the create request timed out, or cleanup may have
-failed after Rails received the subject. Confirm the login belongs to the
-failed invitation, delete it in the dashboard, then have the owner retry.
+If adding a member keeps returning `email_taken`, look for a Comal user
+with the email, including soft-deleted users. A sole owner's email stays
+reserved until [purge](#restore-and-purge-households) after they delete their
+account. Never delete a login in the Auth0 dashboard once it has signed in
+to Comal. The Comal user keeps the email and a recreated login gets
+`email_in_use`.
+
+When no Comal user holds the email, check the Auth0 dashboard for an orphaned
+login. Auth0 may have created it before the create request timed out, or
+cleanup may have failed after Rails received its subject. Confirm the login
+belongs to the failed invitation and has no Comal user for its issuer and
+subject before deleting it in the dashboard. Then have the owner retry.
+
+In a narrow race, a member's sign-in callback can verify their identity
+before removal and look up their account after removal commits. That
+callback can create a household of their own even though the Auth0 login
+has been deleted.
 
 Cleanup logs identify the Auth0 subject and the dashboard action.
 
@@ -316,9 +330,12 @@ Cleanup logs identify the Auth0 subject and the dashboard action.
   that race: rescue `RecordNotUnique`. After a failed statement PostgreSQL
   refuses the rest of the transaction. To query again inside it, put the
   failing write in `transaction(requires_new: true)` and rescue outside that
-  savepoint.
-- HTTP returns `503 database_busy` on a lock timeout or deadlock. The
-  configured lock wait is five seconds.
+  savepoint. First sign-in looks up the issuer and subject before checking
+  who owns the email after a collision. Invitation cleanup preserves a login
+  that a concurrent callback has already provisioned.
+- JSON endpoints return `503 database_busy` on a lock timeout or deadlock.
+  The sign-in callback redirects to `/?sign_in=failed`. The configured lock
+  wait is five seconds.
 - Broadcast changed data in `transaction.after_commit`. A failed broadcast
   is logged, and the committed change stands.
 - The [ticket API](../reference/api.md#realtime) clears

@@ -48,6 +48,19 @@ class MeControllerTest < ActionDispatch::IntegrationTest
     assert_equal "account_service_unavailable", response.parsed_body.dig("error", "code")
   end
 
+  test "the last owner can delete their account when the Auth0 login is already gone" do
+    expect_management_token
+    expect_block_login SUBJECT, true, status: Net::HTTPNotFound
+
+    delete "/api/me"
+
+    assert_response :no_content
+    assert household.reload.deleted_at?
+    assert @authenticated_membership.reload.deleted_at?
+    assert @authenticated_membership.user.reload.deleted_at?
+    assert_not Session.exists?(user_id: @authenticated_membership.user_id)
+  end
+
   test "a database timeout returns database_busy when deleting an account" do
     guest = member("guest", joined_at: 1.day.ago)
     expect_management_token

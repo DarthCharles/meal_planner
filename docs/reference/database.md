@@ -221,7 +221,7 @@ has one settings row. A menu's slots and shopping checklist inherit its househol
 | `household_id` | Required household reference |
 | `user_id` | Required user reference, unique |
 | `role` | `owner` or `member`. A partial unique index allows at most one owner per household. |
-| `joined_at` | First sign-in timestamp, or `NULL` while invited. Set it when creating the initial owner by hand. |
+| `joined_at` | First sign-in timestamp, or `NULL` while invited. The callback sets it when it creates the initial owner or signs in an invited member. |
 | `deleted_at` | Soft-deletion timestamp, or `NULL` for an active membership |
 
 ## Realtime tickets
@@ -411,8 +411,8 @@ records stay outside the account gate and household menu generation.
 
 If the last eligible successor leaves while Auth0 is deleting the owner's
 login, the same three records are soft-deleted. Any invited members stay in
-the inaccessible household until purge. A household in this state cannot
-be restored because the owner's Auth0 login is gone.
+the inaccessible household until purge. Restoring a household requires the
+owner's Auth0 login, even when account deletion proceeded with a missing login.
 
 During the 30-day grace period the household's data stays in place. After
 the grace period, purge permanently deletes the Auth0 logins, household,

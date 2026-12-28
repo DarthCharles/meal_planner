@@ -21,6 +21,7 @@ const { unauthenticated } = contracts.authentication;
 const meal = mealNamed("Tuna salad");
 const serverError = { status: 500, body: { error: { code: "internal_error" } } };
 const welcomeLine = "Plan a delicious week, one meal at a time.";
+const noAccessReasons = ["no_account", "email_in_use"] as const;
 
 function signIn(page: Page) {
   return page.getByRole("button", { name: "Sign in", exact: true });
@@ -130,15 +131,19 @@ test("a refresh keeps the person signed in, without a sign-in screen", async ({ 
   expect(paths(api).filter((path) => path.startsWith("/auth/"))).toEqual([]);
 });
 
-test("a signed-in member sent to no access gets the app and a clean address", async ({ page }) => {
-  await page.goto("/offline.html");
-  await page.goto("/?sign_in=no_account");
-  await expect(today(page)).toBeVisible();
-  await expect(page).toHaveURL("/");
+for (const reason of noAccessReasons) {
+  test(`a signed-in member with a stale ${reason} result gets the app and a clean address`, async ({
+    page,
+  }) => {
+    await page.goto("/offline.html");
+    await page.goto(`/?sign_in=${reason}`);
+    await expect(today(page)).toBeVisible();
+    await expect(page).toHaveURL("/");
 
-  await page.goBack();
-  await expect(page).toHaveURL("/offline.html");
-});
+    await page.goBack();
+    await expect(page).toHaveURL("/offline.html");
+  });
+}
 
 test("a stale failed sign-in leaves no trace when the session ends later", async ({
   page,
@@ -215,93 +220,99 @@ for (const [locale, messages] of [
   ["en", en],
   ["es", es],
 ] as const) {
-  test(`shows no access without naming anyone in ${locale}`, async ({ page, api }) => {
-    api.signedIn = false;
-    await page.addInitScript((language) => localStorage.setItem("comal.locale", language), locale);
-    await page.goto("/?sign_in=no_account");
-
-    await expect(page.getByRole("heading", { name: messages.auth.no_account_title })).toBeVisible();
-    await expect(page.getByText(messages.auth.no_account_message, { exact: true })).toBeVisible();
-    await expect(page.getByText(messages.auth.place_card_you, { exact: true })).toBeVisible();
-    const accessibleMain = await page.getByRole("main").ariaSnapshot();
-    expect(accessibleMain).not.toContain("@");
-    expect(accessibleMain).not.toContain(messages.auth.place_card_status);
-    await expect(page.getByRole("button")).toHaveCount(1);
-    await expect(
-      page.getByRole("button", { name: messages.auth.sign_out, exact: true }),
-    ).toBeVisible();
-    await expect(page.getByRole("navigation")).toHaveCount(0);
-    await expect(page.getByRole("radiogroup")).toHaveCount(0);
-    await expect(page.getByRole("link")).toHaveCount(0);
-    expect(paths(api)).toEqual(["/me"]);
-  });
-
-  test(
-    `the place card fits the viewport in ${locale}`,
-    { tag: "@responsive" },
-    async ({ page, api }) => {
+  for (const reason of noAccessReasons) {
+    test(`shows ${reason} without naming anyone and lets them sign out in ${locale}`, async ({
+      page,
+      api,
+    }) => {
       api.signedIn = false;
-      const { width, height } = page.viewportSize()!;
+      api.override("GET", "/auth/sign_in", {
+        status: 302,
+        headers: { Location: `/?sign_in=${reason}` },
+      });
       await page.addInitScript(
         (language) => localStorage.setItem("comal.locale", language),
         locale,
       );
-      await page.goto("/?sign_in=no_account");
-      const pageHeading = page.getByRole("heading", {
-        level: 1,
-        name: messages.auth.no_account_title,
-      });
-      const signOut = page.getByRole("button", { name: messages.auth.sign_out, exact: true });
-      const card = page.getByTestId("place-card");
-      await expect(pageHeading).toBeInViewport({ ratio: 1 });
-      await expect(signOut).toBeInViewport({ ratio: 1 });
-      await expect(card).toBeInViewport({ ratio: 1 });
+      await page.goto("/");
+      const signInButton = page.getByRole("button", { name: messages.auth.sign_in, exact: true });
+      await signInButton.click();
+      await expect(page).toHaveURL(`/?sign_in=${reason}`);
 
-      const mainBounds = (await page.getByRole("main").boundingBox())!;
-      const cardBounds = (await card.boundingBox())!;
-      const buttonBounds = (await signOut.boundingBox())!;
-      const headingBounds = (await pageHeading.boundingBox())!;
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      expect(cardBounds.x).toBeGreaterThan(mainBounds.x);
-      if (width >= 901) {
-        expect(cardBounds.x + cardBounds.width).toBeLessThanOrEqual(width / 2);
-        expect(headingBounds.x).toBeGreaterThan(width / 2);
-      } else {
-        expect(cardBounds.x + cardBounds.width).toBeLessThan(mainBounds.x + mainBounds.width);
-        expect(headingBounds.y).toBeGreaterThan(cardBounds.y + cardBounds.height);
-        expect(buttonBounds.y).toBeGreaterThan(height * 0.7);
-      }
+      await expect(
+        page.getByRole("heading", { name: messages.auth[`${reason}_title`], exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText(messages.auth[`${reason}_message`], { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText(messages.auth.place_card_you, { exact: true })).toBeVisible();
+      await expect(page.getByText(messages.auth.place_card_status, { exact: true })).toBeVisible();
+      const accessibleMain = await page.getByRole("main").ariaSnapshot();
+      expect(accessibleMain).not.toContain("@");
+      expect(accessibleMain).not.toContain(messages.auth.place_card_status);
+      await expect(page.getByRole("button")).toHaveCount(1);
+      await expect(page.getByRole("navigation")).toHaveCount(0);
+      await expect(page.getByRole("radiogroup")).toHaveCount(0);
+      await expect(page.getByRole("link")).toHaveCount(0);
+      expect(paths(api)).toEqual(["/me", "/auth/sign_in", "/me"]);
 
-      if (width === 320) {
-        await page.setViewportSize({ width, height: 568 });
+      const logout = page.waitForRequest((request) => request.url().includes("/v2/logout"));
+      await page.getByRole("button", { name: messages.auth.sign_out, exact: true }).click();
+      await logout;
+      await expect(signInButton).toBeVisible();
+      await expect(page).toHaveURL("/");
+      await expect(page.getByText(messages.app.description, { exact: true })).toBeVisible();
+      await expect(page.getByText(messages.auth.returning_line, { exact: true })).toHaveCount(0);
+    });
+
+    test(
+      `the place card for ${reason} fits the viewport in ${locale}`,
+      { tag: "@responsive" },
+      async ({ page, api }) => {
+        api.signedIn = false;
+        const { width, height } = page.viewportSize()!;
+        await page.addInitScript(
+          (language) => localStorage.setItem("comal.locale", language),
+          locale,
+        );
+        await page.goto(`/?sign_in=${reason}`);
+        const pageHeading = page.getByRole("heading", {
+          level: 1,
+          name: messages.auth[`${reason}_title`],
+        });
+        const message = page.getByText(messages.auth[`${reason}_message`], { exact: true });
+        const signOut = page.getByRole("button", { name: messages.auth.sign_out, exact: true });
+        const card = page.getByTestId("place-card");
         await expect(pageHeading).toBeInViewport({ ratio: 1 });
+        await expect(message).toBeInViewport({ ratio: 1 });
         await expect(signOut).toBeInViewport({ ratio: 1 });
-      }
-    },
-  );
+        await expect(card).toBeInViewport({ ratio: 1 });
+
+        const mainBounds = (await page.getByRole("main").boundingBox())!;
+        const cardBounds = (await card.boundingBox())!;
+        const buttonBounds = (await signOut.boundingBox())!;
+        const headingBounds = (await pageHeading.boundingBox())!;
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        expect(cardBounds.x).toBeGreaterThan(mainBounds.x);
+        if (width >= 901) {
+          expect(cardBounds.x + cardBounds.width).toBeLessThanOrEqual(width / 2);
+          expect(headingBounds.x).toBeGreaterThan(width / 2);
+        } else {
+          expect(cardBounds.x + cardBounds.width).toBeLessThan(mainBounds.x + mainBounds.width);
+          expect(headingBounds.y).toBeGreaterThan(cardBounds.y + cardBounds.height);
+          expect(buttonBounds.y).toBeGreaterThan(height * 0.7);
+        }
+
+        if (width === 320) {
+          await page.setViewportSize({ width, height: 568 });
+          await expect(pageHeading).toBeInViewport({ ratio: 1 });
+          await expect(message).toBeInViewport({ ratio: 1 });
+          await expect(signOut).toBeInViewport({ ratio: 1 });
+        }
+      },
+    );
+  }
 }
-
-test("returns to Welcome after signing out of a first sign-in without access", async ({
-  page,
-  api,
-}) => {
-  api.signedIn = false;
-  api.override("GET", "/auth/sign_in", {
-    status: 302,
-    headers: { Location: "/?sign_in=no_account" },
-  });
-  await page.goto("/");
-  await signIn(page).click();
-  await expect(page.getByRole("heading", { name: en.auth.no_account_title })).toBeVisible();
-
-  const logout = page.waitForRequest((request) => request.url().includes("/v2/logout"));
-  await page.getByRole("button", { name: en.auth.sign_out, exact: true }).click();
-  await logout;
-  await expect(signIn(page)).toBeVisible();
-  await expect(page).toHaveURL("/");
-  await expect(page.getByText(en.app.description, { exact: true })).toBeVisible();
-  await expect(page.getByText(en.auth.returning_line, { exact: true })).toHaveCount(0);
-});
 
 for (const { reply, message } of [
   {

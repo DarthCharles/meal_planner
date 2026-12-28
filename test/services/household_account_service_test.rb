@@ -97,6 +97,22 @@ class HouseholdAccountServiceTest < ActiveSupport::TestCase
     assert_not User.exists?(subject: GUEST_SUBJECT)
   end
 
+  test "an invitation timeout preserves a login that already provisioned a household" do
+    home = create_household(name: "Guest's household")
+    expect_management_token
+    expect_login
+    expect_password_link(GUEST_SUBJECT) do
+      member(GUEST_SUBJECT, household: home, role: "owner", joined_at: Time.current, email: EMAIL)
+    end
+
+    timeout = ActiveRecord::LockWaitTimeout.new
+    Household.stub(:transaction, ->(**) { raise timeout }) do
+      assert_same timeout, assert_raises(ActiveRecord::LockWaitTimeout) { invite }
+    end
+    assert_equal [@owner.id], household.memberships.ids
+    assert_equal home.id, User.find_by!(issuer: AuthenticatedRequests::ISSUER, subject: GUEST_SUBJECT).membership.household_id
+  end
+
   test "failed invitation cleanup logs the subject and the dashboard action" do
     expect_management_token
     expect_login
@@ -300,6 +316,17 @@ class HouseholdAccountServiceTest < ActiveSupport::TestCase
     assert_nil household.reload.deleted_at
     assert_nil @owner.reload.deleted_at
     assert_nil @owner.user.reload.deleted_at
+  end
+
+  test "unblocking an Auth0 login that is already gone still raises LoginNotFound" do
+    expect_management_token
+    expect_block_login OWNER_SUBJECT, false, status: Net::HTTPNotFound
+
+    with_management do
+      assert_raises(Auth0ManagementClient::LoginNotFound) do
+        @client.set_blocked(subject: OWNER_SUBJECT, blocked: false)
+      end
+    end
   end
 
   test "failed unblock cleanup logs the subject and the dashboard action" do

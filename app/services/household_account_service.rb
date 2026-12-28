@@ -89,10 +89,19 @@ class HouseholdAccountService
     end
     [member, link]
   rescue StandardError => error
-    compensate("Auth0 cleanup failed: delete login #{user.subject} in the dashboard") do
-      @management.delete_login(subject: user.subject)
+    # A callback can provision this login before the invitation commits.
+    login_taken = begin
+      User.exists?(issuer: user.issuer, subject: user.subject)
+    rescue ActiveRecord::ActiveRecordError
+      # Without a database answer, cleanup could delete a working login.
+      raise error, cause: error.cause
     end
-    if error.is_a?(ActiveRecord::RecordNotUnique) && User.exists?(email: user.email)
+    unless login_taken
+      compensate("Auth0 cleanup failed: delete login #{user.subject} in the dashboard") do
+        @management.delete_login(subject: user.subject)
+      end
+    end
+    if error.is_a?(ActiveRecord::RecordNotUnique) && (login_taken || User.exists?(email: user.email))
       raise ApplicationError.conflict(:email_taken), cause: nil
     end
 

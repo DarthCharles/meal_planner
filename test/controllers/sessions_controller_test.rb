@@ -29,7 +29,9 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   test "the callback creates a session that later requests use, and returns to the opened page" do
     guest = member("auth0|guest")
     freeze_time do
-      sign_in(return_to: "/menus/1?day=monday", claims: { "sub" => guest.user.subject, "email" => "Guest@example.test" })
+      assert_no_difference "Household.count" do
+        sign_in(return_to: "/menus/1?day=monday", claims: { "sub" => guest.user.subject, "email" => "Guest@example.test" })
+      end
 
       assert_redirected_to "#{ORIGIN}/menus/1?day=monday"
       cookie = set_cookie("comal_session")
@@ -37,7 +39,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       token = cookie[/\Acomal_session=([^;]+)/, 1]
       session = Session.find_by!(user: guest.user)
       assert_equal [Digest::SHA256.hexdigest(token), 2.weeks.from_now], [session.digest, session.expires_at]
-      assert_equal Time.current, guest.reload.joined_at
+      assert_equal [household.id, "member", Time.current], [guest.reload.household_id, guest.role, guest.joined_at]
     end
 
     get "/api/me"
@@ -161,12 +163,161 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_match(/\Acomal_session=;/, set_cookie("comal_session"))
   end
 
-  test "a login without an account gets no session" do
-    assert_no_difference ["User.count", "Session.count"] do
-      sign_in(claims: { "sub" => "auth0|stranger" })
+  test "a first callback creates an owner, household settings, and a session for an unverified login" do
+    freeze_time do
+      assert_difference ["User.count", "Household.count", "HouseholdSetting.count", "Membership.count", "Session.count"] do
+        sign_in(locale: "en", return_to: "/meals", claims: {
+          "sub" => "auth0|ana", "email" => " ANA@EXAMPLE.TEST ", "email_verified" => false, "name" => " Ana "
+        })
+      end
+      assert_redirected_to "#{ORIGIN}/meals"
+      assert set_cookie("comal_session")
+      user = own_session.user
+      owner = user.membership
+      assert_equal [ISSUER, "auth0|ana", "ana@example.test", false], [user.issuer, user.subject, user.email, user.email_verified]
+      assert_equal ["owner", Time.current], [owner.role, owner.joined_at]
+      assert_equal "Ana's household", owner.household.name
+      assert_equal 1, owner.household.setting.default_people_count
+    end
+  end
+
+  test "household names use the sign-in locale and fall back when a usable name is absent" do
+    [
+      ["es", "Ana", "Hogar de Ana"],
+      ["unknown", "Ana", "Hogar de Ana"],
+      [nil, nil, "Mi hogar"],
+      ["en", "  ", "My household"],
+      ["es", " LOGIN4@example.test ", "Mi hogar"]
+    ].each_with_index do |(locale, name, expected_name), index|
+      subject = "auth0|login#{index}"
+      sign_in(locale: locale, claims: { "sub" => subject, "email" => "login#{index}@example.test", "name" => name })
+      assert_redirected_to "#{ORIGIN}/"
+      assert_equal expected_name, User.find_by!(issuer: ISSUER, subject: subject).membership.household.name
+    end
+  end
+
+  test "another login's email stays reserved even after soft deletion" do
+    existing = member("auth0|existing", email: "taken@example.test").user
+    [nil, Time.current].each do |deleted_at|
+      existing.update!(deleted_at: deleted_at)
+
+      assert_no_account_writes do
+        sign_in(claims: { "sub" => "auth0|new", "email" => " TAKEN@EXAMPLE.TEST " })
+      end
+      assert_redirected_to "#{ORIGIN}/?sign_in=email_in_use"
+      assert_nil set_cookie("comal_session")
+    end
+  end
+
+  test "a known login with a deleted user, membership, or household gets no session" do
+    %i[user membership household].each do |deleted_record|
+      home = create_household
+      owner = member("auth0|#{deleted_record}", household: home, role: "owner", joined_at: 1.day.ago)
+      { user: owner.user, membership: owner, household: home }.fetch(deleted_record).update!(deleted_at: Time.current)
+      assert_no_account_writes do
+        sign_in(claims: { "sub" => owner.user.subject, "email" => "available@example.test" })
+      end
+      assert_redirected_to "#{ORIGIN}/?sign_in=no_account"
+      assert_nil set_cookie("comal_session")
+      assert_nil owner.user.reload.email
+    end
+  end
+
+  test "a known login without a membership gets no session" do
+    user = User.create!(issuer: ISSUER, subject: "auth0|no-membership", email: "cook2@example.test")
+
+    assert_no_account_writes do
+      sign_in(claims: { "sub" => user.subject, "email" => user.email })
     end
     assert_redirected_to "#{ORIGIN}/?sign_in=no_account"
     assert_nil set_cookie("comal_session")
+  end
+
+  test "an inactive login without an email claim still has no account" do
+    user = member("auth0|inactive", email: "inactive@example.test").user
+    user.update!(deleted_at: Time.current)
+
+    assert_no_account_writes do
+      sign_in(claims: { "sub" => user.subject, "email" => nil })
+    end
+    assert_redirected_to "#{ORIGIN}/?sign_in=no_account"
+    assert_nil set_cookie("comal_session")
+    assert_equal "inactive@example.test", user.reload.email
+  end
+
+  test "a new login without an email fails and logs neither the subject nor the name" do
+    warnings = []
+    SessionsController.logger.stub(:warn, ->(message) { warnings << message }) do
+      assert_no_account_writes do
+        sign_in(claims: { "sub" => "auth0|private-subject", "email" => nil, "name" => "Private Name" })
+      end
+    end
+    assert_failed
+    assert_includes warnings, "Sign-in failed: a new login had no email claim"
+    refute_match(/private-subject|Private Name/, warnings.join("\n"))
+  end
+
+  test "a database timeout during provisioning rolls back the user, household, and settings" do
+    create = Household.method(:create!)
+    fail_after_create = ->(**attributes) do
+      create.call(**attributes)
+      raise ActiveRecord::LockWaitTimeout
+    end
+    Household.stub(:create!, fail_after_create) do
+      assert_no_account_writes do
+        sign_in(claims: { "sub" => "auth0|new", "email" => "new@example.test" })
+      end
+    end
+    assert_failed
+  end
+
+  test "an unresolved provisioning collision fails without logging the database error" do
+    warnings = []
+    conflict = ->(**) { raise ActiveRecord::RecordNotUnique, "Key (email)=(private@example.test) already exists" }
+    SessionsController.logger.stub(:warn, ->(message) { warnings << message }) do
+      Household.stub(:create!, conflict) do
+        assert_no_account_writes do
+          sign_in(claims: { "sub" => "auth0|new", "email" => "private@example.test" })
+        end
+      end
+    end
+    assert_failed
+    assert_includes warnings, "Sign-in failed: an account provisioning conflict could not be resolved"
+    refute_match(/private@example\.test/, warnings.join("\n"))
+  end
+
+  test "a new household and the existing household can only read their own meals" do
+    existing_meal = create_meal("Existing recipe")
+    sign_in(claims: { "sub" => "auth0|new", "email" => "new@example.test" })
+    new_household = own_session.user.membership.household
+    get "/api/meals"
+    assert_response :ok
+    assert_empty response.parsed_body.fetch("data")
+    new_meal = create_meal("New recipe", household: new_household)
+
+    get "/api/meals"
+    assert_response :ok
+    assert_equal [new_meal.id], response.parsed_body.fetch("data").pluck("id")
+
+    get "/api/meals", headers: session_headers(@authenticated_membership.user)
+    assert_response :ok
+    assert_equal [existing_meal.id], response.parsed_body.fetch("data").pluck("id")
+  end
+
+  test "a second sign-in keeps the household and owner join date" do
+    claims = { "sub" => "auth0|new", "email" => "new@example.test" }
+    sign_in(claims: claims)
+    owner = own_session.user.membership
+
+    travel 1.day
+    assert_no_difference ["User.count", "Household.count", "HouseholdSetting.count", "Membership.count"] do
+      assert_difference "Session.count" do
+        sign_in(locale: "en", claims: claims.merge("name" => "Updated Name"))
+      end
+    end
+    assert_redirected_to "#{ORIGIN}/"
+    assert_equal owner.joined_at, owner.reload.joined_at
+    assert_equal "Hogar de Test Cook", owner.household.name
   end
 
   test "a request renews a session at most once an hour" do
@@ -247,6 +398,10 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def assert_no_account_writes(&block)
+    assert_no_difference ["User.count", "Household.count", "HouseholdSetting.count", "Membership.count", "Session.count"], &block
+  end
 
   # Returns the query Rails sent to Auth0.
   def start_sign_in(**params)

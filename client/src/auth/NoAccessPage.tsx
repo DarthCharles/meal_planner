@@ -34,19 +34,21 @@ function PlaceCard() {
   );
 }
 
-export function NoAccessPage() {
+type NoAccessReason = "email_in_use" | "no_account";
+
+export function NoAccessPage({ reason }: { reason: NoAccessReason }) {
   const { t } = useI18n();
   const { mutate: leave, isPending, isSuccess, isError } = useMutation({ mutationFn: signOut });
   // Stays pending after success, while the browser leaves for Auth0.
   const signingOut = isPending || isSuccess;
 
   return (
-    <SignInLayout variant="no-account" artifact={<PlaceCard />}>
+    <SignInLayout variant="no-access" artifact={<PlaceCard />}>
       <div className="grid gap-sm px-lg wide:gap-md wide:px-0 wide:pb-xl">
         <SignInHeadline as="h1" className="mt-0">
-          {t("auth.no_account_title")}
+          {t(`auth.${reason}_title`)}
         </SignInHeadline>
-        <p className="m-0 text-body text-secondary">{t("auth.no_account_message")}</p>
+        <p className="m-0 text-body text-secondary">{t(`auth.${reason}_message`)}</p>
       </div>
       <SignInActions>
         <p role="status" className="sr-only">

@@ -50,7 +50,9 @@ export function SignedInRoute() {
 
   if (!closed) return <AccountRoute />;
   const result = new URLSearchParams(search).get(SIGN_IN_RESULT);
-  if (result === "no_account") return <NoAccessPage />;
+  if (result === "email_in_use" || result === "no_account") {
+    return <NoAccessPage reason={result} />;
+  }
   return (
     <SignInScreen
       returnTo={result ? "/" : `${pathname}${search}${hash}`}

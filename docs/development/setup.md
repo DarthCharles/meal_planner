@@ -126,11 +126,10 @@ running.
 `db:prepare` loads the primary and Cable schemas or runs pending migrations.
 A new application database starts empty, and
 [`ingredients:load`](backend.md#food-list) adds the ingredients every household
-shares. Units, weekdays, and meal types are catalogs in code, and a household's
-settings row is created with the household. The database has no household or
-user, so nobody can sign in, and every API request answers
-`401 unauthenticated`, until a household and its owner's user and membership
-are created. The API listens on `http://127.0.0.1:3000`, under `/api`.
+shares. Units, weekdays, and meal types are catalogs in code. The first
+sign-in with a login you create in Auth0 creates its own household, the
+settings, and the owner membership. The API listens on
+`http://127.0.0.1:3000`, under `/api`.
 
 After changing the Ruby version or gems, stop any running server, select the
 pinned Ruby, run `bundle install`, and start the server again. A running
@@ -145,6 +144,12 @@ bulk-editing it.
 Use one Auth0 tenant for development and production. Rails signs people in
 through a **Regular Web Application** and manages their logins through a
 machine-to-machine application.
+
+An existing production login gets its own household the first time it signs
+in to development if it has no development account. Deleting that account
+can block or delete the shared Auth0 login, affecting production access.
+Use separate test logins in development. Never delete a development account
+that uses a production login.
 
 Create the Regular Web Application with these settings:
 
@@ -168,7 +173,8 @@ On the database connection, turn on **Disable Sign Ups**, brute-force
 protection, and a password policy of at least "Good". Nobody can create a
 login from the sign-in page, so create each development login in **User
 Management → Users → Create User** with that connection, set its name, and
-send it a verification email.
+send it a verification email. Open Comal and sign in with this login to get
+its own empty household.
 
 Create the machine-to-machine application for the
 [Auth0 Management API](backend.md#auth0-management-api), with the permissions

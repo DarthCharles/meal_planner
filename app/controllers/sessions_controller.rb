@@ -19,13 +19,15 @@ class SessionsController < ApplicationController
     # leaves it in place.
     delete_pending_sign_in
     identity = sign_in.finish(pending: pending, code: string_param(:code), error: string_param(:error))
-    user = UserSyncService.new.call(identity: identity)
+    user = UserSyncService.new.call(identity: identity, locale: pending["locale"])
     session = SessionService.new.start(user: user) if user
     return redirect_to_client("/?sign_in=no_account") unless session
 
     write_session_cookie(session.token, session.expires_at)
     redirect_to_client(pending.fetch("return_to"))
-  rescue SignInService::Failed => error
+  rescue UserSyncService::EmailInUse
+    redirect_to_client("/?sign_in=email_in_use")
+  rescue SignInService::Failed, UserSyncService::Failed => error
     fail_sign_in(error.message)
   rescue ActiveRecord::StatementInvalid => error
     raise unless DatabaseError.busy?(error)
