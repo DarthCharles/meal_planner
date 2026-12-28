@@ -9,7 +9,7 @@ related_targets: ["client/src/features/settings/queries.ts"]
 
 Mode: Operate. Reference: `.impeccable/mocks/decision/grouped.html`, the
 owner's view on a phone, 390 × 844, first viewport only. Code-led; the sketch
-is the composition the build matches. Plan: `docs/plans/feature-household-accounts.md`, AU7.
+is the composition the build matches. Plan: `docs/plans/archive/feature-household-accounts.md`, AU7.
 
 ## Direction contract
 

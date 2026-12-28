@@ -22,3 +22,4 @@ Each record explains one choice about how Meal Planner is built and why.
 | [0014](0014-archived-recipes-are-not-restored.md) | Archived recipes cannot be restored | Accepted |
 | [0015](0015-shared-listed-foods.md) | Households share one list of foods and answer for themselves | Accepted |
 | [0016](0016-rails-keeps-the-session.md) | Rails keeps the session, not the browser | Accepted |
+| [0017](0017-account-requires-a-household.md) | A Comal account exists only inside a household | Accepted |
