@@ -1,0 +1,643 @@
+# Recipes a household can copy when it starts. Ingredients name foods by their
+# code in db/foods.csv. Salt and water appear only in the instructions.
+- code: huevos_rancheros
+  name_es: "Huevos rancheros"
+  name_en: "Ranch-style eggs"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: egg, quantity: "8", unit: piece }
+    - { food: corn_tortilla, quantity: "8", unit: piece }
+    - { food: tomato, quantity: "4", unit: piece }
+    - { food: onion, quantity: "1/4", unit: piece }
+    - { food: serrano, quantity: "1", unit: piece }
+    - { food: garlic, quantity: "1", unit: piece }
+    - { food: vegetable_oil, quantity: "3", unit: tablespoon }
+    - { food: refried_beans, quantity: "1", unit: cup }
+  instructions_es: "Asa los tomates, la cebolla, el ajo y el chile; licúalos con sal. Fríe la salsa en un tercio del aceite y cocínala 8 minutos. Pasa las tortillas por otro tercio del aceite caliente. Fríe los huevos en el resto del aceite hasta que cuajen las claras. Sirve dos huevos sobre dos tortillas por plato, báñalos con salsa y acompaña con los frijoles calientes."
+  instructions_en: "Char the tomatoes, onion, garlic, and chile, then blend them with salt. Fry the salsa in a third of the oil and simmer for 8 minutes. Briefly fry the tortillas in another third of the hot oil. Fry the eggs in the remaining oil until the whites set. Serve two eggs over two tortillas per plate, cover with salsa, and add the warm beans on the side."
+- code: huevos_mexicana
+  name_es: "Huevos a la mexicana"
+  name_en: "Mexican-style scrambled eggs"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: egg, quantity: "8", unit: piece }
+    - { food: tomato, quantity: "2", unit: piece, note_es: "picado", note_en: "diced" }
+    - { food: onion, quantity: "1/2", unit: piece, note_es: "picada", note_en: "diced" }
+    - { food: serrano, quantity: "2", unit: piece, note_es: "picado", note_en: "minced" }
+    - { food: vegetable_oil, quantity: "2", unit: tablespoon }
+    - { food: corn_tortilla, quantity: "12", unit: piece }
+  instructions_es: "Sofríe la cebolla y el chile en el aceite por 3 minutos. Agrega el tomate y cocina hasta que suelte su jugo. Bate los huevos con sal, viértelos y revuelve a fuego medio hasta que cuajen. Sirve con tortillas calientes."
+  instructions_en: "Cook the onion and chile in the oil for 3 minutes. Add the tomato and cook until it releases its juice. Beat the eggs with salt, pour them in, and stir over medium heat until set. Serve with warm tortillas."
+- code: huevos_nopales
+  name_es: "Huevos con nopales"
+  name_en: "Eggs with cactus"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: egg, quantity: "8", unit: piece }
+    - { food: nopal, quantity: "300", unit: g, note_es: "sin espinas y en cubos", note_en: "spines removed and diced" }
+    - { food: onion, quantity: "1/2", unit: piece, note_es: "picada", note_en: "diced" }
+    - { food: tomato, quantity: "1", unit: piece, note_es: "picado", note_en: "diced" }
+    - { food: vegetable_oil, quantity: "2", unit: tablespoon }
+    - { food: corn_tortilla, quantity: "12", unit: piece }
+  instructions_es: "Hierve los nopales en agua con sal 10 minutos, escúrrelos y enjuágalos. Sofríe la cebolla en el aceite, agrega el tomate y los nopales y cocina 5 minutos. Añade los huevos batidos con sal y revuelve hasta que cuajen. Sirve con tortillas calientes."
+  instructions_en: "Boil the cactus in salted water for 10 minutes, then drain and rinse. Cook the onion in the oil, add the tomato and cactus, and cook for 5 minutes. Add the eggs beaten with salt and stir until set. Serve with warm tortillas."
+- code: chilaquiles_verdes
+  name_es: "Chilaquiles verdes"
+  name_en: "Green chilaquiles"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: tortilla_chips, quantity: "250", unit: g }
+    - { food: tomatillo, quantity: "500", unit: g }
+    - { food: serrano, quantity: "2", unit: piece }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "1", unit: piece }
+    - { food: cilantro, quantity: "1/4", unit: cup }
+    - { food: vegetable_oil, quantity: "1", unit: tablespoon }
+    - { food: sour_cream, quantity: "1/2", unit: cup }
+    - { food: queso_fresco, quantity: "100", unit: g, note_es: "desmoronado", note_en: "crumbled" }
+  instructions_es: "Quita la cáscara a los tomatillos y enjuágalos. Hiérvelos con los chiles 8 minutos. Escúrrelos, déjalos entibiar y licúalos con la mitad de la cebolla, el ajo, el cilantro y sal. Fríe la salsa en el aceite y cocínala 10 minutos. Mezcla los totopos con la salsa caliente y sirve enseguida con crema, queso y el resto de la cebolla en rodajas."
+  instructions_en: "Husk and rinse the tomatillos. Boil them with the chiles for 8 minutes. Drain, let cool until lukewarm, and blend with half the onion, the garlic, cilantro, and salt. Fry the salsa in the oil and simmer for 10 minutes. Toss the chips in the hot salsa and serve right away with sour cream, cheese, and the rest of the onion, sliced."
+- code: chilaquiles_rojos
+  name_es: "Chilaquiles rojos"
+  name_en: "Red chilaquiles"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: tortilla_chips, quantity: "250", unit: g }
+    - { food: tomato, quantity: "5", unit: piece }
+    - { food: guajillo_chile, quantity: "15", unit: g, note_es: "sin tallo ni semillas", note_en: "stems and seeds removed" }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "1", unit: piece }
+    - { food: vegetable_oil, quantity: "1", unit: tablespoon }
+    - { food: sour_cream, quantity: "1/2", unit: cup }
+    - { food: queso_fresco, quantity: "100", unit: g, note_es: "desmoronado", note_en: "crumbled" }
+  instructions_es: "Hierve los tomates y los chiles 10 minutos. Escúrrelos, déjalos entibiar y licúalos con la mitad de la cebolla, el ajo y sal; cuela la salsa. Fríela en el aceite y cocínala 10 minutos. Mezcla los totopos con la salsa caliente y sirve enseguida con crema, queso y el resto de la cebolla en rodajas."
+  instructions_en: "Boil the tomatoes and chiles for 10 minutes. Drain, let cool until lukewarm, and blend with half the onion, the garlic, and salt, then strain. Fry the salsa in the oil and simmer for 10 minutes. Toss the chips in the hot salsa and serve right away with sour cream, cheese, and the rest of the onion, sliced."
+- code: molletes
+  name_es: "Molletes"
+  name_en: "Molletes (bean and cheese toasts)"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: bolillo, quantity: "4", unit: piece }
+    - { food: refried_beans, quantity: "1 1/2", unit: cup }
+    - { food: oaxaca, quantity: "200", unit: g, note_es: "deshebrado", note_en: "shredded" }
+    - { food: tomato, quantity: "2", unit: piece, note_es: "picado", note_en: "diced" }
+    - { food: onion, quantity: "1/4", unit: piece, note_es: "picada", note_en: "diced" }
+    - { food: serrano, quantity: "1", unit: piece, note_es: "picado", note_en: "minced" }
+    - { food: cilantro, quantity: "1/4", unit: cup, note_es: "picado", note_en: "chopped" }
+    - { food: lime, quantity: "1", unit: piece }
+  instructions_es: "Mezcla el tomate, la cebolla, el chile, el cilantro, el jugo del limón y sal. Abre los bolillos a lo largo, úntalos con frijoles y cúbrelos con queso. Hornéalos en el horno precalentado a 200 °C unos 8 minutos, hasta que el queso se funda. Sirve con el pico de gallo encima."
+  instructions_en: "Mix the tomato, onion, chile, cilantro, lime juice, and salt. Split the rolls lengthwise, spread with beans, and top with cheese. Bake in a preheated oven at 400 °F for about 8 minutes, until the cheese melts. Spoon the pico de gallo on top."
+- code: enfrijoladas
+  name_es: "Enfrijoladas"
+  name_en: "Enfrijoladas (tortillas in bean sauce)"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: corn_tortilla, quantity: "12", unit: piece }
+    - { food: cooked_black_bean, quantity: "3", unit: cup }
+    - { food: chicken_broth, quantity: "1", unit: cup }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "1", unit: piece }
+    - { food: vegetable_oil, quantity: "3", unit: tablespoon }
+    - { food: sour_cream, quantity: "1/2", unit: cup }
+    - { food: queso_fresco, quantity: "150", unit: g, note_es: "desmoronado", note_en: "crumbled" }
+  instructions_es: "Licúa los frijoles con el caldo, la mitad de la cebolla y el ajo. Calienta la salsa en un tercio del aceite y ajusta la sal. Pasa las tortillas por el resto del aceite caliente, báñalas en la salsa y dóblalas. Sirve con crema, queso y el resto de la cebolla en rodajas."
+  instructions_en: "Blend the beans with the broth, half the onion, and the garlic. Heat the sauce in a third of the oil and add salt to taste. Dip the tortillas in the remaining hot oil, coat them in the sauce, and fold. Serve with sour cream, cheese, and the rest of the onion, sliced."
+- code: quesadillas_champinones
+  name_es: "Quesadillas de champiñones"
+  name_en: "Mushroom quesadillas"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: corn_tortilla, quantity: "8", unit: piece }
+    - { food: oaxaca, quantity: "250", unit: g, note_es: "deshebrado", note_en: "shredded" }
+    - { food: mushroom, quantity: "300", unit: g, note_es: "rebanados", note_en: "sliced" }
+    - { food: onion, quantity: "1/4", unit: piece, note_es: "picada", note_en: "diced" }
+    - { food: garlic, quantity: "1", unit: piece, note_es: "picado", note_en: "minced" }
+    - { food: epazote, quantity: "2", unit: tablespoon, note_es: "picado", note_en: "chopped" }
+    - { food: vegetable_oil, quantity: "1", unit: tablespoon }
+  instructions_es: "Sofríe la cebolla y el ajo en el aceite. Agrega los champiñones y cocina hasta que se evapore su jugo; añade el epazote y sal. Reparte el queso y los champiñones en las tortillas, dóblalas y caliéntalas en el comal hasta que el queso se funda."
+  instructions_en: "Cook the onion and garlic in the oil. Add the mushrooms and cook until their juice evaporates, then add the epazote and salt. Divide the cheese and mushrooms among the tortillas, fold, and heat on a griddle until the cheese melts."
+- code: avena_manzana
+  name_es: "Avena con manzana"
+  name_en: "Apple oatmeal"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: oats, quantity: "2", unit: cup }
+    - { food: whole_milk, quantity: "4", unit: cup }
+    - { food: apple, quantity: "2", unit: piece, note_es: "en cubos", note_en: "diced" }
+    - { food: cinnamon, quantity: "1", unit: teaspoon }
+    - { food: honey, quantity: "2", unit: tablespoon }
+    - { food: walnut, quantity: "1/4", unit: cup, note_es: "picada", note_en: "chopped" }
+  instructions_es: "Calienta la leche con la canela sin que hierva. Agrega la avena y la manzana y cocina a fuego bajo 8 minutos, moviendo seguido. Sirve con la miel y la nuez."
+  instructions_en: "Heat the milk with the cinnamon without letting it boil. Add the oats and apple and cook over low heat for 8 minutes, stirring often. Serve with the honey and walnuts."
+- code: hot_cakes
+  name_es: "Hot cakes"
+  name_en: "Pancakes"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: flour, quantity: "1 1/2", unit: cup }
+    - { food: baking_powder, quantity: "1", unit: tablespoon }
+    - { food: sugar, quantity: "2", unit: tablespoon }
+    - { food: whole_milk, quantity: "1", unit: cup }
+    - { food: egg, quantity: "1", unit: piece }
+    - { food: butter, quantity: "3", unit: tablespoon, note_es: "derretida", note_en: "melted" }
+    - { food: maple_syrup, quantity: "1/2", unit: cup }
+    - { food: banana, quantity: "2", unit: piece, note_es: "rebanado", note_en: "sliced" }
+  instructions_es: "Mezcla la harina, el polvo para hornear, el azúcar y un poco de sal. Agrega la leche, el huevo y la mantequilla y revuelve solo hasta integrar. Cocina porciones de 1/4 de taza en un sartén a fuego medio; voltéalas cuando salgan burbujas. Cocina del otro lado hasta que se doren y el centro esté cocido. Sirve con plátano y miel de maple."
+  instructions_en: "Mix the flour, baking powder, sugar, and a little salt. Add the milk, egg, and butter and stir just until combined. Cook 1/4-cup portions in a pan over medium heat, flipping when bubbles form. Cook the other side until golden and cooked through. Serve with banana and maple syrup."
+- code: licuado_platano
+  name_es: "Licuado de plátano"
+  name_en: "Banana smoothie"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: banana, quantity: "4", unit: piece }
+    - { food: whole_milk, quantity: "4", unit: cup }
+    - { food: oats, quantity: "1/2", unit: cup }
+    - { food: honey, quantity: "2", unit: tablespoon }
+    - { food: cinnamon, quantity: "1/2", unit: teaspoon }
+  instructions_es: "Licúa el plátano con la leche fría, la avena, la miel y la canela hasta que quede terso. Sirve de inmediato, bien frío."
+  instructions_en: "Blend the banana with the cold milk, oats, honey, and cinnamon until smooth. Serve right away, well chilled."
+- code: fruta_yogur
+  name_es: "Fruta con yogur"
+  name_en: "Fruit with yogurt"
+  servings: 4
+  meal_types: [breakfast]
+  ingredients:
+    - { food: yogurt, quantity: "3", unit: cup }
+    - { food: papaya, quantity: "2", unit: cup, note_es: "en cubos", note_en: "diced" }
+    - { food: strawberry, quantity: "2", unit: cup, note_es: "rebanada", note_en: "sliced" }
+    - { food: banana, quantity: "2", unit: piece, note_es: "rebanado", note_en: "sliced" }
+    - { food: granola, quantity: "1", unit: cup }
+    - { food: honey, quantity: "2", unit: tablespoon }
+  instructions_es: "Lava la fruta. Pela la papaya y los plátanos, retira las semillas de la papaya y quita las hojitas a las fresas. Corta la fruta y repártela en tazones individuales, agrega el yogur y termina con la granola y la miel."
+  instructions_en: "Wash the fruit. Peel the papaya and bananas, scoop out the papaya seeds, and hull the strawberries. Cut the fruit and divide it among individual bowls, add the yogurt, and finish with the granola and honey."
+- code: tinga_pollo
+  name_es: "Tinga de pollo"
+  name_en: "Chicken tinga"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: chicken_breast, quantity: "600", unit: g }
+    - { food: tomato, quantity: "5", unit: piece }
+    - { food: chipotle_adobo, quantity: "30", unit: g }
+    - { food: onion, quantity: "2", unit: piece, note_es: "en rodajas", note_en: "sliced" }
+    - { food: garlic, quantity: "2", unit: piece }
+    - { food: dried_oregano, quantity: "1/2", unit: teaspoon }
+    - { food: vegetable_oil, quantity: "2", unit: tablespoon }
+    - { food: tostada, quantity: "12", unit: piece }
+    - { food: sour_cream, quantity: "1/2", unit: cup }
+    - { food: lettuce, quantity: "2", unit: cup, note_es: "rallada", note_en: "shredded" }
+  instructions_es: "Cuece el pollo a hervor suave en agua con sal unos 25 minutos, hasta que esté bien cocido por dentro. Deshébralo. Licúa los tomates con el chipotle, el ajo y el orégano. Sofríe la cebolla en el aceite hasta que se suavice, agrega la salsa y cocina 10 minutos. Añade el pollo y cocina 10 minutos más. Sirve sobre tostadas con lechuga y crema."
+  instructions_en: "Simmer the chicken in salted water for about 25 minutes, until cooked through, then shred it. Blend the tomatoes with the chipotle, garlic, and oregano. Cook the onion in the oil until soft, add the sauce, and cook for 10 minutes. Add the chicken and cook for 10 more minutes. Serve on tostadas with lettuce and sour cream."
+- code: arroz_pollo
+  name_es: "Arroz con pollo"
+  name_en: "Chicken and rice"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: chicken_drumstick, quantity: "8", unit: piece }
+    - { food: white_rice, quantity: "1 1/2", unit: cup }
+    - { food: tomato, quantity: "3", unit: piece }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "2", unit: piece }
+    - { food: carrot, quantity: "2", unit: piece, note_es: "en cubos", note_en: "diced" }
+    - { food: frozen_peas, quantity: "1/2", unit: cup }
+    - { food: chicken_broth, quantity: "2", unit: cup }
+    - { food: vegetable_oil, quantity: "3", unit: tablespoon }
+  instructions_es: "Sazona el pollo con sal y dóralo en el aceite; resérvalo. Dora el arroz en el mismo aceite. Agrega los tomates licuados con la cebolla y el ajo y cocina 5 minutos. Añade el caldo, la zanahoria y el pollo, tapa y cocina a hervor suave 25 minutos. Agrega los chícharos, tapa y cocina 5 minutos más, hasta que el arroz esté tierno y el pollo bien cocido junto al hueso. Deja reposar 5 minutos."
+  instructions_en: "Season the chicken with salt, brown it in the oil, and set aside. Toast the rice in the same oil. Add the tomatoes blended with the onion and garlic and cook for 5 minutes. Add the broth, carrot, and chicken, cover, and simmer for 25 minutes. Add the peas, cover, and cook for 5 more minutes, until the rice is tender and the chicken is cooked through near the bone. Let rest for 5 minutes."
+- code: pollo_verduras
+  name_es: "Pollo con verduras"
+  name_en: "Chicken with vegetables"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: chicken_breast, quantity: "600", unit: g, note_es: "en tiras", note_en: "in strips" }
+    - { food: broccoli, quantity: "2", unit: cup }
+    - { food: carrot, quantity: "2", unit: piece, note_es: "rebanada", note_en: "sliced" }
+    - { food: zucchini, quantity: "2", unit: piece, note_es: "rebanada", note_en: "sliced" }
+    - { food: red_bell_pepper, quantity: "1", unit: piece, note_es: "en tiras", note_en: "in strips" }
+    - { food: garlic, quantity: "2", unit: piece, note_es: "picado", note_en: "minced" }
+    - { food: soy_sauce, quantity: "3", unit: tablespoon }
+    - { food: vegetable_oil, quantity: "2", unit: tablespoon }
+    - { food: white_rice, quantity: "1 1/2", unit: cup }
+  instructions_es: "Cocina el arroz con el doble de agua que de arroz y un poco de sal. Dora el pollo en el aceite a fuego alto y resérvalo. En el mismo sartén saltea la zanahoria y el brócoli 4 minutos; agrega la calabacita, el pimiento y el ajo y cocina 4 más. Regresa el pollo, añade la soya y cocina hasta que el pollo esté bien cocido. Sirve con el arroz."
+  instructions_en: "Cook the rice in salted water, using twice as much water as rice by volume. Brown the chicken in the oil over high heat and set aside. In the same pan, cook the carrot and broccoli for 4 minutes, then add the zucchini, pepper, and garlic for 4 more. Return the chicken, add the soy sauce, and cook until the chicken is cooked through. Serve with the rice."
+- code: caldo_pollo
+  name_es: "Caldo de pollo"
+  name_en: "Mexican chicken soup"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: chicken_leg_quarter, quantity: "4", unit: piece }
+    - { food: potato, quantity: "2", unit: piece, note_es: "en trozos", note_en: "in chunks" }
+    - { food: carrot, quantity: "3", unit: piece, note_es: "en trozos", note_en: "in chunks" }
+    - { food: zucchini, quantity: "2", unit: piece, note_es: "en trozos", note_en: "in chunks" }
+    - { food: corn_ear, quantity: "2", unit: piece, note_es: "en trozos", note_en: "in chunks" }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "2", unit: piece }
+    - { food: cilantro, quantity: "1/4", unit: cup }
+    - { food: white_rice, quantity: "1/2", unit: cup }
+    - { food: lime, quantity: "2", unit: piece }
+  instructions_es: "Cuece el pollo con la cebolla, el ajo y sal en agua que lo cubra holgadamente, a hervor suave durante unos 30 minutos y retira la espuma. Agrega el arroz, la papa, la zanahoria y el elote. Si hace falta, añade agua caliente hasta cubrirlos y cocina 15 minutos. Añade la calabacita y el cilantro y cocina unos 10 minutos más, hasta que el pollo esté bien cocido junto al hueso. Sirve con limón."
+  instructions_en: "Simmer the chicken with the onion, garlic, and salt in enough water to cover it generously for about 30 minutes, skimming off the foam. Add the rice, potato, carrot, and corn. Add hot water to cover if needed and cook for 15 minutes. Add the zucchini and cilantro and cook for about 10 more minutes, until the chicken is cooked through near the bone. Serve with lime."
+- code: enchiladas_verdes
+  name_es: "Enchiladas verdes"
+  name_en: "Green enchiladas"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: corn_tortilla, quantity: "12", unit: piece }
+    - { food: chicken_breast, quantity: "500", unit: g }
+    - { food: tomatillo, quantity: "700", unit: g }
+    - { food: serrano, quantity: "2", unit: piece }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "1", unit: piece }
+    - { food: cilantro, quantity: "1/4", unit: cup }
+    - { food: vegetable_oil, quantity: "4", unit: tablespoon }
+    - { food: sour_cream, quantity: "1/2", unit: cup }
+    - { food: queso_fresco, quantity: "150", unit: g, note_es: "desmoronado", note_en: "crumbled" }
+  instructions_es: "Cuece el pollo a hervor suave en agua con sal unos 25 minutos, hasta que esté bien cocido por dentro. Deshébralo. Quita la cáscara a los tomatillos y enjuágalos. Hiérvelos con los chiles 8 minutos. Escúrrelos, déjalos entibiar y licúalos con la mitad de la cebolla, el ajo y el cilantro. Cocina la salsa 10 minutos en una cuarta parte del aceite. Pasa las tortillas por el resto del aceite caliente, rellénalas de pollo y enróllalas. Báñalas con la salsa y sirve con crema, queso y el resto de la cebolla en rodajas."
+  instructions_en: "Simmer the chicken in salted water for about 25 minutes, until cooked through, then shred it. Husk and rinse the tomatillos. Boil them with the chiles for 8 minutes. Drain, let cool until lukewarm, and blend with half the onion, the garlic, and cilantro. Cook the salsa for 10 minutes in a quarter of the oil. Dip the tortillas in the remaining hot oil, fill with chicken, and roll. Cover with the salsa and serve with sour cream, cheese, and the rest of the onion, sliced."
+- code: picadillo
+  name_es: "Picadillo"
+  name_en: "Picadillo (ground beef with potatoes)"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: ground_beef, quantity: "500", unit: g }
+    - { food: potato, quantity: "2", unit: piece, note_es: "en cubos", note_en: "diced" }
+    - { food: carrot, quantity: "2", unit: piece, note_es: "en cubos", note_en: "diced" }
+    - { food: frozen_peas, quantity: "1/2", unit: cup }
+    - { food: tomato, quantity: "4", unit: piece }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "2", unit: piece }
+    - { food: vegetable_oil, quantity: "1", unit: tablespoon }
+    - { food: corn_tortilla, quantity: "12", unit: piece }
+  instructions_es: "Dora la carne en el aceite con sal, deshaciéndola con una cuchara mientras se cocina. Licúa los tomates con la cebolla y el ajo y agrégalos. Añade la papa y la zanahoria. Si hace falta, agrega agua para que se cuezan sin resecarse. Tapa y cocina a hervor suave hasta que estén tiernas, unos 20 minutos. Agrega los chícharos y cocina 5 minutos más, hasta que la carne y los chícharos estén bien cocidos. Sirve con tortillas."
+  instructions_en: "Brown the beef in the oil with salt, breaking it up with a spoon as it cooks. Blend the tomatoes with the onion and garlic and add them. Add the potato and carrot. If needed, add water to keep them from drying out as they cook. Cover and simmer until tender, about 20 minutes. Add the peas and simmer for 5 more minutes, until the beef and peas are cooked through. Serve with tortillas."
+- code: albondigas_chipotle
+  name_es: "Albóndigas en chipotle"
+  name_en: "Meatballs in chipotle sauce"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: ground_beef, quantity: "300", unit: g }
+    - { food: ground_pork, quantity: "300", unit: g }
+    - { food: egg, quantity: "1", unit: piece }
+    - { food: bread_crumbs, quantity: "1/3", unit: cup }
+    - { food: tomato, quantity: "6", unit: piece }
+    - { food: chipotle_adobo, quantity: "30", unit: g }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "2", unit: piece }
+    - { food: vegetable_oil, quantity: "1", unit: tablespoon }
+    - { food: white_rice, quantity: "1", unit: cup }
+  instructions_es: "Mezcla las carnes con el huevo, el pan molido y sal y forma bolitas del tamaño de una nuez. Licúa los tomates con el chipotle, la cebolla y el ajo; cocina la salsa 5 minutos en el aceite y agrega agua hasta que quede ligera. Agrega las albóndigas, tapa y cocina a hervor suave unos 30 minutos, hasta que las albóndigas más grandes estén bien cocidas por dentro. Cocina el arroz con el doble de agua que de arroz y un poco de sal y sirve todo junto."
+  instructions_en: "Mix the meats with the egg, bread crumbs, and salt and shape into walnut-sized balls. Blend the tomatoes with the chipotle, onion, and garlic, then cook the sauce in the oil for 5 minutes and add enough water to thin it. Add the meatballs, cover, and simmer for about 30 minutes, until the largest meatballs are cooked through. Cook the rice in salted water, using twice as much water as rice by volume and serve together."
+- code: bistec_encebollado
+  name_es: "Bistec encebollado"
+  name_en: "Steak with onions"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: beef_steak, quantity: "600", unit: g }
+    - { food: onion, quantity: "2", unit: piece, note_es: "en rodajas", note_en: "sliced" }
+    - { food: garlic, quantity: "2", unit: piece, note_es: "picado", note_en: "minced" }
+    - { food: worcestershire, quantity: "1", unit: tablespoon }
+    - { food: vegetable_oil, quantity: "2", unit: tablespoon }
+    - { food: lime, quantity: "1", unit: piece }
+    - { food: refried_beans, quantity: "2", unit: cup }
+    - { food: corn_tortilla, quantity: "12", unit: piece }
+  instructions_es: "Sazona los bistecs con sal, ajo y salsa inglesa. Cocínalos en el aceite a fuego alto hasta que estén cocidos por dentro, unos 2 o 3 minutos por lado si son delgados. Pásalos a un plato limpio. Cocina la cebolla en el mismo sartén hasta que se dore. Regresa la carne, agrega el jugo del limón y sirve con frijoles y tortillas."
+  instructions_en: "Season the steaks with salt, garlic, and Worcestershire sauce. Cook them in the oil over high heat until cooked through, about 2 to 3 minutes per side if thin. Transfer to a clean plate. Cook the onion in the same pan until golden. Return the meat, add the lime juice, and serve with beans and tortillas."
+- code: milanesas_res
+  name_es: "Milanesas de res"
+  name_en: "Breaded beef cutlets"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: beef_steak, quantity: "600", unit: g, note_es: "delgados", note_en: "thin" }
+    - { food: egg, quantity: "2", unit: piece }
+    - { food: bread_crumbs, quantity: "1 1/2", unit: cup }
+    - { food: vegetable_oil, quantity: "1/2", unit: cup, note_es: "para freír", note_en: "for frying" }
+    - { food: lettuce, quantity: "3", unit: cup }
+    - { food: tomato, quantity: "2", unit: piece, note_es: "rebanado", note_en: "sliced" }
+    - { food: lime, quantity: "2", unit: piece }
+  instructions_es: "Sazona los bistecs con sal. Pásalos por el huevo batido y luego por el pan molido, presionando. Fríelos en el aceite caliente unos 3 minutos por lado, hasta que se doren y la carne se cueza por dentro. Escúrrelos en papel. Sirve con la lechuga, el tomate y limón."
+  instructions_en: "Season the steaks with salt. Dip them in the beaten egg and then in the bread crumbs, pressing well. Fry in the hot oil for about 3 minutes per side, until golden and the meat is cooked through. Drain on paper. Serve with the lettuce, tomato, and lime."
+- code: puerco_salsa_verde
+  name_es: "Puerco en salsa verde"
+  name_en: "Pork in green salsa"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: pork_shoulder, quantity: "700", unit: g, note_es: "en cubos", note_en: "cubed" }
+    - { food: tomatillo, quantity: "700", unit: g }
+    - { food: serrano, quantity: "2", unit: piece }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "2", unit: piece }
+    - { food: cilantro, quantity: "1/2", unit: cup }
+    - { food: potato, quantity: "2", unit: piece, note_es: "en cubos", note_en: "diced" }
+    - { food: vegetable_oil, quantity: "1", unit: tablespoon }
+    - { food: corn_tortilla, quantity: "12", unit: piece }
+  instructions_es: "Dora la carne en el aceite con sal. Agrega agua apenas hasta cubrirla, tapa y cocina a hervor suave unos 50 minutos, hasta que esté suave. Pela y enjuaga los tomatillos. Hiérvelos con los chiles 8 minutos. Escúrrelos, déjalos entibiar y licúalos con la cebolla, el ajo y el cilantro. Reserva parte del caldo y escurre la carne. Agrega la salsa y la papa y vierte suficiente caldo reservado para apenas cubrir la papa. Cocina hasta que esté suave, unos 20 minutos. Sirve con tortillas."
+  instructions_en: "Brown the pork in the oil with salt. Add just enough water to cover, put on the lid, and simmer for about 50 minutes, until tender. Husk and rinse the tomatillos. Boil with the chiles for 8 minutes, then drain, let cool until lukewarm, and blend with the onion, garlic, and cilantro. Reserve some of the cooking broth and drain the pork. Add the salsa and potato, then pour in enough reserved broth to just cover the potato. Cook until tender, about 20 minutes. Serve with tortillas."
+- code: espagueti_bolonesa
+  name_es: "Espagueti a la boloñesa"
+  name_en: "Spaghetti bolognese"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: spaghetti, quantity: "400", unit: g }
+    - { food: ground_beef, quantity: "400", unit: g }
+    - { food: tomato_puree, quantity: "2", unit: cup }
+    - { food: onion, quantity: "1/2", unit: piece, note_es: "picada", note_en: "diced" }
+    - { food: carrot, quantity: "1", unit: piece, note_es: "rallada", note_en: "grated" }
+    - { food: garlic, quantity: "2", unit: piece, note_es: "picado", note_en: "minced" }
+    - { food: olive_oil, quantity: "2", unit: tablespoon }
+    - { food: dried_oregano, quantity: "1", unit: teaspoon }
+    - { food: parmesan, quantity: "50", unit: g, note_es: "rallado", note_en: "grated" }
+  instructions_es: "Sofríe la cebolla, la zanahoria y el ajo en el aceite 5 minutos. Agrega la carne y dórala, deshaciéndola con una cuchara. Añade el puré, el orégano y sal y cocina a hervor suave 25 minutos, hasta que la carne esté bien cocida. Cuece el espagueti en agua con sal hasta que esté al dente, escúrrelo y mézclalo con la salsa. Sirve con parmesano."
+  instructions_en: "Cook the onion, carrot, and garlic in the oil for 5 minutes. Add the beef and brown it, breaking it up with a spoon. Add the purée, oregano, and salt and simmer for 25 minutes, until the beef is cooked through. Cook the spaghetti in salted water until al dente, drain, and toss with the sauce. Serve with parmesan."
+- code: pescado_empapelado
+  name_es: "Pescado empapelado"
+  name_en: "Foil-baked fish"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: tilapia, quantity: "4", unit: piece }
+    - { food: zucchini, quantity: "2", unit: piece, note_es: "rebanada", note_en: "sliced" }
+    - { food: carrot, quantity: "1", unit: piece, note_es: "en tiras", note_en: "in strips" }
+    - { food: tomato, quantity: "2", unit: piece, note_es: "rebanado", note_en: "sliced" }
+    - { food: onion, quantity: "1/2", unit: piece, note_es: "en rodajas", note_en: "sliced" }
+    - { food: lime, quantity: "2", unit: piece }
+    - { food: butter, quantity: "2", unit: tablespoon }
+    - { food: cilantro, quantity: "1/4", unit: cup }
+    - { food: white_rice, quantity: "1", unit: cup }
+  instructions_es: "Precalienta el horno a 200 °C. Usa una hoja de papel aluminio por filete. Reparte las verduras entre las hojas, coloca el pescado encima y agrega sal, jugo de limón, mantequilla y cilantro. Cierra bien y hornea unos 20 minutos, hasta que el centro del pescado esté opaco y se separe fácilmente con un tenedor. Cocina el arroz con el doble de agua que de arroz y un poco de sal y sirve todo junto."
+  instructions_en: "Heat the oven to 400 °F. Use a sheet of foil per fillet. Divide the vegetables among the sheets, set the fish on top and add salt, lime juice, butter, and cilantro. Seal well and bake for about 20 minutes, until the center of the fish is opaque and flakes easily with a fork. Cook the rice in salted water, using twice as much water as rice by volume and serve together."
+- code: tacos_pescado
+  name_es: "Tacos de pescado"
+  name_en: "Fish tacos"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: tilapia, quantity: "600", unit: g, note_es: "en tiras", note_en: "in strips" }
+    - { food: corn_tortilla, quantity: "12", unit: piece }
+    - { food: cabbage, quantity: "3", unit: cup, note_es: "rallada", note_en: "shredded" }
+    - { food: mayonnaise, quantity: "1/3", unit: cup }
+    - { food: chipotle_adobo, quantity: "15", unit: g }
+    - { food: lime, quantity: "3", unit: piece }
+    - { food: ground_cumin, quantity: "1/2", unit: teaspoon }
+    - { food: vegetable_oil, quantity: "2", unit: tablespoon }
+    - { food: avocado, quantity: "1", unit: piece, note_es: "rebanado", note_en: "sliced" }
+  instructions_es: "Sazona el pescado con sal, comino y un tercio del jugo de limón. Mezcla la mayonesa con el chipotle picado y otro tercio del jugo. Cocina el pescado en el aceite unos 3 minutos por lado, hasta que el centro esté opaco y se separe fácilmente con un tenedor. Sirve en tortillas calientes con la col, el aguacate, la mayonesa y el jugo restante."
+  instructions_en: "Season the fish with salt, cumin, and a third of the lime juice. Mix the mayonnaise with the chopped chipotle and another third of the juice. Cook the fish in the oil for about 3 minutes per side, until the center is opaque and flakes easily with a fork. Serve in warm tortillas with the cabbage, avocado, mayonnaise, and remaining lime juice."
+- code: tostadas_atun
+  name_es: "Tostadas de atún"
+  name_en: "Tuna tostadas"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: canned_tuna, quantity: "400", unit: g, note_es: "escurrido", note_en: "drained" }
+    - { food: tostada, quantity: "12", unit: piece }
+    - { food: tomato, quantity: "2", unit: piece, note_es: "picado", note_en: "diced" }
+    - { food: onion, quantity: "1/4", unit: piece, note_es: "picada", note_en: "diced" }
+    - { food: cilantro, quantity: "1/4", unit: cup, note_es: "picado", note_en: "chopped" }
+    - { food: mayonnaise, quantity: "1/3", unit: cup }
+    - { food: lime, quantity: "2", unit: piece }
+    - { food: avocado, quantity: "2", unit: piece, note_es: "rebanado", note_en: "sliced" }
+  instructions_es: "Mezcla el atún con el tomate, la cebolla, el cilantro, la mayonesa, el jugo de los limones y sal. Sirve sobre las tostadas con el aguacate encima, justo antes de comer para que no se ablanden."
+  instructions_en: "Mix the tuna with the tomato, onion, cilantro, mayonnaise, lime juice, and salt. Serve on the tostadas topped with avocado, just before eating so they stay crisp."
+- code: sopa_lentejas
+  name_es: "Sopa de lentejas"
+  name_en: "Lentil soup"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: lentil, quantity: "1 1/2", unit: cup }
+    - { food: tomato, quantity: "3", unit: piece }
+    - { food: carrot, quantity: "2", unit: piece, note_es: "en cubos", note_en: "diced" }
+    - { food: potato, quantity: "1", unit: piece, note_es: "en cubos", note_en: "diced" }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "2", unit: piece }
+    - { food: celery, quantity: "1", unit: piece, note_es: "picado", note_en: "diced" }
+    - { food: vegetable_oil, quantity: "1", unit: tablespoon }
+    - { food: cilantro, quantity: "1/4", unit: cup }
+    - { food: lime, quantity: "1", unit: piece }
+  instructions_es: "Enjuaga las lentejas y cuécelas a hervor suave en unas seis medidas de agua por cada medida de lentejas, unos 20 minutos. Agrega la zanahoria, la papa y el apio y cocina unos 15 minutos más, hasta que todo esté suave. Aparte, licúa los tomates con la cebolla y el ajo y sofríe el puré en el aceite 5 minutos. Incorpora el puré a la sopa y, si queda espesa, añade agua caliente hasta que tenga consistencia de caldo. Deja que vuelva a hervir suavemente y agrega sal. Sirve con cilantro y limón."
+  instructions_en: "Rinse the lentils and simmer in about six parts water to one part lentils by volume for about 20 minutes. Add the carrot, potato, and celery and cook for about 15 more minutes, until everything is tender. Separately, blend the tomatoes with the onion and garlic and cook the purée in the oil for 5 minutes. Stir it into the soup and, if thick, add hot water until brothy. Bring back to a simmer and add salt. Serve with cilantro and lime."
+- code: chiles_rellenos
+  name_es: "Chiles rellenos"
+  name_en: "Cheese-stuffed poblano peppers"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: poblano, quantity: "600", unit: g, note_es: "medianos", note_en: "medium" }
+    - { food: oaxaca, quantity: "400", unit: g, note_es: "deshebrado", note_en: "shredded" }
+    - { food: egg, quantity: "4", unit: piece }
+    - { food: flour, quantity: "1/2", unit: cup }
+    - { food: vegetable_oil, quantity: "1", unit: cup, note_es: "para freír", note_en: "for frying" }
+    - { food: tomato, quantity: "5", unit: piece }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "1", unit: piece }
+    - { food: white_rice, quantity: "1", unit: cup }
+  instructions_es: "Asa los chiles sobre la llama, déjalos sudar 10 minutos, pélalos, ábrelos y quítales las semillas. Rellénalos de queso, ciérralos con palillos y enharínalos. Bate las claras a punto de nieve e incorpora las yemas. Pasa los chiles por el huevo y fríelos, volteándolos, hasta que el capeado esté dorado y bien cocido por todos lados. Cocina 10 minutos los tomates licuados con la cebolla, el ajo y sal. Sirve los chiles sin palillos, con la salsa y el arroz cocido con el doble de agua que de arroz."
+  instructions_en: "Char the peppers over a flame, let them steam for 10 minutes, then peel, slit, and seed them. Stuff with cheese, close with toothpicks, and dust with flour. Beat the egg whites to stiff peaks and fold in the yolks. Dip the peppers in the egg and fry, turning, until the coating is golden and cooked through on all sides. Cook the tomatoes blended with the onion, garlic, and salt for 10 minutes. Remove the toothpicks and serve with the sauce and the rice, cooked with twice as much water as rice by volume."
+- code: tortitas_papa
+  name_es: "Tortitas de papa"
+  name_en: "Potato and cheese patties"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: potato, quantity: "6", unit: piece }
+    - { food: cotija, quantity: "100", unit: g, note_es: "rallado", note_en: "grated" }
+    - { food: egg, quantity: "3", unit: piece }
+    - { food: bread_crumbs, quantity: "1", unit: cup }
+    - { food: vegetable_oil, quantity: "1/2", unit: cup, note_es: "para freír", note_en: "for frying" }
+    - { food: lettuce, quantity: "3", unit: cup }
+    - { food: tomato, quantity: "2", unit: piece, note_es: "rebanado", note_en: "sliced" }
+    - { food: salsa, quantity: "1/2", unit: cup }
+  instructions_es: "Cuece las papas con cáscara unos 25 minutos, hasta que puedas atravesarlas con un cuchillo. Pélalas y hazlas puré. Mezcla el puré con el queso, prueba y ajusta la sal. Bate los huevos e incorpora un tercio al puré. Forma tortitas del ancho de la palma, pásalas por el resto del huevo batido y luego por el pan molido. Fríelas unos 3 minutos por lado, hasta que estén doradas y bien cocidas por dentro. Sirve con la lechuga, el tomate y la salsa."
+  instructions_en: "Boil the potatoes in their skins for about 25 minutes, until a knife slides through easily, then peel and mash them. Mix the mash with the cheese, taste, and adjust the salt. Beat the eggs and mix a third into the mash. Shape palm-sized patties and dip them in the remaining beaten egg, then in the bread crumbs. Fry for about 3 minutes per side, until golden and cooked through. Serve with the lettuce, tomato, and salsa."
+- code: calabacitas_elote
+  name_es: "Calabacitas con elote"
+  name_en: "Zucchini with corn and cheese"
+  servings: 4
+  meal_types: [lunch]
+  ingredients:
+    - { food: zucchini, quantity: "5", unit: piece, note_es: "en cubos", note_en: "diced" }
+    - { food: corn_ear, quantity: "2", unit: piece, note_es: "desgranado", note_en: "kernels cut off" }
+    - { food: tomato, quantity: "2", unit: piece, note_es: "picado", note_en: "diced" }
+    - { food: onion, quantity: "1/2", unit: piece, note_es: "picada", note_en: "diced" }
+    - { food: garlic, quantity: "1", unit: piece, note_es: "picado", note_en: "minced" }
+    - { food: panela, quantity: "250", unit: g, note_es: "en cubos", note_en: "diced" }
+    - { food: vegetable_oil, quantity: "1", unit: tablespoon }
+    - { food: corn_tortilla, quantity: "12", unit: piece }
+  instructions_es: "Sofríe la cebolla, el ajo y el elote en el aceite 5 minutos. Agrega el tomate y cocina 5 minutos. Añade la calabacita y sal, tapa y cocina 12 minutos. Agrega el queso, tapa un minuto más y sirve con tortillas."
+  instructions_en: "Cook the onion, garlic, and corn in the oil for 5 minutes. Add the tomato and cook for 5 minutes. Add the zucchini and salt, cover, and cook for 12 minutes. Add the cheese, cover for one more minute, and serve with tortillas."
+- code: sopa_fideo
+  name_es: "Sopa de fideo"
+  name_en: "Mexican noodle soup"
+  servings: 4
+  meal_types: [dinner]
+  ingredients:
+    - { food: fideo, quantity: "200", unit: g }
+    - { food: tomato, quantity: "4", unit: piece }
+    - { food: onion, quantity: "1/4", unit: piece }
+    - { food: garlic, quantity: "1", unit: piece }
+    - { food: chicken_broth, quantity: "6", unit: cup }
+    - { food: vegetable_oil, quantity: "2", unit: tablespoon }
+    - { food: queso_fresco, quantity: "100", unit: g, note_es: "desmoronado", note_en: "crumbled" }
+    - { food: avocado, quantity: "1", unit: piece, note_es: "en cubos", note_en: "diced" }
+  instructions_es: "Dora el fideo en el aceite, moviendo sin parar para que no se queme. Agrega los tomates licuados con la cebolla y el ajo y cocina 4 minutos. Añade el caldo y sal y cocina a hervor suave hasta que el fideo esté tierno. Empieza a probarlo a los 6 minutos. Sirve con queso y aguacate."
+  instructions_en: "Toast the noodles in the oil, stirring constantly so they don't burn. Add the tomatoes blended with the onion and garlic and cook for 4 minutes. Add the broth and salt and simmer until the noodles are tender. Start checking at 6 minutes. Serve with cheese and avocado."
+- code: crema_calabaza
+  name_es: "Crema de calabaza"
+  name_en: "Cream of zucchini soup"
+  servings: 4
+  meal_types: [dinner]
+  ingredients:
+    - { food: zucchini, quantity: "5", unit: piece, note_es: "en trozos", note_en: "in chunks" }
+    - { food: onion, quantity: "1/2", unit: piece }
+    - { food: garlic, quantity: "1", unit: piece }
+    - { food: butter, quantity: "2", unit: tablespoon }
+    - { food: whole_milk, quantity: "2", unit: cup }
+    - { food: chicken_broth, quantity: "2", unit: cup }
+    - { food: bolillo, quantity: "2", unit: piece, note_es: "tostado", note_en: "toasted" }
+  instructions_es: "Sofríe la cebolla y el ajo en la mantequilla. Agrega la calabacita y el caldo y cocina 12 minutos. Deja entibiar y licúa con la leche hasta que quede tersa. Regresa a la olla, calienta sin que hierva y ajusta la sal. Sirve con el pan."
+  instructions_en: "Cook the onion and garlic in the butter. Add the zucchini and broth and cook for 12 minutes. Let cool slightly, then blend with the milk until smooth. Return to the pot, heat without boiling, and add salt to taste. Serve with the bread."
+- code: tostadas_frijol
+  name_es: "Tostadas de frijol"
+  name_en: "Bean tostadas"
+  servings: 4
+  meal_types: [dinner]
+  ingredients:
+    - { food: tostada, quantity: "12", unit: piece }
+    - { food: refried_beans, quantity: "2", unit: cup }
+    - { food: lettuce, quantity: "2", unit: cup, note_es: "rallada", note_en: "shredded" }
+    - { food: tomato, quantity: "2", unit: piece, note_es: "rebanado", note_en: "sliced" }
+    - { food: queso_fresco, quantity: "150", unit: g, note_es: "desmoronado", note_en: "crumbled" }
+    - { food: sour_cream, quantity: "1/2", unit: cup }
+    - { food: salsa, quantity: "1/2", unit: cup }
+  instructions_es: "Calienta los frijoles y úntalos en las tostadas. Agrega la lechuga, el tomate, la crema y el queso. Termina con la salsa roja y sirve enseguida."
+  instructions_en: "Warm the beans and spread them on the tostadas. Add the lettuce, tomato, sour cream, and cheese. Finish with the red salsa and serve right away."
+- code: tacos_papa
+  name_es: "Tacos de papa"
+  name_en: "Crispy potato tacos"
+  servings: 4
+  meal_types: [dinner]
+  ingredients:
+    - { food: corn_tortilla, quantity: "12", unit: piece }
+    - { food: potato, quantity: "4", unit: piece }
+    - { food: vegetable_oil, quantity: "1/2", unit: cup, note_es: "para freír", note_en: "for frying" }
+    - { food: cabbage, quantity: "2", unit: cup, note_es: "rallada", note_en: "shredded" }
+    - { food: sour_cream, quantity: "1/2", unit: cup }
+    - { food: queso_fresco, quantity: "100", unit: g, note_es: "desmoronado", note_en: "crumbled" }
+    - { food: salsa_verde, quantity: "1/2", unit: cup }
+  instructions_es: "Cuece las papas unos 25 minutos, hasta que puedas atravesarlas con un cuchillo. Pélalas y hazlas puré con sal. Calienta las tortillas para que no se rompan, rellénalas de papa y dóblalas. Fríelas en el aceite hasta que estén doradas y escúrrelas en papel. Sirve con col, crema, queso y salsa verde."
+  instructions_en: "Boil the potatoes for about 25 minutes, until a knife slides through easily, then peel and mash them with salt. Warm the tortillas so they don't break, fill with potato, and fold. Fry in the oil until golden and drain on paper. Serve with cabbage, sour cream, cheese, and green salsa."
+- code: burritos_frijol
+  name_es: "Burritos de frijol"
+  name_en: "Bean burritos"
+  servings: 4
+  meal_types: [dinner]
+  ingredients:
+    - { food: flour_tortilla, quantity: "8", unit: piece }
+    - { food: refried_beans, quantity: "2", unit: cup }
+    - { food: cheddar, quantity: "150", unit: g, note_es: "rallado", note_en: "shredded" }
+    - { food: tomato, quantity: "1", unit: piece, note_es: "picado", note_en: "diced" }
+    - { food: onion, quantity: "1/4", unit: piece, note_es: "picada", note_en: "diced" }
+    - { food: avocado, quantity: "1", unit: piece, note_es: "rebanado", note_en: "sliced" }
+    - { food: salsa, quantity: "1/2", unit: cup }
+  instructions_es: "Calienta los frijoles con la cebolla. Calienta las tortillas y reparte los frijoles, el queso, el tomate y el aguacate. Dobla los lados, enrolla y dora los burritos en un sartén 2 minutos por lado. Sirve con la salsa."
+  instructions_en: "Warm the beans with the onion. Heat the tortillas and divide the beans, cheese, tomato, and avocado among them. Fold in the sides, roll, and brown the burritos in a pan for 2 minutes per side. Serve with the salsa."
+- code: quesadillas_guacamole
+  name_es: "Quesadillas con guacamole"
+  name_en: "Quesadillas with guacamole"
+  servings: 4
+  meal_types: [dinner]
+  ingredients:
+    - { food: corn_tortilla, quantity: "12", unit: piece }
+    - { food: oaxaca, quantity: "300", unit: g, note_es: "deshebrado", note_en: "shredded" }
+    - { food: avocado, quantity: "2", unit: piece }
+    - { food: tomato, quantity: "1", unit: piece, note_es: "picado", note_en: "diced" }
+    - { food: onion, quantity: "1/4", unit: piece, note_es: "picada", note_en: "diced" }
+    - { food: serrano, quantity: "1", unit: piece, note_es: "picado", note_en: "minced" }
+    - { food: cilantro, quantity: "1/4", unit: cup, note_es: "picado", note_en: "chopped" }
+    - { food: lime, quantity: "1", unit: piece }
+  instructions_es: "Machaca el aguacate con el jugo del limón y sal. Mézclalo con el tomate, la cebolla, el chile y el cilantro. Pon el queso en las tortillas, dóblalas y caliéntalas en el comal hasta que se funda. Sirve con el guacamole."
+  instructions_en: "Mash the avocado with the lime juice and salt. Mix in the tomato, onion, chile, and cilantro. Put the cheese in the tortillas, fold, and heat on a griddle until it melts. Serve with the guacamole."
+- code: sincronizadas
+  name_es: "Sincronizadas"
+  name_en: "Ham and cheese quesadillas"
+  servings: 4
+  meal_types: [dinner]
+  ingredients:
+    - { food: flour_tortilla, quantity: "8", unit: piece }
+    - { food: cooked_ham, quantity: "200", unit: g }
+    - { food: manchego, quantity: "250", unit: g, note_es: "tipo mexicano, rallado", note_en: "Mexican-style, shredded" }
+    - { food: avocado, quantity: "1", unit: piece, note_es: "rebanado", note_en: "sliced" }
+    - { food: tomato, quantity: "1", unit: piece, note_es: "rebanado", note_en: "sliced" }
+    - { food: salsa, quantity: "1/2", unit: cup }
+  instructions_es: "Reparte el queso y el jamón en la mitad de las tortillas y cúbrelas con el resto. Caliéntalas en un sartén a fuego medio 3 minutos por lado, hasta que el queso se funda. Córtalas en triángulos y sirve con el aguacate, el tomate y la salsa."
+  instructions_en: "Divide the cheese and ham among half the tortillas and cover with the rest. Heat in a pan over medium heat for 3 minutes per side, until the cheese melts. Cut into triangles and serve with the avocado, tomato, and salsa."
+- code: tortas_jamon
+  name_es: "Tortas de jamón"
+  name_en: "Ham tortas"
+  servings: 4
+  meal_types: [dinner]
+  ingredients:
+    - { food: bolillo, quantity: "4", unit: piece }
+    - { food: cooked_ham, quantity: "200", unit: g }
+    - { food: panela, quantity: "200", unit: g, note_es: "rebanado", note_en: "sliced" }
+    - { food: refried_beans, quantity: "1/2", unit: cup }
+    - { food: mayonnaise, quantity: "1/4", unit: cup }
+    - { food: avocado, quantity: "1", unit: piece, note_es: "rebanado", note_en: "sliced" }
+    - { food: tomato, quantity: "1", unit: piece, note_es: "rebanado", note_en: "sliced" }
+    - { food: lettuce, quantity: "1", unit: cup }
+    - { food: pickled_jalapeno, quantity: "1/4", unit: cup }
+  instructions_es: "Abre los bolillos y tuéstalos por dentro. Unta los frijoles en una tapa y la mayonesa en la otra. Rellena con el jamón, el queso, el aguacate, el tomate, la lechuga y los jalapeños en escabeche."
+  instructions_en: "Split the rolls and toast the insides. Spread the beans on one half and the mayonnaise on the other. Fill with the ham, cheese, avocado, tomato, lettuce, and pickled jalapeños."
+- code: sandwich_atun
+  name_es: "Sándwich de atún"
+  name_en: "Tuna sandwich"
+  servings: 4
+  meal_types: [dinner]
+  ingredients:
+    - { food: white_bread, quantity: "8", unit: piece }
+    - { food: canned_tuna, quantity: "280", unit: g, note_es: "escurrido", note_en: "drained" }
+    - { food: mayonnaise, quantity: "1/3", unit: cup }
+    - { food: canned_corn, quantity: "1/2", unit: cup }
+    - { food: onion, quantity: "1/4", unit: piece, note_es: "picada", note_en: "diced" }
+    - { food: lettuce, quantity: "1", unit: cup }
+    - { food: tomato, quantity: "1", unit: piece, note_es: "rebanado", note_en: "sliced" }
+  instructions_es: "Mezcla el atún con la mayonesa, los granos de elote escurridos, la cebolla y sal. Tuesta el pan si quieres. Arma los sándwiches con el atún, la lechuga y el tomate."
+  instructions_en: "Mix the tuna with the mayonnaise, drained corn, onion, and salt. Toast the bread if you like. Build the sandwiches with the tuna, lettuce, and tomato."
+- code: ensalada_pollo
+  name_es: "Ensalada de pollo"
+  name_en: "Chicken salad"
+  servings: 4
+  meal_types: [dinner]
+  ingredients:
+    - { food: chicken_breast, quantity: "400", unit: g }
+    - { food: lettuce, quantity: "6", unit: cup }
+    - { food: tomato, quantity: "2", unit: piece, note_es: "en gajos", note_en: "in wedges" }
+    - { food: cucumber, quantity: "1", unit: piece, note_es: "rebanado", note_en: "sliced" }
+    - { food: avocado, quantity: "1", unit: piece, note_es: "en cubos", note_en: "diced" }
+    - { food: panela, quantity: "150", unit: g, note_es: "en cubos", note_en: "diced" }
+    - { food: olive_oil, quantity: "3", unit: tablespoon }
+    - { food: lime, quantity: "2", unit: piece }
+    - { food: tostada, quantity: "8", unit: piece }
+  instructions_es: "Sazona el pollo con sal y cocínalo en un tercio del aceite, unos 6 minutos por lado, hasta que esté bien cocido por dentro. Rebánalo. Mezcla la lechuga, el tomate, el pepino, el aguacate y el queso. Adereza con el resto del aceite, el jugo de los limones y sal. Pon el pollo encima y sirve con tostadas."
+  instructions_en: "Season the chicken with salt and cook it in a third of the oil, about 6 minutes per side, until cooked through, then slice it. Mix the lettuce, tomato, cucumber, avocado, and cheese. Dress with the rest of the oil, the lime juice, and salt. Top with the chicken and serve with tostadas."

@@ -36,16 +36,21 @@ household's own:
 The name and section of a listed food cannot be changed. How it is bought is
 your household's own answer.
 
-## Add your first recipe
+## Add recipes from the cookbook
 
-While your household has no active recipes, **My Meals** shows **It all starts
-with a recipe** and **Add recipe**, and Home does the same when this week has no
-menu. Saving that recipe opens **My Meals**, wherever you started. If the save
-reports [warnings](#recipe-warnings), the editor stays open on them and leaving
-it opens **My Meals**. Leaving without saving returns you to where you were.
+Open **Cookbook** in **My Meals** to choose everyday dishes you already cook.
+Open a dish’s preview to see its ingredients and instructions before choosing
+it. Dishes you have already added are marked **Added**. The selected recipes
+are copied into your library in your current app language. Previews and new
+copies use the number of people currently set for your household. Each copy
+keeps its servings and quantities if that setting changes later. Recipes you
+write keep the servings and quantities you enter. You can edit a copy like
+any other recipe, and add it again if it has been archived.
 
-If every recipe is archived, **My Meals** shows the invitation along with the
-link to the archived recipes.
+A household without active recipes or saved menus starts with the
+[welcome on Home](menus.md#plan-your-first-week). When only past menus remain
+and there are no active recipes, Home opens the cookbook on its own.
+**Write my own recipe** opens the recipe editor at any step.
 
 ## Browse recipes
 
@@ -72,6 +77,8 @@ Closing the preview returns to the same search, filters, and scroll position.
 recipe's preview opens the editor on that recipe.
 
 Editing a recipe changes it wherever it is used, including in past menus.
+Saving a recipe you started from the cookbook opens **My Meals**. Leaving
+without saving returns to your cookbook selections.
 
 ### Plan
 

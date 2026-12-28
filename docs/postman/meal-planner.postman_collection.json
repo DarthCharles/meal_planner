@@ -419,6 +419,55 @@
       ]
     },
     {
+      "name": "Cookbook",
+      "item": [
+        {
+          "name": "List cookbook recipes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/cookbook"
+          }
+        },
+        {
+          "name": "Copy cookbook recipes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codes\": [\n    \"huevos_mexicana\",\n    \"huevos_rancheros\"\n  ],\n  \"locale\": \"es\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/cookbook/copies",
+            "description": "Copies recipes in the selected locale and returns the IDs of existing matches."
+          }
+        }
+      ]
+    },
+    {
       "name": "Ingredients",
       "item": [
         {

@@ -32,13 +32,16 @@ class MealForm
   # Writes the validated document: the meal, its types and weekdays, new
   # ingredients, and rows replaced in array order.
   def save!
+    if @meal.persisted?
+      MealMealType.where(meal_id: @meal.id).delete_all
+      MealPreferredWeekday.where(meal_id: @meal.id).delete_all
+      MealIngredient.where(meal_id: @meal.id).delete_all
+    end
+
     @meal.save!
-    MealMealType.where(meal_id: @meal.id).delete_all
     @meal_types.each { |code| @meal.meal_meal_types.create!(meal_type: code) }
-    MealPreferredWeekday.where(meal_id: @meal.id).delete_all
     @weekdays.each { |weekday| @meal.meal_preferred_weekdays.create!(weekday: weekday) }
     @rows.map(&:ingredient).uniq.select(&:new_record?).each(&:save!)
-    MealIngredient.where(meal_id: @meal.id).delete_all
     @rows.each do |row|
       @meal.meal_ingredients.create!(ingredient: row.ingredient, quantity: row.quantity, unit: row.unit,
         note: row.note, position: row.index)

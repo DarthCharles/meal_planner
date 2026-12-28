@@ -13,6 +13,7 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   include AuthenticatedRequests
   include ManagementRequests
   include ActionCable::TestHelper
+  include CookbookIngredients
 
   DIRECTORY = Rails.root.join("docs/fixtures")
   MISSING_ID = "0193a1f2-ffff-7fff-8fff-ffffffffffff"
@@ -45,6 +46,7 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   test "every route and error code has a fixture that matches the API" do
     authentication
     realtime_tickets
+    cookbook
 
     SecureRandom.stub(:uuid_v7, -> { format(ID_FORMAT, @next_id += 1) }) do
       build_scenario
@@ -70,7 +72,10 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
   def create_default_authenticated_member
     # Keep the account placeholders separate from the recipe IDs.
     account_id = 900
-    SecureRandom.stub(:uuid_v7, -> { format(ID_FORMAT, account_id += 1) }) { super }
+    SecureRandom.stub(:uuid_v7, -> { format(ID_FORMAT, account_id += 1) }) do
+      @household = create_household(people_count: 1)
+      super
+    end
   end
 
   def authentication
@@ -90,6 +95,28 @@ class ApiFixturesTest < ActionDispatch::IntegrationTest
       data = body.fetch("data")
       data["ticket"] = "<ticket>" if data.key?("ticket")
       data["expires_at"] = "<expires_at>" if data.key?("expires_at")
+    end
+  end
+
+  def cookbook
+    file = "cookbook.json"
+    id = 10_000
+    # Keep the listed foods and generated IDs separate from the week scenario.
+    Household.transaction(requires_new: true) do
+      household.setting.update!(default_people_count: 4)
+      SecureRandom.stub(:uuid_v7, -> { format(ID_FORMAT, id += 1) }) do
+        load_cookbook_ingredients
+        call(:post, "/api/cookbook/copies", body: { codes: ["huevos_rancheros"], locale: "es" })
+        assert_response :created
+        example file, "listExcerpt", :get, "/api/cookbook" do |body|
+          codes = %w[huevos_rancheros huevos_mexicana tinga_pollo sopa_fideo]
+          body.fetch("data").select! { |recipe| codes.include?(recipe.fetch("code")) }
+        end
+        example file, "copy", :post, "/api/cookbook/copies",
+          body: { codes: %w[huevos_mexicana huevos_rancheros], locale: "es" }
+        example file, "invalid", :post, "/api/cookbook/copies", body: { codes: ["unknown", 1], locale: "fr" }
+      end
+      raise ActiveRecord::Rollback
     end
   end
 

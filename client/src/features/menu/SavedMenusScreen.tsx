@@ -1,4 +1,4 @@
-import { useLocation } from "react-router";
+import { Navigate, useLocation } from "react-router";
 
 import type { Week } from "@api/types";
 
@@ -33,11 +33,9 @@ export function SavedMenusScreen() {
     home?.next_week,
   );
   const savedMenusKey = useSavedMenusScroll(location, !isPending && !loadingPlan);
-  const hasMenus = home?.has_menus || !!menus?.length;
   const showArchiveColumn = !!(error || isPending || newestMonth);
   const currentId = home?.current_menu?.id ?? current?.id;
   const nextId = home?.next_week_menu_id ?? next?.id;
-  const needsFirstRecipe = !!home && !planFailed && !hasMenus && !home.has_meals;
   const weeks = home
     ? { current: home.current_week, next: home.next_week }
     : loadingPlan
@@ -54,11 +52,14 @@ export function SavedMenusScreen() {
         today,
         currentPlanned: planned.current,
         nextPlanned: planned.next,
-        needsFirstRecipe,
       }).map((placement) => ({ ...placement, week: weeks[placement.which] }))
     : current
       ? [{ which: "current", layout: "row", week: current }]
       : [];
+
+  if (home && !planFailed && !home.has_menus && !home.has_meals && !menus?.length) {
+    return <Navigate to="/" replace />;
+  }
 
   return (
     <section aria-labelledby="saved-menus-title" className="space-y-md pb-lg tablet:pb-xl">
@@ -110,7 +111,6 @@ export function SavedMenusScreen() {
                 week={week}
                 menuId={which === "current" ? currentId : nextId}
                 disabled={hasUnconfirmedData}
-                needsFirstRecipe={needsFirstRecipe}
                 savedMenusKey={savedMenusKey}
               />
             ),

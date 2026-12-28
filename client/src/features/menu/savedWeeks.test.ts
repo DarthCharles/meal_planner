@@ -68,7 +68,6 @@ describe("placeWeeks", () => {
       today,
       currentPlanned: false,
       nextPlanned: false,
-      needsFirstRecipe: false,
       ...state,
     });
   }
@@ -95,10 +94,5 @@ describe("placeWeeks", () => {
     for (const today of [wednesday, saturday, sunday]) {
       expect(place(today, { nextPlanned: true })).toEqual([currentCard, nextRow]);
     }
-  });
-
-  it("invites the first recipe for one week only", () => {
-    expect(place(wednesday, { needsFirstRecipe: true })).toEqual([currentCard]);
-    expect(place(sunday, { needsFirstRecipe: true })).toEqual([nextCard]);
   });
 });

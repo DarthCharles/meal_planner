@@ -8,29 +8,50 @@ Menus are shared within your household.
 
 ## Concepts
 
-| Term | Meaning |
-| --- | --- |
-| Slot | One meal time on one day, such as Tuesday lunch. A slot keeps its meal time when its recipe changes. |
-| Meal time | A meal type, such as lunch. A recipe can fill a slot only if it is tagged with that meal time. |
-| Preferred days | Days a recipe should be planned on. Recipes without preferred days suit any day. |
-| People count | How many people the menu feeds. The shopping list scales recipes to it. A new menu starts with the [household](#set-the-household-size) count. |
+| Term           | Meaning                                                                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Slot           | One meal time on one day, such as Tuesday lunch. A slot keeps its meal time when its recipe changes.                                           |
+| Meal time      | A meal type, such as lunch. A recipe can fill a slot only if it is tagged with that meal time.                                                 |
+| Preferred days | Days a recipe should be planned on. Recipes without preferred days suit any day.                                                               |
+| People count   | How many people the menu feeds. The shopping list scales recipes to it. A new menu starts with the [household](#set-the-household-size) count. |
+
+## Plan your first week
+
+When your household has no active recipes or saved menus, Home asks how many
+people eat at home. The number is saved for future menus. Choose the dishes
+you already cook for breakfast, lunch, and dinner. Once you select **Get
+started**, Home keeps your choices until you finish or leave Home, including
+when another household member adds a recipe or a new week starts. Dishes
+already in your shared library count toward the meal times they cover.
+Reloading starts at the welcome when your household is still empty.
+
+Choose at least one different recipe for each meal time to get a full menu.
+Seven choices per meal time give the planner enough variety for a week without
+repeating dishes. **Add recipes and plan this week** saves your choices, then
+plans the week that's current when the recipes finish saving if it still needs
+a menu. When a menu is created, Home shows it with **View shopping list**. You
+can also add an incomplete selection and plan later. If planning fails, your
+recipes stay in **My Meals**, and you can try planning again from Home.
+
+The [cookbook in My Meals](recipes-and-ingredients.md#add-recipes-from-the-cookbook)
+also offers to plan this week when it has no menu and your recipes can fill a
+day.
 
 ## Plan a week
 
 Open **Saved Menus**. What it offers depends on your device's local date and
 on which weeks already have a menu:
 
-| State | Saved Menus shows, top to bottom |
-| --- | --- |
-| This week has a menu | The **Next week** card, then the **This week** row |
-| No menu this week, Monday to Friday | The **This week** card. Next week is not offered yet |
-| No menu this week, Saturday or Sunday | The **Next week** card, then the **This week** row with **Plan** |
-| No menu this week, but next week has one | The **This week** card, then the **Next week** row |
+| State                                    | Saved Menus shows, top to bottom                                 |
+| ---------------------------------------- | ---------------------------------------------------------------- |
+| This week has a menu                     | The **Next week** card, then the **This week** row               |
+| No menu this week, Monday to Friday      | The **This week** card. Next week is not offered yet             |
+| No menu this week, Saturday or Sunday    | The **Next week** card, then the **This week** row with **Plan** |
+| No menu this week, but next week has one | The **This week** card, then the **Next week** row               |
 
 - **Plan this week** or **Plan next week** creates the menu in place.
-- If you have no recipes or menus yet, one card invites you to add a recipe you
-  already know how to cook, with **Add recipe**. It is for this week on
-  weekdays and next week on weekends.
+- If your household has no active recipes or menus yet, opening Saved Menus
+  takes you to the [welcome on Home](#plan-your-first-week).
 - Once next week is planned and this week has a menu, **Open** on the card takes
   you to its menu and **Shopping list** opens its shopping list directly.
 - To replace the meals on a current or upcoming menu, open the week, open
@@ -60,9 +81,10 @@ Home opens on **This week**, with today's meals in the selected day card.
 - **Shopping list** opens the week's [shopping list](shopping-lists.md).
 
 When the current week has no menu, **Browse saved menus** takes you to planning
-or another saved week. If you also have no active recipes, Home shows only the
-[first recipe invitation](recipes-and-ingredients.md#add-your-first-recipe);
-past menus stay in **Saved Menus**.
+or another saved week. If you also have no active recipes, Home opens the
+[welcome](#plan-your-first-week) for a household with no saved menus or the
+[cookbook](recipes-and-ingredients.md#add-recipes-from-the-cookbook) when
+saved menus are available.
 
 ## Browse saved menus
 

@@ -83,9 +83,9 @@ class HouseholdScopingTest < ActionDispatch::IntegrationTest
     assert_nil home.fetch("current_menu")
     assert_equal [false, false], home.values_at("has_meals", "has_menus")
 
-    patch "/api/settings", params: { default_people_count: 2 }, as: :json
+    patch "/api/settings", params: { default_people_count: 3 }, as: :json
     assert_response :ok
-    assert_equal 2, household.setting.reload.default_people_count
+    assert_equal 3, household.setting.reload.default_people_count
     get "/api/settings", headers: @other_headers
     assert_response :ok
     assert_equal 5, response.parsed_body.dig("data", "default_people_count")

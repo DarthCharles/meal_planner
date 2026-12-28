@@ -2,9 +2,9 @@
 # meal types, shopping categories) lives in Ruby catalogs, so there are no
 # fixtures.
 module Builders
-  def create_household(name: "Test household", people_count: 1)
+  def create_household(name: "Test household", people_count: nil)
     Household.create!(name: name).tap do |record|
-      record.setting.update!(default_people_count: people_count) if people_count != 1
+      record.setting.update!(default_people_count: people_count) if people_count
     end
   end
 

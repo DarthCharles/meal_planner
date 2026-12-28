@@ -54,12 +54,10 @@ export function placeWeeks({
   today,
   currentPlanned,
   nextPlanned,
-  needsFirstRecipe,
 }: {
   today: string;
   currentPlanned: boolean;
   nextPlanned: boolean;
-  needsFirstRecipe: boolean;
 }): WeekPlacement[] {
   if (currentPlanned) {
     return [
@@ -75,5 +73,5 @@ export function placeWeeks({
   }
   if (!isWeekendDate(today)) return [{ which: "current", layout: "card" }];
   const next: WeekPlacement = { which: "next", layout: "card" };
-  return needsFirstRecipe ? [next] : [next, { which: "current", layout: "row" }];
+  return [next, { which: "current", layout: "row" }];
 }

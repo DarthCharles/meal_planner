@@ -11,6 +11,7 @@ it, and the [API reference](../reference/api.md) defines what it serves.
 - [Food list](#food-list)
 - [Source layout](#source-layout)
 - [Patterns](#patterns)
+  - [Cookbook](#cookbook)
 - [Tests](#tests)
 
 ## Commands
@@ -304,6 +305,20 @@ Cleanup logs identify the Auth0 subject and the dashboard action.
   `household.ingredients`. Read a household's buying answer with
   `household.buying_for`, and save it only with `household.save_buying!`.
 
+### Cookbook
+
+`Cookbook` reads the bilingual starter recipes in `db/cookbook.yml` in file
+order. Keep each recipe's code stable. Rows refer to codes in the [food
+list](#food-list), which Rails resolves to shared ingredient IDs. Load the
+food list before serving the cookbook in a new database.
+
+`CookbookCopyService` holds one household write lock for the batch. It saves
+each selection through `MealSaveService#save!` and preloads the created meals
+as a group. The catalog records recipes for four people. `Cookbook.scale`
+applies the [same quantity rules](../reference/api.md#servings-and-quantities)
+to previews and copies. The copy service reads the count after acquiring the
+write lock.
+
 ### Errors
 
 - Raise `ApplicationError` through its constructors (`not_found`, `conflict`,
@@ -408,10 +423,10 @@ RAILS_ENV=test bundle exec rails zeitwerk:check
 ```
 
 Tests run in one worker. Units, weekdays, meal types, and shopping categories
-are catalogs in code, and tests do not load the food list, so there are no
-record fixtures; tests create their records, listed ingredients included, with
-the builders in `test/support/builders.rb`. Each test runs in a
-transaction, except the threaded PostgreSQL tests, which clean up the records they create.
+are catalogs in code. Tests build their records with the helpers in
+`test/support/`. Cookbook tests build the listed ingredients they need from
+`db/foods.csv`. Each test runs in a transaction, except the threaded
+PostgreSQL tests, which clean up the records they create.
 
 | Directory | Covers |
 | --- | --- |

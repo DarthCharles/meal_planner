@@ -1,11 +1,14 @@
-import { Button } from "@darthcharles/greda";
-import { Link } from "react-router";
+import { useEffect, useRef, useState } from "react";
 
+import { Button } from "@darthcharles/greda";
+import { Link, Navigate, useLocation } from "react-router";
+
+import { ActionBar } from "../../components/ActionBar";
 import { Notice } from "../../components/Notice";
 import { SkeletonText } from "../../components/SkeletonText";
 import { formatLocale, useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
-import { FirstRecipeInvitation } from "../meals/FirstRecipeInvitation";
+import { CookbookScreen } from "../cookbook/CookbookScreen";
 import { HomeWeek } from "./HomeWeek";
 import { calendarWeekDates, formatCompactMenuDateRange } from "./menuDates";
 import { MenuShoppingAction } from "./MenuShoppingAction";
@@ -15,24 +18,69 @@ import { useLocalDate } from "./useLocalDate";
 export function MenuScreen() {
   const { t } = useI18n();
   const today = useLocalDate();
-  const { data: home, isPending, isError, error, isFetching, refetch } = useHome(today);
+  const location = useLocation();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [onboardingStarted, setOnboardingStarted] = useState(false);
+  const {
+    data: home,
+    isPending,
+    isError,
+    error,
+    isFetching,
+    hasUnconfirmedData,
+    refetch,
+  } = useHome(today);
   const menu = home?.current_menu;
   const pendingDates = isPending ? calendarWeekDates(today) : undefined;
-  if (home && !home.has_meals && !menu && !isError) {
-    return <FirstRecipeInvitation titleAs="h2" />;
+  const showReady = !!menu && location.state?.cookbookMenuId === menu.id;
+
+  useEffect(() => {
+    if (location.state?.cookbookFinished) heading.current?.focus({ preventScroll: true });
+  }, [location.key, location.state]);
+
+  if (onboardingStarted || (home && !home.has_meals && !home.has_menus)) {
+    return (
+      <CookbookScreen
+        home={home}
+        onboarding={{
+          started: onboardingStarted,
+          start: () => setOnboardingStarted(true),
+          finish: () => setOnboardingStarted(false),
+        }}
+        homeError={error}
+        retryHome={() => void refetch()}
+        refreshingHome={isFetching}
+      />
+    );
+  }
+  if (home && !home.has_meals && !menu && !hasUnconfirmedData) {
+    return <Navigate to="/cookbook" replace />;
   }
 
   return (
-    <div className="space-y-md pb-lg tablet:space-y-lg tablet:pb-xl">
+    <div
+      className={
+        showReady
+          ? "flex grow flex-col gap-md tablet:gap-lg"
+          : "space-y-md pb-lg tablet:space-y-lg tablet:pb-xl"
+      }
+    >
       <header className="flex items-center justify-between gap-xs">
         <p className="sr-only" role="status">
           {isPending ? t("menu.screen.finding_menu") : ""}
         </p>
         <div className="min-w-0">
-          <h2 className="m-0 text-title whitespace-nowrap">{t("menu.screen.this_week")}</h2>
+          <h2 ref={heading} tabIndex={-1} className="m-0 text-title outline-none">
+            {t(showReady ? "cookbook.week_ready" : "menu.screen.this_week")}
+          </h2>
           {home && (
             <p className="mt-2xs mb-0 text-caption text-muted">
-              {formatCompactMenuDateRange(home.current_week, false)}
+              {showReady
+                ? t("cookbook.week_details", {
+                    dates: formatCompactMenuDateRange(home.current_week, false),
+                    count: menu.people_count,
+                  })
+                : formatCompactMenuDateRange(home.current_week, false)}
             </p>
           )}
           {pendingDates && (
@@ -49,7 +97,7 @@ export function MenuScreen() {
             </div>
           )}
         </div>
-        {(menu || pendingDates) && (
+        {!showReady && (menu || pendingDates) && (
           <MenuShoppingAction
             destination={menu ? { menuId: menu.id, from: "/" } : undefined}
             className="shrink-0"
@@ -74,6 +122,15 @@ export function MenuScreen() {
           today={today}
           locale={formatLocale()}
         />
+      )}
+      {showReady && (
+        <ActionBar>
+          <Button asChild size="lg" className="w-full tablet:ml-auto tablet:flex tablet:w-fit">
+            <Link to={`/menus/${menu.id}/shopping-list`} state={{ from: "/" }}>
+              {t("cookbook.view_shopping")}
+            </Link>
+          </Button>
+        </ActionBar>
       )}
       {home?.has_meals && !menu && (
         <section aria-labelledby="no-current-menu" className="space-y-xs">

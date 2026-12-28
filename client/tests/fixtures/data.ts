@@ -1,6 +1,7 @@
 import { addDays, formatISO, parseISO } from "date-fns";
 
 import type {
+  CookbookRecipe,
   Household,
   HouseholdInvitation,
   Ingredient,
@@ -16,6 +17,7 @@ import type {
 } from "@api/types";
 
 import authenticationContract from "../../../docs/fixtures/authentication.json" with { type: "json" };
+import cookbookContract from "../../../docs/fixtures/cookbook.json" with { type: "json" };
 import householdContract from "../../../docs/fixtures/household.json" with { type: "json" };
 import ingredientContract from "../../../docs/fixtures/ingredients.json" with { type: "json" };
 import mealContract from "../../../docs/fixtures/meals.json" with { type: "json" };
@@ -29,6 +31,7 @@ import slotContract from "../../../docs/fixtures/slots.json" with { type: "json"
 // The shared API fixtures are the data the mocked API starts from.
 export const contracts = {
   authentication: authenticationContract,
+  cookbook: cookbookContract,
   household: householdContract,
   ingredients: ingredientContract,
   meals: mealContract,
@@ -48,6 +51,7 @@ export const mealTypes = data<MealTypeCatalog[]>(referenceContract.mealTypes);
 export const shoppingCategories = data<ShoppingCategoryCatalog[]>(
   referenceContract.shoppingCategories,
 );
+export const cookbook = () => data<CookbookRecipe[]>(cookbookContract.listExcerpt);
 export const meals = () => data<Meal[]>(mealContract.list);
 export const archivedMeals = () => data<Meal[]>(mealContract.listArchived);
 export const ingredients = () => data<Ingredient[]>(ingredientContract.list);

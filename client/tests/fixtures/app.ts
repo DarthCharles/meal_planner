@@ -3,6 +3,8 @@ import { expect, test as base } from "@playwright/test";
 import { addDays, formatISO, parseISO, startOfISOWeek } from "date-fns";
 
 import type {
+  CookbookCopies,
+  CookbookRecipe,
   Home,
   Household,
   HouseholdMember,
@@ -54,6 +56,9 @@ export type LoggedRequest = {
 
 export type MockApi = {
   meals: Meal[];
+  cookbookCopies: Map<string, string>;
+  cookbookRecipes: CookbookRecipe[];
+  startEmptyHousehold(): void;
   ingredients: Ingredient[];
   /** Menus as saved; slots are filled with the current meals on each read. */
   menus: Menu[];
@@ -179,6 +184,16 @@ function createApi(): Omit<MockApi, "cable"> & {
   const holds: Hold[] = [];
   const api = {
     meals: [...data.meals(), ...data.archivedMeals()],
+    cookbookCopies: new Map(
+      data.cookbook().flatMap(({ code, meal_id }) => (meal_id ? [[code, meal_id] as const] : [])),
+    ),
+    cookbookRecipes: data.cookbook(),
+    startEmptyHousehold() {
+      api.meals = [];
+      api.menus = [];
+      api.cookbookCopies.clear();
+      api.settings = { default_people_count: 2 };
+    },
     ingredients: data.ingredients(),
     menus: [data.menu()],
     settings: data.settings(),
@@ -776,6 +791,97 @@ function recipeRows(api: State, sent: unknown) {
   return { fields, added, rows };
 }
 
+function activeCookbookCopy(api: State, code: string) {
+  const id = api.cookbookCopies.get(code);
+  return api.meals.find((meal) => meal.id === id && !meal.archived_at);
+}
+
+function scaleCookbookRecipe(recipe: CookbookRecipe, servings: number): CookbookRecipe {
+  if (servings === recipe.servings) return recipe;
+  return {
+    ...recipe,
+    servings,
+    ingredients: recipe.ingredients.map((row) => {
+      const [value, divisor] = row.quantity.split("/");
+      const places = value.split(".")[1]?.length ?? 0;
+      const originalDenominator = divisor ? Number(divisor) : 10 ** places;
+      const originalNumerator = Math.round(Number(value) * (divisor ? 1 : originalDenominator));
+      const numerator = originalNumerator * servings;
+      const denominator = originalDenominator * recipe.servings;
+      const wholePiece = row.unit === "piece" && originalNumerator % originalDenominator === 0;
+      if (wholePiece) return { ...row, quantity: String(Math.ceil(numerator / denominator)) };
+      const metric = row.unit === "g" || row.unit === "ml";
+      const increment = metric ? (numerator < 50 * denominator ? 5 : 10) : 0.25;
+      const quantity = Math.max(
+        increment,
+        Math.round(numerator / (denominator * increment)) * increment,
+      );
+      return { ...row, quantity: String(quantity) };
+    }),
+  };
+}
+
+function copyCookbook(api: State, body: RequestBody): Reply {
+  const { codes, locale } = body;
+  const recipes = api.cookbookRecipes;
+  const fields: Record<string, { code: string }[]> = {};
+  if (codes === undefined || (Array.isArray(codes) && !codes.length))
+    fields.codes = [{ code: "blank" }];
+  else if (!Array.isArray(codes)) fields.codes = [{ code: "invalid" }];
+  else
+    codes.forEach((code, index) => {
+      if (typeof code !== "string") fields[`codes[${index}]`] = [{ code: "invalid" }];
+      else if (!recipes.some((recipe) => recipe.code === code))
+        fields[`codes[${index}]`] = [{ code: "inclusion" }];
+    });
+  if (locale !== "es" && locale !== "en")
+    fields.locale = [{ code: locale == null ? "blank" : "inclusion" }];
+  if (Object.keys(fields).length) return invalid(fields);
+  if (!Array.isArray(codes) || (locale !== "es" && locale !== "en"))
+    throw new Error("Invalid copy");
+
+  const result: CookbookCopies = { created: [], skipped: [] };
+  for (const selected of recipes.filter(({ code }) => codes.includes(code))) {
+    const recipe = scaleCookbookRecipe(selected, api.settings.default_people_count);
+    const name = recipe[`name_${locale}`];
+    const match =
+      activeCookbookCopy(api, recipe.code) ??
+      api.meals.find((meal) => !meal.archived_at && compareNames(meal.name.trim(), name) === 0);
+    if (match) {
+      result.skipped.push({ code: recipe.code, meal_id: match.id });
+      continue;
+    }
+
+    const meal: Meal = {
+      id: newId(),
+      name,
+      instructions: recipe[`instructions_${locale}`],
+      servings: recipe.servings,
+      recipe_url: null,
+      meal_types: recipe.meal_types,
+      preferred_days: [],
+      archived_at: null,
+      ingredients: recipe.ingredients.map(
+        ({ ingredient_id, name_es, name_en, quantity, unit, ...notes }, position) => ({
+          id: newId(),
+          ingredient_id,
+          name_es,
+          name_en,
+          quantity,
+          unit,
+          note: notes[`note_${locale}`],
+          package_name: null,
+          position,
+        }),
+      ),
+    };
+    result.created.push(meal);
+    api.meals.push(meal);
+    api.cookbookCopies.set(recipe.code, meal.id);
+  }
+  return { status: 201, body: { data: result } };
+}
+
 function saveMeal(api: State, id: string | undefined, body: MealBody): Reply {
   const existing = id ? api.meals.find((meal) => meal.id === id) : undefined;
   if (id && !existing) return error(404, "meal_not_found");
@@ -923,6 +1029,8 @@ function saveBuying(api: State, id: string, body: RequestBody): Reply {
 
 /** The fields any mocked request may send; each route reads its own. */
 type RequestBody = {
+  codes?: unknown;
+  locale?: unknown;
   default_people_count?: unknown;
   email?: unknown;
   name?: unknown;
@@ -1100,6 +1208,16 @@ function respond(
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fieldError("date", "invalid");
     return ok(home(api, date));
   }
+
+  if (method === "GET" && path === "/cookbook") {
+    return ok(
+      api.cookbookRecipes.map((recipe) => ({
+        ...scaleCookbookRecipe(recipe, api.settings.default_people_count),
+        meal_id: activeCookbookCopy(api, recipe.code)?.id ?? null,
+      })),
+    );
+  }
+  if (method === "POST" && path === "/cookbook/copies") return copyCookbook(api, body);
 
   if (path === "/meals") {
     if (method === "POST") return saveMeal(api, undefined, body as MealBody);

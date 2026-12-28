@@ -94,6 +94,7 @@ erDiagram
     string recipe_url
     int servings
     datetime archived_at
+    string cookbook_code
   }
   MEAL_MEAL_TYPES {
     string meal_id PK,FK
@@ -251,6 +252,7 @@ A recipe.
 | `recipe_url` | Optional `http` or `https` URL of at most 2048 characters; `NULL` when blank |
 | `servings` | Integer from 1 to 100: the number of people the recipe's quantities serve |
 | `archived_at` | When the meal was archived, or `NULL`. Archived meals keep their place in saved menus but are left out of the meal list and of generation. |
+| `cookbook_code` | The permanent code from `db/cookbook.yml` for a copied recipe. Recipes written by the household have `NULL`. A partial unique index on `household_id` and `cookbook_code` applies to active rows with a code. |
 
 ### `meal_meal_types`
 
@@ -377,7 +379,7 @@ One row per household, created with the household.
 | Column | Rules |
 | --- | --- |
 | `household_id` | Required household reference, unique |
-| `default_people_count` | Integer from 1 to 100, default 1. A newly generated menu takes this count. |
+| `default_people_count` | Integer from 1 to 100, default 2 for new rows. See the [settings API](api.md#settings) for where the count applies. |
 
 ## Users
 

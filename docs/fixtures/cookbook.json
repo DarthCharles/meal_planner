@@ -1,0 +1,511 @@
+{
+  "listExcerpt": {
+    "request": {
+      "method": "GET",
+      "path": "/cookbook"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "data": [
+          {
+            "code": "huevos_rancheros",
+            "name_es": "Huevos rancheros",
+            "name_en": "Ranch-style eggs",
+            "instructions_es": "Asa los tomates, la cebolla, el ajo y el chile; licúalos con sal. Fríe la salsa en un tercio del aceite y cocínala 8 minutos. Pasa las tortillas por otro tercio del aceite caliente. Fríe los huevos en el resto del aceite hasta que cuajen las claras. Sirve dos huevos sobre dos tortillas por plato, báñalos con salsa y acompaña con los frijoles calientes.",
+            "instructions_en": "Char the tomatoes, onion, garlic, and chile, then blend them with salt. Fry the salsa in a third of the oil and simmer for 8 minutes. Briefly fry the tortillas in another third of the hot oil. Fry the eggs in the remaining oil until the whites set. Serve two eggs over two tortillas per plate, cover with salsa, and add the warm beans on the side.",
+            "servings": 4,
+            "meal_types": [
+              "breakfast"
+            ],
+            "meal_id": "0193a1f2-0000-7000-8000-000000010087",
+            "ingredients": [
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010001",
+                "name_es": "Huevo",
+                "name_en": "Egg",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "8"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010002",
+                "name_es": "Tortilla de maíz",
+                "name_en": "Corn tortilla",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "8"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010003",
+                "name_es": "Tomate",
+                "name_en": "Tomato",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "4"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010004",
+                "name_es": "Cebolla",
+                "name_en": "Onion",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "0.25"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010005",
+                "name_es": "Chile serrano",
+                "name_en": "Serrano pepper",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "1"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010006",
+                "name_es": "Ajo",
+                "name_en": "Garlic",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "1"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010007",
+                "name_es": "Aceite vegetal",
+                "name_en": "Vegetable oil",
+                "unit": "tablespoon",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "3"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010008",
+                "name_es": "Frijoles refritos",
+                "name_en": "Refried beans",
+                "unit": "cup",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "1"
+              }
+            ]
+          },
+          {
+            "code": "huevos_mexicana",
+            "name_es": "Huevos a la mexicana",
+            "name_en": "Mexican-style scrambled eggs",
+            "instructions_es": "Sofríe la cebolla y el chile en el aceite por 3 minutos. Agrega el tomate y cocina hasta que suelte su jugo. Bate los huevos con sal, viértelos y revuelve a fuego medio hasta que cuajen. Sirve con tortillas calientes.",
+            "instructions_en": "Cook the onion and chile in the oil for 3 minutes. Add the tomato and cook until it releases its juice. Beat the eggs with salt, pour them in, and stir over medium heat until set. Serve with warm tortillas.",
+            "servings": 4,
+            "meal_types": [
+              "breakfast"
+            ],
+            "meal_id": null,
+            "ingredients": [
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010001",
+                "name_es": "Huevo",
+                "name_en": "Egg",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "8"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010003",
+                "name_es": "Tomate",
+                "name_en": "Tomato",
+                "unit": "piece",
+                "note_es": "picado",
+                "note_en": "diced",
+                "quantity": "2"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010004",
+                "name_es": "Cebolla",
+                "name_en": "Onion",
+                "unit": "piece",
+                "note_es": "picada",
+                "note_en": "diced",
+                "quantity": "0.5"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010005",
+                "name_es": "Chile serrano",
+                "name_en": "Serrano pepper",
+                "unit": "piece",
+                "note_es": "picado",
+                "note_en": "minced",
+                "quantity": "2"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010007",
+                "name_es": "Aceite vegetal",
+                "name_en": "Vegetable oil",
+                "unit": "tablespoon",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "2"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010002",
+                "name_es": "Tortilla de maíz",
+                "name_en": "Corn tortilla",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "12"
+              }
+            ]
+          },
+          {
+            "code": "tinga_pollo",
+            "name_es": "Tinga de pollo",
+            "name_en": "Chicken tinga",
+            "instructions_es": "Cuece el pollo a hervor suave en agua con sal unos 25 minutos, hasta que esté bien cocido por dentro. Deshébralo. Licúa los tomates con el chipotle, el ajo y el orégano. Sofríe la cebolla en el aceite hasta que se suavice, agrega la salsa y cocina 10 minutos. Añade el pollo y cocina 10 minutos más. Sirve sobre tostadas con lechuga y crema.",
+            "instructions_en": "Simmer the chicken in salted water for about 25 minutes, until cooked through, then shred it. Blend the tomatoes with the chipotle, garlic, and oregano. Cook the onion in the oil until soft, add the sauce, and cook for 10 minutes. Add the chicken and cook for 10 more minutes. Serve on tostadas with lettuce and sour cream.",
+            "servings": 4,
+            "meal_types": [
+              "lunch"
+            ],
+            "meal_id": null,
+            "ingredients": [
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010039",
+                "name_es": "Pechuga de pollo",
+                "name_en": "Chicken breast",
+                "unit": "g",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "600"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010003",
+                "name_es": "Tomate",
+                "name_en": "Tomato",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "5"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010040",
+                "name_es": "Chile chipotle adobado",
+                "name_en": "Chipotle in adobo",
+                "unit": "g",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "30"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010004",
+                "name_es": "Cebolla",
+                "name_en": "Onion",
+                "unit": "piece",
+                "note_es": "en rodajas",
+                "note_en": "sliced",
+                "quantity": "2"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010006",
+                "name_es": "Ajo",
+                "name_en": "Garlic",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "2"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010041",
+                "name_es": "Orégano",
+                "name_en": "Dried oregano",
+                "unit": "teaspoon",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "0.5"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010007",
+                "name_es": "Aceite vegetal",
+                "name_en": "Vegetable oil",
+                "unit": "tablespoon",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "2"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010042",
+                "name_es": "Tostada",
+                "name_en": "Tostada shell",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "12"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010013",
+                "name_es": "Crema ácida",
+                "name_en": "Sour cream",
+                "unit": "cup",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "0.5"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010043",
+                "name_es": "Lechuga",
+                "name_en": "Lettuce",
+                "unit": "cup",
+                "note_es": "rallada",
+                "note_en": "shredded",
+                "quantity": "2"
+              }
+            ]
+          },
+          {
+            "code": "sopa_fideo",
+            "name_es": "Sopa de fideo",
+            "name_en": "Mexican noodle soup",
+            "instructions_es": "Dora el fideo en el aceite, moviendo sin parar para que no se queme. Agrega los tomates licuados con la cebolla y el ajo y cocina 4 minutos. Añade el caldo y sal y cocina a hervor suave hasta que el fideo esté tierno. Empieza a probarlo a los 6 minutos. Sirve con queso y aguacate.",
+            "instructions_en": "Toast the noodles in the oil, stirring constantly so they don't burn. Add the tomatoes blended with the onion and garlic and cook for 4 minutes. Add the broth and salt and simmer until the noodles are tender. Start checking at 6 minutes. Serve with cheese and avocado.",
+            "servings": 4,
+            "meal_types": [
+              "dinner"
+            ],
+            "meal_id": null,
+            "ingredients": [
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010077",
+                "name_es": "Fideo",
+                "name_en": "Fideo noodles",
+                "unit": "g",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "200"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010003",
+                "name_es": "Tomate",
+                "name_en": "Tomato",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "4"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010004",
+                "name_es": "Cebolla",
+                "name_en": "Onion",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "0.25"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010006",
+                "name_es": "Ajo",
+                "name_en": "Garlic",
+                "unit": "piece",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "1"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010020",
+                "name_es": "Caldo de pollo",
+                "name_en": "Chicken broth",
+                "unit": "cup",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "6"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010007",
+                "name_es": "Aceite vegetal",
+                "name_en": "Vegetable oil",
+                "unit": "tablespoon",
+                "note_es": null,
+                "note_en": null,
+                "quantity": "2"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010014",
+                "name_es": "Queso fresco",
+                "name_en": "Fresh Mexican cheese",
+                "unit": "g",
+                "note_es": "desmoronado",
+                "note_en": "crumbled",
+                "quantity": "100"
+              },
+              {
+                "ingredient_id": "0193a1f2-0000-7000-8000-000000010069",
+                "name_es": "Aguacate",
+                "name_en": "Avocado",
+                "unit": "piece",
+                "note_es": "en cubos",
+                "note_en": "diced",
+                "quantity": "1"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "copy": {
+    "request": {
+      "method": "POST",
+      "path": "/cookbook/copies",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "codes": [
+          "huevos_mexicana",
+          "huevos_rancheros"
+        ],
+        "locale": "es"
+      }
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "data": {
+          "created": [
+            {
+              "id": "0193a1f2-0000-7000-8000-000000010096",
+              "name": "Huevos a la mexicana",
+              "instructions": "Sofríe la cebolla y el chile en el aceite por 3 minutos. Agrega el tomate y cocina hasta que suelte su jugo. Bate los huevos con sal, viértelos y revuelve a fuego medio hasta que cuajen. Sirve con tortillas calientes.",
+              "servings": 4,
+              "recipe_url": null,
+              "meal_types": [
+                "breakfast"
+              ],
+              "preferred_days": [],
+              "archived_at": null,
+              "ingredients": [
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000010097",
+                  "ingredient_id": "0193a1f2-0000-7000-8000-000000010001",
+                  "name_es": "Huevo",
+                  "name_en": "Egg",
+                  "quantity": "8",
+                  "unit": "piece",
+                  "package_name": null,
+                  "note": null,
+                  "position": 0
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000010098",
+                  "ingredient_id": "0193a1f2-0000-7000-8000-000000010003",
+                  "name_es": "Tomate",
+                  "name_en": "Tomato",
+                  "quantity": "2",
+                  "unit": "piece",
+                  "package_name": null,
+                  "note": "picado",
+                  "position": 1
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000010099",
+                  "ingredient_id": "0193a1f2-0000-7000-8000-000000010004",
+                  "name_es": "Cebolla",
+                  "name_en": "Onion",
+                  "quantity": "0.5",
+                  "unit": "piece",
+                  "package_name": null,
+                  "note": "picada",
+                  "position": 2
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000010100",
+                  "ingredient_id": "0193a1f2-0000-7000-8000-000000010005",
+                  "name_es": "Chile serrano",
+                  "name_en": "Serrano pepper",
+                  "quantity": "2",
+                  "unit": "piece",
+                  "package_name": null,
+                  "note": "picado",
+                  "position": 3
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000010101",
+                  "ingredient_id": "0193a1f2-0000-7000-8000-000000010007",
+                  "name_es": "Aceite vegetal",
+                  "name_en": "Vegetable oil",
+                  "quantity": "2",
+                  "unit": "tablespoon",
+                  "package_name": null,
+                  "note": null,
+                  "position": 4
+                },
+                {
+                  "id": "0193a1f2-0000-7000-8000-000000010102",
+                  "ingredient_id": "0193a1f2-0000-7000-8000-000000010002",
+                  "name_es": "Tortilla de maíz",
+                  "name_en": "Corn tortilla",
+                  "quantity": "12",
+                  "unit": "piece",
+                  "package_name": null,
+                  "note": null,
+                  "position": 5
+                }
+              ]
+            }
+          ],
+          "skipped": [
+            {
+              "code": "huevos_rancheros",
+              "meal_id": "0193a1f2-0000-7000-8000-000000010087"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "invalid": {
+    "request": {
+      "method": "POST",
+      "path": "/cookbook/copies",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "codes": [
+          "unknown",
+          1
+        ],
+        "locale": "fr"
+      }
+    },
+    "response": {
+      "status": 422,
+      "body": {
+        "error": {
+          "code": "validation_failed",
+          "fields": {
+            "codes[0]": [
+              {
+                "code": "inclusion"
+              }
+            ],
+            "codes[1]": [
+              {
+                "code": "invalid"
+              }
+            ],
+            "locale": [
+              {
+                "code": "inclusion"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

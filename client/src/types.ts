@@ -87,3 +87,8 @@ export type ShoppingListEvent =
   | { type: "list_changed"; menu_id: string; version: number }
   | { type: "item_changed"; menu_id: string; version: number; item: ShoppingListItem }
   | { type: "menu_changed"; menu_id: string };
+
+export type CookbookCopyPayload = {
+  codes: string[];
+  locale: "en" | "es";
+};

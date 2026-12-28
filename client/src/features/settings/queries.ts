@@ -22,6 +22,8 @@ export function useUpdateSettings() {
       await client.cancelQueries({ queryKey: queryKeys.settings });
       if (isSessionClosed()) return;
       client.setQueryData(queryKeys.settings, settings);
+      // The catalog quantities belong to the count used to fetch them.
+      await client.resetQueries({ queryKey: queryKeys.cookbook, exact: true });
     },
   });
 }

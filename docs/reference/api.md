@@ -20,6 +20,7 @@ explains how they are generated and checked.
 - [Realtime](#realtime)
 - [Reference data](#reference-data)
 - [Meals](#meals)
+- [Cookbook](#cookbook)
 - [Ingredients](#ingredients)
 - [Settings](#settings)
 - [Menus](#menus)
@@ -693,6 +694,148 @@ returns `"warnings": []`.
 | `duplicate_ingredient` | `rows` | These rows use the same ingredient with the same unit and note |
 | `unlikely_amount` | `row` | The quantity is outside its unit's likely range: below 1 or above 5000 for `g` and `ml` (0.001 to 5 for `kg` and `l`), above 20 spoons or cups, above 50 pieces, or above 10 packages |
 
+## Cookbook
+
+### Servings and quantities
+
+The preview and new copies use the household's current
+[`default_people_count`](#settings) as `servings`. If the count matches the
+recipe's original servings, the original quantities are used. Otherwise the
+API multiplies each quantity by the ratio of requested to original servings
+and rounds the result.
+
+| Unit | Rounding |
+| --- | --- |
+| `piece`, originally whole | Up to the next whole piece |
+| `piece`, originally fractional | Nearest quarter piece, at least a quarter |
+| `g`, `ml` | Nearest 5 for a scaled amount below 50, nearest 10 from 50, at least 5 |
+| All other units | Nearest quarter unit, at least a quarter |
+
+Amounts exactly halfway between two increments round up. A saved copy keeps
+its servings and ingredient quantities when the household setting changes.
+
+### `GET /cookbook`
+
+This request takes no fields. It returns `200` with all starter recipes in
+cookbook order. `meal_id` is the household's active copy of that code, or
+`null`. A name match alone does not set it. Each ingredient row uses a
+shared ingredient ID and the same quantity format as a [meal](#meal-object).
+A row without a preparation note has `null` in both note fields.
+
+Response excerpt for a household of four, with one recipe and one ingredient row:
+
+```json
+{
+  "data": [
+    {
+      "code": "huevos_rancheros",
+      "name_es": "Huevos rancheros",
+      "name_en": "Ranch-style eggs",
+      "instructions_es": "Asa los tomates, la cebolla, el ajo y el chile; licúalos con sal. Fríe la salsa en un tercio del aceite y cocínala 8 minutos. Pasa las tortillas por otro tercio del aceite caliente. Fríe los huevos en el resto del aceite hasta que cuajen las claras. Sirve dos huevos sobre dos tortillas por plato, báñalos con salsa y acompaña con los frijoles calientes.",
+      "instructions_en": "Char the tomatoes, onion, garlic, and chile, then blend them with salt. Fry the salsa in a third of the oil and simmer for 8 minutes. Briefly fry the tortillas in another third of the hot oil. Fry the eggs in the remaining oil until the whites set. Serve two eggs over two tortillas per plate, cover with salsa, and add the warm beans on the side.",
+      "servings": 4,
+      "meal_types": [
+        "breakfast"
+      ],
+      "meal_id": "0193a1f2-0000-7000-8000-000000010087",
+      "ingredients": [
+        {
+          "ingredient_id": "0193a1f2-0000-7000-8000-000000010001",
+          "name_es": "Huevo",
+          "name_en": "Egg",
+          "unit": "piece",
+          "note_es": null,
+          "note_en": null,
+          "quantity": "8"
+        }
+      ]
+    }
+  ]
+}
+```
+
+| Status | `code` | Cause |
+| --- | --- | --- |
+| `401` | `unauthenticated` | No active session |
+
+### `POST /cookbook/copies`
+
+| Field | Value |
+| --- | --- |
+| `codes` | Required nonempty array of cookbook code strings. Repeated codes count once. |
+| `locale` | Required. `es` or `en`, the language for the saved name, instructions, and ingredient notes. |
+
+```json
+{
+  "codes": [
+    "huevos_mexicana",
+    "huevos_rancheros"
+  ],
+  "locale": "es"
+}
+```
+
+The response is always `201` for a valid selection, including a retry that
+skips every code. `created` contains full [meal objects](#meal-object).
+`skipped` contains each skipped code and the active meal ID that covers it.
+Both arrays follow cookbook order.
+
+An active copy takes precedence, including after a rename or when the
+request uses another language. Otherwise an active meal with the same
+normalized name in the selected language counts as a match. An archived
+meal does not block a copy. New copies have no preferred days or recipe URL.
+The API reads the household count under the write lock and saves all copies
+in a single transaction.
+
+Response excerpt with one ingredient row from the created meal:
+
+```json
+{
+  "data": {
+    "created": [
+      {
+        "id": "0193a1f2-0000-7000-8000-000000010096",
+        "name": "Huevos a la mexicana",
+        "instructions": "Sofríe la cebolla y el chile en el aceite por 3 minutos. Agrega el tomate y cocina hasta que suelte su jugo. Bate los huevos con sal, viértelos y revuelve a fuego medio hasta que cuajen. Sirve con tortillas calientes.",
+        "servings": 4,
+        "recipe_url": null,
+        "meal_types": [
+          "breakfast"
+        ],
+        "preferred_days": [],
+        "archived_at": null,
+        "ingredients": [
+          {
+            "id": "0193a1f2-0000-7000-8000-000000010097",
+            "ingredient_id": "0193a1f2-0000-7000-8000-000000010001",
+            "name_es": "Huevo",
+            "name_en": "Egg",
+            "quantity": "8",
+            "unit": "piece",
+            "package_name": null,
+            "note": null,
+            "position": 0
+          }
+        ]
+      }
+    ],
+    "skipped": [
+      {
+        "code": "huevos_rancheros",
+        "meal_id": "0193a1f2-0000-7000-8000-000000010087"
+      }
+    ]
+  }
+}
+```
+
+| Status | `code` | Cause |
+| --- | --- | --- |
+| `401` | `unauthenticated` | No active session |
+| `403` | `invalid_origin` | The request did not come from the app origin |
+| `422` | `validation_failed` | Missing or empty `codes` (`blank`), a malformed array (`invalid`), a non-string entry (`invalid`) or unknown code (`inclusion`) at `codes[i]`, or a missing or unsupported `locale` (`blank` or `inclusion`). Field errors are returned together and nothing is saved. |
+| `503` | `database_busy` | The household write could not obtain its database lock |
+
 ## Ingredients
 
 Every household shares one list of foods. A food on that list is a **listed**
@@ -852,7 +995,7 @@ Field errors are checked before `used_in_packages`.
 
 ## Settings
 
-Household settings that apply to every new menu.
+Household settings for new menus and the starter cookbook.
 
 ### Settings object
 
@@ -871,7 +1014,7 @@ Household settings that apply to every new menu.
 
 | Field | Rules |
 | --- | --- |
-| `default_people_count` | The `people_count` a new menu starts with. A [count](#values) from 1 to 100; defaults to `1`. A field left out of an update keeps its value. |
+| `default_people_count` | Starting `people_count` for new menus and `servings` for [cookbook previews and copies](#servings-and-quantities). A [count](#values) from 1 to 100. New households start at `2`. A field left out of an update keeps its value. |
 
 | Status | `code` | Cause |
 | --- | --- | --- |

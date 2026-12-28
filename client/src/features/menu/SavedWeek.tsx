@@ -11,7 +11,6 @@ import { SkeletonButton } from "../../components/SkeletonButton";
 import { SkeletonText } from "../../components/SkeletonText";
 import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
-import { useMealDialog } from "../meals/useMealDialog";
 import { formatCompactMenuDateRange } from "./menuDates";
 import { MenuShoppingAction } from "./MenuShoppingAction";
 import { usePlanningWeek, usePlanWeek } from "./queries";
@@ -29,18 +28,15 @@ export function SavedWeek({
   week,
   menuId,
   disabled,
-  needsFirstRecipe,
   savedMenusKey,
 }: WeekPlacement & {
   week: Week;
   menuId?: string;
   disabled: boolean;
-  needsFirstRecipe: boolean;
   savedMenusKey: string;
 }) {
   const { t } = useI18n();
   const { mutate: planWeek } = usePlanWeek();
-  const { openCreateMeal } = useMealDialog();
   const { isPending: planning, error } = usePlanningWeek(week.week_start);
   const planError = error && !isApiError(error, "menu_exists") ? error : null;
 
@@ -134,17 +130,6 @@ export function SavedWeek({
                 {t("menu.week_plan.planned")}
               </p>
               <CardActions menuId={menuId} savedMenusKey={savedMenusKey} openLink={openLink} />
-            </>
-          ) : needsFirstRecipe ? (
-            <>
-              <p className="m-0 text-body text-muted">{t("meals.first_recipe.text")}</p>
-              <Button
-                size="lg"
-                className="w-full"
-                onClick={({ currentTarget }) => openCreateMeal(currentTarget)}
-              >
-                {t("meals.first_recipe.add")}
-              </Button>
             </>
           ) : (
             <>

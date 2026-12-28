@@ -45,8 +45,8 @@ class MenuGenerationServiceTest < ActiveSupport::TestCase
   end
 
   test "a new menu takes the household default unless the request sets a people count" do
-    household.setting.update!(default_people_count: 2)
-    assert_equal 2, create.people_count
+    household.setting.update!(default_people_count: 4)
+    assert_equal 4, create.people_count
     assert_equal 3, create(week_start: WEEK.following.start, people_count: 3).people_count
   end
 

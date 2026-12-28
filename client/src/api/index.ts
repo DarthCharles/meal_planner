@@ -11,6 +11,7 @@ export { closeSession, isSessionClosed, subscribeToSession } from "./session";
 
 export { accountApi } from "./account";
 export { catalogsApi } from "./catalogs";
+export { cookbookApi } from "./cookbook";
 export { householdApi } from "./household";
 export { ingredientsApi } from "./ingredients";
 export { mealsApi } from "./meals";

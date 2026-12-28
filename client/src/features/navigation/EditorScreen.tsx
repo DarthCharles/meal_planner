@@ -55,7 +55,7 @@ export function EditorScreen({
   /** Leaves the editor, or reopens it on the saved recipe to show what its save reported. */
   const savedMeal = async (savedRecord: Meal, warnings: RecipeWarning[]) => {
     drafts.current.clear();
-    // Only the first-recipe invitation adds from outside My meals, and it leads there.
+    // Recipes written from the cookbook flow open in My Meals after saving.
     const background = editorBackground(location);
     const toMyMeals = create && !!background && background.pathname !== "/meals";
     if (toMyMeals) await navigate("/meals", { replace: true });

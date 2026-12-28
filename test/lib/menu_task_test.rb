@@ -45,7 +45,7 @@ class MenuTaskTest < ActiveSupport::TestCase
   end
 
   test "menu:generate reports a household failure and plans the others with their own defaults" do
-    household.setting.update!(default_people_count: 2)
+    household.setting.update!(default_people_count: 3)
     failed = create_household(name: "No recipes")
     other = create_household(name: "Other recipes", people_count: 5)
     create_generation_pool(breakfast: 1, lunch: 1, dinner: 1, household: other)
@@ -58,7 +58,7 @@ class MenuTaskTest < ActiveSupport::TestCase
       assert_match(/Household #{failed.id}:.*insufficient_meals/, errors)
       assert_match(/Household #{other.id}: created menu/, output)
       assert_empty failed.menus
-      assert_equal 2, household.menus.sole.people_count
+      assert_equal 3, household.menus.sole.people_count
       assert_equal 5, other.menus.sole.people_count
       assert_equal other.meals.ids.sort, other.menus.sole.slots.distinct.pluck(:meal_id).sort
     end

@@ -52,6 +52,7 @@ the address Vite proxies to, and `bin/dev --lan` serves Vite over HTTPS for
 | `src/types.ts` | Request payloads, form values, and the warning and checklist event shapes the generator does not cover |
 | `src/queryClient.ts`, `src/queryKeys.ts` | React Query client and cache keys |
 | `src/features/menu/` | Home, the Saved Menus list, individual week pages, menu editing, and shopping lists |
+| `src/features/cookbook/` | The first-week onboarding, cookbook selection and previews, and copy mutation |
 | `src/features/meals/` | My Meals, recipe previews, and the recipe form |
 | `src/features/ingredients/` | My Ingredients, the ingredient sheet with the buying form, and the editor for the household's own ingredients. `buying.ts` converts between the form and the API. |
 | `src/features/navigation/` | Previews, editor pages, and unsaved-change prompts |
@@ -67,7 +68,8 @@ the address Vite proxies to, and `bin/dev --lan` serves Vite over HTTPS for
 
 | Route | Screen |
 | --- | --- |
-| `/` | Home week view and current week's shopping-list entry |
+| `/` | Home week and shopping-list entry, or the welcome for a household without active recipes or menus |
+| `/cookbook` | Cookbook on its own, available from My Meals |
 | `/saved-menus` | Saved Menus list and week planning |
 | `/menus/:menuId` | One week’s menu, with editing and regeneration |
 | `/menus/:menuId/shopping-list` | One menu's shopping list |
@@ -253,8 +255,10 @@ Text lives in `src/i18n/en.ts` and `src/i18n/es.ts`, which have the same keys.
 Use `useI18n()` and `t()`, with `%{name}` placeholders and `one`/`other`
 plural forms. Dates and numbers are formatted for `en-US` or `es-MX`.
 
-The API returns codes, not text, so requests carry no language and cached data
-is shared across languages. User-entered text is never translated.
+The API returns message codes, which the client words in the current language.
+The cookbook read includes both languages in the shared cache. Copying a
+recipe sends the locale so the API can save its name, instructions, and notes
+in that language. User-entered text keeps its original language.
 
 #### Dates
 
@@ -374,7 +378,8 @@ have flow tests in their own spec files, and `tests/dialog.spec.ts` covers the
 dialog system. `tests/auth.spec.ts` covers sign-in, the account gate, an ended
 session, and sign-out across tabs. The shopping list and auth specs cover ticket issuance,
 reconnection, polling, and socket cleanup. `tests/libraries.spec.ts` covers My
-Meals and My Ingredients.
+Meals and My Ingredients. `tests/onboarding.spec.ts` covers the welcome,
+cookbook copying, first-week planning, and recovery from copy and plan errors.
 `tests/home.spec.ts` covers the week ribbon, responsive day grids, meal
 previews, and loading and error states. `tests/saved-menus.spec.ts` covers planning either week,
 archive grouping, navigation, the pinned day ribbon, responsive layout,

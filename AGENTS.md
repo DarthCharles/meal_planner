@@ -46,9 +46,9 @@ task explicitly requires them.
   request forms (`forms/`), `ApplicationError` (`errors/`), and the
   shopping list channel (`channels/`).
 - `config/routes.rb`: API routes.
-- `db/migrate/`: database migrations. Reference data lives in Ruby catalogs,
-  except listed ingredients, loaded from `db/foods.csv` by `ingredients:load`,
-  so `db/seeds.rb` seeds nothing.
+- `db/migrate/`: database migrations. Ruby catalogs serve fixed codes and the
+  recipes in `db/cookbook.yml`. The `ingredients:load` task loads listed
+  ingredients from `db/foods.csv`. `db/seeds.rb` seeds nothing.
 - `test/`: Rails unit, controller, service, and channel tests.
 - `lib/tasks/`: custom Rake tasks, including menu generation.
 - `client/src/`: React screens, API client, TypeScript types, and styles.

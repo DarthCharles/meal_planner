@@ -4,6 +4,7 @@ import { Button } from "@darthcharles/greda";
 import { Link, Route, Routes, useLocation } from "react-router";
 
 import { AppHeader } from "./components/AppHeader";
+import { CookbookPage } from "./features/cookbook/CookbookScreen";
 import { IngredientsScreen } from "./features/ingredients/IngredientsScreen";
 import { MealsScreen } from "./features/meals/MealsScreen";
 import { MenuScreen } from "./features/menu/MenuScreen";
@@ -40,7 +41,6 @@ function App() {
       previousEditor.current = undefined;
       window.scrollTo(0, location.key === originKey ? scrollY : 0);
       if (location.key === originKey && opener?.isConnected) opener.focus({ preventScroll: true });
-      // Saving the first recipe removes the button that opened the editor.
       else if (location.pathname === "/meals")
         document.getElementById("meals-title")?.focus({ preventScroll: true });
     }
@@ -53,6 +53,7 @@ function App() {
         <div className="flex grow flex-col" hidden={!!background}>
           <Routes location={background ?? location}>
             <Route path="/" element={<MenuScreen />} />
+            <Route path="/cookbook" element={<CookbookPage />} />
             <Route path="/meals" element={<MealsScreen />} />
             <Route path="/ingredients" element={<IngredientsScreen />} />
             <Route path="/menus/:menuId" element={<WeekScreen />} />

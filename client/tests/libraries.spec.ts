@@ -179,10 +179,7 @@ test("a direct recipe preview loads tiles, retries a failure, and handles no ing
   await expect(preview.getByRole("button", { name: "Edit meal", exact: true })).toBeVisible();
 });
 
-test("Meals shows loading, retries a failure, and invites to the first recipe", async ({
-  page,
-  api,
-}) => {
+test("Meals shows loading, retries a failure, and offers the cookbook", async ({ page, api }) => {
   api.meals.length = 0;
   const request = api.hold("GET", "/meals");
   const failure = api.override("GET", "/meals", (request) =>
@@ -190,62 +187,48 @@ test("Meals shows loading, retries a failure, and invites to the first recipe", 
       ? { status: 200, body: { data: [] } }
       : { status: 503, body: { error: { code: "database_busy" } } },
   );
-  const invitation = page.getByRole("heading", { level: 3, name: "It all starts with a recipe" });
-
+  const cookbook = page.getByRole("link", { name: "Cookbook" });
   await page.goto("/meals");
   await request.reached;
   await expect(page.getByRole("status", { name: "Loading meals" })).toBeVisible();
   await expect(page.getByRole("searchbox", { name: "Search recipes" })).toBeEditable();
-  await expect(invitation).toHaveCount(0);
   request.release();
   await expect(page.getByText(/The server is busy/)).toBeVisible();
-  await expect(invitation).toHaveCount(0);
   failure.stop();
   await page.getByRole("button", { name: "Try again", exact: true }).click();
-  await expect(invitation).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Meals", exact: true })).toBeAttached();
+  await expect(cookbook).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Meals", exact: true })).toBeVisible();
   await expect(page.getByRole("searchbox")).toHaveCount(0);
-  await expect(page.getByText("0 recipes", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("main").getByRole("button")).toHaveText(["Add recipe"]);
+  await expect(page.getByText("0 recipes", { exact: true })).toBeVisible();
 
-  const create = page.getByRole("button", { name: "Add recipe", exact: true });
-  await create.press("Enter");
+  const add = page.getByRole("button", { name: "Add", exact: true });
+  await add.press("Enter");
   await cancelEditor(page);
-  await expect(create).toBeFocused();
-  await create.press("Enter");
+  await expect(add).toBeFocused();
+  await add.press("Enter");
   await saveNewRecipe(page, "Chilaquiles");
   await expect(page).toHaveURL("/meals");
   await expect(page.getByRole("link", { name: "Chilaquiles", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Meals", exact: true })).toBeFocused();
-
-  // A later recipe keeps returning to the button that opened the editor.
-  const add = page.getByRole("button", { name: "Add", exact: true });
-  await add.press("Enter");
-  await saveNewRecipe(page, "Enfrijoladas");
   await expect(add).toBeFocused();
+  await expect(cookbook).toBeVisible();
 });
 
 test(
-  "Meals keeps the archive within reach when every recipe is archived",
+  "Meals keeps its cookbook and archive within reach when every recipe is archived",
   { tag: "@responsive" },
   async ({ page, api }) => {
     for (const meal of api.meals) meal.archived_at = "2026-12-01T00:00:00Z";
     await page.goto("/meals");
-    const invitation = page.getByRole("heading", { name: "It all starts with a recipe" });
-    await expect(invitation).toBeVisible();
+    const cookbook = page.getByRole("link", { name: "Cookbook" });
     const archive = page.getByRole("button", { name: /^Archived · / });
-    const create = page.getByRole("button", { name: "Add recipe", exact: true });
-    await expect(create).toBeInViewport({ ratio: 1 });
-    const link = (await archive.boundingBox())!;
-    const button = (await create.boundingBox())!;
-    expect(link.y + link.height).toBeLessThanOrEqual(button.y);
+    await expect(cookbook).toBeInViewport({ ratio: 1 });
+    await expect(archive).toBeInViewport({ ratio: 1 });
     await archive.press("Enter");
     await expect(page.getByRole("heading", { name: "Archived recipes" })).toBeVisible();
-    await expect(invitation).toHaveCount(0);
     const back = page.getByRole("button", { name: "Back to recipes" });
     await expect(back).toBeFocused();
     await back.press("Enter");
-    await expect(invitation).toBeVisible();
+    await expect(cookbook).toBeVisible();
     await expect(archive).toBeFocused();
   },
 );

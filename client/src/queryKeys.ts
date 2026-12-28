@@ -23,4 +23,5 @@ export const queryKeys = {
   shoppingCategories: ["shopping-categories"] as const,
   household: ["household"] as const,
   settings: ["settings"] as const,
+  cookbook: ["cookbook"] as const,
 };

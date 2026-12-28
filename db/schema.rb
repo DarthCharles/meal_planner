@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,7 +40,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   end
 
   create_table "household_settings", id: :string, force: :cascade do |t|
-    t.integer "default_people_count", default: 1, null: false
+    t.integer "default_people_count", default: 2, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "household_id", null: false
@@ -122,6 +122,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "household_id", null: false
+    t.string "cookbook_code"
+    t.index ["household_id", "cookbook_code"], name: "index_meals_on_household_id_and_cookbook_code", unique: true, where: "((archived_at IS NULL) AND (cookbook_code IS NOT NULL))"
     t.index ["household_id", "normalized_name"], name: "index_meals_on_household_id_and_normalized_name", unique: true, where: "(archived_at IS NULL)"
     t.check_constraint "instructions IS NULL OR TRIM(BOTH FROM instructions) <> ''::text", name: "meals_instructions_not_blank"
     t.check_constraint "length(TRIM(BOTH FROM name)) >= 1 AND length(TRIM(BOTH FROM name)) <= 120", name: "meals_name_length"

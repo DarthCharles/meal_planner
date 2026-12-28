@@ -92,6 +92,14 @@ flowchart LR
   categories are catalogs in Ruby, not tables.
 - **More:** [Database model](../reference/database.md).
 
+### Starter cookbook
+
+- **Does:** offers a shared set of bilingual recipes that households can copy
+  into their own libraries.
+- **Code:** `Cookbook` reads `db/cookbook.yml`. `CookbookCopyService` saves
+  each batch through the regular meal save service.
+- **More:** [Cookbook](../development/backend.md#cookbook).
+
 ### Comal client
 
 - **Does:** the phone-first PWA for planning menus, editing recipes and

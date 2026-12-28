@@ -177,7 +177,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       assert_equal [ISSUER, "auth0|ana", "ana@example.test", false], [user.issuer, user.subject, user.email, user.email_verified]
       assert_equal ["owner", Time.current], [owner.role, owner.joined_at]
       assert_equal "Ana's household", owner.household.name
-      assert_equal 1, owner.household.setting.default_people_count
+      assert_equal 2, owner.household.setting.default_people_count
     end
   end
 
@@ -372,7 +372,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       delete "/api/auth/session", headers: { "Origin" => origin }
       assert_error 403, "invalid_origin"
     end
-    assert_equal 1, household.setting.reload.default_people_count
+    assert_equal 2, household.setting.reload.default_people_count
 
     get "/api/me", headers: { "Origin" => nil }
     assert_response :ok

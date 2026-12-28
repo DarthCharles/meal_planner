@@ -14,6 +14,8 @@ Rails.application.routes.draw do
     delete "household/members/:id", to: "household_members#destroy"
     resources :meals, only: %i[index show create destroy]
     put "meals/:id", to: "meals#update"
+    get "cookbook", to: "cookbook#index"
+    post "cookbook/copies", to: "cookbook#create_copies"
     get "home", to: "home#show"
     resources :menus, only: %i[index show create] do
       post :regenerate, on: :member
