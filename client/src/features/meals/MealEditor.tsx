@@ -101,7 +101,7 @@ export function MealEditor({ record, formKey, onClose, onSaved }: MealEditorProp
             )
           }
         >
-          <Button type="button" variant="ghost" size="lg" onClick={onClose}>
+          <Button type="button" variant="outline" size="lg" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button

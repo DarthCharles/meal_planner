@@ -3,8 +3,10 @@ import type { ReactNode, Ref } from "react";
 import { Button, Card, Skeleton } from "@darthcharles/greda";
 import { Minus, Plus } from "@darthcharles/greda/icons";
 
+import { ActionBar } from "../../components/ActionBar";
 import { FlowerArt } from "../../components/FlowerArt";
 import { Notice } from "../../components/Notice";
+import { ResponsiveActions } from "../../components/ResponsiveActions";
 import { useI18n } from "../../i18n";
 import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
 import { useSettings, useUpdateSettings } from "../settings/queries";
@@ -30,7 +32,7 @@ export function CookbookWelcome({
   return (
     <section
       aria-labelledby="cookbook-title"
-      className="mx-auto flex w-full max-w-[28rem] grow flex-col pb-md"
+      className="mx-auto flex w-full max-w-[28rem] grow flex-col"
     >
       <header className="flex flex-1 flex-col items-center justify-center py-xl text-center">
         <FlowerArt petals="terracotta" className="mb-md size-28" />
@@ -124,12 +126,19 @@ export function CookbookWelcome({
           </>
         )}
       </div>
-      <div className="grid">
-        <Button size="lg" disabled={!settings || saving || !!saveError} onClick={onStart}>
-          {t(saving ? "common.saving" : "cookbook.start")}
-        </Button>
-        {writeRecipe}
-      </div>
+      <div className="flex justify-center">{writeRecipe}</div>
+      <ActionBar>
+        <ResponsiveActions>
+          <Button
+            size="lg"
+            className="min-w-0 whitespace-normal"
+            disabled={!settings || saving || !!saveError}
+            onClick={onStart}
+          >
+            {t(saving ? "common.saving" : "cookbook.start")}
+          </Button>
+        </ResponsiveActions>
+      </ActionBar>
     </section>
   );
 }

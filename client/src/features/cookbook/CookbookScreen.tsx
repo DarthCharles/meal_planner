@@ -5,8 +5,10 @@ import { useLocation, useNavigate } from "react-router";
 
 import type { Home, MealTypeCode } from "@api/types";
 
+import { ActionBar } from "../../components/ActionBar";
 import { Notice } from "../../components/Notice";
-import { formatList, useI18n } from "../../i18n";
+import { ResponsiveActions } from "../../components/ResponsiveActions";
+import { useI18n } from "../../i18n";
 import { errorMessage, fieldErrorMessages } from "../../i18n/apiMessages";
 import { mealTypeCodes, mealTypeLabel } from "../../i18n/labels";
 import { useMeals } from "../meals/queries";
@@ -15,7 +17,7 @@ import { useLocalDate } from "../menu/useLocalDate";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 import { CookbookRecipes, CookbookRecipeSkeleton } from "./CookbookRecipes";
 import { CookbookWelcome } from "./CookbookWelcome";
-import { mealTimeShortfall } from "./planning";
+import { hasRecipesForEveryMealTime, weeklyRecipeShortfalls } from "./planning";
 import { useCookbook, useCookbookFinish } from "./queries";
 
 const stepCount = 1 + mealTypeCodes.length;
@@ -89,11 +91,12 @@ export function CookbookScreen({
     ? candidateRecipes.filter(({ meal_types }) => meal_types.includes(mealTime)).length
     : candidateRecipes.length;
   const availableRecipes = [...(meals ?? []), ...candidateRecipes];
-  const shortfall = mealTimeShortfall(availableRecipes);
-  const canPlan = !!home && !home.current_menu && !shortfall;
+  const hasMealTimeRecipes = hasRecipesForEveryMealTime(availableRecipes);
+  const canPlan = !!home && !home.current_menu && hasMealTimeRecipes;
   const readError = recipeError ?? homeError ?? mealsError;
   const waiting = !recipes || !home || (home.has_meals && !home.current_menu && !meals);
   const retrying = fetchingRecipes || refreshingHome || fetchingMeals;
+  const skipping = !final && count === 0;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -127,7 +130,7 @@ export function CookbookScreen({
         : { codes: candidateRecipes.map(({ code }) => code), locale };
     if (!payload.codes.length) return;
     finish(
-      { payload, plan: !shortfall },
+      { payload, plan: hasMealTimeRecipes },
       {
         onSuccess: (planned) => {
           onboarding?.finish();
@@ -173,23 +176,13 @@ export function CookbookScreen({
   const coveredCount = mealTime
     ? availableRecipes.filter((recipe) => recipe.meal_types.includes(mealTime)).length
     : count;
-  const repeats =
-    !onboarding &&
-    canPlan &&
-    mealTypeCodes.some(
-      (type) => availableRecipes.filter((recipe) => recipe.meal_types.includes(type)).length < 7,
-    );
+  const repeats = !onboarding && canPlan && weeklyRecipeShortfalls(availableRecipes).length > 0;
   const selectedSummary = t("cookbook.selected", { count });
-  const footerMessage =
-    !onboarding && !count
-      ? t("cookbook.select_help")
-      : final && !home?.current_menu && shortfall
-        ? t("cookbook.missing", { mealTimes: formatList(shortfall.map(mealTypeLabel)) })
-        : mealTime
-          ? t("cookbook.selected_goal", { count: coveredCount })
-          : repeats
-            ? `${selectedSummary}. ${t("cookbook.repeats")}`
-            : selectedSummary;
+  const footerMessage = mealTime
+    ? t("cookbook.selected_goal", { count: coveredCount })
+    : repeats
+      ? `${selectedSummary}. ${t("cookbook.repeats")}`
+      : selectedSummary;
 
   return (
     <section
@@ -252,36 +245,25 @@ export function CookbookScreen({
           ))}
       </div>
 
-      <div className="mb-md flex flex-wrap items-center justify-between gap-x-xs">
-        <div className="-ms-xl">{writeRecipe}</div>
-        {onboarding && !final && !count && !!recipes && !finishing && (
-          <Button size="lg" variant="link" onClick={next}>
-            {t("cookbook.skip_step")}
-          </Button>
-        )}
-      </div>
+      <div className="mb-md -ms-xl flex">{writeRecipe}</div>
 
-      <footer
-        data-page-footer
-        className="sticky bottom-0 z-10 -mx-md mt-auto border-t border-secondary bg-background px-md pt-sm pb-[max(env(safe-area-inset-bottom),var(--space-sm))] tablet:mx-0 tablet:px-0 [@media(max-height:420px)]:static"
-      >
-        {copyError && (
-          <div className="mb-xs">
-            <Notice>{fields.length ? fields.join(" ") : errorMessage(copyError)}</Notice>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-xs tablet:flex-nowrap">
-          <p
-            role="status"
-            className="m-0 w-full text-label text-muted tablet:ml-auto tablet:w-auto"
-          >
-            {!waiting && !finishing && !copyError && footerMessage}
-          </p>
+      <ActionBar>
+        <ResponsiveActions
+          feedback={
+            copyError ? (
+              <Notice>{fields.length ? fields.join(" ") : errorMessage(copyError)}</Notice>
+            ) : (
+              <p role="status" className="m-0 text-label text-muted empty:sr-only">
+                {!waiting && !finishing && footerMessage}
+              </p>
+            )
+          }
+        >
           {onboarding && (
             <Button
               size="lg"
               variant="outline"
-              className="tablet:order-first"
+              className="min-w-0 whitespace-normal"
               disabled={finishing}
               onClick={() => navigate(-1)}
             >
@@ -290,24 +272,29 @@ export function CookbookScreen({
           )}
           <Button
             size="lg"
-            className={`max-w-full flex-1 whitespace-normal tablet:flex-none ${final ? "max-[374px]:basis-full" : ""}`}
+            variant={skipping ? "secondary" : "default"}
+            className="min-w-0 whitespace-normal"
             aria-disabled={finishing || undefined}
             aria-busy={finishing || undefined}
             disabled={
-              !finishing && (waiting || (final ? !copyError && !candidateRecipes.length : !count))
+              !finishing &&
+              (waiting ||
+                (final ? !copyError && !candidateRecipes.length : fetchingRecipes || !!readError))
             }
             onClick={advance}
           >
             {finishing
               ? t("cookbook.finishing")
               : copyError
-                ? t("common.try_again")
+                ? t("cookbook.retry")
                 : final
                   ? t(canPlan ? "cookbook.add_and_plan" : "cookbook.add_recipes")
-                  : t("cookbook.continue", { count })}
+                  : skipping
+                    ? t("cookbook.skip")
+                    : t("cookbook.continue", { count })}
           </Button>
-        </div>
-      </footer>
+        </ResponsiveActions>
+      </ActionBar>
     </section>
   );
 }

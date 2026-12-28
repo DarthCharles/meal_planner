@@ -173,7 +173,7 @@ export function EditorScreen({
         ) : null}
       </EditorDraftContext.Provider>
       {kind === "ingredient" && (loading || blockingError || missing) && (
-        <Button variant="ghost" className="mt-md self-start" onClick={finishEditor}>
+        <Button variant="outline" size="lg" className="mt-md self-start" onClick={finishEditor}>
           {t("common.cancel")}
         </Button>
       )}

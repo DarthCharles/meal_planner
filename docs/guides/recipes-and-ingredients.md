@@ -38,7 +38,11 @@ your household's own answer.
 
 ## Add recipes from the cookbook
 
-Open **Cookbook** in **My Meals** to choose everyday dishes you already cook.
+When **My Meals** has fewer than seven active recipes for breakfast, lunch, or
+dinner, a notice shows how many more dishes would give you a week without
+repeats. Choose **Choose from the cookbook** in the notice to find everyday
+dishes you already cook. The notice also offers the cookbook when your library
+is empty. Clear any search or meal-time filter to see the notice.
 Open a dish’s preview to see its ingredients and instructions before choosing
 it. Dishes you have already added are marked **Added**. The selected recipes
 are copied into your library in your current app language. Previews and new

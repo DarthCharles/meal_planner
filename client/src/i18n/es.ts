@@ -381,6 +381,17 @@ export const es: typeof en = {
     people: "¿Cuántos comen en casa?",
     start: "Empezar",
     write_recipe: "Escribir una receta mía",
+    library: {
+      action: "Elegir del recetario",
+      empty: "Aún no tienes recetas.",
+      shortfall: {
+        one: "Te falta %{recipes} para no repetir en la semana.",
+        other: "Te faltan %{recipes} para no repetir en la semana.",
+      },
+      breakfast: { one: "%{count} desayuno", other: "%{count} desayunos" },
+      lunch: { one: "%{count} comida", other: "%{count} comidas" },
+      dinner: { one: "%{count} cena", other: "%{count} cenas" },
+    },
     steps: {
       breakfast: "¿Qué desayunan?",
       lunch: "¿Qué comen a mediodía?",
@@ -391,9 +402,6 @@ export const es: typeof en = {
     step_progress: "Paso %{step} de %{total}",
     selected_goal: "%{count} de 7 platillos",
     selected: { one: "%{count} receta seleccionada", other: "%{count} recetas seleccionadas" },
-    select_help: "Elige un platillo para seguir.",
-    missing:
-      "Para planear la semana, elige una receta distinta para cada tiempo de comida. Falta: %{mealTimes}.",
     repeats: "Algunos platillos se repetirán esta semana.",
     added_recipe: "Agregada",
     view_recipe: "Ver",
@@ -404,11 +412,12 @@ export const es: typeof en = {
     servings: { one: "%{count} porción", other: "%{count} porciones" },
     instructions: "Instrucciones",
     back: "Atrás",
-    skip_step: "Omitir este tiempo de comida",
+    skip: "Saltar paso",
     continue: "Seguir con %{count}",
-    add_and_plan: "Agregar recetas y planear esta semana",
+    add_and_plan: "Planear semana",
     add_recipes: "Agregar recetas",
-    finishing: "Preparando tus recetas…",
+    finishing: "Preparando…",
+    retry: "Reintentar",
     week_ready: "Tu semana está lista",
     week_details: {
       one: "%{dates}, para %{count} persona.",

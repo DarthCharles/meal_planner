@@ -13,9 +13,16 @@ const names = {
     lunch: "What do you have for lunch?",
     dinner: "What do you have for dinner?",
     continue: "Continue with 1",
+    skip: "Skip step",
+    add: "Add recipes",
+    retry: "Try again",
+    preparing: "Preparing…",
+    groups: ["Breakfast", "Lunch", "Dinner"],
+    preview: /^Preview /,
+    close: "Close",
     back: "Back",
     write: "Write my own recipe",
-    plan: "Add recipes and plan this week",
+    plan: "Plan my week",
     ready: "Your week is ready",
     list: "View shopping list",
     goal: (count: number) => `${count} of 7 dishes`,
@@ -27,9 +34,16 @@ const names = {
     lunch: "¿Qué comen a mediodía?",
     dinner: "¿Qué cenan?",
     continue: "Seguir con 1",
+    skip: "Saltar paso",
+    add: "Agregar recetas",
+    retry: "Reintentar",
+    preparing: "Preparando…",
+    groups: ["Desayuno", "Comida", "Cena"],
+    preview: /^Ver receta de /,
+    close: "Cerrar",
     back: "Atrás",
     write: "Escribir una receta mía",
-    plan: "Agregar recetas y planear esta semana",
+    plan: "Planear semana",
     ready: "Tu semana está lista",
     list: "Ver lista de compras",
     goal: (count: number) => `${count} de 7 platillos`,
@@ -43,6 +57,7 @@ const dinner = sample.find(({ code }) => code === "sopa_fideo")!;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const dish = (page: Page, name: string) => page.getByRole("checkbox", { name, exact: true });
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
+const actionBar = (page: Page) => page.locator('[data-slot="action-bar"]');
 const now = new Date("2026-12-13T12:00:00Z");
 const weekStart = "2026-12-07";
 const breakfastCopy = contracts.cookbook.copy.response.body.data.created[0] as Meal;
@@ -95,8 +110,10 @@ for (const locale of ["en", "es"] as const) {
     await expect(
       page.getByRole("status").filter({ hasText: locale === "es" ? "Paso 2 de 4" : "Step 2 of 4" }),
     ).toBeAttached();
-    await expect(button(page, labels.continue.replace("1", "0"))).toBeDisabled();
-    const selectionProgress = page.locator("footer").getByRole("status");
+    await expect(
+      actionBar(page).getByRole("button", { name: labels.skip, exact: true }),
+    ).toBeEnabled();
+    const selectionProgress = actionBar(page).getByRole("status");
     await expect(selectionProgress).toHaveText(labels.goal(0));
 
     const preview = button(
@@ -118,7 +135,13 @@ for (const locale of ["en", "es"] as const) {
     await expect(eggs).toBeChecked();
     await expect(selectionProgress).toBeVisible();
     await expect(selectionProgress).toHaveText(labels.goal(1));
-    await button(page, labels.continue).click();
+    const continueButton = button(page, labels.continue);
+    await continueButton.focus();
+    await eggs.evaluate((checkbox: HTMLElement) => checkbox.click());
+    await expect(button(page, labels.skip)).toBeFocused();
+    await eggs.evaluate((checkbox: HTMLElement) => checkbox.click());
+    await expect(continueButton).toBeFocused();
+    await continueButton.click();
     await expect(heading(page, labels.lunch)).toBeFocused();
     await page.goBack();
     await expect(heading(page, labels.breakfast)).toBeFocused();
@@ -178,7 +201,7 @@ test("keeps selections when another member adds a recipe and the week changes", 
   const row = page.getByRole("listitem").filter({ hasText: breakfast.name_en });
   await expect(row.getByText("Added", { exact: true })).toBeVisible();
   await expect(row.getByRole("checkbox")).toHaveCount(0);
-  await button(page, "Skip this meal time").click();
+  await button(page, names.en.skip).click();
   await button(page, names.en.continue).click();
   await button(page, names.en.plan).click();
   await expect(heading(page, names.en.ready)).toBeVisible();
@@ -230,7 +253,7 @@ test("counts saved dishes after a lost copy reply and finishes with the edited s
   await button(page, names.en.start).click();
   await dish(page, breakfast.name_en).click();
   await button(page, names.en.continue).click();
-  await button(page, "Skip this meal time").click();
+  await button(page, names.en.skip).click();
   await button(page, "Add recipes").click();
   await expect(button(page, "Try again")).toBeVisible();
   await changeDate(page, "2026-12-10T12:00:00Z");
@@ -238,7 +261,7 @@ test("counts saved dishes after a lost copy reply and finishes with the edited s
   await button(page, names.en.back).click();
   const row = page.getByRole("listitem").filter({ hasText: breakfast.name_en });
   await expect(row.getByText("Added", { exact: true })).toBeVisible();
-  await button(page, "Skip this meal time").click();
+  await button(page, names.en.skip).click();
   await dish(page, lunch.name_en).click();
   await button(page, names.en.continue).click();
   await dish(page, dinner.name_en).click();
@@ -321,7 +344,7 @@ test("drops the old preview when the household count changes and saves the scale
   await page.keyboard.press("Escape");
   await dish(page, breakfast.name_en).click();
   await button(page, names.en.continue).click();
-  await button(page, "Skip this meal time").click();
+  await button(page, names.en.skip).click();
   await button(page, "Add recipes").click();
   await expect(heading(page, "Nothing planned for this week.")).toBeVisible();
   expect(api.meals[0]).toMatchObject({
@@ -344,8 +367,10 @@ test("shows a skeleton, retries a cookbook error, and offers the editor througho
   await hold.reached;
   await expect(page.getByRole("status", { name: "Loading cookbook" })).toBeVisible();
   await expect(button(page, names.en.write)).toBeEnabled();
+  await expect(button(page, names.en.skip)).toBeDisabled();
   hold.release();
   await expect(button(page, "Try again")).toBeVisible();
+  await expect(button(page, names.en.skip)).toBeDisabled();
   await button(page, names.en.write).click();
   await expect(editorScreen(page)).toBeVisible();
   await cancelEditor(page);
@@ -353,17 +378,18 @@ test("shows a skeleton, retries a cookbook error, and offers the editor througho
   failed.stop();
   await button(page, "Try again").click();
   await expect(dish(page, breakfast.name_en)).toBeVisible();
+  await expect(button(page, names.en.skip)).toBeEnabled();
 });
 
-test("adds an incomplete selection and names the missing meal time", async ({ page, api }) => {
+test("adds an incomplete selection without planning a week", async ({ page, api }) => {
   api.startEmptyHousehold();
   await page.goto("/");
   await button(page, names.en.start).click();
   await dish(page, breakfast.name_en).click();
   await button(page, names.en.continue).click();
-  await button(page, "Skip this meal time").click();
+  await button(page, names.en.skip).click();
   await dish(page, dinner.name_en).click();
-  await expect(page.getByText(/Still needed: lunch/i)).toBeVisible();
+  await expect(actionBar(page).getByRole("status")).toHaveText(names.en.goal(1));
   await button(page, "Add recipes").click();
   await expect(heading(page, "Nothing planned for this week.")).toBeVisible();
   expect(api.meals).toHaveLength(2);
@@ -391,7 +417,7 @@ test("retries a copy whose reply was lost without duplicating the recipe", async
   await page.reload();
   await dish(page, breakfast.name_es).click();
   await button(page, "Agregar recetas").click();
-  await button(page, "Intentar de nuevo").click();
+  await button(page, names.es.retry).click();
   await expect(page).toHaveURL("/");
   expect(api.meals).toHaveLength(1);
   expect(api.calls("POST", "/cookbook/copies").map(({ body }) => body)).toEqual([
@@ -428,7 +454,7 @@ test("opens the cookbook from My Meals and adds without replanning a saved week"
   const copy = { ...api.meals[0], id: added.meal_id!, name: "Renamed recipe", archived_at: null };
   api.meals.push(copy);
   await page.goto("/meals");
-  await page.getByRole("link", { name: "Cookbook" }).click();
+  await page.getByRole("link", { name: "Choose from the cookbook" }).click();
   await expect(page).toHaveURL("/cookbook");
   const addedRow = page.getByRole("listitem").filter({ hasText: added.name_en });
   await expect(addedRow.getByText("Added", { exact: true })).toBeVisible();
@@ -446,7 +472,7 @@ test("opens the cookbook from My Meals and adds without replanning a saved week"
   await navigateTo(page, "My meals");
   await expect(page.getByRole("link", { name: lunch.name_en, exact: true })).toBeVisible();
   mealsRead.release();
-  await page.getByRole("link", { name: "Cookbook" }).click();
+  await page.getByRole("link", { name: "Choose from the cookbook" }).click();
   await expect(
     page
       .getByRole("listitem")
@@ -463,7 +489,7 @@ test("requires different recipes for different meal times in the existing librar
   api.meals = [{ ...api.meals[0], meal_types: ["breakfast", "dinner"], archived_at: null }];
   await page.goto("/cookbook");
   await dish(page, lunch.name_en).click();
-  await expect(page.getByText(/Still needed: breakfast and dinner/i)).toBeVisible();
+  await expect(actionBar(page).getByRole("status")).toHaveText("1 recipe selected");
   await button(page, "Add recipes").click();
   await expect(heading(page, "Nothing planned for this week.")).toBeVisible();
   expect(api.calls("POST", "/menus")).toHaveLength(0);
@@ -479,7 +505,7 @@ test("plans this week from the standalone cookbook when only older menus exist",
   await page.goto("/");
   await expect(page).toHaveURL("/cookbook");
   for (const recipe of [breakfast, lunch, dinner]) await dish(page, recipe.name_es).click();
-  const summary = page.locator("footer").getByRole("status");
+  const summary = actionBar(page).getByRole("status");
   await expect(summary).toBeVisible();
   await expect(summary).toHaveText(
     "3 recetas seleccionadas. Algunos platillos se repetirán esta semana.",
@@ -502,117 +528,212 @@ async function fits(page: Page, ...targets: Locator[]) {
   }
 }
 
-test(
-  "lays out cookbook rows and keeps the footer reachable",
-  { tag: "@responsive" },
-  async ({ page, api }, info) => {
-    api.startEmptyHousehold();
-    const desktop = info.project.name === "desktop-chromium";
-    api.cookbookRecipes.push({
-      ...api.cookbookRecipes[0],
-      meal_id: null,
-      code: "long_breakfast",
-      name_es: "Quesadillas con champiñones y calabacitas",
-    });
-    const scheme = info.project.name === "mobile-chromium" ? "dark" : "light";
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.addInitScript((theme) => {
-      localStorage.setItem("comal.locale", "es");
-      document.addEventListener("DOMContentLoaded", () => {
-        document.documentElement.dataset.colorScheme = theme;
-      });
-    }, scheme);
+function labelRects(target: Locator) {
+  return target.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return Array.from(range.getClientRects(), ({ left, right, top, bottom }) => ({
+      left,
+      right,
+      top,
+      bottom,
+    }));
+  });
+}
 
-    const labels = names.es;
-    await page.goto("/");
-    await expect(page.locator("html")).toHaveCSS("color-scheme", scheme);
-    await button(page, labels.start).click();
-    const breakfastList = page.getByRole("list", { name: "Desayuno" });
-    const checks = breakfastList.getByRole("checkbox");
-    const first = breakfastList.getByRole("listitem").first();
-    await first.getByText(api.cookbookRecipes[0].name_es, { exact: true }).click();
-    await expect(checks.first()).toBeChecked();
-    await first.getByRole("checkbox").focus();
-    await page.keyboard.press("Tab");
-    const firstPreview = first.getByRole("button", { name: /^Ver receta de / });
-    await expect(firstPreview).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(checks.nth(1)).toBeFocused();
-    await fits(page, firstPreview, button(page, labels.continue), button(page, labels.back));
-
-    if (!desktop) {
-      await firstPreview.click();
-      await expect(page.getByRole("dialog")).toBeVisible();
-      await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+async function checkActionLayout(page: Page, ...actions: Locator[]) {
+  await fits(page, ...actions);
+  const width = page.viewportSize()!.width;
+  const row = actionBar(page).locator('[data-slot="responsive-actions"]');
+  const rowBox = (await row.boundingBox())!;
+  for (const action of actions) {
+    const box = (await action.boundingBox())!;
+    const text = await labelRects(action);
+    expect(text.length).toBeGreaterThan(0);
+    if (width >= 360) expect(text).toHaveLength(1);
+    for (const rect of text) {
+      expect(rect.left).toBeGreaterThanOrEqual(box.x);
+      expect(rect.right).toBeLessThanOrEqual(box.x + box.width);
+      expect(rect.top).toBeGreaterThanOrEqual(box.y);
+      expect(rect.bottom).toBeLessThanOrEqual(box.y + box.height);
     }
-
-    await button(page, labels.continue).click();
-    const lunches = api.cookbookRecipes.filter(({ meal_types }) => meal_types.includes("lunch"));
-    for (const recipe of lunches) await dish(page, recipe.name_es).click();
-    const continueFromLunch = button(page, labels.continue.replace("1", String(lunches.length)));
-    await fits(page, continueFromLunch);
-    await continueFromLunch.click();
-    await dish(page, dinner.name_es).click();
-    const selectionProgress = page.locator("footer").getByRole("status");
-    const plan = button(page, labels.plan);
-    await expect(selectionProgress).toHaveText(labels.goal(1));
-    await expect(selectionProgress).toBeInViewport({ ratio: 1 });
-    const writeRecipe = button(page, labels.write);
-    const dinnerList = page.getByRole("list", { name: "Cena" });
-    const viewport = page.viewportSize()!;
-    const widths =
-      info.project.name === "phone-chromium" ? [320, viewport.width] : [viewport.width];
-    for (const width of widths) {
-      if (page.viewportSize()!.width !== width) await page.setViewportSize({ ...viewport, width });
-      await fits(page, plan, button(page, labels.back));
-      const list = (await dinnerList.boundingBox())!;
-      const { text, hitWidth, hitHeight } = await writeRecipe.evaluate((button) => {
-        const range = document.createRange();
-        range.selectNodeContents(button);
-        const target = button.getBoundingClientRect();
-        return {
-          text: Array.from(range.getClientRects(), ({ left, right, top, bottom }) => ({
-            left,
-            right,
-            top,
-            bottom,
-          })),
-          hitWidth: Math.min(target.right, innerWidth) - Math.max(target.left, 0),
-          hitHeight: Math.min(target.bottom, innerHeight) - Math.max(target.top, 0),
-        };
-      });
-      expect(text).toHaveLength(1);
-      expect(text[0].left).toBeCloseTo(list.x, 0);
-      expect(text[0].right).toBeLessThanOrEqual(width);
-      expect(text[0].top).toBeGreaterThanOrEqual(0);
-      expect(text[0].bottom).toBeLessThanOrEqual(viewport.height);
-      expect(hitWidth).toBeGreaterThanOrEqual(44);
-      expect(hitHeight).toBeGreaterThanOrEqual(44);
+    if (width < 641) {
+      const first = (await actions[0].boundingBox())!;
+      expect(box.width).toBeCloseTo(first.width, 0);
+      expect(box.y).toBeCloseTo(first.y, 0);
     }
-    if (desktop) {
-      const messageBox = (await selectionProgress.boundingBox())!;
-      const planBox = (await plan.boundingBox())!;
-      expect(messageBox.y + messageBox.height / 2).toBeCloseTo(planBox.y + planBox.height / 2, 0);
-    }
+  }
+  if (width < 641) {
+    const first = (await actions[0].boundingBox())!;
+    const last = (await actions[actions.length - 1].boundingBox())!;
+    expect(first.x).toBeCloseTo(rowBox.x, 0);
+    expect(last.x + last.width).toBeCloseTo(rowBox.x + rowBox.width, 0);
+  }
+}
 
-    await page.goto("/cookbook");
-    for (const group of ["Desayuno", "Comida", "Cena"]) {
-      const rows = page.getByRole("list", { name: group }).getByRole("listitem");
-      await expect(rows.first()).toBeAttached();
-      const count = await rows.count();
-      const top = (await rows.first().boundingBox())!;
-      if (count > 1) {
-        const second = (await rows.nth(1).boundingBox())!;
-        if (desktop) {
-          const right = (await rows.nth(Math.ceil(count / 2)).boundingBox())!;
-          expect(right.x).toBeCloseTo(top.x + top.width, 0);
-          expect(right.y).toBeCloseTo(top.y, 0);
-        } else {
-          expect(second.x).toBe(top.x);
-          expect(second.y).toBeGreaterThan(top.y);
+async function checkRecipeAction(page: Page, step: string, list: Locator, label: string) {
+  const region = page.getByRole("region", { name: step });
+  const actionsOutsideListAndFooter = region
+    .getByRole("button")
+    .and(page.locator(":not([role=list] *, [data-page-footer] *)"));
+  await expect(actionsOutsideListAndFooter).toHaveText([label]);
+  const writeRecipe = button(page, label);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const text = await labelRects(writeRecipe);
+  expect(text).toHaveLength(1);
+  const listBox = (await list.boundingBox())!;
+  const barBox = (await actionBar(page).boundingBox())!;
+  const hitBox = (await writeRecipe.boundingBox())!;
+  expect(text[0].left).toBeCloseTo(listBox.x, 0);
+  expect(text[0].right).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(text[0].top).toBeGreaterThanOrEqual(listBox.y + listBox.height);
+  expect(text[0].top).toBeGreaterThanOrEqual(0);
+  expect(text[0].bottom).toBeLessThanOrEqual(barBox.y);
+  expect(hitBox.x + hitBox.width - Math.max(hitBox.x, 0)).toBeGreaterThanOrEqual(44);
+  expect(hitBox.height).toBeGreaterThanOrEqual(44);
+}
+
+for (const locale of ["en", "es"] as const) {
+  test(
+    `lays out cookbook rows and action bars in ${locale}`,
+    { tag: "@responsive" },
+    async ({ page, api }, info) => {
+      api.startEmptyHousehold();
+      const labels = names[locale];
+      const desktop = info.project.name === "desktop-chromium";
+      const viewport = page.viewportSize()!;
+      const widths = viewport.width === 390 ? [360, 390] : [viewport.width];
+      const scheme = viewport.width === 320 ? "dark" : "light";
+      const breakfastCount = api.cookbookRecipes.filter(({ meal_types }) =>
+        meal_types.includes("breakfast"),
+      ).length;
+      for (let index = breakfastCount; index < 12; index += 1) {
+        api.cookbookRecipes.push({
+          ...breakfast,
+          meal_id: null,
+          code: `extra_breakfast_${index}`,
+          name_en: `Mushroom and squash quesadillas ${index}`,
+          name_es: `Quesadillas con champiñones y calabacitas ${index}`,
+        });
+      }
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.addInitScript(
+        ({ locale, scheme }) => {
+          localStorage.setItem("comal.locale", locale);
+          document.addEventListener("DOMContentLoaded", () => {
+            document.documentElement.dataset.colorScheme = scheme;
+          });
+        },
+        { locale, scheme },
+      );
+      await page.clock.setFixedTime(now);
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveCSS("color-scheme", scheme);
+
+      async function checkActions(...actions: Locator[]) {
+        for (const width of widths) {
+          if (page.viewportSize()!.width !== width)
+            await page.setViewportSize({ ...viewport, width });
+          await checkActionLayout(page, ...actions);
         }
       }
-    }
-    await fits(page, button(page, "Agregar recetas"));
-  },
-);
+
+      const start = button(page, labels.start);
+      const write = button(page, labels.write);
+      await expect(start).toBeEnabled();
+      await checkActions(start);
+      const writeBox = (await write.boundingBox())!;
+      const startBox = (await start.boundingBox())!;
+      expect(writeBox.y + writeBox.height).toBeLessThanOrEqual(startBox.y);
+      await write.focus();
+      await page.keyboard.press("Tab");
+      await expect(start).toBeFocused();
+      await start.click();
+
+      const back = button(page, labels.back);
+      const skip = button(page, labels.skip);
+      const breakfastList = page.getByRole("list", { name: labels.groups[0] });
+      const checks = breakfastList.getByRole("checkbox");
+      await checkActions(back, skip);
+      await checkRecipeAction(page, labels.breakfast, breakfastList, labels.write);
+      const first = breakfastList.getByRole("listitem").first();
+      await first.getByText(api.cookbookRecipes[0][`name_${locale}`], { exact: true }).click();
+      await expect(checks.first()).toBeChecked();
+      await checks.first().focus();
+      await page.keyboard.press("Tab");
+      const firstPreview = first.getByRole("button", { name: labels.preview });
+      await expect(firstPreview).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(checks.nth(1)).toBeFocused();
+      const continueWithOne = button(page, labels.continue);
+      await fits(page, firstPreview, continueWithOne, back);
+      await checkActions(back, continueWithOne);
+
+      if (!desktop) {
+        await firstPreview.click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await button(page, labels.close).click();
+      }
+      for (const check of (await checks.all()).slice(1)) await check.check();
+      await checkActions(back, button(page, labels.continue.replace("1", "12")));
+      for (const check of (await checks.all()).slice(1)) await check.uncheck();
+      await continueWithOne.click();
+
+      const lunchList = page.getByRole("list", { name: labels.groups[1] });
+      await checkActions(back, skip);
+      await checkRecipeAction(page, labels.lunch, lunchList, labels.write);
+      await skip.click();
+      const add = button(page, labels.add);
+      await checkActions(back, add);
+      await back.click();
+      await dish(page, lunch[`name_${locale}`]).click();
+      await continueWithOne.click();
+      await dish(page, dinner[`name_${locale}`]).click();
+      const progress = actionBar(page).getByRole("status");
+      const plan = button(page, labels.plan);
+      await expect(progress).toHaveText(labels.goal(1));
+      await expect(progress).toBeInViewport({ ratio: 1 });
+      await checkActions(back, plan);
+      if (desktop) {
+        const messageBox = (await progress.boundingBox())!;
+        const planBox = (await plan.boundingBox())!;
+        expect(messageBox.y + messageBox.height / 2).toBeCloseTo(planBox.y + planBox.height / 2, 0);
+      }
+      const copying = api.hold("POST", "/cookbook/copies");
+      api.override("POST", "/cookbook/copies", "abort", 1);
+      await plan.click();
+      try {
+        await copying.reached;
+        await checkActions(back, button(page, labels.preparing));
+      } finally {
+        copying.release();
+      }
+      const retry = actionBar(page).getByRole("button", { name: labels.retry, exact: true });
+      await checkActions(back, retry);
+      await retry.click();
+      await expect(heading(page, labels.ready)).toBeVisible();
+      await checkActions(page.getByRole("link", { name: labels.list }));
+
+      await page.goto("/cookbook");
+      for (const group of labels.groups) {
+        const rows = page.getByRole("list", { name: group }).getByRole("listitem");
+        await expect(rows.first()).toBeAttached();
+        const count = await rows.count();
+        const top = (await rows.first().boundingBox())!;
+        if (count > 1) {
+          const second = (await rows.nth(1).boundingBox())!;
+          if (desktop) {
+            const right = (await rows.nth(Math.ceil(count / 2)).boundingBox())!;
+            expect(right.x).toBeCloseTo(top.x + top.width, 0);
+            expect(right.y).toBeCloseTo(top.y, 0);
+          } else {
+            expect(second.x).toBe(top.x);
+            expect(second.y).toBeGreaterThan(top.y);
+          }
+        }
+      }
+      await page.getByRole("checkbox").first().check();
+      await checkActions(add);
+    },
+  );
+}

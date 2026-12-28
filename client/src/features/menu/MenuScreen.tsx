@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation } from "react-router";
 
 import { ActionBar } from "../../components/ActionBar";
 import { Notice } from "../../components/Notice";
+import { ResponsiveActions } from "../../components/ResponsiveActions";
 import { SkeletonText } from "../../components/SkeletonText";
 import { formatLocale, useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
@@ -125,11 +126,13 @@ export function MenuScreen() {
       )}
       {showReady && (
         <ActionBar>
-          <Button asChild size="lg" className="w-full tablet:ml-auto tablet:flex tablet:w-fit">
-            <Link to={`/menus/${menu.id}/shopping-list`} state={{ from: "/" }}>
-              {t("cookbook.view_shopping")}
-            </Link>
-          </Button>
+          <ResponsiveActions>
+            <Button asChild size="lg" className="min-w-0 whitespace-normal">
+              <Link to={`/menus/${menu.id}/shopping-list`} state={{ from: "/" }}>
+                {t("cookbook.view_shopping")}
+              </Link>
+            </Button>
+          </ResponsiveActions>
         </ActionBar>
       )}
       {home?.has_meals && !menu && (

@@ -1,3 +1,5 @@
+import type { Meal, MealTypeCode } from "@api/types";
+
 import {
   cancelEditor,
   editorScreen,
@@ -187,16 +189,19 @@ test("Meals shows loading, retries a failure, and offers the cookbook", async ({
       ? { status: 200, body: { data: [] } }
       : { status: 503, body: { error: { code: "database_busy" } } },
   );
-  const cookbook = page.getByRole("link", { name: "Cookbook" });
+  const cookbook = page.getByRole("link", { name: "Choose from the cookbook" });
   await page.goto("/meals");
   await request.reached;
   await expect(page.getByRole("status", { name: "Loading meals" })).toBeVisible();
+  await expect(cookbook).toHaveCount(0);
   await expect(page.getByRole("searchbox", { name: "Search recipes" })).toBeEditable();
   request.release();
   await expect(page.getByText(/The server is busy/)).toBeVisible();
+  await expect(cookbook).toHaveCount(0);
   failure.stop();
   await page.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(cookbook).toBeVisible();
+  await expect(page.getByText("You have no recipes yet.", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Meals", exact: true })).toBeVisible();
   await expect(page.getByRole("searchbox")).toHaveCount(0);
   await expect(page.getByText("0 recipes", { exact: true })).toBeVisible();
@@ -208,9 +213,31 @@ test("Meals shows loading, retries a failure, and offers the cookbook", async ({
   await add.press("Enter");
   await saveNewRecipe(page, "Chilaquiles");
   await expect(page).toHaveURL("/meals");
-  await expect(page.getByRole("link", { name: "Chilaquiles", exact: true })).toBeVisible();
+  const recipe = page.getByRole("link", { name: "Chilaquiles", exact: true });
+  await expect(recipe).toBeVisible();
   await expect(add).toBeFocused();
   await expect(cookbook).toBeVisible();
+
+  const position = await recipe.boundingBox();
+  const refresh = api.hold("GET", "/meals");
+  try {
+    const activeMeals = page.waitForRequest((request) => request.url().endsWith("/api/meals"));
+    await page.clock.setFixedTime(await page.evaluate(() => Date.now() + 31_000));
+    await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+    await activeMeals;
+    await refresh.reached;
+    // Let React render the pending fetch while the fixture keeps the response on hold.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    await expect(cookbook).toBeVisible();
+    expect(await recipe.boundingBox()).toEqual(position);
+  } finally {
+    refresh.release();
+  }
 });
 
 test(
@@ -219,12 +246,13 @@ test(
   async ({ page, api }) => {
     for (const meal of api.meals) meal.archived_at = "2026-12-01T00:00:00Z";
     await page.goto("/meals");
-    const cookbook = page.getByRole("link", { name: "Cookbook" });
+    const cookbook = page.getByRole("link", { name: "Choose from the cookbook" });
     const archive = page.getByRole("button", { name: /^Archived · / });
     await expect(cookbook).toBeInViewport({ ratio: 1 });
     await expect(archive).toBeInViewport({ ratio: 1 });
     await archive.press("Enter");
     await expect(page.getByRole("heading", { name: "Archived recipes" })).toBeVisible();
+    await expect(cookbook).toHaveCount(0);
     const back = page.getByRole("button", { name: "Back to recipes" });
     await expect(back).toBeFocused();
     await back.press("Enter");
@@ -232,6 +260,102 @@ test(
     await expect(archive).toBeFocused();
   },
 );
+
+for (const labels of [
+  {
+    locale: "en",
+    multiple: "Add 3 more breakfasts and 4 more dinners to avoid repeats in a week.",
+    single: "Add 1 more dinner to avoid repeats in a week.",
+    action: "Choose from the cookbook",
+    breakfast: "Breakfast",
+    all: "All",
+    archive: /^Archived · /,
+    back: "Back to recipes",
+  },
+  {
+    locale: "es",
+    multiple: "Te faltan 3 desayunos y 4 cenas para no repetir en la semana.",
+    single: "Te falta 1 cena para no repetir en la semana.",
+    action: "Elegir del recetario",
+    breakfast: "Desayuno",
+    all: "Todas",
+    archive: /^Archivadas · /,
+    back: "Volver a las recetas",
+  },
+]) {
+  test(
+    `Meals offers the cookbook for recipe shortfalls in ${labels.locale}`,
+    { tag: "@responsive" },
+    async ({ page, api }) => {
+      const sample = mealNamed("Pasta");
+      const meals: Meal[] = [];
+      function addRecipes(
+        count: number,
+        mealTypes: MealTypeCode[],
+        archivedAt: string | null = null,
+      ) {
+        for (let index = 0; index < count; index += 1) {
+          const number = meals.length + 1;
+          meals.push({
+            ...sample,
+            id: `0193a1f2-0000-7000-8000-${String(4000 + number).padStart(12, "0")}`,
+            name: `Recipe ${number}`,
+            meal_types: mealTypes,
+            archived_at: archivedAt,
+          });
+        }
+      }
+      addRecipes(3, ["breakfast", "lunch", "dinner"]);
+      addRecipes(1, ["breakfast", "lunch"]);
+      addRecipes(3, ["lunch"]);
+      addRecipes(1, ["breakfast", "dinner"], "2026-12-01T00:00:00Z");
+      api.meals = meals;
+      await page.addInitScript(
+        (locale) => localStorage.setItem("comal.locale", locale),
+        labels.locale,
+      );
+      await page.goto("/meals");
+
+      const action = page.getByRole("link", { name: labels.action, exact: true });
+      const notice = page.getByRole("status").filter({ has: action });
+      await expect(notice).toContainText(labels.multiple);
+      await expect(action).toBeInViewport({ ratio: 1 });
+      const viewport = page.viewportSize()!;
+      const box = (await notice.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+      expect(await notice.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+        box.width,
+      );
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+
+      const search = page.getByRole("searchbox");
+      await search.fill("Recipe");
+      await expect(action).toHaveCount(0);
+      await search.clear();
+      await expect(action).toBeVisible();
+      await page.getByRole("radio", { name: labels.breakfast, exact: true }).click();
+      await expect(action).toHaveCount(0);
+      await page.getByRole("radio", { name: labels.all, exact: true }).click();
+      await expect(action).toBeVisible();
+      await page.getByRole("button", { name: labels.archive }).click();
+      await expect(action).toHaveCount(0);
+      await page.getByRole("button", { name: labels.back, exact: true }).click();
+      await expect(action).toBeVisible();
+
+      addRecipes(3, ["breakfast", "dinner"]);
+      await page.reload();
+      await expect(notice).toContainText(labels.single);
+      await action.press("Enter");
+      await expect(page).toHaveURL("/cookbook");
+
+      addRecipes(1, ["dinner"]);
+      await page.goto("/meals");
+      await expect(page.getByRole("link", { name: "Recipe 12", exact: true })).toBeVisible();
+      await expect(action).toHaveCount(0);
+    },
+  );
+}
 
 test("Ingredients gives a Spanish first-ingredient invitation when the catalog is empty", async ({
   page,

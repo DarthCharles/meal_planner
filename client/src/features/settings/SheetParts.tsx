@@ -32,7 +32,7 @@ export function SheetFormActions({
   const { t } = useI18n();
   return (
     <PreviewActions>
-      <Button type="button" variant="ghost" size="lg" onClick={close} disabled={pending}>
+      <Button type="button" variant="outline" size="lg" onClick={close} disabled={pending}>
         {t("common.cancel")}
       </Button>
       <Button

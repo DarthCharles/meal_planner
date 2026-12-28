@@ -25,15 +25,16 @@ when another household member adds a recipe or a new week starts. Dishes
 already in your shared library count toward the meal times they cover.
 Reloading starts at the welcome when your household is still empty.
 
-Choose at least one different recipe for each meal time to get a full menu.
-Seven choices per meal time give the planner enough variety for a week without
-repeating dishes. **Add recipes and plan this week** saves your choices, then
+To move on without choosing a dish for breakfast or lunch, choose **Skip step**
+in the bottom bar. Choose at least one different recipe for each meal time to
+get a full menu. Seven choices per meal time give the planner enough variety
+for a week without repeating dishes. **Plan my week** saves your choices, then
 plans the week that's current when the recipes finish saving if it still needs
 a menu. When a menu is created, Home shows it with **View shopping list**. You
 can also add an incomplete selection and plan later. If planning fails, your
 recipes stay in **My Meals**, and you can try planning again from Home.
 
-The [cookbook in My Meals](recipes-and-ingredients.md#add-recipes-from-the-cookbook)
+The [cookbook offered in My Meals](recipes-and-ingredients.md#add-recipes-from-the-cookbook)
 also offers to plan this week when it has no menu and your recipes can fill a
 day.
 

@@ -214,7 +214,7 @@ function IngredientFormContent({
             }
           >
             {!ingredient && (
-              <Button type="button" variant="ghost" size="lg" onClick={close}>
+              <Button type="button" variant="outline" size="lg" onClick={close}>
                 {t("common.cancel")}
               </Button>
             )}

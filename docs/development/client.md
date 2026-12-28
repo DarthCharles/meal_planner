@@ -280,11 +280,18 @@ Upcoming, Current, or Past.
 breakpoint, `useWeekScroll` tracks the pinned ribbon's active day. At `wide`,
 week actions sit in the header.
 
-`ActionBar` keeps the narrow week page actions and both editors’ save controls
-within reach. It stays in the page flow, includes safe-area padding, and stops
-sticking on very short screens. Bars at the end of a page supply its bottom
-spacing. Editing an existing ingredient keeps the normal page spacing below
-the deletion section that follows its form.
+`ActionBar` keeps the narrow week page actions, onboarding actions, and both
+editors’ save controls within reach. It stays in the page flow, includes
+safe-area padding, and stops sticking on very short screens. Bars at the end
+of a page supply its bottom spacing. Editing an existing ingredient keeps the
+normal page spacing below the deletion section that follows its form.
+
+In an action bar, use `ResponsiveActions` to give actions equal widths on
+phones. A single action fills the row. Feedback sits above the actions on
+phones and alongside them on desktop. Keep each action label on one line at
+360 px and wider, and allow it to wrap within the button at 320 px.
+Use the `outline` variant and `lg` size for labeled **Cancel** and **Back**
+buttons beside a main action, and for the editor’s standalone **Cancel**.
 
 `EditMealPicker` opens in the shared dialog shell. The slot-options query
 supplies eligible swaps and replacements, and the meals query adds meal times

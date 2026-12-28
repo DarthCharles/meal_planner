@@ -376,6 +376,17 @@ export const en = {
     people: "How many people eat at home?",
     start: "Get started",
     write_recipe: "Write my own recipe",
+    library: {
+      action: "Choose from the cookbook",
+      empty: "You have no recipes yet.",
+      shortfall: {
+        one: "Add %{recipes} to avoid repeats in a week.",
+        other: "Add %{recipes} to avoid repeats in a week.",
+      },
+      breakfast: { one: "%{count} more breakfast", other: "%{count} more breakfasts" },
+      lunch: { one: "%{count} more lunch", other: "%{count} more lunches" },
+      dinner: { one: "%{count} more dinner", other: "%{count} more dinners" },
+    },
     steps: {
       breakfast: "What do you have for breakfast?",
       lunch: "What do you have for lunch?",
@@ -386,9 +397,6 @@ export const en = {
     step_progress: "Step %{step} of %{total}",
     selected_goal: "%{count} of 7 dishes",
     selected: { one: "%{count} recipe selected", other: "%{count} recipes selected" },
-    select_help: "Choose a dish to continue.",
-    missing:
-      "To plan a week, choose a different recipe for each meal time. Still needed: %{mealTimes}.",
     repeats: "Some dishes will repeat this week.",
     added_recipe: "Added",
     view_recipe: "View",
@@ -399,11 +407,12 @@ export const en = {
     servings: { one: "%{count} serving", other: "%{count} servings" },
     instructions: "Instructions",
     back: "Back",
-    skip_step: "Skip this meal time",
+    skip: "Skip step",
     continue: "Continue with %{count}",
-    add_and_plan: "Add recipes and plan this week",
+    add_and_plan: "Plan my week",
     add_recipes: "Add recipes",
-    finishing: "Getting your recipes ready…",
+    finishing: "Preparing…",
+    retry: "Try again",
     week_ready: "Your week is ready",
     week_details: {
       one: "%{dates}, for %{count} person.",

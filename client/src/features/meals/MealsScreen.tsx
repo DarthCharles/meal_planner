@@ -13,8 +13,10 @@ import { CollectionRow } from "../../components/CollectionRow";
 import { CollectionRowsSkeleton } from "../../components/CollectionRowsSkeleton";
 import { CollectionScreen } from "../../components/CollectionScreen";
 import { searchableName } from "../../components/collectionSearch";
-import { useI18n } from "../../i18n";
+import { Notice } from "../../components/Notice";
+import { formatList, useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
+import { weeklyRecipeShortfalls } from "../cookbook/planning";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
 import { LetterRail, recipeGroupId } from "./LetterRail";
 import { mealTypeCodes, mealTypeColorClassName, mealTypeLabel } from "./mealTypes";
@@ -71,6 +73,20 @@ export function MealsScreen() {
   const letters = recipeGroupOrder.filter((letter) => groups.has(letter));
   const count = t("meals.screen.recipe_count", { count: filtered.length });
   const filterLabel = filter !== "all" ? mealTypeLabel(filter) : undefined;
+  const shortfalls =
+    !archived && !query && filter === "all" && activeMeals && !activeError
+      ? weeklyRecipeShortfalls(activeMeals)
+      : [];
+  const cookbookMessage = !shortfalls.length
+    ? undefined
+    : activeMeals?.length === 0
+      ? t("cookbook.library.empty")
+      : t("cookbook.library.shortfall", {
+          count: shortfalls.reduce((total, item) => total + item.count, 0),
+          recipes: formatList(
+            shortfalls.map(({ mealTime, count }) => t(`cookbook.library.${mealTime}`, { count })),
+          ),
+        });
   const addRecipe = ({ currentTarget }: MouseEvent<HTMLButtonElement>) =>
     openEditor("/meals/new", currentTarget);
   const clearFilters = () => {
@@ -124,11 +140,20 @@ export function MealsScreen() {
           : undefined
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-xs">
-        <Button asChild variant="outline" size="lg">
-          <Link to="/cookbook">{t("cookbook.title")}</Link>
-        </Button>
-        {(archived || !!archivedMeals?.length || archiveError) && (
+      {cookbookMessage && (
+        <div className="mb-sm">
+          <Notice>
+            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-xs">
+              <span>{cookbookMessage}</span>
+              <Button asChild variant="outline">
+                <Link to="/cookbook">{t("cookbook.library.action")}</Link>
+              </Button>
+            </div>
+          </Notice>
+        </div>
+      )}
+      {(archived || !!archivedMeals?.length || archiveError) && (
+        <div className="flex justify-end">
           <Button variant="link" size="lg" onClick={() => setArchived(!archived)}>
             {archived
               ? t("meals.screen.active_recipes")
@@ -136,8 +161,8 @@ export function MealsScreen() {
                 ? t("meals.screen.archived_count", { count: archivedMeals.length })
                 : t("meals.screen.archived_title")}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
       {error && (
         <CollectionError
           message={errorMessage(error)}
