@@ -4,10 +4,9 @@ require "test_helper"
 class CookbookCopyServiceTest < ActiveSupport::TestCase
   include CookbookIngredients
 
-  test "all 40 recipes save in both languages without warnings or new ingredients" do
+  test "all cookbook recipes save in both languages without warnings or new ingredients" do
     load_cookbook_ingredients
     recipes = Cookbook::RECIPES
-    assert_equal 40, recipes.size
     assert_equal recipes.size, Cookbook::BY_CODE.size
     assert_equal MealType::CODES.sort, recipes.flat_map { |recipe| recipe.fetch(:meal_types) }.uniq.sort
     MealType::CODES.each do |type|
@@ -37,12 +36,12 @@ class CookbookCopyServiceTest < ActiveSupport::TestCase
     end
   end
 
-  test "every scaled recipe saves with valid, round-trippable quantities at one and one hundred servings" do
+  test "every scaled recipe saves with valid, round-trippable quantities at 1, 2, and 100 servings" do
     load_cookbook_ingredients
     recipes = Cookbook::RECIPES
 
     assert_no_difference -> { Ingredient.count } do
-      [1, 100].each do |count|
+      [1, 2, 100].each do |count|
         kitchen = create_household(people_count: count)
         result = CookbookCopyService.new.call(household: kitchen, codes: recipes.pluck(:code), locale: "es")
         assert_empty result.skipped

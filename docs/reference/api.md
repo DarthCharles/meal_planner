@@ -737,7 +737,7 @@ Response excerpt for a household of four, with one recipe and one ingredient row
       "meal_types": [
         "breakfast"
       ],
-      "meal_id": "0193a1f2-0000-7000-8000-000000010087",
+      "meal_id": "0193a1f2-0000-7000-8000-000000010111",
       "ingredients": [
         {
           "ingredient_id": "0193a1f2-0000-7000-8000-000000010001",
@@ -794,7 +794,7 @@ Response excerpt with one ingredient row from the created meal:
   "data": {
     "created": [
       {
-        "id": "0193a1f2-0000-7000-8000-000000010096",
+        "id": "0193a1f2-0000-7000-8000-000000010120",
         "name": "Huevos a la mexicana",
         "instructions": "Sofríe la cebolla y el chile en el aceite por 3 minutos. Agrega el tomate y cocina hasta que suelte su jugo. Bate los huevos con sal, viértelos y revuelve a fuego medio hasta que cuajen. Sirve con tortillas calientes.",
         "servings": 4,
@@ -822,7 +822,7 @@ Response excerpt with one ingredient row from the created meal:
     "skipped": [
       {
         "code": "huevos_rancheros",
-        "meal_id": "0193a1f2-0000-7000-8000-000000010087"
+        "meal_id": "0193a1f2-0000-7000-8000-000000010111"
       }
     ]
   }

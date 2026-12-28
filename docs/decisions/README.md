@@ -24,3 +24,4 @@ Each record explains one choice about how Meal Planner is built and why.
 | [0016](0016-rails-keeps-the-session.md) | Rails keeps the session, not the browser | Accepted |
 | [0017](0017-account-requires-a-household.md) | A Comal account exists only inside a household | Superseded by [0018](0018-every-new-login-gets-its-own-household.md) |
 | [0018](0018-every-new-login-gets-its-own-household.md) | Every new login gets its own household | Accepted |
+| [0019](0019-households-save-cookbook-copies.md) | Households save their own copies of cookbook recipes | Accepted |
