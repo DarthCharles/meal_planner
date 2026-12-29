@@ -46,9 +46,9 @@ export function groupSavedWeeks(menus: readonly MenuSummary[], today: string, ne
 export type WeekPlacement = { which: "current" | "next"; layout: "card" | "row" };
 
 /**
- * Which of this week and next week Saved Menus shows, top to bottom. An unplanned
- * week is planned in turn, except on a weekend, when this week is nearly over and
- * next week leads. A saved menu is never hidden.
+ * Which of this week and next week Saved Menus shows, top to bottom. Next week is
+ * listed once it has a menu, and offered from Saturday. It leads as the card unless
+ * it already has a menu and this week still needs one. A saved menu is never hidden.
  */
 export function placeWeeks({
   today,
@@ -59,19 +59,17 @@ export function placeWeeks({
   currentPlanned: boolean;
   nextPlanned: boolean;
 }): WeekPlacement[] {
-  if (currentPlanned) {
-    return [
-      { which: "next", layout: "card" },
-      { which: "current", layout: "row" },
-    ];
+  if (!nextPlanned && !isWeekendDate(today)) {
+    return [{ which: "current", layout: currentPlanned ? "row" : "card" }];
   }
-  if (nextPlanned) {
+  if (nextPlanned && !currentPlanned) {
     return [
       { which: "current", layout: "card" },
       { which: "next", layout: "row" },
     ];
   }
-  if (!isWeekendDate(today)) return [{ which: "current", layout: "card" }];
-  const next: WeekPlacement = { which: "next", layout: "card" };
-  return [next, { which: "current", layout: "row" }];
+  return [
+    { which: "next", layout: "card" },
+    { which: "current", layout: "row" },
+  ];
 }

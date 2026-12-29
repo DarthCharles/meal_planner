@@ -43,12 +43,14 @@ day.
 Open **Saved Menus**. What it offers depends on your device's local date and
 on which weeks already have a menu:
 
-| State                                    | Saved Menus shows, top to bottom                                 |
-| ---------------------------------------- | ---------------------------------------------------------------- |
-| This week has a menu                     | The **Next week** card, then the **This week** row               |
-| No menu this week, Monday to Friday      | The **This week** card. Next week is not offered yet             |
-| No menu this week, Saturday or Sunday    | The **Next week** card, then the **This week** row with **Plan** |
-| No menu this week, but next week has one | The **This week** card, then the **Next week** row               |
+| State                                                        | Saved Menus shows, top to bottom                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| This week has a menu, next week does not, Monday to Friday   | The **This week** row. Next week is not offered yet              |
+| This week has a menu, next week does not, Saturday or Sunday | The **Next week** card, then the **This week** row               |
+| Both weeks have a menu                                       | The **Next week** card, then the **This week** row               |
+| No menu this week or next, Monday to Friday                  | The **This week** card. Next week is not offered yet             |
+| No menu this week or next, Saturday or Sunday                | The **Next week** card, then the **This week** row with **Plan** |
+| No menu this week, but next week has one                     | The **This week** card, then the **Next week** row               |
 
 - **Plan this week** or **Plan next week** creates the menu in place.
 - If your household has no active recipes or menus yet, opening Saved Menus

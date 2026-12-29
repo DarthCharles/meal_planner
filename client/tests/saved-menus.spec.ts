@@ -6,6 +6,8 @@ import { mealNamed, menuForWeek, menuId, today } from "./fixtures/data";
 
 const currentStart = "2026-12-07";
 const nextStart = "2026-12-14";
+// Next week is offered from Saturday.
+const saturday = new Date("2026-12-12T12:00:00");
 const nextCard = (page: Page) => page.getByRole("region", { name: "Next week", exact: true });
 const planNext = (page: Page) => nextCard(page).getByRole("button", { name: "Plan next week" });
 const openNext = (page: Page) => nextCard(page).getByRole("link", { name: "Open", exact: true });
@@ -31,7 +33,7 @@ const confirmation = (page: Page) => page.getByRole("dialog", { name: "Replace t
 const replaceMenu = (page: Page) =>
   confirmation(page).getByRole("button", { name: "Replace menu" });
 
-test("plans this week in place on a weekday, then offers next week and updates Home", async ({
+test("plans this week in place on a weekday without offering next week, and updates Home", async ({
   page,
   api,
 }) => {
@@ -56,7 +58,8 @@ test("plans this week in place on a weekday, then offers next week and updates H
   }
   try {
     await expect(currentWeek(page)).toBeFocused();
-    await expect(weekTitles(page)).toHaveText(["Next week", "This week"]);
+    await expect(weekTitles(page)).toHaveText(["This week"]);
+    await expect(nextCard(page)).toHaveCount(0);
     await expect(page.getByText("1 week", { exact: true })).toBeVisible();
     await navigateTo(page, "My menu");
     await expect(page.getByRole("region", { name: "Today", exact: true })).toBeVisible();
@@ -69,6 +72,7 @@ test("plans this week in place on a weekday, then offers next week and updates H
 });
 
 test("plans next week in place, then offers both links for it", async ({ page, api }) => {
+  await page.clock.setFixedTime(saturday);
   await page.goto("/saved-menus");
   const pending = api.hold("POST", "/menus");
   await expect(planNext(page)).toBeEnabled();
@@ -139,7 +143,7 @@ test("moves next week below this week when it is planned first on a weekend", as
   api,
 }) => {
   api.menus.length = 0;
-  await page.clock.setFixedTime(new Date("2026-12-12T12:00:00"));
+  await page.clock.setFixedTime(saturday);
   await page.goto("/saved-menus");
   await planNext(page).press("Enter");
   await expect(nextCard(page).getByRole("link", { name: /^Next week/ })).toBeFocused();
@@ -175,7 +179,7 @@ test(
       },
     });
     await page.addInitScript(() => localStorage.setItem("comal.locale", "es"));
-    await page.clock.setFixedTime(new Date("2026-12-12T12:00:00"));
+    await page.clock.setFixedTime(saturday);
     await page.goto("/saved-menus");
     const row = page.getByRole("region", { name: "Esta semana", exact: true });
     const plan = row.getByRole("button", { name: "Planear esta semana" });
@@ -216,6 +220,7 @@ test("explains insufficient recipes inside the card and links to Meals", async (
       error: { code: "insufficient_meals", details: { meal_types: ["breakfast"], available: 0 } },
     },
   });
+  await page.clock.setFixedTime(saturday);
   await page.goto("/saved-menus");
   await planNext(page).click();
   const notice = nextCard(page)
@@ -234,6 +239,7 @@ test("opens the concurrently planned menu after menu_exists without an error", a
   page,
   api,
 }) => {
+  await page.clock.setFixedTime(saturday);
   await page.goto("/saved-menus");
   await expect(planNext(page)).toBeEnabled();
   const pending = api.hold("POST", "/menus");
@@ -258,6 +264,7 @@ test("keeps editing available on the current week while planning next week", asy
   api,
 }) => {
   const pending = api.hold("POST", "/menus");
+  await page.clock.setFixedTime(saturday);
   await page.goto("/saved-menus");
   await planNext(page).click();
   const editLunch = weekPage(page).getByRole("button", { name: /^Change Wednesday lunch: / });
@@ -280,11 +287,12 @@ test("keeps the planning card during a same-week date change and refresh failure
   page,
   api,
 }) => {
+  await page.clock.setFixedTime(saturday);
   await page.goto("/saved-menus");
   await expect(planNext(page)).toBeEnabled();
   const failure = api.override("GET", "/home", "abort");
   const refresh = api.hold("GET", "/home");
-  await page.clock.setFixedTime(new Date("2026-12-10T12:00:00"));
+  await page.clock.setFixedTime(new Date("2026-12-13T12:00:00"));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   try {
     await refresh.reached;
@@ -347,6 +355,7 @@ for (const scenario of [
   }) => {
     const next = menuForWeek(nextStart, 100);
     if (scenario.path === "/home") api.menus.push(next);
+    else await page.clock.setFixedTime(saturday);
     const failure = api.override("GET", scenario.path, "abort");
     const request = api.hold("GET", scenario.path);
     await page.goto("/saved-menus");
@@ -449,6 +458,7 @@ test("restores folds and scroll via both Back controls, and starts at the top fr
     }),
   );
   const homeFailure = api.override("GET", "/home", "abort");
+  await page.clock.setFixedTime(saturday);
   await page.goto("/saved-menus");
   const archive = pastWeeks(page);
   const november = archive.getByRole("button", { name: /^November 2025/ });
@@ -643,6 +653,7 @@ test(
   { tag: "@responsive" },
   async ({ page, api }) => {
     api.menus.push(menuForWeek("2026-11-30", 100));
+    await page.clock.setFixedTime(saturday);
     await page.goto("/saved-menus");
     await expect(planNext(page)).toBeEnabled();
     await expect(pastWeeks(page)).toBeVisible();

@@ -72,11 +72,22 @@ describe("placeWeeks", () => {
     });
   }
 
-  it("leads with next week once this week is planned", () => {
-    for (const today of [wednesday, saturday, sunday]) {
-      for (const nextPlanned of [false, true]) {
-        expect(place(today, { currentPlanned: true, nextPlanned })).toEqual([nextCard, currentRow]);
-      }
+  it("lists only this week's row on a weekday once it is planned", () => {
+    expect(place(wednesday, { currentPlanned: true })).toEqual([currentRow]);
+    expect(place(friday, { currentPlanned: true })).toEqual([currentRow]);
+  });
+
+  it("offers next week on a weekend once this week is planned", () => {
+    expect(place(saturday, { currentPlanned: true })).toEqual([nextCard, currentRow]);
+    expect(place(sunday, { currentPlanned: true })).toEqual([nextCard, currentRow]);
+  });
+
+  it("leads with next week on any day once both weeks are planned", () => {
+    for (const today of [wednesday, friday, saturday, sunday]) {
+      expect(place(today, { currentPlanned: true, nextPlanned: true })).toEqual([
+        nextCard,
+        currentRow,
+      ]);
     }
   });
 
@@ -91,7 +102,7 @@ describe("placeWeeks", () => {
   });
 
   it("never hides a planned next week", () => {
-    for (const today of [wednesday, saturday, sunday]) {
+    for (const today of [wednesday, friday, saturday, sunday]) {
       expect(place(today, { nextPlanned: true })).toEqual([currentCard, nextRow]);
     }
   });
