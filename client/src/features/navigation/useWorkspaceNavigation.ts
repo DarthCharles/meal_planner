@@ -3,6 +3,8 @@ import { useCallback } from "react";
 import type { Location } from "react-router";
 import { useLocation, useNavigate } from "react-router";
 
+import type { MealTypeCode } from "@api/types";
+
 const uuid = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 const editorPath = new RegExp(`^/(meals|ingredients)/(new|${uuid}/edit)$`);
 const shoppingPath = new RegExp(`^/menus/(${uuid})/shopping-list$`);
@@ -33,7 +35,8 @@ export function useWorkspaceNavigation() {
   const location = useLocation();
   const navigate = useNavigate();
   const openEditor = useCallback(
-    (path: string, trigger: HTMLElement | null) => {
+    /** `mealType` is the meal time a new recipe starts with. */
+    (path: string, trigger: HTMLElement | null, mealType?: MealTypeCode) => {
       const opener = trigger ?? document.activeElement;
       if (opener instanceof HTMLElement) {
         document
@@ -47,6 +50,7 @@ export function useWorkspaceNavigation() {
           editorOrigin: editorBackground(location) ?? location,
           scrollY: window.scrollY,
           returnFocusKey: location.key,
+          mealType,
         },
       });
     },

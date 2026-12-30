@@ -207,10 +207,8 @@ test("opens onboarding from Saved Menus for an empty household, including on a w
   await page.clock.setFixedTime(new Date("2026-12-13T12:00:00"));
   await page.goto("/saved-menus");
   await expect(page).toHaveURL("/");
-  await expect(
-    page.getByRole("heading", { name: "Tu semana de comidas, sin pensarla" }),
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Empezar" })).toBeEnabled();
+  await expect(page.getByRole("heading", { name: "¿Cuántos comen en casa?" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Seguir", exact: true })).toBeEnabled();
 });
 
 test("explains insufficient recipes inside the card and links to Meals", async ({ page, api }) => {

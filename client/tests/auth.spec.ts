@@ -34,6 +34,14 @@ async function signOutFromMenu(page: Page) {
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
 }
 
+/** Cancels the visit to Auth0's logout address, so the page stays as it was leaving. */
+async function abortSignOutPage(page: Page) {
+  await page.route(/\/v2\/logout/, (route) => route.abort("aborted"));
+  return {
+    left: page.waitForEvent("requestfailed", (request) => request.url().includes("/v2/logout")),
+  };
+}
+
 const paths = (api: MockApi) => api.requests.map(({ path }) => path);
 
 /** A closed session holds no data, and nothing that happens to the page asks for more. */
@@ -607,10 +615,15 @@ test("signing out from no access also signs out the other tab", async ({ page, c
   await expect(signOut).toHaveAttribute("aria-busy", "true");
   await expect(page.getByRole("status")).toHaveText(en.auth.signing_out);
   await expect(name).toHaveValue("Unsaved recipe");
+  const logout = await abortSignOutPage(page);
   ending.release();
+  await logout.left;
   await expect(signIn(other)).toBeVisible();
   await expect(editorScreen(other)).toHaveCount(0);
   await expect.poll(() => cachedQueries(other)).toBe(0);
+  await expect(signOut).toBeVisible();
+  await expect(signIn(page)).toHaveCount(0);
+  await page.goto("/");
   await expect(signIn(page)).toBeVisible();
 });
 
@@ -638,6 +651,51 @@ test("signing out clears the other tab’s data and discards its draft", async (
 
   await signIn(other).click();
   await expect(name).toHaveValue("");
+});
+
+test("shows that it is signing out until the browser leaves, and no landing", async ({
+  page,
+  context,
+  api,
+}) => {
+  const photos: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/images/landing-")) photos.push(request.url());
+  });
+  await page.goto("/");
+  await expect(today(page)).toBeVisible();
+  const other = await context.newPage();
+  await other.goto("/");
+  await expect(today(other)).toBeVisible();
+
+  const ending = api.hold("DELETE", "/auth/session");
+  const logout = await abortSignOutPage(page);
+  await signOutFromMenu(page);
+  await ending.reached;
+  await expect(page.getByRole("button", { name: en.auth.signing_out, exact: true })).toBeDisabled();
+  ending.release();
+  await logout.left;
+
+  await expect(signIn(other)).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText(en.auth.signing_out);
+  await expect(page.getByRole("heading", { name: en.auth.welcome_title })).toHaveCount(0);
+  await expect(signIn(page)).toHaveCount(0);
+  expect(photos).toEqual([]);
+
+  await page.goto("/");
+  await expect(signIn(page)).toBeVisible();
+});
+
+test("returns to the landing when the browser never leaves", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-09T12:00:00") });
+  await page.goto("/");
+  const logout = await abortSignOutPage(page);
+  await signOutFromMenu(page);
+  await logout.left;
+  await expect(page.getByRole("status")).toHaveText(en.auth.signing_out);
+
+  await page.clock.fastForward(10_000);
+  await expect(signIn(page)).toBeEnabled();
 });
 
 test("reports a sign-out failure in the menu and keeps the session usable", async ({

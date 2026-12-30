@@ -344,10 +344,9 @@ export const es: typeof en = {
   },
   cookbook: {
     title: "Recetario",
-    welcome_title: "Tu semana de comidas, sin pensarla",
-    welcome_description: "Dinos qué se come en tu casa. Te damos el menú y la lista de compras.",
     people: "¿Cuántos comen en casa?",
-    start: "Empezar",
+    people_hint: "Con esto calculamos las cantidades.",
+    next: "Seguir",
     write_recipe: "Escribir una receta mía",
     library: {
       action: "Elegir del recetario",
@@ -383,6 +382,7 @@ export const es: typeof en = {
     skip: "Saltar paso",
     continue: "Seguir con %{count}",
     add_and_plan: "Planear semana",
+    go_home: "Ir a mi menú",
     add_recipes: "Agregar recetas",
     finishing: "Preparando…",
     retry: "Reintentar",

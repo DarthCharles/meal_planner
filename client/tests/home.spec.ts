@@ -1,13 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import {
-  cancelEditor,
-  editorScreen,
-  expect,
-  navigateTo,
-  saveNewRecipe,
-  test,
-} from "./fixtures/app";
+import { cancelEditor, editorScreen, expect, navigateTo, test } from "./fixtures/app";
 import { menu, today } from "./fixtures/data";
 
 for (const locale of ["en", "es"] as const) {
@@ -33,9 +26,8 @@ for (const locale of ["en", "es"] as const) {
       : "Comal fills every meal from your recipes.",
     savedMenus: spanish ? "Ver menús guardados" : "Browse saved menus",
     plan: spanish ? "Planear esta semana" : "Plan this week",
-    welcome: spanish
-      ? "Tu semana de comidas, sin pensarla"
-      : "A week of meals, already figured out",
+    people: spanish ? "¿Cuántos comen en casa?" : "How many people eat at home?",
+    next: spanish ? "Seguir" : "Continue",
     writeRecipe: spanish ? "Escribir una receta mía" : "Write my own recipe",
     loading: spanish ? "Buscando tu menú…" : "Finding your menu…",
     loadError: spanish
@@ -138,13 +130,15 @@ for (const locale of ["en", "es"] as const) {
       api.menus.length = 0;
       api.meals.length = 0;
       await page.goto("/");
-      const invitation = page.getByRole("heading", { level: 2, name: labels.welcome });
+      const invitation = page.getByRole("heading", { level: 2, name: labels.people });
       await expect(invitation).toBeVisible();
       await expect(page.getByRole("heading", { name: labels.week })).toHaveCount(0);
       await expect(page.getByRole("heading", { name: labels.noMenu })).toHaveCount(0);
       await expect(page.getByRole("link", { name: labels.savedMenus })).toHaveCount(0);
 
       const create = page.getByRole("button", { name: labels.writeRecipe, exact: true });
+      await expect(create).toHaveCount(0);
+      await page.getByRole("button", { name: labels.next, exact: true }).click();
       await create.press("Enter");
       await expect(editorScreen(page)).toBeVisible();
       await cancelEditor(page);
@@ -157,7 +151,7 @@ for (const locale of ["en", "es"] as const) {
       api.meals.length = 0;
       const failure = api.override("GET", "/home", "abort");
       const request = api.hold("GET", "/home");
-      const invitation = page.getByRole("heading", { name: labels.welcome });
+      const invitation = page.getByRole("heading", { name: labels.people });
       await page.goto("/");
       try {
         await request.reached;
@@ -365,45 +359,6 @@ test("opens the cookbook when only past menus remain and keeps the current menu 
   await expect(cookbook).toBeVisible();
   await expect(page.getByText("How many people eat at home?")).toHaveCount(0);
 });
-
-test("opens My meals after saving the first recipe, without returning to the editor", async ({
-  page,
-  api,
-}) => {
-  api.menus.length = 0;
-  api.meals.length = 0;
-  await page.goto("/");
-  await page.getByRole("button", { name: "Write my own recipe", exact: true }).click();
-  await saveNewRecipe(page, "Chilaquiles");
-  await expect(page).toHaveURL("/meals");
-  await expect(page.getByRole("link", { name: "Chilaquiles", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "Meals", exact: true })).toBeFocused();
-  await page.goBack();
-  await expect(page).toHaveURL("/");
-  await expect(editorScreen(page)).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "This week has no menu yet" })).toBeVisible();
-});
-
-for (const leave of ["Done", "Back", "Cancel", "browser Back"]) {
-  test(`leaves the first recipe's warnings for My meals with ${leave}`, async ({ page, api }) => {
-    api.menus.length = 0;
-    api.meals.length = 0;
-    api.mealWarnings = [{ code: "no_ingredients" }];
-    await page.goto("/");
-    await page.getByRole("button", { name: "Write my own recipe", exact: true }).click();
-    await saveNewRecipe(page, "Chilaquiles");
-    const warnings = page.getByRole("region", { name: "Recipe saved. A few things to check:" });
-    await expect(warnings).toBeVisible();
-    await expect(page.getByRole("heading", { level: 2, name: "Edit meal" })).toBeFocused();
-
-    if (leave === "browser Back") await page.goBack();
-    else if (leave === "Done") await warnings.getByRole("button", { name: leave }).click();
-    else await editorScreen(page).getByRole("button", { name: leave, exact: true }).first().click();
-    await expect(page).toHaveURL("/meals");
-    await expect(editorScreen(page)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Chilaquiles", exact: true })).toBeVisible();
-  });
-}
 
 test("keeps the current week during a same-week date change and loads a new week", async ({
   page,

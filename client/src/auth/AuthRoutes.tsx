@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 
 import { LoaderCircle } from "@darthcharles/greda/icons";
 import { Navigate, Outlet, useLocation } from "react-router";
@@ -10,6 +10,7 @@ import { errorMessage } from "../i18n/apiMessages";
 import { NoAccessPage } from "./NoAccessPage";
 import { useMe } from "./queries";
 import { SignInPage } from "./SignInPage";
+import { isLeaving, subscribeToLeaving } from "./signOut";
 
 function subscribeToConnection(listener: () => void) {
   window.addEventListener("online", listener);
@@ -38,18 +39,42 @@ function SignInScreen({ returnTo, failed }: { returnTo: string; failed: boolean 
   return <SignInPage state={state} onSignIn={signIn} />;
 }
 
+/** The screen between the app and the landing. */
+function GateScreen({ children }: { children: ReactNode }) {
+  return <main className="grid min-h-svh place-items-center bg-background p-lg">{children}</main>;
+}
+
+function Waiting({ message }: { message: string }) {
+  return (
+    <p role="status" className="flex items-center gap-xs text-body text-secondary">
+      <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
+      {message}
+    </p>
+  );
+}
+
 // Set by the API when a sign-in ends without a session. It says which signed-out
 // screen to show, and only the account check says whether to show one at all.
 const SIGN_IN_RESULT = "sign_in";
 
 export function SignedInRoute() {
   const closed = useSyncExternalStore(subscribeToSession, isSessionClosed);
+  const leaving = useSyncExternalStore(subscribeToLeaving, isLeaving);
   const { pathname, search, hash } = useLocation();
+  const { t } = useI18n();
 
   if (!closed) return <AccountRoute />;
   const result = new URLSearchParams(search).get(SIGN_IN_RESULT);
   if (result === "email_in_use" || result === "no_account") {
+    // It reports its own sign-out, and stays until the browser leaves.
     return <NoAccessPage reason={result} />;
+  }
+  if (leaving) {
+    return (
+      <GateScreen>
+        <Waiting message={t("auth.signing_out")} />
+      </GateScreen>
+    );
   }
   return (
     <SignInScreen
@@ -73,12 +98,9 @@ function AccountRoute() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center bg-background p-lg">
+    <GateScreen>
       {isPending ? (
-        <p role="status" className="flex items-center gap-xs text-body text-secondary">
-          <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />
-          {t("auth.checking_account")}
-        </p>
+        <Waiting message={t("auth.checking_account")} />
       ) : (
         <CollectionError
           message={errorMessage(error)}
@@ -87,6 +109,6 @@ function AccountRoute() {
           onRetry={() => void refetch()}
         />
       )}
-    </main>
+    </GateScreen>
   );
 }

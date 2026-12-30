@@ -15,8 +15,8 @@ import { useMeals } from "../meals/queries";
 import { useHome } from "../menu/queries";
 import { useLocalDate } from "../menu/useLocalDate";
 import { useWorkspaceNavigation } from "../navigation/useWorkspaceNavigation";
+import { CookbookPeople } from "./CookbookPeople";
 import { CookbookRecipes, CookbookRecipeSkeleton } from "./CookbookRecipes";
-import { CookbookWelcome } from "./CookbookWelcome";
 import { hasRecipesForEveryMealTime, weeklyRecipeShortfalls } from "./planning";
 import { useCookbook, useCookbookFinish } from "./queries";
 
@@ -60,7 +60,7 @@ export function CookbookScreen({
     onboarding?.started && location.state?.cookbookPageLoad === pageLoad
       ? (location.state.cookbookStep as number)
       : 0;
-  const welcome = onboarding && step === 0;
+  const peopleStep = !!onboarding && step === 0;
   const mealTime = onboarding ? mealTypeCodes[step - 1] : undefined;
   const final = !onboarding || step === stepCount - 1;
   const {
@@ -68,13 +68,13 @@ export function CookbookScreen({
     error: recipeError,
     isFetching: fetchingRecipes,
     refetch: retryRecipes,
-  } = useCookbook(!welcome);
+  } = useCookbook(!peopleStep);
   const {
     data: meals,
     error: mealsError,
     isFetching: fetchingMeals,
     refetch: retryMeals,
-  } = useMeals({ enabled: !welcome && !!home?.has_meals && !home.current_menu });
+  } = useMeals({ enabled: !peopleStep && !!home?.has_meals });
   const {
     mutate: finish,
     error: finishError,
@@ -82,17 +82,34 @@ export function CookbookScreen({
     variables: attempted,
     reset: resetFinish,
   } = useCookbookFinish();
+  // What the standalone cookbook's household already had when it opened stays in My Meals.
+  const [earlierMeals, setEarlierMeals] = useState<ReadonlySet<string>>();
+  if (!onboarding && !earlierMeals && home && (!home.has_meals || meals))
+    setEarlierMeals(new Set(meals?.map(({ id }) => id)));
+  const ownRecipes =
+    onboarding || earlierMeals
+      ? (meals ?? []).filter(
+          ({ id }) => !earlierMeals?.has(id) && !recipes?.some(({ meal_id }) => meal_id === id),
+        )
+      : [];
   const copyError = final ? finishError : null;
   const progress = t("cookbook.step_progress", { step: step + 1, total: stepCount });
   const candidateRecipes = (recipes ?? []).filter(
     ({ code, meal_id }) => selected.has(code) && !meal_id,
   );
-  const count = mealTime
-    ? candidateRecipes.filter(({ meal_types }) => meal_types.includes(mealTime)).length
-    : candidateRecipes.length;
   const availableRecipes = [...(meals ?? []), ...candidateRecipes];
+  const count = mealTime
+    ? availableRecipes.filter(({ meal_types }) => meal_types.includes(mealTime)).length
+    : candidateRecipes.length;
   const hasMealTimeRecipes = hasRecipesForEveryMealTime(availableRecipes);
   const canPlan = !!home && !home.current_menu && hasMealTimeRecipes;
+  // With nothing to copy, the last button still plans the week or leaves for Home.
+  const planOnly = !candidateRecipes.length && canPlan && (!!onboarding || ownRecipes.length > 0);
+  const goHome =
+    !!onboarding &&
+    !candidateRecipes.length &&
+    !canPlan &&
+    (!!meals?.length || !!home?.current_menu);
   const readError = recipeError ?? homeError ?? mealsError;
   const waiting = !recipes || !home || (home.has_meals && !home.current_menu && !meals);
   const retrying = fetchingRecipes || refreshingHome || fetchingMeals;
@@ -104,8 +121,13 @@ export function CookbookScreen({
   }, [step]);
 
   function next() {
-    if (welcome) onboarding?.start();
+    if (step === 0) onboarding?.start();
     navigate(location.pathname, { state: { cookbookPageLoad: pageLoad, cookbookStep: step + 1 } });
+  }
+
+  function leave(menuId?: string) {
+    onboarding?.finish();
+    navigate("/", { replace: true, state: { cookbookFinished: true, cookbookMenuId: menuId } });
   }
 
   function toggle(code: string) {
@@ -120,27 +142,15 @@ export function CookbookScreen({
 
   function advance() {
     if (finishing) return;
-    if (!final) {
-      next();
-      return;
+    if (!final) next();
+    else if (goHome) leave();
+    else {
+      const payload =
+        copyError && attempted
+          ? attempted.payload
+          : { codes: candidateRecipes.map(({ code }) => code), locale };
+      finish({ payload, plan: hasMealTimeRecipes }, { onSuccess: (planned) => leave(planned?.id) });
     }
-    const payload =
-      copyError && attempted
-        ? attempted.payload
-        : { codes: candidateRecipes.map(({ code }) => code), locale };
-    if (!payload.codes.length) return;
-    finish(
-      { payload, plan: hasMealTimeRecipes },
-      {
-        onSuccess: (planned) => {
-          onboarding?.finish();
-          navigate("/", {
-            replace: true,
-            state: { cookbookFinished: true, cookbookMenuId: planned?.id },
-          });
-        },
-      },
-    );
   }
 
   function retryRead() {
@@ -149,58 +159,45 @@ export function CookbookScreen({
     if (mealsError) void retryMeals();
   }
 
-  const writeRecipe = (
-    <Button
-      size="lg"
-      variant="link"
-      className="scroll-mb-32"
-      disabled={finishing}
-      onClick={({ currentTarget }) => openEditor("/meals/new", currentTarget)}
-    >
-      {t("cookbook.write_recipe")}
-    </Button>
+  const stepBar = onboarding && (
+    <div aria-hidden="true" className="mb-lg flex gap-xs">
+      {Array.from({ length: stepCount }, (_, index) => (
+        <span
+          key={index}
+          className={`h-2xs flex-1 rounded-full ${index <= step ? "bg-primary" : "bg-secondary"}`}
+        />
+      ))}
+    </div>
   );
-  if (welcome) {
+  const sectionProps = {
+    "aria-labelledby": "cookbook-title",
+    // App hides its header while this is on the page.
+    "data-onboarding": !!onboarding || undefined,
+    className: "mx-auto flex w-full max-w-[860px] grow flex-col",
+  };
+
+  if (peopleStep) {
     return (
-      <CookbookWelcome
-        heading={heading}
-        progress={progress}
-        onStart={next}
-        writeRecipe={writeRecipe}
-      />
+      <section {...sectionProps}>
+        <CookbookPeople heading={heading} progress={progress} stepBar={stepBar} onNext={next} />
+      </section>
     );
   }
 
   const groups: readonly MealTypeCode[] = mealTime ? [mealTime] : mealTypeCodes;
   const fields = copyError ? Object.values(fieldErrorMessages(copyError)) : [];
-  const coveredCount = mealTime
-    ? availableRecipes.filter((recipe) => recipe.meal_types.includes(mealTime)).length
-    : count;
   const repeats = !onboarding && canPlan && weeklyRecipeShortfalls(availableRecipes).length > 0;
   const selectedSummary = t("cookbook.selected", { count });
   const footerMessage = mealTime
-    ? t("cookbook.selected_goal", { count: coveredCount })
+    ? t("cookbook.selected_goal", { count })
     : repeats
       ? `${selectedSummary}. ${t("cookbook.repeats")}`
       : selectedSummary;
 
   return (
-    <section
-      aria-labelledby="cookbook-title"
-      className="mx-auto flex w-full max-w-[860px] grow flex-col"
-    >
-      {onboarding && (
-        <div aria-hidden="true" className="mb-lg flex gap-xs">
-          {mealTypeCodes.map((type, index) => (
-            <span
-              key={type}
-              className={`h-2xs flex-1 rounded-full ${index <= step ? "bg-primary" : "bg-secondary"}`}
-            />
-          ))}
-          <span className={`h-2xs flex-1 rounded-full ${final ? "bg-primary" : "bg-secondary"}`} />
-        </div>
-      )}
-      <header className="mb-lg">
+    <section {...sectionProps}>
+      {stepBar}
+      <header className="mb-md">
         <h2
           ref={heading}
           tabIndex={-1}
@@ -218,6 +215,16 @@ export function CookbookScreen({
         <p className="mt-2xs mb-0 text-body text-muted">
           {t(onboarding ? "cookbook.goal" : "cookbook.description")}
         </p>
+        <div className="-ms-xl mt-2xs flex">
+          <Button
+            size="lg"
+            variant="link"
+            disabled={finishing}
+            onClick={({ currentTarget }) => openEditor("/meals/new", currentTarget, mealTime)}
+          >
+            {t("cookbook.write_recipe")}
+          </Button>
+        </div>
       </header>
 
       {readError && (
@@ -228,24 +235,26 @@ export function CookbookScreen({
           </Button>
         </div>
       )}
-      {waiting && !readError && <CookbookRecipeSkeleton />}
-      <div className="grid gap-lg">
-        {recipes &&
-          groups.map((type) => (
+      <div className="mb-md grid gap-lg">
+        {groups.map((type) => {
+          const own = ownRecipes.filter(({ meal_types }) => meal_types.includes(type));
+          if (!recipes && !own.length) return null;
+          return (
             <section key={type} aria-label={mealTime ? undefined : mealTypeLabel(type)}>
               {!mealTime && <h3 className="mt-0 mb-xs text-subtitle">{mealTypeLabel(type)}</h3>}
               <CookbookRecipes
-                recipes={recipes.filter((recipe) => recipe.meal_types.includes(type))}
+                own={own}
+                recipes={recipes?.filter((recipe) => recipe.meal_types.includes(type)) ?? []}
                 mealTime={type}
                 selected={selected}
                 onToggle={toggle}
                 busy={finishing}
               />
             </section>
-          ))}
+          );
+        })}
+        {!recipes && !readError && <CookbookRecipeSkeleton />}
       </div>
-
-      <div className="mb-md -ms-xl flex">{writeRecipe}</div>
 
       <ActionBar>
         <ResponsiveActions
@@ -279,7 +288,9 @@ export function CookbookScreen({
             disabled={
               !finishing &&
               (waiting ||
-                (final ? !copyError && !candidateRecipes.length : fetchingRecipes || !!readError))
+                (final
+                  ? !copyError && !candidateRecipes.length && !planOnly && !goHome
+                  : fetchingRecipes || !!readError))
             }
             onClick={advance}
           >
@@ -288,7 +299,13 @@ export function CookbookScreen({
               : copyError
                 ? t("cookbook.retry")
                 : final
-                  ? t(canPlan ? "cookbook.add_and_plan" : "cookbook.add_recipes")
+                  ? t(
+                      goHome
+                        ? "cookbook.go_home"
+                        : canPlan
+                          ? "cookbook.add_and_plan"
+                          : "cookbook.add_recipes",
+                    )
                   : skipping
                     ? t("cookbook.skip")
                     : t("cookbook.continue", { count })}

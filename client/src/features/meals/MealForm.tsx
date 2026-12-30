@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Input, Label, Textarea } from "@darthcharles/greda";
 import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 
-import type { Meal, MealTypeCatalog, UnitCatalog } from "@api/types";
+import type { Meal, MealTypeCatalog, MealTypeCode, UnitCatalog } from "@api/types";
 
 import { isApiError } from "../../api";
 import { type Locale, useI18n } from "../../i18n";
@@ -21,13 +21,13 @@ export const recipeFormId = "recipe-editor-form";
 
 const topLevelFields = ["name", "servings", "recipe_url", "meal_types", "preferred_days"] as const;
 
-function initialValues(meal: Meal | null, locale: Locale): MealFormValues {
+function initialValues(meal: Meal | null, locale: Locale, mealType?: MealTypeCode): MealFormValues {
   return {
     name: meal?.name ?? "",
     servings: meal ? String(meal.servings) : "",
     instructions: meal?.instructions ?? "",
     recipe_url: meal?.recipe_url ?? "",
-    meal_types: meal?.meal_types ?? [],
+    meal_types: meal?.meal_types ?? (mealType ? [mealType] : []),
     preferred_days: meal?.preferred_days ?? [],
     ingredients:
       meal?.ingredients.map((row) => ({
@@ -44,6 +44,7 @@ export function MealForm({
   mealTypes,
   units,
   initialMeal,
+  initialMealType,
   onSaved,
   submissionBlocked,
   saveMeal,
@@ -51,6 +52,8 @@ export function MealForm({
   resetSave,
 }: {
   initialMeal: Meal | null;
+  /** The meal time a new recipe starts with. Part of the defaults, so it is not a change. */
+  initialMealType?: MealTypeCode;
   onSaved: (meal: Meal, warnings: RecipeWarning[]) => void;
   mealTypes: MealTypeCatalog[];
   units: UnitCatalog[];
@@ -60,7 +63,9 @@ export function MealForm({
   resetSave: () => void;
 }) {
   const { t, locale } = useI18n();
-  const methods = useForm<MealFormValues>({ defaultValues: initialValues(initialMeal, locale) });
+  const methods = useForm<MealFormValues>({
+    defaultValues: initialValues(initialMeal, locale, initialMealType),
+  });
   const {
     register,
     handleSubmit,

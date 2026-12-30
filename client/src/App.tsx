@@ -46,7 +46,8 @@ function App() {
     }
   }, [background, location]);
   return (
-    <div className="page-shell flex min-h-dvh flex-col pb-2xl has-[[data-page-footer]:not([hidden]_*)]:pb-0">
+    // The onboarding takes the whole screen, also while the editor covers it.
+    <div className="page-shell flex min-h-dvh flex-col pb-2xl has-[[data-onboarding]]:[&>header]:hidden has-[[data-onboarding]]:[&>main]:pt-md has-[[data-page-footer]:not([hidden]_*)]:pb-0 tablet:has-[[data-onboarding]]:[&>main]:pt-xl">
       <AppHeader />
 
       <main className="flex grow flex-col pt-sm">

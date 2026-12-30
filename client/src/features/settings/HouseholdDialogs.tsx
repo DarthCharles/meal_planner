@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import type { HouseholdMember } from "@api/types";
 
 import { isApiError } from "../../api";
-import { closeEverySession, signOut } from "../../auth/signOut";
+import { signOut } from "../../auth/signOut";
 import type { DialogOptions } from "../../components/dialog/useDialog";
 import { PreviewActions } from "../../components/PreviewActions";
 import { useI18n } from "../../i18n";
@@ -162,9 +162,7 @@ export function AccountDeletion({
       onConfirm={async () => {
         await deleteAccount();
         close();
-        // The account is gone, so its data goes even if Auth0 cannot be reached.
-        closeEverySession();
-        await signOut();
+        await signOut({ accountDeleted: true });
       }}
     />
   );

@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { Button, Card, Checkbox, Skeleton } from "@darthcharles/greda";
 
-import type { CookbookRecipe, MealTypeCode } from "@api/types";
+import type { CookbookRecipe, Meal, MealTypeCode } from "@api/types";
 
 import { useDialog } from "../../components/dialog/useDialog";
 import { getLocale, useI18n } from "../../i18n";
@@ -10,12 +10,15 @@ import { mealTypeLabel } from "../../i18n/labels";
 import { formatRecipeAmount } from "../meals/quantity";
 
 export function CookbookRecipes({
+  own,
   recipes,
   mealTime,
   selected,
   onToggle,
   busy,
 }: {
+  /** Recipes the household saved outside this list, shown first as added. */
+  own: Meal[];
   recipes: CookbookRecipe[];
   mealTime: MealTypeCode;
   selected: ReadonlySet<string>;
@@ -24,22 +27,22 @@ export function CookbookRecipes({
 }) {
   const { locale, t } = useI18n();
   const { openDialog } = useDialog();
+  const size = own.length + recipes.length;
 
   return (
-    <RecipeList size={recipes.length} label={mealTypeLabel(mealTime)}>
-      {recipes.map((recipe, index) => {
+    <RecipeList size={size} label={mealTypeLabel(mealTime)}>
+      {own.map((meal, index) => (
+        <RecipeRow key={meal.id} index={index} size={size} added>
+          <AddedRecipe name={meal.name} />
+        </RecipeRow>
+      ))}
+      {recipes.map((recipe, position) => {
         const added = recipe.meal_id !== null;
         const name = recipe[`name_${locale}`];
         return (
-          <RecipeRow key={recipe.code} index={index} size={recipes.length}>
+          <RecipeRow key={recipe.code} index={own.length + position} size={size} added={added}>
             {added ? (
-              <div className="flex min-h-14 min-w-0 flex-1 items-center gap-sm pl-md">
-                <span className="size-md shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1 text-body font-semibold wrap-anywhere">{name}</span>
-                <span className="shrink-0 text-caption text-muted">
-                  {t("cookbook.added_recipe")}
-                </span>
-              </div>
+              <AddedRecipe name={name} />
             ) : (
               <label className="flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-sm py-xs pl-md hover:bg-muted has-[:disabled]:cursor-default">
                 <Checkbox
@@ -75,6 +78,19 @@ export function CookbookRecipes({
   );
 }
 
+function AddedRecipe({ name }: { name: string }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <label className="flex min-h-14 min-w-0 flex-1 items-center gap-sm py-xs pl-md">
+        <Checkbox checked disabled />
+        <span className="min-w-0 text-body font-semibold wrap-anywhere">{name}</span>
+      </label>
+      <span className="mx-sm shrink-0 text-caption text-muted">{t("cookbook.added_recipe")}</span>
+    </>
+  );
+}
+
 export function CookbookRecipeSkeleton() {
   const { t } = useI18n();
   const size = 6;
@@ -106,7 +122,7 @@ function RecipeList({
 }) {
   const rows = Math.max(1, Math.ceil(size / 2));
   return (
-    <Card>
+    <Card className="overflow-hidden">
       <ul
         role="list"
         aria-label={label}
@@ -123,16 +139,18 @@ function RecipeList({
 function RecipeRow({
   index,
   size,
+  added,
   children,
 }: {
   index: number;
   size: number;
+  added?: boolean;
   children: ReactNode;
 }) {
   const firstInRightColumn = index === Math.ceil(size / 2);
   return (
     <li
-      className={`flex min-h-14 min-w-0 scroll-mb-32 items-center border-secondary ${index > 0 ? "border-t" : ""} ${firstInRightColumn ? "wide:border-t-0" : ""}`}
+      className={`flex min-h-14 min-w-0 scroll-mb-32 items-center border-secondary pr-2xs ${added ? "surface-tertiary/60" : ""} ${index > 0 ? "border-t" : ""} ${firstInRightColumn ? "wide:border-t-0" : ""}`}
     >
       {children}
     </li>

@@ -52,9 +52,14 @@ write keep the servings and quantities you enter. You can edit a copy like
 any other recipe, and add it again if it has been archived.
 
 A household without active recipes or saved menus starts with the
-[welcome on Home](menus.md#plan-your-first-week). When only past menus remain
-and there are no active recipes, Home opens the cookbook on its own.
-**Write my own recipe** opens the recipe editor at any step.
+[first-week steps on Home](menus.md#plan-your-first-week). When only past menus
+remain and there are no active recipes, Home opens the cookbook on its own.
+
+**Write my own recipe**, above the list, opens the recipe editor. Saving
+returns to the cookbook with your selections. The recipe appears first under
+each of its meal times, marked **Added**, until you leave the cookbook. It
+counts when planning the week, so **Plan my week** works without choosing
+anything else once your recipes can fill a day.
 
 ## Browse recipes
 
@@ -81,8 +86,8 @@ Closing the preview returns to the same search, filters, and scroll position.
 recipe's preview opens the editor on that recipe.
 
 Editing a recipe changes it wherever it is used, including in past menus.
-Saving a recipe you started from the cookbook opens **My Meals**. Leaving
-without saving returns to your cookbook selections.
+Saving or leaving a recipe you started from the cookbook returns to your
+cookbook selections.
 
 ### Plan
 

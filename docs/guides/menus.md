@@ -18,21 +18,34 @@ Menus are shared within your household.
 ## Plan your first week
 
 When your household has no active recipes or saved menus, Home asks how many
-people eat at home. The number is saved for future menus. Choose the dishes
-you already cook for breakfast, lunch, and dinner. Once you select **Get
-started**, Home keeps your choices until you finish or leave Home, including
-when another household member adds a recipe or a new week starts. Dishes
-already in your shared library count toward the meal times they cover.
-Reloading starts at the welcome when your household is still empty.
+people eat at home. The number is saved for future menus. Choose **Continue**,
+then choose the dishes you already cook for breakfast, lunch, and dinner. Home
+then keeps your choices until you finish or leave Home, including when another
+household member adds a recipe or a new week starts. Reloading starts at the
+number of people when your household is still empty.
 
-To move on without choosing a dish for breakfast or lunch, choose **Skip step**
-in the bottom bar. Choose at least one different recipe for each meal time to
-get a full menu. Seven choices per meal time give the planner enough variety
-for a week without repeating dishes. **Plan my week** saves your choices, then
-plans the week that's current when the recipes finish saving if it still needs
-a menu. When a menu is created, Home shows it with **View shopping list**. You
-can also add an incomplete selection and plan later. If planning fails, your
-recipes stay in **My Meals**, and you can try planning again from Home.
+These steps fill the screen, without the header and its **Menu**; the header
+returns when Home shows your week. The first step offers **ES**, **EN**, and
+**Sign out**.
+
+**Write my own recipe**, above each list, opens the recipe editor with that
+step's meal time already chosen; you can change it. Saving
+returns you to the same step, with the recipe first in the list of each of its
+meal times, checked and marked **Added**. Recipes that another household member
+saves meanwhile appear the same way. Added recipes count toward the meal times
+they cover.
+
+To move on without a dish for breakfast or lunch, choose **Skip step** in the
+bottom bar. Choose at least one different recipe for each meal time to get a
+full menu. Seven choices per meal time give the planner enough variety for a
+week without repeating dishes. On the last step, **Plan my week** saves your
+choices, then plans the week that's current when the recipes finish saving if
+it still needs a menu. It also plans when your own recipes are enough and you
+chose nothing else. When a menu is created, Home shows it with **View shopping
+list**. You can also add an incomplete selection with **Add recipes** and plan
+later. When you have nothing left to add and no week to plan, choose **Go to my
+menu**. If planning fails, your recipes stay in **My Meals**, and you can try
+planning again from Home.
 
 The [cookbook offered in My Meals](recipes-and-ingredients.md#add-recipes-from-the-cookbook)
 also offers to plan this week when it has no menu and your recipes can fill a
@@ -60,7 +73,7 @@ on your device's local date and on which weeks already have a menu:
 
 - **Plan this week** or **Plan next week** creates the menu in place.
 - If your household has no active recipes or menus yet, opening Saved Menus
-  takes you to the [welcome on Home](#plan-your-first-week).
+  takes you to the [first-week steps on Home](#plan-your-first-week).
 - Once next week is planned and this week has a menu, **Open** on the card takes
   you to its menu and **Shopping list** opens its shopping list directly.
 - To replace the meals on a current or upcoming menu, open the week, open
@@ -93,7 +106,7 @@ When the current week has no menu, Home shows the week's days and offers
 [**Plan this week**](#plan-a-week) and **Browse saved menus**. If Home can't
 refresh, it offers **Try again** and holds back planning until it can. If you
 also have no active recipes, Home opens the
-[welcome](#plan-your-first-week) for a household with no saved menus or the
+[first-week steps](#plan-your-first-week) for a household with no saved menus or the
 [cookbook](recipes-and-ingredients.md#add-recipes-from-the-cookbook) when
 saved menus are available.
 

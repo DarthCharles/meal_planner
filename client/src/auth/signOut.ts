@@ -17,14 +17,49 @@ window.addEventListener("pageshow", ({ persisted }) => {
 });
 
 /** Closes the session in every tab. */
-export function closeEverySession() {
+function closeEverySession() {
   closeSession();
   channel?.postMessage("sign-out");
 }
 
+// Whether this tab is on its way out by its own sign-out.
+let leaving = false;
+let deadline: ReturnType<typeof setTimeout> | undefined;
+const listeners = new Set<() => void>();
+
+function setLeaving(value: boolean) {
+  leaving = value;
+  if (!value) clearTimeout(deadline);
+  listeners.forEach((listener) => listener());
+}
+
+// A cancelled visit to Auth0, or a request that never answers, must not keep the closed tab
+// waiting. A session closes once, so there is one deadline at most.
+subscribeToSession(() => {
+  if (leaving) deadline = setTimeout(() => setLeaving(false), 10_000);
+});
+
+export const isLeaving = () => leaving;
+
+export function subscribeToLeaving(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 /** Ends the session, then leaves for Auth0 to end its session too. */
-export async function signOut() {
-  const { sign_out_url } = await accountApi.signOut();
-  closeEverySession();
-  window.location.assign(sign_out_url);
+export async function signOut({ accountDeleted = false } = {}) {
+  // Marked before the session can close, so the landing never shows on the way out.
+  setLeaving(true);
+  // A deleted account's data goes even if signing out fails.
+  if (accountDeleted) closeEverySession();
+  try {
+    const { sign_out_url } = await accountApi.signOut();
+    closeEverySession();
+    window.location.assign(sign_out_url);
+  } catch (error) {
+    setLeaving(false);
+    throw error;
+  }
 }

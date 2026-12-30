@@ -1611,7 +1611,10 @@ export async function saveNewRecipe(page: Page, name: string) {
   await editor.getByRole("button", { name: "Edit plan", exact: true }).click();
   const sheet = page.getByRole("dialog", { name: "Edit plan", exact: true });
   await sheet.getByLabel("Servings", { exact: true }).fill("2");
-  await sheet.getByRole("button", { name: "Lunch", exact: true }).click();
+  // Writing from a lunch step starts with Lunch chosen, and a click would drop it.
+  const lunch = sheet.getByRole("button", { name: "Lunch", exact: true });
+  if ((await lunch.getAttribute("aria-pressed")) !== "true") await lunch.click();
+  await expect(lunch).toHaveAttribute("aria-pressed", "true");
   await sheet.getByRole("button", { name: "Done", exact: true }).click();
   await expect(sheet).toHaveCount(0);
   await editor.getByRole("button", { name: "Save meal", exact: true }).click();

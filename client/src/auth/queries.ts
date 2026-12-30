@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { accountApi } from "../api";
 import { queryKeys } from "../queryKeys";
+import { signOut } from "./signOut";
 
 export function useMe() {
   return useQuery({
@@ -12,4 +13,14 @@ export function useMe() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   });
+}
+
+export function useSignOut() {
+  const { mutate, isPending, isSuccess, isError } = useMutation({ mutationFn: () => signOut() });
+  return {
+    leave: () => mutate(),
+    // Stays pending after success, while the browser leaves for Auth0.
+    signingOut: isPending || isSuccess,
+    failed: isError,
+  };
 }

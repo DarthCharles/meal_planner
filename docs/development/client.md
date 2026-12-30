@@ -68,7 +68,7 @@ the address Vite proxies to, and `bin/dev --lan` serves Vite over HTTPS for
 
 | Route | Screen |
 | --- | --- |
-| `/` | Home week and shopping-list entry, or the welcome for a household without active recipes or menus |
+| `/` | Home week and shopping-list entry, or the first-week onboarding for a household without active recipes or menus |
 | `/cookbook` | Cookbook on its own, available from My Meals |
 | `/saved-menus` | Saved Menus list and week planning |
 | `/menus/:menuId` | One week’s menu, with editing and regeneration |
@@ -121,15 +121,26 @@ Signing in loads the page again.
 `src/auth/signOut.ts` signs out. It calls
 [`DELETE /auth/session`](../reference/api.md#delete-authsession), closes the
 session, tells the other tabs over a `BroadcastChannel`, and opens the returned
-`sign_out_url` to end the Auth0 session. If the request fails, the session stays
-open and the screen says so. After account deletion every tab closes even if
-that request fails.
+`sign_out_url` to end the Auth0 session. It first marks the tab as leaving, so
+once the session closes, this tab shows **Signing out…** instead of the sign-in
+screen until the browser leaves; other tabs go straight to the sign-in screen.
+The no-access screen stays and reports its own sign-out. If the browser has not
+left 10 seconds after the session closed, the sign-in screen returns. If the
+request fails,
+the session stays open and the screen says so. After account deletion every tab
+closes before the request, and shows the sign-in screen even if it fails.
 
 ### Navigation, previews, and editors
 
 The header's logo links to Home. Its **Menu** button opens navigation, **Sign
 out**, and the language choice. The menu appears as a bottom drawer below 641 px
 wide and a popover from 641 px.
+
+The onboarding marks its root with `data-onboarding`, and `App` hides the header
+while the page has one, including under the recipe editor opened from it. Its
+first step offers the language links it shares with the sign-in screen
+(`components/LanguageLinks.tsx`) and sign-out (`useSignOut`, which the menu
+also uses).
 
 #### Previews
 
@@ -150,8 +161,10 @@ a shopping line lists recipes.
 Recipe and ingredient editors are full pages. Opened from another screen, the
 editor keeps that screen mounted underneath, so its filters, selected week,
 unsaved input, and scroll position survive. Leaving the editor returns to it,
-reopens the preview it came from, and restores focus. An editor opened directly
-returns to its library.
+reopens the preview it came from, and restores focus. Saving returns there too;
+a save that reports warnings shows them first, in the editor's own history
+entry. A new recipe written from a dish step of the onboarding starts with that
+meal time, passed in the editor's navigation state as a default of the form. An editor opened directly returns to its library.
 
 With unsaved changes, leaving the editor, the buying form, or the page asks for
 confirmation (`features/navigation/useDiscardGuard.ts`).
@@ -285,7 +298,9 @@ week actions sit in the header.
 
 `ActionBar` keeps the narrow week page actions, onboarding actions, and both
 editors’ save controls within reach. It stays in the page flow, includes
-safe-area padding, and stops sticking on very short screens. Bars at the end
+safe-area padding, and stops sticking on very short screens. With
+`inlineFromWide`, as on the onboarding's first step, it follows the content from
+the `wide` breakpoint instead. Bars at the end
 of a page supply its bottom spacing. Editing an existing ingredient keeps the
 normal page spacing below the deletion section that follows its form.
 
@@ -388,8 +403,8 @@ have flow tests in their own spec files, and `tests/dialog.spec.ts` covers the
 dialog system. `tests/auth.spec.ts` covers sign-in, the account gate, an ended
 session, and sign-out across tabs. The shopping list and auth specs cover ticket issuance,
 reconnection, polling, and socket cleanup. `tests/libraries.spec.ts` covers My
-Meals and My Ingredients. `tests/onboarding.spec.ts` covers the welcome,
-cookbook copying, first-week planning, and recovery from copy and plan errors.
+Meals and My Ingredients. `tests/onboarding.spec.ts` covers the steps,
+cookbook copying, own recipes, first-week planning, and recovery from copy and plan errors.
 `tests/home.spec.ts` covers the week ribbon, responsive day grids, meal
 previews, planning this week, and loading and error states.
 `tests/saved-menus.spec.ts` covers planning either week, archive grouping,

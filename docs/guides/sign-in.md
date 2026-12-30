@@ -69,9 +69,13 @@ If Comal cannot reach the server to check your session, it offers
 
 ## Sign out
 
-Open **Menu** and choose **Sign out**. Comal signs you out in this browser, in
+Open **Menu** and choose **Sign out**. During your
+[first week's steps](menus.md#plan-your-first-week), which have no menu, choose
+**Sign out** on the first step. Comal signs you out in this browser, in
 all its tabs, and discards their unsaved drafts. It also signs you out of Auth0,
-so the next sign-in asks for your password.
+so the next sign-in asks for your password. The tab you signed out from shows
+**Signing out…** until the browser leaves. If it does not leave within about ten
+seconds, the sign-in screen appears.
 
 If Comal says it could not sign you out, you are still signed in. Check your
 connection and try again.

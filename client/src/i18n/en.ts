@@ -339,10 +339,9 @@ export const en = {
   },
   cookbook: {
     title: "Cookbook",
-    welcome_title: "A week of meals, already figured out",
-    welcome_description: "Tell us what you eat at home. We’ll make your menu and shopping list.",
     people: "How many people eat at home?",
-    start: "Get started",
+    people_hint: "We use this to work out the amounts.",
+    next: "Continue",
     write_recipe: "Write my own recipe",
     library: {
       action: "Choose from the cookbook",
@@ -378,6 +377,7 @@ export const en = {
     skip: "Skip step",
     continue: "Continue with %{count}",
     add_and_plan: "Plan my week",
+    go_home: "Go to my menu",
     add_recipes: "Add recipes",
     finishing: "Preparing…",
     retry: "Try again",

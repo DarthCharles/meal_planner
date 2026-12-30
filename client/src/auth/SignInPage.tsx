@@ -1,3 +1,4 @@
+import { LanguageLinks } from "../components/LanguageLinks";
 import { useI18n } from "../i18n";
 import { SignInButton } from "./SignInButton";
 
@@ -8,39 +9,6 @@ type SignInPageProps = {
 
 // The `beside` variant of styles.css, for the photo cropped to match it.
 const besideQuery = "(min-width: 901px), (orientation: landscape) and (max-height: 500px)";
-
-const languages = [
-  { code: "es", name: "Español" },
-  { code: "en", name: "English" },
-] as const;
-
-// Plain words that read as links, but change the page in place, so they are buttons.
-function SignInLanguage() {
-  const { locale, setLocale, t } = useI18n();
-
-  return (
-    // Beside the photo, the offset cancels the padding so the first word lines up with the title.
-    <div
-      role="group"
-      aria-label={t("app_header.language")}
-      className="mt-2xs flex justify-center gap-2xs beside:-ml-sm beside:justify-start"
-    >
-      {languages.map(({ code, name }) => (
-        <button
-          key={code}
-          type="button"
-          lang={code}
-          aria-label={name}
-          aria-pressed={locale === code}
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm px-sm text-label text-secondary uppercase decoration-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:underline beside:justify-start"
-          onClick={() => setLocale(code)}
-        >
-          {code}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function SignInPage({ state, onSignIn }: SignInPageProps) {
   const { t } = useI18n();
@@ -80,7 +48,8 @@ export function SignInPage({ state, onSignIn }: SignInPageProps) {
             {t(state === "failed" ? "auth.retry" : "auth.sign_in")}
           </SignInButton>
         </div>
-        <SignInLanguage />
+        {/* Beside the photo, the offset lines up the first word with the title. */}
+        <LanguageLinks className="mt-2xs justify-center beside:-ml-sm beside:justify-start beside:*:justify-start" />
       </div>
     </main>
   );

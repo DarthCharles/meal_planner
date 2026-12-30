@@ -17,7 +17,7 @@ import { useIngredients, useMealForEditing } from "../meals/queries";
 import { RecipeWarnings } from "../meals/RecipeWarnings";
 import { EditorDraftContext } from "./EditorDraftContext";
 import { useDiscardGuard } from "./useDiscardGuard";
-import { editorBackground, routeId, useWorkspaceNavigation } from "./useWorkspaceNavigation";
+import { routeId, useWorkspaceNavigation } from "./useWorkspaceNavigation";
 
 /** What a recipe save leaves for the editor to show after it reopens on the saved recipe. */
 type SaveNotice = { warnings: RecipeWarning[]; key: number };
@@ -53,22 +53,15 @@ export function EditorScreen({
   };
   const notice = location.state?.saveNotice as SaveNotice | undefined;
   /** Leaves the editor, or reopens it on the saved recipe to show what its save reported. */
-  const savedMeal = async (savedRecord: Meal, warnings: RecipeWarning[]) => {
+  const savedMeal = (savedRecord: Meal, warnings: RecipeWarning[]) => {
     drafts.current.clear();
-    // Recipes written from the cookbook flow open in My Meals after saving.
-    const background = editorBackground(location);
-    const toMyMeals = create && !!background && background.pathname !== "/meals";
-    if (toMyMeals) await navigate("/meals", { replace: true });
-    if (warnings.length) {
-      // Over My meals, so that every way out of the editor ends there.
+    if (!warnings.length) finishEditor();
+    // In the editor's own history entry, so that leaving it still takes one step back.
+    else
       navigate(`/meals/${savedRecord.id}/edit`, {
-        replace: !toMyMeals,
-        state: {
-          ...(toMyMeals ? { editorOrigin: { pathname: "/meals" } } : location.state),
-          saveNotice: { warnings, key: Date.now() },
-        },
+        replace: true,
+        state: { ...location.state, saveNotice: { warnings, key: Date.now() } },
       });
-    } else if (!toMyMeals) finishEditor();
   };
   const recordId = routeId(id) ?? "";
   const valid = create || !!recordId;
@@ -147,7 +140,7 @@ export function EditorScreen({
           <MealEditor
             record={
               create
-                ? { status: "new" }
+                ? { status: "new", mealType: location.state?.mealType }
                 : !loading && meal
                   ? { status: "edit", meal }
                   : { status: "unavailable" }

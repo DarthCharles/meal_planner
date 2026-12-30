@@ -73,6 +73,8 @@ async function confirmSignOut(page: Page, api: MockApi, count = 1) {
   const ending = api.hold("DELETE", "/auth/session");
   await dialog(page).getByRole("button", { name: deleteLabel, exact: true }).click();
   await ending.reached;
+  await expect(page.getByRole("status")).toHaveText("Signing out…");
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
   expect(await cachedData(page)).toEqual({ queries: [], mutations: [] });
   const logout = page.waitForRequest((request) => request.url().includes("/v2/logout"));
   ending.release();

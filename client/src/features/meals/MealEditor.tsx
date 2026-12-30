@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { Button } from "@darthcharles/greda";
 
-import type { Meal } from "@api/types";
+import type { Meal, MealTypeCode } from "@api/types";
 
 import { ActionBar } from "../../components/ActionBar";
 import { Notice } from "../../components/Notice";
@@ -15,7 +15,9 @@ import { MealForm, recipeFormId } from "./MealForm";
 import { useMealTypes, useSaveMeal, useUnits } from "./queries";
 
 type MealEditorRecord =
-  { status: "unavailable" } | { status: "new" } | { status: "edit"; meal: Meal };
+  | { status: "unavailable" }
+  | { status: "new"; mealType?: MealTypeCode }
+  | { status: "edit"; meal: Meal };
 
 type MealEditorProps = {
   record: MealEditorRecord;
@@ -83,6 +85,7 @@ export function MealEditor({ record, formKey, onClose, onSaved }: MealEditorProp
             mealTypes={types ?? (showDemo ? demoMealTypes : [])}
             units={units ?? (showDemo ? demoUnits : [])}
             initialMeal={record.status === "edit" ? record.meal : null}
+            initialMealType={record.status === "new" ? record.mealType : undefined}
             onSaved={onSaved}
             submissionBlocked={catalogsUnavailable}
           />

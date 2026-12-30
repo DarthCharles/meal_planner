@@ -1,10 +1,9 @@
 import { Card } from "@darthcharles/greda";
-import { useMutation } from "@tanstack/react-query";
 
 import { Brand } from "../components/Brand";
 import { useI18n } from "../i18n";
+import { useSignOut } from "./queries";
 import { SignInButton } from "./SignInButton";
-import { signOut } from "./signOut";
 
 function PlaceCard() {
   const { t } = useI18n();
@@ -33,9 +32,7 @@ type NoAccessReason = "email_in_use" | "no_account";
 
 export function NoAccessPage({ reason }: { reason: NoAccessReason }) {
   const { t } = useI18n();
-  const { mutate: leave, isPending, isSuccess, isError } = useMutation({ mutationFn: signOut });
-  // Stays pending after success, while the browser leaves for Auth0.
-  const signingOut = isPending || isSuccess;
+  const { leave, signingOut, failed } = useSignOut();
 
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-[28rem] flex-col overflow-x-clip bg-background pb-[clamp(1.5rem,4.75svh,2.5rem)] wide:relative wide:grid wide:max-w-none wide:grid-cols-2 wide:p-md">
@@ -57,12 +54,12 @@ export function NoAccessPage({ reason }: { reason: NoAccessReason }) {
             <p role="status" className="sr-only">
               {signingOut ? t("auth.signing_out") : null}
             </p>
-            {isError && (
+            {failed && (
               <p role="alert" className="m-0 text-body text-destructive">
                 {t("auth.sign_out_failed")}
               </p>
             )}
-            <SignInButton loading={signingOut} onClick={() => leave()}>
+            <SignInButton loading={signingOut} onClick={leave}>
               {t("auth.sign_out")}
             </SignInButton>
           </div>
