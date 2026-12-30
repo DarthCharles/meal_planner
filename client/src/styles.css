@@ -8,6 +8,13 @@
   --breakpoint-wide: 901px;
 }
 
+/* The signed-out screen puts its text beside the flower on wide screens and phones held sideways. */
+@custom-variant beside {
+  @media (min-width: 901px), (orientation: landscape) and (max-height: 500px) {
+    @slot;
+  }
+}
+
 /* Width and side margins shared by every signed-in page and its fixed bars. */
 @utility page-shell {
   @apply mx-auto max-w-[1120px] px-md tablet:px-lg wide:px-2xl;

@@ -1,80 +1,87 @@
-import { ToggleGroup, ToggleGroupItem } from "@darthcharles/greda";
-
 import { useI18n } from "../i18n";
-import { SignInActions, SignInButton, SignInHeadline, SignInLayout } from "./SignInLayout";
-import { SignInMenuDeck } from "./SignInMenuDeck";
-import { SignInTicket } from "./SignInTicket";
+import { SignInButton } from "./SignInButton";
 
-type SignInState = "ready" | "redirecting" | "offline" | "failed";
-type SignInPageProps = { state: SignInState; returning: boolean; onSignIn: () => void };
+type SignInPageProps = {
+  state: "ready" | "redirecting" | "offline" | "failed";
+  onSignIn: () => void;
+};
 
+// The `beside` variant of styles.css, for the photo cropped to match it.
+const besideQuery = "(min-width: 901px), (orientation: landscape) and (max-height: 500px)";
+
+const languages = [
+  { code: "es", name: "Español" },
+  { code: "en", name: "English" },
+] as const;
+
+// Plain words that read as links, but change the page in place, so they are buttons.
 function SignInLanguage() {
   const { locale, setLocale, t } = useI18n();
 
   return (
-    <ToggleGroup
-      type="single"
-      size="sm"
+    // Beside the photo, the offset cancels the padding so the first word lines up with the title.
+    <div
+      role="group"
       aria-label={t("app_header.language")}
-      className="w-fit shrink-0 flex-nowrap wide:absolute wide:top-[3.5rem] wide:right-3xl"
-      value={locale}
-      onValueChange={(code) => {
-        if (code === "en" || code === "es") setLocale(code);
-      }}
+      className="mt-2xs flex justify-center gap-2xs beside:-ml-sm beside:justify-start"
     >
-      <ToggleGroupItem value="en" lang="en" aria-label="English">
-        EN
-      </ToggleGroupItem>
-      <ToggleGroupItem value="es" lang="es" aria-label="Español">
-        ES
-      </ToggleGroupItem>
-    </ToggleGroup>
-  );
-}
-
-function SignInStatus({ state, onTicket }: { state: SignInState; onTicket: boolean }) {
-  const { t } = useI18n();
-
-  return (
-    <div className={onTicket ? "min-h-[1lh]" : "min-h-[2lh]"}>
-      <p role="status" className="m-0">
-        {state === "offline" ? t(onTicket ? "auth.ticket_offline" : "auth.offline") : null}
-      </p>
-      {state === "failed" && (
-        <p role="alert" className="m-0 text-destructive">
-          {t(onTicket ? "auth.ticket_failed" : "auth.sign_in_failed")}
-        </p>
-      )}
+      {languages.map(({ code, name }) => (
+        <button
+          key={code}
+          type="button"
+          lang={code}
+          aria-label={name}
+          aria-pressed={locale === code}
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm px-sm text-label text-secondary uppercase decoration-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:underline beside:justify-start"
+          onClick={() => setLocale(code)}
+        >
+          {code}
+        </button>
+      ))}
     </div>
   );
 }
 
-export function SignInPage({ returning, state, onSignIn }: SignInPageProps) {
+export function SignInPage({ state, onSignIn }: SignInPageProps) {
   const { t } = useI18n();
-  const status = <SignInStatus state={state} onTicket={returning} />;
 
   return (
-    <SignInLayout
-      variant={returning ? "returning" : "welcome"}
-      controls={<SignInLanguage />}
-      artifact={returning ? <SignInTicket status={status} /> : <SignInMenuDeck />}
-    >
-      <SignInHeadline
-        className={`mx-auto text-center wide:mb-[2.5rem] ${returning ? "mt-3xl max-w-[18ch]" : "mt-xl max-w-[24ch]"}`}
-      >
-        {t(returning ? "auth.returning_line" : "app.description")}
-      </SignInHeadline>
-      <SignInActions>
-        {!returning && <div className="text-body text-secondary">{status}</div>}
-        <SignInButton
-          loading={state === "redirecting"}
-          disabled={state === "offline"}
-          onClick={onSignIn}
-        >
-          {t(state === "failed" ? "auth.retry" : "auth.sign_in")}
-        </SignInButton>
-        <p className="m-0 text-center text-caption text-secondary">{t("auth.auth0_caption")}</p>
-      </SignInActions>
-    </SignInLayout>
+    <main className="relative isolate flex min-h-svh flex-col justify-end bg-background p-lg beside:justify-center beside:px-[max(var(--space-xl),7vw)] beside:py-xl">
+      <picture>
+        <source media={besideQuery} srcSet="/images/landing-wide.webp" />
+        <img
+          src="/images/landing-portrait.webp"
+          alt=""
+          className="absolute inset-0 -z-10 size-full object-cover"
+        />
+      </picture>
+      <div className="mx-auto w-full max-w-[25rem] text-center beside:mx-0 beside:max-w-[min(27rem,42vw)] beside:text-left">
+        <p className="m-0 font-heading text-[1.5rem] leading-none font-semibold tracking-[-.02em] text-action wide:text-[2rem]">
+          comal
+        </p>
+        <h1 className="mt-sm mb-2xs text-title text-balance wide:mt-lg wide:mb-sm wide:text-[3rem] wide:leading-[1.1]">
+          {t("auth.welcome_title")}
+        </h1>
+        <p className="m-0 text-body text-secondary wide:text-lg">{t("auth.welcome_support")}</p>
+        <p role="status" className="mt-sm mb-0 text-body font-medium empty:mt-0">
+          {state === "offline" ? t("auth.offline") : null}
+        </p>
+        {state === "failed" && (
+          <p role="alert" className="mt-sm mb-0 text-body font-medium text-destructive">
+            {t("auth.sign_in_failed")}
+          </p>
+        )}
+        <div className="mt-md wide:mt-lg wide:max-w-[20rem]">
+          <SignInButton
+            loading={state === "redirecting"}
+            disabled={state === "offline"}
+            onClick={onSignIn}
+          >
+            {t(state === "failed" ? "auth.retry" : "auth.sign_in")}
+          </SignInButton>
+        </div>
+        <SignInLanguage />
+      </div>
+    </main>
   );
 }

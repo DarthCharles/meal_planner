@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 
-import { ticketProducts } from "../src/auth/ticketProducts";
 import { en } from "../src/i18n/en";
 import { es } from "../src/i18n/es";
 import {
@@ -20,7 +19,6 @@ const ticketPath = contracts.realtime.issueTicket.request.path;
 const { unauthenticated } = contracts.authentication;
 const meal = mealNamed("Tuna salad");
 const serverError = { status: 500, body: { error: { code: "internal_error" } } };
-const welcomeLine = "Plan a delicious week, one meal at a time.";
 const noAccessReasons = ["no_account", "email_in_use"] as const;
 
 function signIn(page: Page) {
@@ -105,7 +103,7 @@ for (const { previous, locale, language, signInLabel } of [
     api.signedIn = false;
     await page.addInitScript((initial) => localStorage.setItem("comal.locale", initial), previous);
     await page.goto("/");
-    await page.getByRole("radio", { name: language }).click();
+    await page.getByRole("button", { name: language }).click();
 
     // Cancelling the navigation keeps the browser here, where the pending action stays visible.
     let requested: URL | undefined;
@@ -181,18 +179,16 @@ test("a signed-out page restored from the back/forward cache checks again", asyn
   await expect(today(page)).toBeVisible();
 });
 
-test("reports a failed sign-in on the returning ticket and tries again from Home", async ({
+test("reports a failed sign-in in either language and tries again from Home", async ({
   page,
   api,
 }) => {
   api.signedIn = false;
-  await page.addInitScript(() => localStorage.setItem("comal.hasSignedIn", "1"));
   await page.goto("/?sign_in=failed");
-  await expect(page.getByText("Shopping list", { exact: true })).toBeVisible();
-  await expect(page.getByRole("alert")).toHaveText("Sign-in didn’t finish.");
-  await page.getByRole("radio", { name: "Español" }).click();
-  await expect(page.getByRole("alert")).toHaveText("No se completó.");
-  await page.getByRole("radio", { name: "English" }).click();
+  await expect(page.getByRole("alert")).toHaveText(en.auth.sign_in_failed);
+  await page.getByRole("button", { name: "Español" }).click();
+  await expect(page.getByRole("alert")).toHaveText(es.auth.sign_in_failed);
+  await page.getByRole("button", { name: "English" }).click();
 
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(today(page)).toBeVisible();
@@ -207,7 +203,6 @@ test("checks the member's account before mounting the app", async ({ page, api }
     await hold.reached;
     await expect(page.getByRole("status")).toHaveText(en.auth.checking_account);
     await expect(page.getByRole("button", { name: "Menu", exact: true })).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem("comal.hasSignedIn"))).toBeNull();
     expect(paths(api)).toEqual(["/me"]);
   } finally {
     hold.release();
@@ -252,7 +247,7 @@ for (const [locale, messages] of [
       expect(accessibleMain).not.toContain(messages.auth.place_card_status);
       await expect(page.getByRole("button")).toHaveCount(1);
       await expect(page.getByRole("navigation")).toHaveCount(0);
-      await expect(page.getByRole("radiogroup")).toHaveCount(0);
+      await expect(page.getByRole("group", { name: messages.app_header.language })).toHaveCount(0);
       await expect(page.getByRole("link")).toHaveCount(0);
       expect(paths(api)).toEqual(["/me", "/auth/sign_in", "/me"]);
 
@@ -261,8 +256,9 @@ for (const [locale, messages] of [
       await logout;
       await expect(signInButton).toBeVisible();
       await expect(page).toHaveURL("/");
-      await expect(page.getByText(messages.app.description, { exact: true })).toBeVisible();
-      await expect(page.getByText(messages.auth.returning_line, { exact: true })).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { name: messages.auth.welcome_title, exact: true }),
+      ).toBeVisible();
     });
 
     test(
@@ -356,22 +352,17 @@ test("disables sign-in offline and restores it when the connection returns", asy
   api,
 }) => {
   api.signedIn = false;
-  await page.addInitScript(() => localStorage.setItem("comal.hasSignedIn", "1"));
   await page.goto("/");
-  await page.locator("html").evaluate((html) => html.setAttribute("data-color-scheme", "dark"));
   await expect(signIn(page)).toBeEnabled();
   await expect(page.getByRole("status")).toBeEmpty();
-  const buttonPosition = await signIn(page).boundingBox();
 
   await context.setOffline(true);
-  await expect(page.getByRole("status")).toHaveText("You’re offline.");
+  await expect(page.getByRole("status")).toHaveText(en.auth.offline);
   await expect(signIn(page)).toBeDisabled();
-  await expect(page.getByText("Shopping list", { exact: true })).toBeVisible();
-  expect(await signIn(page).boundingBox()).toEqual(buttonPosition);
 
-  await page.getByRole("radio", { name: "Español" }).click();
-  const button = page.getByRole("button", { name: "Iniciar sesión", exact: true });
-  await expect(page.getByRole("status")).toHaveText("Sin conexión.");
+  await page.getByRole("button", { name: "Español" }).click();
+  const button = page.getByRole("button", { name: es.auth.sign_in, exact: true });
+  await expect(page.getByRole("status")).toHaveText(es.auth.offline);
   await expect(button).toBeDisabled();
 
   await context.setOffline(false);
@@ -379,10 +370,9 @@ test("disables sign-in offline and restores it when the connection returns", asy
   await expect(button).toBeEnabled();
 });
 
-test("uses Welcome when storage access is blocked", async ({ page, api }) => {
+test("signs in and out when storage access is blocked", async ({ page, api }) => {
   api.signedIn = false;
   await page.addInitScript(() => {
-    localStorage.setItem("comal.hasSignedIn", "1");
     Object.defineProperty(window, "localStorage", {
       get() {
         throw new DOMException("Storage is blocked", "SecurityError");
@@ -390,137 +380,120 @@ test("uses Welcome when storage access is blocked", async ({ page, api }) => {
     });
   });
   await page.goto("/");
-  await expect(page.getByText(welcomeLine)).toBeVisible();
+  const title = page.getByRole("heading", { name: en.auth.welcome_title, exact: true });
+  await expect(title).toBeVisible();
   await signIn(page).click();
   await expect(today(page)).toBeVisible();
   await signOutFromMenu(page);
-  await expect(page.getByText(welcomeLine)).toBeVisible();
+  await expect(title).toBeVisible();
 });
 
-test.describe("sign-in date in the device time zone", () => {
-  test.use({ timezoneId: "America/Hermosillo" });
+test("switches the signed-out screen's language and remembers it", async ({ page, api }) => {
+  api.signedIn = false;
+  await page.goto("/");
+  const spanish = page.getByRole("button", { name: "Español" });
+  await expect(page.getByRole("group", { name: "Language" })).toBeVisible();
+  await expect(spanish).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText(en.auth.welcome_support, { exact: true })).toBeVisible();
+  await spanish.press("Space");
+  await expect(spanish).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(es.auth.welcome_support, { exact: true })).toBeVisible();
 
-  test("switches languages on both compositions and returns to the ticket after signing out", async ({
-    page,
-    api,
-  }) => {
-    api.signedIn = false;
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.clock.setFixedTime(new Date("2026-12-13T01:00:00Z"));
-    await page.goto("/");
-    await expect(page.getByText("Plan a delicious week, one meal at a time.")).toBeVisible();
-    await expect(page.getByRole("radiogroup", { name: "Language" })).toBeVisible();
-    await expect(page.getByText("You’ll continue on Auth0, then come right back.")).toBeVisible();
-    await page.getByRole("radio", { name: "Español" }).press("Space");
-    await expect(page.getByText("Planea una semana deliciosa, una comida a la vez.")).toBeVisible();
-    await expect(page.getByRole("radio", { name: "Español" })).toBeChecked();
-    await page.getByRole("radio", { name: "English" }).click();
-
-    await signIn(page).click();
-    await expect(today(page).getByText("Saturday, December 12", { exact: true })).toBeVisible();
-    await signOutFromMenu(page);
-    await expect(page.getByText("Your menu and your list are waiting.")).toBeVisible();
-    const heading = page.getByText(/^(Shopping list|Lista del súper)$/);
-    const ticket = page.locator('[aria-hidden="true"]').filter({ has: heading });
-    await expect(ticket.getByText("Shopping list", { exact: true })).toBeVisible();
-    await expect(page.getByText("Sat, Dec 12, 2026", { exact: true })).toBeVisible();
-    await expect(page.getByText("You’ll continue on Auth0, then come right back.")).toBeVisible();
-    await expect(ticket.getByText("3 of 3 in the cart", { exact: true })).toBeVisible();
-
-    const rows = ticket.locator("li");
-    await expect(rows).toHaveCount(3);
-    const products = await Promise.all(
-      (await rows.all()).map(async (row) => {
-        const [name, quantity] = await row.locator("span").allTextContents();
-        const key = ticketProducts.find((key) => {
-          const sample = en.auth.ticket_products[key];
-          return sample.name === name && sample.quantity === quantity;
-        });
-        if (!key) throw new Error(`Unexpected ticket product ${name} (${quantity})`);
-        return key;
-      }),
-    );
-    expect(new Set(products).size).toBe(3);
-
-    await page.getByRole("radio", { name: "Español" }).click();
-    await expect(page.getByText("Tu menú y tu lista te esperan.")).toBeVisible();
-    await expect(ticket.getByText("Lista del súper", { exact: true })).toBeVisible();
-    await expect(ticket.getByText("3 de 3 en el carrito", { exact: true })).toBeVisible();
-    for (const [index, key] of products.entries()) {
-      const product = es.auth.ticket_products[key];
-      await expect(rows.nth(index).getByText(product.name, { exact: true })).toBeVisible();
-      await expect(rows.nth(index).getByText(product.quantity, { exact: true })).toBeVisible();
-    }
-    await expect(page.getByText(/sáb\.?[ ,]+12(?: de)?\s+dic\.?(?: de)?\s+2026/i)).toBeVisible();
-    await expect(page.getByText("Irás a Auth0 y después volverás a Comal.")).toBeVisible();
-
-    await page.reload();
-    await expect(page.getByRole("radio", { name: "Español" })).toBeChecked();
-    await expect(page.getByText("Tu menú y tu lista te esperan.")).toBeVisible();
-    await page.evaluate(() => localStorage.removeItem("comal.hasSignedIn"));
-    await page.reload();
-    await expect(page.getByText("Planea una semana deliciosa, una comida a la vez.")).toBeVisible();
-    await expect(page.getByText(es.auth.menu_deck.day_1.dinner, { exact: true })).toBeVisible();
-    await expect(page.getByText("Lista del súper", { exact: true })).toHaveCount(0);
-  });
+  await page.reload();
+  await expect(spanish).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("heading", { level: 1, name: es.auth.welcome_title, exact: true }),
+  ).toBeVisible();
 });
 
-for (const { returning, composition, line } of [
-  {
-    returning: false,
-    composition: "Welcome",
-    line: "Planea una semana deliciosa, una comida a la vez.",
-  },
-  { returning: true, composition: "Returning", line: "Tu menú y tu lista te esperan." },
+for (const { locale, messages, photo } of [
+  { locale: "es", messages: es, photo: "loads" },
+  { locale: "en", messages: en, photo: "fails" },
 ]) {
   test(
-    `${composition} fits the viewport and places the action for the screen width`,
+    `the signed-out screen fits in ${locale} with an error when the photo ${photo}`,
     { tag: "@responsive" },
     async ({ page, api }) => {
       api.signedIn = false;
-      if (returning && page.viewportSize()?.width === 320) {
-        await page.setViewportSize({ width: 320, height: 640 });
-      }
-      if (returning) {
-        await page.addInitScript(() => localStorage.setItem("comal.hasSignedIn", "1"));
-      }
-      await page.goto("/");
-      await page.getByRole("radio", { name: "Español" }).click();
-      const brand = page.getByRole("heading", { level: 1, name: "Comal" });
-      const intro = page.getByText(line);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-      await expect(brand).toBeInViewport({ ratio: 1 });
-      await expect(intro).toBeInViewport({ ratio: 1 });
-      await expect(page.getByText("Irás a Auth0 y después volverás a Comal.")).toBeInViewport({
-        ratio: 1,
+      await page.addInitScript(
+        (language) => localStorage.setItem("comal.locale", language),
+        locale,
+      );
+      if (photo === "fails") await page.route("**/images/*.webp", (route) => route.abort());
+      const photos: string[] = [];
+      page.on("request", (request) => {
+        const { pathname } = new URL(request.url());
+        if (pathname.startsWith("/images/")) photos.push(pathname);
       });
+      await page.goto("/?sign_in=failed");
 
-      const button = page.getByRole("button", { name: "Iniciar sesión", exact: true });
-      await expect(button).toBeInViewport({ ratio: 1 });
-      const viewport = page.viewportSize()!;
-      const bounds = (await button.boundingBox())!;
-      expect(bounds.height).toBeGreaterThanOrEqual(44);
-      if (viewport.width < 901) {
-        expect(bounds.y).toBeGreaterThan(viewport.height * 0.7);
-      } else {
-        const midpoint = viewport.width / 2;
-        const left = returning ? page.getByText("Lista del súper", { exact: true }) : brand;
-        const leftBounds = (await left.boundingBox())!;
-        expect(leftBounds.x + leftBounds.width).toBeLessThanOrEqual(midpoint);
-        expect((await intro.boundingBox())!.x).toBeGreaterThan(midpoint);
-        expect(bounds.x).toBeGreaterThan(midpoint);
-        expect(bounds.width).toBeLessThanOrEqual(400);
+      const projectViewport = page.viewportSize()!;
+      const viewports = [projectViewport];
+      // Small phones, upright and held sideways.
+      if (projectViewport.width === 320) {
+        viewports.push(
+          { width: 320, height: 568 },
+          { width: 375, height: 667 },
+          { width: 844, height: 390 },
+        );
       }
-      for (const label of ["English", "Español"]) {
-        const option = page.getByRole("radio", { name: label });
-        await expect(option).toBeInViewport({ ratio: 1 });
+      for (const viewport of viewports) {
+        await page.setViewportSize(viewport);
+        const button = page.getByRole("button", { name: messages.auth.retry, exact: true });
+        for (const content of [
+          page.getByText("comal", { exact: true }),
+          page.getByRole("heading", { level: 1, name: messages.auth.welcome_title }),
+          page.getByText(messages.auth.welcome_support, { exact: true }),
+          page.getByRole("alert"),
+          button,
+          page.getByRole("button", { name: "English" }),
+          page.getByRole("button", { name: "Español" }),
+        ]) {
+          await expect(content).toBeInViewport({ ratio: 1 });
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+          viewport.width,
+        );
+        if (photo === "loads") {
+          const crop = viewport.width >= 901 || viewport.height <= 500 ? "wide" : "portrait";
+          await expect
+            .poll(() =>
+              page
+                .locator("main img")
+                .evaluate(
+                  (img: HTMLImageElement, file) =>
+                    img.naturalWidth > 0 && img.currentSrc.endsWith(file),
+                  `/landing-${crop}.webp`,
+                ),
+            )
+            .toBe(true);
+        }
+
+        const bounds = (await button.boundingBox())!;
+        expect(bounds.height).toBeGreaterThanOrEqual(44);
+        for (const name of ["Español", "English"]) {
+          const target = (await page.getByRole("button", { name }).boundingBox())!;
+          expect(target.width).toBeGreaterThanOrEqual(44);
+          expect(target.height).toBeGreaterThanOrEqual(44);
+        }
+        if (viewport.width >= 901 || viewport.height <= 500) {
+          expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width / 2);
+          const wordX = await page.getByRole("button", { name: "Español" }).evaluate((option) => {
+            const word = document.createRange();
+            word.selectNodeContents(option);
+            return word.getBoundingClientRect().x;
+          });
+          const titleX = (await page.getByRole("heading", { level: 1 }).boundingBox())!.x;
+          expect(Math.abs(wordX - titleX)).toBeLessThanOrEqual(1);
+        } else {
+          expect(bounds.y).toBeGreaterThan(viewport.height * 0.7);
+        }
       }
 
-      const overflow = await page.locator("main").evaluate((main) => ({
-        horizontal: document.documentElement.scrollWidth > window.innerWidth,
-        vertical: main.getBoundingClientRect().bottom > window.innerHeight,
-      }));
-      expect(overflow).toEqual({ horizontal: false, vertical: false });
+      // Only the crop for the first viewport was downloaded before any resize.
+      const crop = projectViewport.width >= 901 ? "wide" : "portrait";
+      expect(photos[0]).toBe(`/images/landing-${crop}.webp`);
+      if (viewports.length === 1) expect(photos).toHaveLength(1);
     },
   );
 }

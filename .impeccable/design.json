@@ -361,7 +361,8 @@
       "Pale tan stone supporting surfaces, warm charcoal text, and subdued boundaries.",
       "Clear Source Sans 3 text and controls, Lora headings, and generous handmade corners.",
       "Labeled, noninteractive meal-time badges that keep their fill on hover.",
-      "A supermarket receipt reserved for the shopping list, with one exception: the returning sign-in screen shows a small sample receipt."
+      "A supermarket receipt reserved for the shopping list.",
+      "One photo, on the signed-out screen: linen seen from directly above, terracotta tableware at the top, and a flower of sunlight with seven spots."
     ],
     "rules": [
       {
@@ -381,8 +382,13 @@
       },
       {
         "name": "The One Receipt Rule",
-        "body": "The receipt's monospace, dashed rules, and torn edge belong to the shopping list. The returning sign-in ticket is the one approved exception; no other surface borrows them.",
+        "body": "The receipt's monospace, dashed rules, and torn edge belong to the shopping list. No other surface borrows them.",
         "section": "typography"
+      },
+      {
+        "name": "The Entry Photo Rule",
+        "body": "Photos appear only on the signed-out screen, behind its content, and in the link preview. The screen stays readable and usable without them.",
+        "section": "layout"
       },
       {
         "name": "The Danger Area Rule",
@@ -397,7 +403,8 @@
       "Do retain labeled categories, visible keyboard focus, and explicit field errors.",
       "Do use Lora for headings and Source Sans 3 for general text and controls, with `text-title` for screen titles and `text-subtitle` for section headings.",
       "Do keep supporting text and field boundaries readable in both color schemes.",
-      "Do keep the receipt's monospace and torn-paper treatment within shopping lists; the returning sign-in ticket is the one approved exception."
+      "Do keep the receipt's monospace and torn-paper treatment within shopping lists.",
+      "Do keep photos to the signed-out screen and the link preview."
     ],
     "donts": [
       "Don't copy this palette into a second application theme or add UI colors without discussion.",

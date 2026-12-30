@@ -37,10 +37,8 @@ Choose **New link** on a pending invitation to send a replacement.
 
 ## Sign in
 
-On a new browser, Comal opens with a welcome that fans out sample menus for
-today and the next two days. After your first successful sign-in, this
-browser shows a welcome-back ticket with today's date the next time you need
-to sign in. Choose **EN** or **ES** at the top to change Comal's language.
+Before you sign in, Comal shows one screen, the same on every device. Choose
+**ES** or **EN** below the button to change Comal's language.
 
 Choose **Sign in** to continue to Auth0. The sign-in page follows the language
 you chose in Comal. Enter your email address and password.

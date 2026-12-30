@@ -62,7 +62,7 @@ the address Vite proxies to, and `bin/dev --lan` serves Vite over HTTPS for
 | `src/i18n/` | Translations, locale helpers, and `apiMessages.ts`, which words API error codes, field errors, and warnings |
 | `src/demoData.ts` | Meal types and units the recipe form falls back to when the API cannot load them |
 | `src/styles.css` | Tailwind and Greda setup |
-| `public/` | Web app manifests, icons, offline page and fonts, and the service worker |
+| `public/` | Web app manifests, icons, sign-in photos, link preview, offline page and fonts, and the service worker |
 
 ### Routes
 
@@ -105,10 +105,13 @@ the gate removes the parameter from the address without adding a history entry.
 A page restored from the browser's back/forward cache with its session closed
 loads again, so it cannot keep a pending button or an outdated signed-out screen.
 
-After the account check succeeds, the client sets a browser-local
-`comal.hasSignedIn` flag. The flag contains no account data, survives sign-out,
-and selects the returning sign-in screen. If browser storage is unavailable,
-the sign-in screen uses Welcome.
+The sign-in screen shows a photo behind its content, in a portrait and a wide
+crop from `public/images/`. A `<picture>` downloads only the one that fits: the
+wide crop goes with the `beside` variant of `src/styles.css`, which matches the
+`wide` breakpoint and phones held sideways. The screen is usable without the
+photo, and the service worker does not cache it. `index.html` names
+`public/link-preview.jpg`, with the production address, as the image that shared
+links show.
 
 A page has one session (`src/api/session.ts`). The first `401` from any request,
 or signing out, closes it for good: the transport sends nothing more, the data
@@ -338,7 +341,7 @@ The icons in `public/` come from `comal-icon.svg`. After changing it, regenerate
 Vitest runs `src/**/*.test.ts` in Node, without a browser: quantity parsing and
 formatting, dates, shopping list grouping and sync rules, Cable retry and
 cleanup with fake timers and sockets, recipe and buying
-field payloads, the closing of the session, sign-in helpers, and the
+field payloads, the closing of the session, and the
 message catalogs, including a message in both languages
 for every API error, field error, and warning code.
 

@@ -146,8 +146,9 @@ Greda's semantic utilities, never these values directly.
 - Pale tan stone supporting surfaces, warm charcoal text, and subdued boundaries.
 - Clear Source Sans 3 text and controls, Lora headings, and generous handmade corners.
 - Labeled, noninteractive meal-time badges that keep their fill on hover.
-- A supermarket receipt reserved for the shopping list, with one exception: the
-  returning sign-in screen shows a small sample receipt.
+- A supermarket receipt reserved for the shopping list.
+- One photo, on the signed-out screen: linen seen from directly above, terracotta
+  tableware at the top, and a flower of sunlight with seven spots.
 
 ## Colors
 
@@ -201,7 +202,9 @@ utilities rather than the light values in the frontmatter.
 
 Lora gives screen titles, dates, and day names their voice; Source Sans 3 keeps
 instructions, meal names, and controls direct. Heading sizes are fixed at every
-viewport width. The app self-hosts both as variable fonts.
+viewport width, except on the signed-out screens. There, from 901px, the sign-in
+title grows from 28px to 48px and "comal" from 24px to 32px, and the no-access
+title grows from 24px to 34px. The app self-hosts both as variable fonts.
 
 ### Hierarchy
 
@@ -217,13 +220,12 @@ viewport width. The app self-hosts both as variable fonts.
   metadata, and meal-time labels.
 - **Eyebrow** (Source Sans 3 700, 10px, uppercase, 0.13em): small kickers above dialog
   and page titles.
-- **Receipt** (monospace, 14px, relaxed leading): the shopping receipt and the
-  returning sign-in ticket only.
+- **Receipt** (monospace, 14px, relaxed leading): the shopping receipt only.
   Quantities use tabular numerals.
 
 **The Greda Type Rule.** Apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for supporting text, instead of composing sizes by hand.
 
-**The One Receipt Rule.** The receipt's monospace, dashed rules, and torn edge belong to the shopping list. The returning sign-in ticket is the one approved exception; no other surface borrows them.
+**The One Receipt Rule.** The receipt's monospace, dashed rules, and torn edge belong to the shopping list; no other surface borrows them.
 
 ## Layout
 
@@ -251,16 +253,13 @@ Spacing uses Greda's named scale from `3xs` (2px) to `3xl` (64px): `gap-xs`
   beside it.
 - **Editors.** Recipe and ingredient editors are full pages in the same centered
   container, with no narrower width of their own.
-- **Sign-in.** Welcome and Returning share one frame, light scheme only. On
-  phones the column is at most 448px: brand mark and wordmark top
-  left, the EN/ES toggle top right, the artifact centered below,
-  a line under it (24px), and the full-width action with its Auth0
-  caption in the thumb zone. From 901px the page splits into two full-height
-  columns: a warm tan panel with `rounded-xl` corners holds the brand and artifact on
-  the left, and the right column centers the line (34px, semibold,
-  left-aligned) and the action group at most 400px wide, with EN/ES at the top
-  right of the page. Space for status messages is reserved so they never
-  shift the action.
+- **Sign-in.** One screen for everyone, light scheme only, over a full-screen
+  photo. On phones the content sits at the bottom, centered and at most 400px
+  wide: the name "comal", the title, a supporting line, the status message, the
+  full-width action, and the language choice. From 901px, and on a phone held
+  sideways, it sits left-aligned at the vertical center, at most 432px wide and
+  clear of the flower, with the wide crop of the photo. Content taller than the
+  screen scrolls.
 - **Touch.** Greda sets control sizes; the app does not enlarge them. Translated labels and
   long names wrap rather than truncate.
 
@@ -353,27 +352,18 @@ stack, and full editing happens on editor pages, not in dialogs. An eyebrow can
 sit above a dialog title; the title uses Greda's dialog
 typography and the close control is a ghost icon button.
 
-### Sign-in Compositions
+### Signed-out Screen
 
-The signed-out screen shows one of two decorative artifacts from the app itself,
-both hidden from assistive technology, in the shared frame described in Layout.
-The action is a large primary button
-that shows a spinner while redirecting and is disabled offline.
+The photo is linen seen from directly above, with terracotta tableware at the
+top and a seven-spot flower of sunlight on the cloth. It is decorative, and the
+screen stays readable and usable without it on the page's own background.
+Nothing is animated apart from the action's spinner.
 
-- **Welcome** (before this device's first sign-in) shows a still fan of three
-  menu day cards (today in front; tomorrow shifted right and rotated 10°
-  behind it, the day after shifted left and rotated −10°, slightly scaled
-  down), drawn as the weekly menu draws them: raised
-  cream in Greda's `Card`, a 20px weekday title with Today
-  and the date as a muted caption, and sample breakfast, lunch, and dinner
-  dishes under the colored meal-type labels (sage, tan, charcoal) in 57px
-  rows. Every card carries the secondary border. Status appears
-  above the action.
-- **Returning** (after a sign-in on this device) shows the shopping receipt
-  ticket, the approved exception to The One Receipt Rule: the same paper,
-  monospace, dashed rules, raised shadow, and torn edge (`ReceiptTear`),
-  holding three sample products that strike through in a slow loop and stay
-  struck, without motion, under reduced motion. Status prints on the ticket.
+The flower is the logo here, so "comal" appears in Lora and Terracotta without
+the logo tile. The action is a large primary button that shows a spinner while
+redirecting and is disabled offline. The language choice is two plain words, ES
+and EN, with no box: the current one is semibold charcoal with a 2px underline,
+the other is secondary text that underlines on hover. Each is a 44px target.
 
 ### Shopping Receipt
 
@@ -407,7 +397,8 @@ and refresh errors keep the last loaded content visible.
 - **Do** retain labeled categories, visible keyboard focus, and explicit field errors.
 - **Do** use Lora for headings and Source Sans 3 for general text and controls, with `text-title` for screen titles and `text-subtitle` for section headings.
 - **Do** keep supporting text and field boundaries readable in both color schemes.
-- **Do** keep the receipt's monospace and torn-paper treatment within shopping lists; the returning sign-in ticket is the one approved exception.
+- **Do** keep the receipt's monospace and torn-paper treatment within shopping lists.
+- **Do** keep photos to the signed-out screen and the link preview.
 
 ### Don't:
 

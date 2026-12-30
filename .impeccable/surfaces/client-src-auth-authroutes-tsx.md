@@ -2,27 +2,27 @@
 version: 1
 slug: "client-src-auth-authroutes-tsx"
 primary_target: "client/src/auth/AuthRoutes.tsx"
-related_targets: ["client/src/auth/SignInPage.tsx","client/src/auth/SignInMenuDeck.tsx"]
+related_targets: ["client/src/auth/SignInPage.tsx"]
 ---
 
 # Comal sign-in
 
-**Mode** Operate. **Scope** Signed-out entry and its states. **Audience** Primarily returning household members, plus first-time and invited visitors.
+**Mode** Operate. **Scope** Signed-out entry and its states. **Audience** Everyone who is signed out: household members and invited people, on any device.
 
-**Constraints** Keep the existing Auth0 handoff and return path. Support EN/ES and widths from 320 px. Light only, like the rest of the app. Treat the ticket and menu-card artwork and copy as decorative and expose the status to assistive technology. Returning’s receipt monospace and torn edge are an approved exception to the shopping-list-only rule. Record the exception in `DESIGN.md` at finish.
+**Constraints** Keep the existing Auth0 handoff and return path. Support EN/ES and widths from 320 px, including a phone held sideways. Light only, like the rest of the app. The photo is decorative; the screen stays readable and usable without it, and status is exposed to assistive technology. No animation.
 
-**States** Default, redirecting, offline, sign-in failed or Auth0 unavailable, and insecure origin. On insecure origins, use Welcome and show `auth.insecure_origin` as an alert in the status slot. The alert is the only content in the action area.
+**States** Default, redirecting, offline, and sign-in failed.
 
 ## Direction contract
 
-**THESIS** Two artifacts from the same kitchen: before this device’s first sign-in, Welcome fans out the next three days’ menus as the app’s own day cards; afterward, Returning shows the shopping receipt. It refuses a logo-only splash.
+**THESIS** One screen for everyone, about home and eating together: a set table's linen with the flower of sunlight, and one tap to sign in.
 
-**OWN-WORLD** Comal’s Greda theme: cream ground, tan panel from 901 px, the light day card as the menu screen draws it (cream card, action border only on today, neutral border on other days, 20 px radius, subtle shadow, Lora weekday title, Today and date caption, Source Sans 3 dish names), with the meal types as the colored category labels (sage breakfast, tan lunch, dark brown dinner). Brand mark and wordmark top left.
+**OWN-WORLD** Linen seen from directly above, terracotta tableware at the top, and a seven-spot flower of sunlight on the cloth; no chairs, table edge, or floor. Comal's Greda theme over it. The flower is the logo, so the name appears as "comal" in Lora and Terracotta without the logo tile.
 
-**STORY** Recognize Comal and what it does (a planned day of meals), choose a language, continue through Auth0. Welcome places status above the action; Returning prints it on the ticket. Both reserve space for it.
+**STORY** Recognize Comal, read what it does (a week of meals and the shopping list for the home), sign in through Auth0, or change the language.
 
-**FIRST VIEWPORT** At 390 × 844 both compositions share one frame: compact brand top left, EN/ES top right, the artifact centered below (Welcome: a still fan of three day cards: today in front, tomorrow behind it shifted right and rotated 10°, and the day after shifted left and rotated −10°, both slightly scaled down), a line under it, and the full-width action in the thumb zone with the Auth0 caption. From 901 px, two full-height columns: the tan panel with brand and artifact on the left, EN/ES and the centered action group on the right.
+**FIRST VIEWPORT** On phones the photo fills the screen and the content sits at the bottom, centered: name, title, supporting line, status message, full-width action, and the ES and EN text links. From 901 px, and on a phone held sideways, the content is left-aligned at the vertical center and the wide crop keeps the flower to its right.
 
-**FORM** Welcome “Menú del día” (structure 7 of 7, light day-card fan steer), `seed:c0ba4f226809d417`, paired with Returning (“The ticket”), `seed:810ea19c5e892763`.
+**FORM** The tablecloth scene chosen over table, stool, and chair variants; the returning ticket was sketched on it and turned down.
 
 **FINISH** unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

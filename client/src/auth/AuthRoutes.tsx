@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { LoaderCircle } from "@darthcharles/greda/icons";
 import { Navigate, Outlet, useLocation } from "react-router";
@@ -7,7 +7,6 @@ import { accountApi, isSessionClosed, subscribeToSession } from "../api";
 import { CollectionError } from "../components/CollectionError";
 import { getLocale, useI18n } from "../i18n";
 import { errorMessage } from "../i18n/apiMessages";
-import { hasSignedInOnDevice, rememberSignInOnDevice } from "./deviceSignIn";
 import { NoAccessPage } from "./NoAccessPage";
 import { useMe } from "./queries";
 import { SignInPage } from "./SignInPage";
@@ -25,7 +24,6 @@ const isOnline = () => navigator.onLine;
 
 function SignInScreen({ returnTo, failed }: { returnTo: string; failed: boolean }) {
   const online = useSyncExternalStore(subscribeToConnection, isOnline);
-  const [returning] = useState(hasSignedInOnDevice);
   const [redirecting, setRedirecting] = useState(false);
 
   function signIn() {
@@ -37,7 +35,7 @@ function SignInScreen({ returnTo, failed }: { returnTo: string; failed: boolean 
   let state: "ready" | "redirecting" | "offline" | "failed" = failed ? "failed" : "ready";
   if (redirecting) state = "redirecting";
   if (!online) state = "offline";
-  return <SignInPage returning={returning} state={state} onSignIn={signIn} />;
+  return <SignInPage state={state} onSignIn={signIn} />;
 }
 
 // Set by the API when a sign-in ends without a session. It says which signed-out
@@ -65,10 +63,6 @@ function AccountRoute() {
   const { data: account, isPending, error, isFetching, refetch } = useMe();
   const { pathname, search, hash } = useLocation();
   const { t } = useI18n();
-
-  useEffect(() => {
-    if (account) rememberSignInOnDevice();
-  }, [account]);
 
   if (account) {
     const query = new URLSearchParams(search);

@@ -132,7 +132,8 @@ Rules:
 - The Semantic Role Rule. Background, text, and border roles are independent: Greda's primary background is Terracotta, while primary text and borders are neutral.
 - The Labeled Category Rule. Meal-time badges use sage for breakfast, light clay for lunch (`bg-accent text-secondary`, so it stays visible on tan surfaces such as the recipe plan strip), and charcoal with cream text for dinner (`bg-foreground text-background`). Home and the week page use plain muted meal-time labels.
 - The Greda Type Rule. Apply Greda's typography utilities directly: `text-label` for labels, `text-body` for field values, and `text-caption` for supporting text, instead of composing sizes by hand.
-- The One Receipt Rule. The receipt's monospace, dashed rules, and torn edge belong to the shopping list. The returning sign-in ticket is the one approved exception; no other surface borrows them.
+- The One Receipt Rule. The receipt's monospace, dashed rules, and torn edge belong to the shopping list; no other surface borrows them.
+- The Entry Photo Rule. Photos appear only on the signed-out screen, behind its content, and in the link preview. The screen stays readable and usable without them.
 - The Danger Area Rule. A destructive area, such as the Household screen's Your account group, keeps the layout of the groups around it and changes only color: a softened destructive border (`border-destructive/35`) and a faint destructive tint (`bg-destructive/5`), with its action in destructive text.
 Elevation:
 - Subtle: 0 1px 2px hsl(var(--base-black) / 0.08)
