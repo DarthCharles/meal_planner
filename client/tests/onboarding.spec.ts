@@ -292,7 +292,7 @@ test("waits for fresh Home data before redirecting to the cookbook", async ({ pa
   } finally {
     refresh.release();
   }
-  await expect(heading(page, "Nothing planned for this week.")).toBeVisible();
+  await expect(heading(page, "This week has no menu yet")).toBeVisible();
   await expect(page).toHaveURL("/");
 });
 
@@ -346,7 +346,7 @@ test("drops the old preview when the household count changes and saves the scale
   await button(page, names.en.continue).click();
   await button(page, names.en.skip).click();
   await button(page, "Add recipes").click();
-  await expect(heading(page, "Nothing planned for this week.")).toBeVisible();
+  await expect(heading(page, "This week has no menu yet")).toBeVisible();
   expect(api.meals[0]).toMatchObject({
     servings: 3,
     ingredients: expect.arrayContaining([
@@ -391,7 +391,7 @@ test("adds an incomplete selection without planning a week", async ({ page, api 
   await dish(page, dinner.name_en).click();
   await expect(actionBar(page).getByRole("status")).toHaveText(names.en.goal(1));
   await button(page, "Add recipes").click();
-  await expect(heading(page, "Nothing planned for this week.")).toBeVisible();
+  await expect(heading(page, "This week has no menu yet")).toBeVisible();
   expect(api.meals).toHaveLength(2);
   expect(api.calls("POST", "/menus")).toHaveLength(0);
 });
@@ -426,7 +426,7 @@ test("retries a copy whose reply was lost without duplicating the recipe", async
   ]);
 });
 
-test("keeps copied recipes when planning fails and lets Home lead back to planning", async ({
+test("keeps copied recipes when planning fails and lets Home plan the week", async ({
   page,
   api,
 }) => {
@@ -435,14 +435,12 @@ test("keeps copied recipes when planning fails and lets Home lead back to planni
   await page.goto("/");
   await selectDay(page, "en");
   await button(page, names.en.plan).click();
-  await expect(heading(page, "Nothing planned for this week.")).toBeVisible();
+  await expect(heading(page, "This week has no menu yet")).toBeVisible();
   expect(api.meals).toHaveLength(3);
   expect(api.calls("POST", "/cookbook/copies")).toHaveLength(1);
-  await page.getByRole("link", { name: "Browse saved menus" }).click();
   await button(page, "Plan this week").click();
-  const planned = page.getByRole("region", { name: "This week", exact: true }).getByRole("link");
-  await expect(planned).toBeVisible();
-  await expect(planned).toHaveAttribute("href", `/menus/${api.menus[0].id}`);
+  await expect(page.getByRole("region", { name: "Today", exact: true })).toBeVisible();
+  expect(api.menus).toHaveLength(1);
 });
 
 test("opens the cookbook from My Meals and adds without replanning a saved week", async ({
@@ -491,7 +489,7 @@ test("requires different recipes for different meal times in the existing librar
   await dish(page, lunch.name_en).click();
   await expect(actionBar(page).getByRole("status")).toHaveText("1 recipe selected");
   await button(page, "Add recipes").click();
-  await expect(heading(page, "Nothing planned for this week.")).toBeVisible();
+  await expect(heading(page, "This week has no menu yet")).toBeVisible();
   expect(api.calls("POST", "/menus")).toHaveLength(0);
 });
 

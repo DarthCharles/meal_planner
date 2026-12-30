@@ -40,8 +40,14 @@ day.
 
 ## Plan a week
 
-Open **Saved Menus**. What it offers depends on your device's local date and
-on which weeks already have a menu:
+To plan the current week, choose **Plan this week** on Home. The week appears in
+place. If someone else in your household planned it first, Home shows their
+menu. If it fails, Home says why and you can try again. When your recipes can't
+fill the week, Home says what is missing and offers **Go to My Meals** in place
+of **Plan this week**.
+
+To plan this week or next week, open **Saved Menus**. What it offers depends
+on your device's local date and on which weeks already have a menu:
 
 | State                                                        | Saved Menus shows, top to bottom                                 |
 | ------------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -83,8 +89,10 @@ Home opens on **This week**, with today's meals in the selected day card.
   lists the dates it covers and remembers its state until you reload.
 - **Shopping list** opens the week's [shopping list](shopping-lists.md).
 
-When the current week has no menu, **Browse saved menus** takes you to planning
-or another saved week. If you also have no active recipes, Home opens the
+When the current week has no menu, Home shows the week's days and offers
+[**Plan this week**](#plan-a-week) and **Browse saved menus**. If Home can't
+refresh, it offers **Try again** and holds back planning until it can. If you
+also have no active recipes, Home opens the
 [welcome](#plan-your-first-week) for a household with no saved menus or the
 [cookbook](recipes-and-ingredients.md#add-recipes-from-the-cookbook) when
 saved menus are available.

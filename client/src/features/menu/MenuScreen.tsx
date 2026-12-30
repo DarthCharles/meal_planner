@@ -10,6 +10,7 @@ import { SkeletonText } from "../../components/SkeletonText";
 import { formatLocale, useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { CookbookScreen } from "../cookbook/CookbookScreen";
+import { HomePlanWeek } from "./HomePlanWeek";
 import { HomeWeek } from "./HomeWeek";
 import { calendarWeekDates, formatCompactMenuDateRange } from "./menuDates";
 import { MenuShoppingAction } from "./MenuShoppingAction";
@@ -115,6 +116,18 @@ export function MenuScreen() {
           </Button>
         </div>
       )}
+      {home && (
+        <HomePlanWeek
+          key={home.current_week.week_start}
+          week={home.current_week}
+          today={today}
+          planned={!!menu}
+          hasRecipes={home.has_meals}
+          stale={isError}
+          disabled={hasUnconfirmedData}
+          heading={heading}
+        />
+      )}
       {(menu || pendingDates) && (
         <HomeWeek
           key={`${today}:${menu?.id ?? "pending"}`}
@@ -134,17 +147,6 @@ export function MenuScreen() {
             </Button>
           </ResponsiveActions>
         </ActionBar>
-      )}
-      {home?.has_meals && !menu && (
-        <section aria-labelledby="no-current-menu" className="space-y-xs">
-          <h3 id="no-current-menu" className="m-0 text-title">
-            {t("menu.screen.no_current_week")}
-          </h3>
-          <p className="m-0 text-body text-muted">{t("menu.home.plan_help")}</p>
-          <Button asChild variant="outline" size="lg">
-            <Link to="/saved-menus">{t("menu.screen.browse_saved")}</Link>
-          </Button>
-        </section>
       )}
     </div>
   );

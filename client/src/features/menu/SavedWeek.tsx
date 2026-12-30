@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useCallback, useLayoutEffect, useRef } from "react";
+import { type ReactNode, type Ref, useRef } from "react";
 
 import { Badge, Button, Card, Skeleton } from "@darthcharles/greda";
 import { Link } from "react-router";
@@ -13,9 +13,9 @@ import { useI18n } from "../../i18n";
 import { errorMessage } from "../../i18n/apiMessages";
 import { formatCompactMenuDateRange } from "./menuDates";
 import { MenuShoppingAction } from "./MenuShoppingAction";
-import { usePlanningWeek, usePlanWeek } from "./queries";
 import { WeekRow } from "./SavedWeekGroups";
 import type { WeekPlacement } from "./savedWeeks";
+import { usePlanButton } from "./usePlanButton";
 
 /**
  * This week or next week, as a card that leads the screen or as a compact row.
@@ -36,49 +36,21 @@ export function SavedWeek({
   savedMenusKey: string;
 }) {
   const { t } = useI18n();
-  const { mutate: planWeek } = usePlanWeek();
-  const { isPending: planning, error } = usePlanningWeek(week.week_start);
-  const planError = error && !isApiError(error, "menu_exists") ? error : null;
-
-  const planButton = useRef<HTMLButtonElement | null>(null);
   const openLink = useRef<HTMLAnchorElement>(null);
-  const lostFocus = useRef(false);
-  const trackPlanButton = useCallback((button: HTMLButtonElement | null) => {
-    // Check focus while the button is still in the DOM.
-    if (!button && planButton.current && document.activeElement === planButton.current) {
-      lostFocus.current = true;
-    }
-    planButton.current = button;
-  }, []);
-
-  // Focus taken from the button, by disabling or replacing it, goes back to its place.
-  useLayoutEffect(() => {
-    const button = planButton.current;
-    if (button?.disabled && document.activeElement === button) lostFocus.current = true;
-    if (!lostFocus.current || button?.disabled) return;
-    lostFocus.current = false;
-    if (document.activeElement === document.body || document.activeElement === button) {
-      (openLink.current ?? button)?.focus({ preventScroll: true });
-    }
+  const { planning, error, buttonProps } = usePlanButton({
+    weekStart: week.week_start,
+    disabled,
+    replacement: openLink,
   });
 
   const planLabel = t(
     which === "current" ? "menu.week_plan.plan_this" : "menu.week_plan.plan_next",
   );
   const planningLabel = t("menu.week_plan.planning");
-  const planProps = {
-    ref: trackPlanButton,
-    "aria-busy": planning || undefined,
-    "aria-disabled": planning || undefined,
-    disabled: disabled && !planning,
-    onClick: () => {
-      if (!disabled && !planning) planWeek({ weekStart: week.week_start });
-    },
-  };
-  const failure = planError && !menuId && (
+  const failure = error && !menuId && (
     <div className="space-y-xs">
-      <Notice>{errorMessage(planError)}</Notice>
-      {isApiError(planError, "insufficient_meals") && (
+      <Notice>{errorMessage(error)}</Notice>
+      {isApiError(error, "insufficient_meals") && (
         <Button asChild size="lg" variant="link">
           <Link to="/meals">{t("menu.week_plan.go_to_meals")}</Link>
         </Button>
@@ -108,7 +80,7 @@ export function SavedWeek({
                 <Button
                   variant="secondary"
                   aria-label={planning ? undefined : planLabel}
-                  {...planProps}
+                  {...buttonProps}
                 >
                   {planning ? planningLabel : t("menu.week_plan.plan")}
                 </Button>
@@ -134,7 +106,7 @@ export function SavedWeek({
           ) : (
             <>
               <p className="m-0 text-body text-muted">{t("menu.week_plan.plan_help")}</p>
-              <Button size="lg" className="w-full" {...planProps}>
+              <Button size="lg" className="w-full" {...buttonProps}>
                 {planning ? planningLabel : planLabel}
               </Button>
               {failure}

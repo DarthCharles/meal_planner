@@ -391,9 +391,10 @@ reconnection, polling, and socket cleanup. `tests/libraries.spec.ts` covers My
 Meals and My Ingredients. `tests/onboarding.spec.ts` covers the welcome,
 cookbook copying, first-week planning, and recovery from copy and plan errors.
 `tests/home.spec.ts` covers the week ribbon, responsive day grids, meal
-previews, and loading and error states. `tests/saved-menus.spec.ts` covers planning either week,
-archive grouping, navigation, the pinned day ribbon, responsive layout,
-regeneration, and undoing slot changes.
+previews, planning this week, and loading and error states.
+`tests/saved-menus.spec.ts` covers planning either week, archive grouping,
+navigation, the pinned day ribbon, responsive layout, regeneration, and undoing
+slot changes.
 `tests/meal-picker.spec.ts` covers the slot picker: search, the random pick,
 loading and failed options, saving, and stale slots.
 `tests/smoke.spec.ts` covers browsing saved weeks, replacing a repeated recipe,
